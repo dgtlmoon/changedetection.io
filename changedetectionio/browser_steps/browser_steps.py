@@ -233,9 +233,15 @@ class steppable_browser_interface():
             x, y = value.strip().split(',')
             x = int(float(x.strip()))
             y = int(float(y.strip()))
-            
-            await self.page.mouse.click(x=x, y=y, delay=randint(200, 500))
-                
+
+            # The element map reports document coordinates (bbox.top + scroll_y) and the
+            # screenshot shows the whole document, but page.mouse.click() is viewport
+            # relative, so the point has to be scrolled into view before it is clicked.
+            scroll_y = await self.page.evaluate(
+                "y => { window.scrollTo(0, Math.max(0, y - window.innerHeight / 2));"
+                " return window.scrollY; }", y)
+            await self.page.mouse.click(x=x, y=y - scroll_y, delay=randint(200, 500))
+
         except Exception as e:
             logger.error(f"Error parsing x,y coordinates: {str(e)}")
 
