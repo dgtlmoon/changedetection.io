@@ -108,12 +108,17 @@ def test_har_record_env_writes_har_zip(client, live_server, measure_memory_usage
 
     datastore = live_server.app.config['DATASTORE']
     recorded_url = _cdio(url_for('test_interstitial', key='har-on', _external=True))
-    # Paused until the recording is switched on: a new watch is picked up for its first check straight away,
-    # and a check before HAR_UUID_RECORD is set uses up the interstitial (the page answers 503 once, then 200
-    # for the next 10 seconds), so the recorded check only ever saw the 200.
-    recorded = datastore.add_watch(url=recorded_url, extras={'paused': True})
+    # Exactly one check of each, the one asked for below. The page answers 503 once and then 200 for the next 10
+    # seconds, so the recording only has both when its check is the first one, and it is written over by a
+    # second one. A new watch is picked up by the scheduler for its first check straight away, which was that
+    # other check (before HAR_UUID_RECORD was set, or after it and then once more for "check now").
+    # So: paused until the recording is switched on, and marked as checked just now, which the scheduler leaves
+    # alone for the recheck time set above.
+    import time
+    not_due = {'paused': True, 'last_checked': int(time.time())}
+    recorded = datastore.add_watch(url=recorded_url, extras=dict(not_due))
     not_recorded = datastore.add_watch(url=_cdio(url_for('test_interstitial', key='har-off', _external=True)),
-                                       extras={'paused': True})
+                                       extras=dict(not_due))
 
     # Upper-cased and with a neighbour in the list, the match is case insensitive
     monkeypatch.setenv('HAR_UUID_RECORD', f"not-a-real-uuid, {recorded.upper()}")
