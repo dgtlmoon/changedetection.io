@@ -3421,6 +3421,22 @@ msgid "All"
 msgstr "Всі"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Also show this group"
+msgstr "Показати також цю групу"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Show watches in"
+msgstr "Показати монітори в"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Any of these groups"
+msgstr "Будь-якій із цих груп"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All of these groups"
+msgstr "Усіх цих групах"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter watches"
 msgstr ""
 
