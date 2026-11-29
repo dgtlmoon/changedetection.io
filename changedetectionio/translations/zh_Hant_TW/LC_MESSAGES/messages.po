@@ -1138,6 +1138,10 @@ msgid "Connected"
 msgstr "已連線"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Failed"
 msgstr "失敗"
 
@@ -1510,12 +1514,41 @@ msgid "Incoming · AI assistants"
 msgstr "傳入 · AI 助理"
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification is not there any more."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Queued to be sent again."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/ui/__init__.py
+msgid "Deleted."
+msgstr "已刪除。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "Unknown notification service"
 msgstr "未知的通知服務"
 
+#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "Default Notifications"
 msgstr "預設通知"
+
+#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Queued"
+msgstr "已排程"
+
+#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Sent"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "These notifications apply to all web page watches, or you can configure them per group or per watch separately."
@@ -1556,6 +1589,81 @@ msgstr "在此閱讀更多內容"
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "Back to settings"
 msgstr "返回設定"
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "Send again"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
+msgid "Delete"
+msgstr "刪除"
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "Sent to"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Attempts"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "Format"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "No attempt was made yet."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "Body"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Notifications waiting to be sent, or waiting for another attempt after one that failed."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Notifications that could not be sent after every attempt. They are kept here to be sent again or deleted."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "The most recent notifications that were sent."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Service"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Next attempt"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "(watch deleted)"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Now"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Details"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Nothing is waiting to be sent."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "No failed notifications."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Nothing was sent yet."
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/notification-log.html
 msgid "For security this log is emptied on restart."
@@ -2247,11 +2355,6 @@ msgstr "<p>您確定要刪除群組 <strong>%(title)s</strong> 嗎？</p><p>此�
 msgid "<p>Only the group is deleted, its watches are kept.</p>"
 msgstr ""
 
-#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
-msgid "Delete"
-msgstr "刪除"
-
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Deletes and removes tag"
 msgstr "刪除並移除標籤"
@@ -2385,10 +2488,6 @@ msgstr "清除歷史記錄"
 #, python-brace-format
 msgid "The watch by UUID {} does not exist."
 msgstr "UUID 為 {} 的監測任務不存在。"
-
-#: changedetectionio/blueprint/ui/__init__.py
-msgid "Deleted."
-msgstr "已刪除。"
 
 #: changedetectionio/blueprint/ui/__init__.py
 msgid "Cloned, you are editing the new watch."
@@ -3184,11 +3283,6 @@ msgid "Running now"
 msgstr "正在執行"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Queued"
-msgstr "已排程"
-
-#: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Clear Queue?"
 msgstr "是否清除佇列？"
 
@@ -3879,6 +3973,8 @@ msgstr "不允許空值。"
 msgid "Invalid value."
 msgstr "數值無效。"
 
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #: changedetectionio/forms.py
 msgid "Watch"
@@ -4042,7 +4138,8 @@ msgstr "提取包含此內容的行"
 msgid "Extract text"
 msgstr "提取文字"
 
-#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html changedetectionio/forms.py
 msgid "Title"
 msgstr "標題"
 
@@ -4680,6 +4777,13 @@ msgstr "必填"
 #: changedetectionio/notification/apprise_form.py
 msgid "The URL must start with http:// or https://"
 msgstr "URL 必須以 http:// 或 https:// 開頭"
+
+#: changedetectionio/notification_mechanism/Minimum.py
+#, python-format
+msgid ""
+"The '%(name)s' notification queue handler sends each notification straight away and keeps no lists: nothing is shown "
+"here, and a notification that fails is not tried again. Remove %(env)s=%(name)s to use the file queue."
+msgstr ""
 
 #: changedetectionio/processors/extract.py
 msgid "That RegEx took too long to run, try a simpler one."
@@ -6127,6 +6231,10 @@ msgstr "搜尋，或使用 Alt+S 鍵"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Queue"
 msgstr "佇列"
+
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Failed notifications"
+msgstr ""
 
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Live activity"

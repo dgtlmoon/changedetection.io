@@ -35,6 +35,82 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
 
     # JSON for the notification setup widget (static/js/notification-setup.js), also used on the
     # watch and group edit pages. See notification/apprise_form.py.
+    # ---- The notification queue: what is waiting, what failed, what was sent -------------------------------
+    # Each list is its own page (a plain GET, one directory listing each), see notification_mechanism/
+
+    def _queue_handler():
+        from changedetectionio import notification_mechanism
+        return notification_mechanism.get_handler()
+
+    def _queue_page(state):
+        handler = _queue_handler()
+        entries = []
+        if handler:
+            entries = {'queued': handler.list_queued, 'failed': handler.list_failed, 'sent': handler.list_sent}[state]()
+        # The watch's name for each row, from what is in memory already
+        watches = datastore.data['watching']
+        for entry in entries:
+            watch = watches.get(entry.get('watch_uuid'))
+            entry['watch_label'] = watch.label if watch else None
+        return render_template('queue.html',
+                               extra_title=f" - {gettext('Notifications')}",
+                               state=state,
+                               entries=entries,
+                               list_message=handler.list_message() if handler else None,
+                               handler_name=handler.name if handler else None,
+                               failed_count=handler.failed_count() if handler else 0)
+
+    @notifications_blueprint.route("/queue", methods=['GET'])
+    @login_optionally_required
+    def queue():
+        return _queue_page('queued')
+
+    @notifications_blueprint.route("/queue/failed", methods=['GET'])
+    @login_optionally_required
+    def queue_failed():
+        return _queue_page('failed')
+
+    @notifications_blueprint.route("/queue/sent", methods=['GET'])
+    @login_optionally_required
+    def queue_sent():
+        return _queue_page('sent')
+
+    # Under its own item/ so that an ID can never be taken for "failed" or "sent"
+    @notifications_blueprint.route("/queue/item/<string:item_id>", methods=['GET'])
+    @login_optionally_required
+    def queue_item(item_id):
+        handler = _queue_handler()
+        item = handler.get_item(item_id) if handler else None
+        if not item:
+            flash(gettext("That notification is not there any more."), 'error')
+            return redirect(url_for('settings.notifications.queue'))
+        watch = datastore.data['watching'].get(item.get('watch_uuid'))
+        return render_template('queue-item.html',
+                               extra_title=f" - {gettext('Notifications')}",
+                               item=item,
+                               watch=watch,
+                               failed_count=handler.failed_count())
+
+    @notifications_blueprint.route("/queue/item/<string:item_id>/retry", methods=['POST'])
+    @login_optionally_required
+    def queue_item_retry(item_id):
+        handler = _queue_handler()
+        if handler and handler.retry(item_id):
+            flash(gettext("Queued to be sent again."))
+        else:
+            flash(gettext("That notification is not there any more."), 'error')
+        return redirect(url_for('settings.notifications.queue_failed'))
+
+    @notifications_blueprint.route("/queue/item/<string:item_id>/delete", methods=['POST'])
+    @login_optionally_required
+    def queue_item_delete(item_id):
+        handler = _queue_handler()
+        if handler and handler.delete(item_id):
+            flash(gettext("Deleted."))
+        else:
+            flash(gettext("That notification is not there any more."), 'error')
+        return redirect(url_for('settings.notifications.queue_failed'))
+
     @notifications_blueprint.route("/apprise/services", methods=['GET'])
     @login_optionally_required
     def apprise_services():

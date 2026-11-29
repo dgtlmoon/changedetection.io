@@ -59,6 +59,7 @@ from changedetectionio.api import (
     WatchSingleHistory,
 )
 from changedetectionio.api.Search import Search
+from changedetectionio.api.NotificationQueue import NotificationFailedList, NotificationQueueList
 from changedetectionio.api.Changes import Changes
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES, MENU_SIDEBAR_ACTIONMODES_DEFAULT
 from changedetectionio.favicon_utils import get_favicon_mime_type
@@ -831,6 +832,9 @@ def changedetection_app(config=None, datastore_o=None):
 
     # Set datastore reference in notification queue for all_muted checking
     notification_q.set_datastore(datastore)
+    # How notifications are kept until they are sent (the file queue, or NOTIFICATION_QUEUE_HANDLER=minimum)
+    from changedetectionio import notification_mechanism
+    notification_mechanism.init_handler(datastore, notification_q)
 
     # One-shot validation/repair of persisted settings that may have gone stale between runs.
     clean_startup_state(datastore)
@@ -903,6 +907,13 @@ def changedetection_app(config=None, datastore_o=None):
         from changedetectionio.pluggy_interface import collect_sidebar_items
 
         return dict(plugin_sidebar_items=collect_sidebar_items(datastore))
+
+    @app.context_processor
+    def inject_notification_failed_count():
+        # The red count on the menu's "Notifications" link. A number the queue handler keeps, no directory is read
+        from changedetectionio import notification_mechanism
+        handler = notification_mechanism.get_handler()
+        return dict(notification_failed_count=handler.failed_count() if handler else 0)
 
     @app.context_processor
     def inject_has_visual_browser():
@@ -1060,6 +1071,10 @@ def changedetection_app(config=None, datastore_o=None):
     )
 
     watch_api.add_resource(Search, '/api/v1/search', resource_class_kwargs={'datastore': datastore})
+
+    # For monitoring: what is waiting to be sent, and what failed
+    watch_api.add_resource(NotificationQueueList, '/api/v1/notifications/queue', resource_class_kwargs={'datastore': datastore})
+    watch_api.add_resource(NotificationFailedList, '/api/v1/notifications/failed', resource_class_kwargs={'datastore': datastore})
 
     watch_api.add_resource(Changes, '/api/v1/changes', resource_class_kwargs={'datastore': datastore})
 
@@ -1684,6 +1699,9 @@ def changedetection_app(config=None, datastore_o=None):
             is_shutting_down=lambda: bool(getattr(datastore, 'stop_thread', False)),
         )
 
+        # What the notification queue handler kept from the last run is picked up before anything is sent
+        notification_mechanism.get_handler().start()
+
         # Start configurable number of notification workers (default 1)
         notification_workers = int(os.getenv("NOTIFICATION_WORKERS", "1"))
         for i in range(notification_workers):
@@ -1750,15 +1768,33 @@ def notification_runner(worker_id=0):
 
     with app.app_context():
         while not app.config.exit.is_set():
+            from changedetectionio import notification_mechanism
+            queue_handler = notification_mechanism.get_handler()
             try:
                 # Multiple workers can run concurrently (configurable via NOTIFICATION_WORKERS)
-                n_object = notification_q.get(block=False)
+                queued_item = notification_q.get(block=False)
             except queue.Empty:
+                # Whatever is due for another attempt goes back on the queue
+                if queue_handler:
+                    try:
+                        queue_handler.requeue_due()
+                    except Exception as e:
+                        logger.error(f"Notification worker {worker_id} - looking for notifications due again: {e}")
                 app.config.exit.wait(1)
 
             else:
+                # What is on the queue is the notification itself, or where the queue handler keeps it
+                try:
+                    n_object = queue_handler.load(queued_item) if queue_handler else queued_item
+                except Exception as e:
+                    logger.error(f"Notification worker {worker_id} - could not load a queued notification: {e}")
+                    n_object = None
+                if n_object is None:
+                    continue
+
                 now = datetime.now()
                 sent_obj = None
+                send_error = None
 
                 try:
                     from changedetectionio.notification.handler import process_notification
@@ -1788,6 +1824,7 @@ def notification_runner(worker_id=0):
                         sent_obj = process_notification(n_object, datastore)
 
                 except Exception as e:
+                    send_error = e
                     logger.error(
                         f"Notification worker {worker_id} - Watch URL: {n_object['watch_url']}  Error {str(e)}"
                     )
@@ -1808,6 +1845,16 @@ def notification_runner(worker_id=0):
                         app.config['watch_check_update_SIGNAL'].send(
                             app_context=app, watch_uuid=n_object.get('uuid')
                         )
+
+                # Tell the queue handler how it went: sent, or to be tried again / kept as failed
+                if queue_handler:
+                    try:
+                        if send_error is None:
+                            queue_handler.sent(queued_item, sent_obj)
+                        else:
+                            queue_handler.failed(queued_item, send_error)
+                    except Exception as e:
+                        logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
 
                 # Process notifications
                 # Shown on the notification log page, without the passwords and tokens of the notification URLs

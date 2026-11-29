@@ -304,6 +304,36 @@ components:
         Enter your API key in the "Authorize" button above to automatically populate all code examples.
 
   schemas:
+    NotificationQueueItem:
+      type: object
+      description: One notification to one notification URL, as the notification queue keeps it
+      properties:
+        id:
+          type: string
+          description: The notification's ID, the same for as long as it exists
+        age:
+          type: integer
+          description: Seconds since it was queued
+        queued_at:
+          type: integer
+          description: Unix timestamp of when it was queued
+        state_at:
+          type: integer
+          description: Unix timestamp - queued, not sent before this; failed, when it failed
+        type:
+          type: string
+          description: The notification service (the scheme of its notification URL, e.g. `discord`, `mailtos`)
+        index:
+          type: integer
+          description: Which of the notification URLs of its list this one is, 1-based
+        watch_uuid:
+          type: string
+          nullable: true
+          description: The watch it is about
+        attempts:
+          type: integer
+          description: Attempts made so far
+
     WatchBase:
       type: object
       properties:
@@ -2234,6 +2264,67 @@ paths:
           description: Notification URLs deleted successfully
         '400':
           description: No matching notification URLs found
+
+  /notifications/queue:
+    get:
+      operationId: listQueuedNotifications
+      tags: [Notifications]
+      summary: List queued notifications
+      description: |
+        Notifications that are waiting to be sent, or waiting for their next attempt after a failed one, oldest first.
+
+        Meant for monitoring: only what is safe to show anywhere is returned, never a notification URL or body.
+        Always an empty list when the instance runs with `NOTIFICATION_QUEUE_HANDLER=minimum`.
+      x-code-samples:
+        - lang: 'curl'
+          source: |
+            curl -X GET "http://localhost:5000/api/v1/notifications/queue" \
+              -H "x-api-key: YOUR_API_KEY"
+      responses:
+        '200':
+          description: The queued notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationQueueItem'
+              example:
+                - id: "1795952000123456789-1-discord-095be615-a8ad-4c33-8e9c-c7612fbf6c9f-1a2b3c4d"
+                  age: 95
+                  queued_at: 1795952000
+                  state_at: 1795952060
+                  type: "discord"
+                  index: 1
+                  watch_uuid: "095be615-a8ad-4c33-8e9c-c7612fbf6c9f"
+                  attempts: 1
+
+  /notifications/failed:
+    get:
+      operationId: listFailedNotifications
+      tags: [Notifications]
+      summary: List failed notifications
+      description: |
+        Notifications that could not be sent after every attempt, newest first. They stay here (15 days by
+        default) until they are retried or deleted on the Notifications > Failed page.
+
+        Meant for monitoring, e.g. alert when the length of this list grows. Only what is safe to show anywhere is
+        returned, never a notification URL or body.
+        Always an empty list when the instance runs with `NOTIFICATION_QUEUE_HANDLER=minimum`.
+      x-code-samples:
+        - lang: 'curl'
+          source: |
+            curl -X GET "http://localhost:5000/api/v1/notifications/failed" \
+              -H "x-api-key: YOUR_API_KEY"
+      responses:
+        '200':
+          description: The failed notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationQueueItem'
 
   /search:
     get:

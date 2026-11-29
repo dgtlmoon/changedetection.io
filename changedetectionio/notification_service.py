@@ -480,6 +480,15 @@ class NotificationService:
     def __init__(self, datastore, notification_q):
         self.datastore = datastore
         self.notification_q = notification_q
+
+    def _enqueue(self, n_object):
+        """For sending: through the application's notification queue handler (the file queue by default, see
+        notification_mechanism/), or straight onto a queue that is not the application's own."""
+        from changedetectionio import notification_mechanism
+        handler = notification_mechanism.handler_for(self.notification_q)
+        if handler:
+            return handler.put(n_object)
+        return self.notification_q.put(n_object)
     
     def queue_notification_for_watch(self, n_object: NotificationContextData, watch, date_index_from=-2, date_index_to=-1):
         """
@@ -533,7 +542,7 @@ class NotificationService:
 
         if self.notification_q:
             logger.debug("Queued notification for sending")
-            self.notification_q.put(n_object)
+            self._enqueue(n_object)
         else:
             logger.debug("Not queued, no queue defined. Just returning processed data")
             return n_object
@@ -627,7 +636,7 @@ Thanks - Your omniscient changedetection.io installation.
                 'uuid': watch.get('uuid'),
             })
             n_object.update(extra or {})
-            self.notification_q.put(n_object)
+            self._enqueue(n_object)
         return bool(senders)
 
     def send_step_failure_notification(self, watch_uuid, step_n):

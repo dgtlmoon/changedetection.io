@@ -1,0 +1,10 @@
+{#- The tabs of the notification pages, as links between them: each list is a page of its own.
+    `state`: 'queued' | 'failed' | 'sent', which one is open. #}
+<div class="tabs collapsable">
+    <ul>
+        <li class="tab"><a href="{{ url_for('settings.notifications.apprise') }}">{{ _('Default Notifications') }}</a></li>
+        <li class="tab {{ 'active' if state == 'queued' }}"><a href="{{ url_for('settings.notifications.queue') }}">{{ _('Queued') }}</a></li>
+        <li class="tab {{ 'active' if state == 'failed' }}"><a href="{{ url_for('settings.notifications.queue_failed') }}">{{ _('Failed') }}{% if failed_count %} <span class="tab-count tab-count--failed">{{ failed_count|format_int_locale }}</span>{% endif %}</a></li>
+        <li class="tab {{ 'active' if state == 'sent' }}"><a href="{{ url_for('settings.notifications.queue_sent') }}">{{ _('Sent') }}</a></li>
+    </ul>
+</div>

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+{#- One list of the notification queue: waiting to be sent, failed, or sent. A directory listing, nothing about a
+    notification is read until its row is opened (queue-item.html). See notification_mechanism/ #}
+<div class="edit-form notification-queue">
+    {% include '_queue_tabs.html' %}
+    <div class="box-wrap inner">
+        <div class="notification-queue-pane">
+            <p class="notification-queue-intro">
+                {%- if state == 'queued' -%}
+                    {{ _('Notifications waiting to be sent, or waiting for another attempt after one that failed.') }}
+                {%- elif state == 'failed' -%}
+                    {{ _('Notifications that could not be sent after every attempt. They are kept here to be sent again or deleted.') }}
+                {%- else -%}
+                    {{ _('The most recent notifications that were sent.') }}
+                {%- endif -%}
+            </p>
+            {% if list_message %}
+            <div class="notification-queue-message">{{ list_message }}</div>
+            {% endif %}
+
+            {% if entries %}
+            <table class="pure-table notification-queue-table" id="notification-queue-{{ state }}">
+                <thead>
+                <tr>
+                    <th>{{ _('Service') }}</th>
+                    <th>{{ _('Watch') }}</th>
+                    <th>{{ _('Queued') }}</th>
+                    <th>
+                        {%- if state == 'queued' %}{{ _('Next attempt') }}{% elif state == 'failed' %}{{ _('Failed') }}{% else %}{{ _('Sent') }}{% endif -%}
+                    </th>
+                    <th>{{ _('Attempts') }}</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for entry in entries %}
+                <tr data-id="{{ entry.id }}">
+                    <td><span class="notification-queue-type">{{ entry.type }}</span> <span class="notification-queue-index">#{{ entry.index }}</span></td>
+                    <td class="notification-queue-watch">
+                        {%- if entry.watch_label -%}
+                            <a href="{{ url_for('ui.ui_edit.edit_page', uuid=entry.watch_uuid) }}">{{ entry.watch_label }}</a>
+                        {%- elif entry.watch_uuid -%}
+                            <span class="notification-queue-gone">{{ _('(watch deleted)') }}</span>
+                        {%- else -%}
+                            -
+                        {%- endif -%}
+                    </td>
+                    <td>{{ entry.queued_at|format_timestamp_timeago }}</td>
+                    <td>
+                        {%- if state == 'queued' and entry.attempts == 0 -%}
+                            {{ _('Now') }}
+                        {%- else -%}
+                            {{ entry.state_at|format_timestamp_timeago }}
+                        {%- endif -%}
+                    </td>
+                    <td>{{ entry.attempts }}</td>
+                    <td class="notification-queue-actions">
+                        <a class="cdio-btn button-small" href="{{ url_for('settings.notifications.queue_item', item_id=entry.id) }}">{{ _('Details') }}</a>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="notification-queue-empty" id="notification-queue-empty">
+                {%- if state == 'queued' %}{{ _('Nothing is waiting to be sent.') }}{% elif state == 'failed' %}{{ _('No failed notifications.') }}{% else %}{{ _('Nothing was sent yet.') }}{% endif -%}
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

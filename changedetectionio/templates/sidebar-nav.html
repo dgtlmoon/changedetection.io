@@ -108,6 +108,10 @@
            title="{{ _('Notifications') }}">
             <i data-feather="bell" class="action-icon"></i>
             <span class="action-label">{{ _('Notifications') }}</span>
+            {#- Notifications that could not be sent, see /settings/notifications/queue/failed #}
+            {%- if notification_failed_count %}
+            <span class="action-badge action-badge--count action-badge--failed" id="notification-failed-count" title="{{ _('Failed notifications') }}">{{ notification_failed_count|format_int_locale }}</span>
+            {%- endif %}
         </a>
     </li>
     {# Links added by plugins and built-in plugins (register_sidebar_items hook) #}

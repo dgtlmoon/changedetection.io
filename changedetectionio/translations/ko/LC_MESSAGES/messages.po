@@ -1137,6 +1137,10 @@ msgid "Connected"
 msgstr "연결됨"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Failed"
 msgstr "실패"
 
@@ -1517,11 +1521,40 @@ msgid "Incoming · AI assistants"
 msgstr "들어오는 연결 · AI 어시스턴트"
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification is not there any more."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Queued to be sent again."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/ui/__init__.py
+msgid "Deleted."
+msgstr "삭제되었습니다."
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "Unknown notification service"
 msgstr "알 수 없는 알림 서비스"
 
+#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "Default Notifications"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Queued"
+msgstr "대기 중"
+
+#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Sent"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
@@ -1562,6 +1595,81 @@ msgstr "자세히 보기"
 
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "Back to settings"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "Send again"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
+msgid "Delete"
+msgstr "삭제"
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "Sent to"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Attempts"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "Format"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "No attempt was made yet."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+msgid "Body"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Notifications waiting to be sent, or waiting for another attempt after one that failed."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Notifications that could not be sent after every attempt. They are kept here to be sent again or deleted."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "The most recent notifications that were sent."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Service"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Next attempt"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "(watch deleted)"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Now"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Details"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Nothing is waiting to be sent."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "No failed notifications."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Nothing was sent yet."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/notification-log.html
@@ -2256,11 +2364,6 @@ msgstr "<p>그룹 <strong>%(title)s</strong>을(를) 삭제하시겠습니까?</
 msgid "<p>Only the group is deleted, its watches are kept.</p>"
 msgstr ""
 
-#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
-msgid "Delete"
-msgstr "삭제"
-
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Deletes and removes tag"
 msgstr "태그 삭제 및 제거"
@@ -2394,10 +2497,6 @@ msgstr "기록 지우기"
 #, python-brace-format
 msgid "The watch by UUID {} does not exist."
 msgstr "UUID {}의 모니터링이 존재하지 않습니다."
-
-#: changedetectionio/blueprint/ui/__init__.py
-msgid "Deleted."
-msgstr "삭제되었습니다."
 
 #: changedetectionio/blueprint/ui/__init__.py
 msgid "Cloned, you are editing the new watch."
@@ -3191,11 +3290,6 @@ msgid "Running now"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Queued"
-msgstr "대기 중"
-
-#: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Clear Queue?"
 msgstr ""
 
@@ -3886,6 +3980,8 @@ msgstr "빈 값은 허용되지 않습니다."
 msgid "Invalid value."
 msgstr "값이 잘못되었습니다."
 
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #: changedetectionio/forms.py
 msgid "Watch"
@@ -4049,7 +4145,8 @@ msgstr "다음을 포함한 줄 추출"
 msgid "Extract text"
 msgstr "텍스트 추출"
 
-#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html changedetectionio/forms.py
 msgid "Title"
 msgstr "제목"
 
@@ -4687,6 +4784,13 @@ msgstr "필수"
 #: changedetectionio/notification/apprise_form.py
 msgid "The URL must start with http:// or https://"
 msgstr "URL은 http:// 또는 https://로 시작해야 합니다"
+
+#: changedetectionio/notification_mechanism/Minimum.py
+#, python-format
+msgid ""
+"The '%(name)s' notification queue handler sends each notification straight away and keeps no lists: nothing is shown "
+"here, and a notification that fails is not tried again. Remove %(env)s=%(name)s to use the file queue."
+msgstr ""
 
 #: changedetectionio/processors/extract.py
 msgid "That RegEx took too long to run, try a simpler one."
@@ -6134,6 +6238,10 @@ msgstr "검색 또는 Alt+S 키 사용"
 
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Queue"
+msgstr ""
+
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Failed notifications"
 msgstr ""
 
 #: changedetectionio/templates/sidebar-nav.html

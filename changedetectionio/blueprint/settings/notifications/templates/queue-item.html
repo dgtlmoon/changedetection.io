@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block content %}
+{#- One notification of the queue: where it goes (never the notification URL itself, only its masked form), what
+    is sent, and every attempt made. #}
+{%- set state = item.state -%}
+<div class="edit-form notification-queue">
+    {% include '_queue_tabs.html' %}
+    <div class="box-wrap inner">
+        <div class="notification-queue-pane notification-queue-item" id="notification-queue-item">
+            <h3>
+                <span class="notification-queue-type">{{ item.type }}</span> <span class="notification-queue-index">#{{ item.index }}</span>
+                <span class="notification-queue-state notification-queue-state--{{ item.state }}">
+                    {%- if item.state == 'queued' %}{{ _('Queued') }}{% elif item.state == 'failed' %}{{ _('Failed') }}{% else %}{{ _('Sent') }}{% endif -%}
+                </span>
+            </h3>
+
+            {% if item.state == 'failed' %}
+            <div class="notification-queue-item-actions">
+                <form method="POST" action="{{ url_for('settings.notifications.queue_item_retry', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="pure-button pure-button-primary" id="notification-retry">{{ _('Send again') }}</button>
+                </form>
+                <form method="POST" action="{{ url_for('settings.notifications.queue_item_delete', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="pure-button button-error" id="notification-delete">{{ _('Delete') }}</button>
+                </form>
+            </div>
+            {% endif %}
+
+            <table class="pure-table notification-queue-summary">
+                <tbody>
+                <tr><th>{{ _('Watch') }}</th><td>
+                    {%- if watch -%}<a href="{{ url_for('ui.ui_edit.edit_page', uuid=item.watch_uuid) }}">{{ watch.label }}</a>
+                    {%- elif item.watch_url -%}{{ item.watch_url }}
+                    {%- else -%}-{%- endif -%}
+                </td></tr>
+                <tr><th>{{ _('Sent to') }}</th><td><code>{{ item.url_masked or '-' }}</code></td></tr>
+                <tr><th>{{ _('Queued') }}</th><td>{{ item.queued_at|format_timestamp_timeago }}</td></tr>
+                <tr><th>{{ _('Attempts') }}</th><td>{{ item.attempts }}</td></tr>
+                <tr><th>{{ _('Format') }}</th><td>{{ item.format or '-' }}</td></tr>
+                </tbody>
+            </table>
+
+            <h4>{{ _('Attempts') }}</h4>
+            {% if item.attempts_log %}
+            <ol class="notification-queue-attempts">
+                {% for attempt in item.attempts_log %}
+                <li class="{{ 'ok' if attempt.ok else 'failed' }}">
+                    <strong>{{ _('Sent') if attempt.ok else _('Failed') }}</strong> - {{ attempt.at|format_timestamp_timeago }}
+                    {% if attempt.error %}<pre class="notification-queue-error">{{ attempt.error }}</pre>{% endif %}
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p>{{ _('No attempt was made yet.') }}</p>
+            {% endif %}
+
+            <h4>{{ _('Title') }}</h4>
+            <pre class="notification-queue-body">{{ item.title or '' }}</pre>
+            <h4>{{ _('Body') }}</h4>
+            <pre class="notification-queue-body">{{ item.body or '' }}</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -108,3 +108,91 @@ hr.settings-divider {
   background: var(--color-background-code);
   border-radius: 0 3px 3px 0;
 }
+
+// The notification queue pages (Queued / Failed / Sent and one notification), see notification_mechanism/
+.notification-queue {
+  .tab-count {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 0 0.4em;
+    border-radius: 999px;
+    font-size: 0.75em;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--color-white);
+    background: var(--color-background-button-tag);
+    &--failed {
+      background: var(--color-background-button-error);
+    }
+  }
+  .notification-queue-intro {
+    margin-top: 0;
+    color: var(--color-text-input-description);
+  }
+  .notification-queue-message {
+    margin: 0 0 1em 0;
+    padding: 0.7em 1em;
+    border-left: 4px solid var(--color-background-button-error);
+    background: var(--color-background-table-thead);
+    border-radius: var(--common-round-border);
+  }
+  .notification-queue-table,
+  .notification-queue-summary {
+    width: 100%;
+    td, th {
+      padding: 0.45em 0.7em;
+      vertical-align: middle;
+    }
+  }
+  .notification-queue-summary th {
+    width: 9em;
+    text-align: left;
+    font-weight: 600;
+  }
+  .notification-queue-type {
+    font-weight: 600;
+    font-family: var(--font-monospace, monospace);
+  }
+  .notification-queue-index,
+  .notification-queue-gone {
+    color: var(--color-text-input-description);
+  }
+  .notification-queue-actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .notification-queue-state {
+    margin-left: 0.6em;
+    padding: 0.15em 0.6em;
+    border-radius: 999px;
+    font-size: 0.7em;
+    vertical-align: middle;
+    color: var(--color-white);
+    background: var(--color-background-button-tag);
+    &--failed { background: var(--color-background-button-error); }
+    &--sent { background: var(--color-background-button-success); }
+  }
+  .notification-queue-item-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1em;
+  }
+  .notification-queue-attempts li {
+    margin-bottom: 0.4em;
+    &.failed strong { color: var(--color-background-button-error); }
+    &.ok strong { color: var(--color-background-button-success); }
+  }
+  .notification-queue-error,
+  .notification-queue-body {
+    margin: 0.3em 0 0 0;
+    padding: 0.6em 0.8em;
+    max-height: 22em;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.85em;
+    border-radius: var(--common-round-border);
+    background: var(--color-background-table-thead);
+  }
+}
