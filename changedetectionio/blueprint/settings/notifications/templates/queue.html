@@ -36,6 +36,22 @@
             <div class="notification-queue-message">{{ list_message }}</div>
             {% endif %}
 
+            {#- Hold everything back: notifications wait, and a waiting one can be edited before it is sent #}
+            {%- if can_pause %}
+            <form method="POST" action="{{ url_for('settings.notifications.queue_pause') }}" class="nq-pause{{ ' is-paused' if paused }}" id="nq-pause">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <i data-feather="{{ 'pause-circle' if paused else 'send' }}"></i>
+                <span class="nq-pause-label">{{ _('Pause all sending') }}</span>
+                <span class="seg" role="group" aria-label="{{ _('Pause all sending') }}">
+                    <button type="submit" name="paused" value="on" class="{{ 'active' if paused }}" id="nq-pause-on">{{ _('On') }}</button>
+                    <button type="submit" name="paused" value="off" class="{{ 'active' if not paused }}" id="nq-pause-off">{{ _('Off') }}</button>
+                </span>
+                {%- if paused %}
+                <span class="nq-pause-note">{{ _('Nothing is being sent. Waiting notifications can be edited from their menu.') }}</span>
+                {%- endif %}
+            </form>
+            {%- endif %}
+
             {#- The filters: each button says what it is set to and opens the dialog #}
             <div class="nq-filterbar" id="nq-filterbar">
                 <button type="button" class="nq-filter{{ ' active' if filters.state }}" data-nq-open-filters>
@@ -90,6 +106,37 @@
                 </form>
             </dialog>
 
+            {#- A waiting notification, changed before it is sent. A textarea and not an editable page element: what
+                is edited is the template's source (its tokens, line breaks, markup as text), which has to
+                go back exactly as typed. Shown as a dialog by notification-queue.js, in the page without it. #}
+            {%- if editing %}
+            <dialog class="modal-dialog nq-edit-dialog" id="nq-edit" aria-labelledby="nq-edit-title" open>
+                <form method="POST" action="{{ url_for('settings.notifications.queue_item_edit', item_id=selected.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="modal-header"><h2 class="modal-title" id="nq-edit-title">{{ _('Edit notification before sending') }}</h2></div>
+                    <div class="modal-body">
+                        <dl class="nq-summary nq-edit-summary">
+                            <dt>{{ _('Service') }}</dt><dd><span class="notification-queue-type">{{ selected.type }}</span> <span class="notification-queue-index">#{{ selected.index }}</span></dd>
+                            <dt>{{ _('Watch') }}</dt><dd>{{ selected.watch_label or selected.watch_url or '-' }}</dd>
+                            <dt>{{ _('Sent to') }}</dt><dd><code>{{ selected.url_masked or '-' }}</code></dd>
+                            <dt>{{ _('File') }}</dt>
+                            <dd><code class="nq-id">{{ selected.path }}</code>
+                                <button type="button" class="nq-copy-inline" data-nq-copy="{{ selected.path }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy path') }}</span></button></dd>
+                        </dl>
+                        <label for="nq-edit-title-field">{{ _('Title') }}</label>
+                        <input type="text" id="nq-edit-title-field" name="notification_title" value="{{ selected.title or '' }}" class="nq-edit-field" spellcheck="false">
+                        <label for="nq-edit-body-field">{{ _('Body') }}</label>
+                        <textarea id="nq-edit-body-field" name="notification_body" class="nq-edit-field nq-edit-body" rows="14" spellcheck="false">{{ selected.body or '' }}</textarea>
+                        <p class="nq-muted nq-edit-hint">{{ _('This changes this one notification only. Its tokens (the diff, the watch URL ...) are filled in when it is sent.') }}</p>
+                    </div>
+                    <div class="modal-footer">
+                        <a class="pure-button modal-btn-cancel" href="{{ nq_url(page=page_number, id=selected.id) }}" data-nq-close-edit>{{ _('Cancel') }}</a>
+                        <button type="submit" class="pure-button pure-button-primary" id="nq-edit-save">{{ _('Save') }}</button>
+                    </div>
+                </form>
+            </dialog>
+            {%- endif %}
+
             <div class="nq-split{{ ' has-selection' if selected }}">
                 <div class="nq-list" id="notification-queue-list">
                     {%- for day in days %}
@@ -108,6 +155,9 @@
                                 <ul>
                                     <li><a href="{{ nq_url(page=page_number, id=item.id) }}"><i data-feather="file-text"></i>{{ _('View logs') }}</a></li>
                                     <li><button type="button" data-nq-copy="{{ item.id }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy ID') }}</span></button></li>
+                                    {%- if paused and item.state == 'queued' and not item.sending %}
+                                    <li><a href="{{ nq_url(page=page_number, id=item.id) }}&amp;edit=1" class="nq-edit-link"><i data-feather="edit-3"></i>{{ _('Edit') }}</a></li>
+                                    {%- endif %}
                                     {%- if item.state != 'queued' %}
                                     <li>
                                         <form method="POST" action="{{ url_for('settings.notifications.queue_item_replay', item_id=item.id) }}">
@@ -172,6 +222,11 @@
                         {%- endif %}
                     </div>
                     {%- endif %}
+                    {%- if paused and selected.state == 'queued' and not selected.sending %}
+                    <div class="notification-queue-item-actions">
+                        <a class="pure-button button-small" id="notification-edit" href="{{ nq_url(page=page_number, id=selected.id) }}&amp;edit=1"><i data-feather="edit-3"></i> {{ _('Edit') }}</a>
+                    </div>
+                    {%- endif %}
                     <dl class="nq-summary">
                         <dt>{{ _('Watch') }}</dt>
                         <dd>{% if selected.watch_label %}<a href="{{ url_for('ui.ui_edit.edit_page', uuid=selected.watch_uuid) }}">{{ selected.watch_label }}</a>{% else %}{{ selected.watch_url or '-' }}{% endif %}
@@ -182,6 +237,7 @@
                         <dt>{{ _('Format') }}</dt><dd>{{ selected.format or '-' }}</dd>
                         <dt>{{ _('Screenshot') }}</dt><dd>{{ _('Attached') if selected.has_screenshot else '-' }}</dd>
                         <dt>{{ _('ID') }}</dt><dd><code class="nq-id">{{ selected.id }}</code></dd>
+                        {%- if selected.edited %}<dt>{{ _('Edited') }}</dt><dd>{{ _('Changed by hand before sending') }}</dd>{% endif %}
                     </dl>
 
                     <h4>{{ _('Attempts') }}</h4>

@@ -105,6 +105,10 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             days[-1]['items'].append(item)
 
         selected = handler.get_item(request.args.get('id')) if handler and request.args.get('id') else None
+        paused = bool(handler and handler.is_paused())
+        # Changing what waits, only while nothing is being sent (the row menu's "Edit")
+        editing = bool(selected and paused and request.args.get('edit')
+                       and selected['state'] == 'queued' and not selected.get('sending'))
         if selected:
             selected_watch = watches.get(selected.get('watch_uuid'))
             selected['watch_label'] = selected_watch.label if selected_watch else None
@@ -124,6 +128,9 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
                                  state_counts=page.state_counts if page else {},
                                  types=page.types if page else [],
                                  selected=selected,
+                                 editing=editing,
+                                 paused=paused,
+                                 can_pause=bool(handler and handler.can_pause),
                                  updated_at=datetime.datetime.now().strftime('%H:%M:%S'),
                                  list_message=handler.list_message() if handler else None)
         response = make_response(output)
@@ -150,6 +157,30 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         if not handler or not handler.get_item(item_id):
             flash(gettext("That notification is not there any more."), 'error')
             return redirect(url_for('settings.notifications.queue'))
+        return redirect(url_for('settings.notifications.queue', id=item_id))
+
+    @notifications_blueprint.route("/queue/pause", methods=['POST'])
+    @login_optionally_required
+    def queue_pause():
+        handler = _queue_handler()
+        if handler and handler.can_pause:
+            paused = request.form.get('paused') == 'on'
+            handler.set_paused(paused)
+            if paused:
+                flash(gettext("Sending is paused. Notifications wait here, and a waiting one can be edited before it goes out."), 'notice')
+            else:
+                flash(gettext("Sending is on again."))
+        return redirect(url_for('settings.notifications.queue'))
+
+    @notifications_blueprint.route("/queue/item/<string:item_id>/edit", methods=['POST'])
+    @login_optionally_required
+    def queue_item_edit(item_id):
+        handler = _queue_handler()
+        if handler and handler.update_item(item_id, title=request.form.get('notification_title', ''),
+                                           body=request.form.get('notification_body', '')):
+            flash(gettext("Notification changed, it goes out like this when sending is on again."))
+        else:
+            flash(gettext("That notification cannot be changed: it is not waiting any more, or sending is not paused."), 'error')
         return redirect(url_for('settings.notifications.queue', id=item_id))
 
     @notifications_blueprint.route("/queue/item/<string:item_id>/replay", methods=['POST'])

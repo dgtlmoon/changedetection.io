@@ -660,6 +660,7 @@ msgid "deleted groups"
 msgstr "삭제된 그룹"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/edit.py
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Edit"
@@ -1182,6 +1183,7 @@ msgid ""
 msgstr "꺼짐: MCP 및 OAuth 엔드포인트가 꺼져 있어 어떤 어시스턴트도 연결할 수 없습니다. 여기의 모든 설정은 미리 해 둘 수 있습니다."
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Off"
 msgstr "꺼짐"
 
@@ -1531,6 +1533,22 @@ msgid "That notification is not there any more."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Sending is paused. Notifications wait here, and a waiting one can be edited before it goes out."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Sending is on again."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notification changed, it goes out like this when sending is on again."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification cannot be changed: it is not waiting any more, or sending is not paused."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "Queued to be sent again."
 msgstr ""
 
@@ -1611,6 +1629,14 @@ msgid "Queued"
 msgstr "대기 중"
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Pause all sending"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Nothing is being sent. Waiting notifications can be edited from their menu."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Status"
 msgstr ""
@@ -1646,6 +1672,34 @@ msgid "Apply"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Edit notification before sending"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Sent to"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "File"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Copy path"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Copied"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Body"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "This changes this one notification only. Its tokens (the diff, the watch URL ...) are filled in when it is sent."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "(watch deleted)"
 msgstr ""
 
@@ -1655,10 +1709,6 @@ msgstr "작업"
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "View logs"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Copied"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -1724,10 +1774,6 @@ msgid "only this watch"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Sent to"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Attempts"
 msgstr ""
 
@@ -1749,11 +1795,15 @@ msgid "ID"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "No attempt was made yet."
+msgid "Edited"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Body"
+msgid "Changed by hand before sending"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "No attempt was made yet."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -4113,7 +4163,8 @@ msgstr "알림 기본 URL 재정의"
 msgid "Not set"
 msgstr "설정되지 않음"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/blueprint/tags/form.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html changedetectionio/blueprint/tags/form.py
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/forms.py
 msgid "Save"
 msgstr "저장"
@@ -4289,7 +4340,8 @@ msgstr "프록시"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "페이지에서 필터를 더 이상 찾을 수 없으면 알림 보내기"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html changedetectionio/forms.py
 msgid "On"
 msgstr "켜짐"
 

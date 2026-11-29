@@ -59,6 +59,8 @@ SENT_DIR = 'sent'
 STATE_DIRS = {STATE_QUEUED: QUEUE_DIR, STATE_FAILED: FAIL_DIR, STATE_SENT: SENT_DIR}
 # In fail/: when the failed list was last looked at, see acknowledge_failed()
 SEEN_MARKER = '.seen'
+# In notifications/: there while all sending is paused, see set_paused()
+PAUSED_MARKER = '.paused'
 
 _ID = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)-(?P<rand>[a-z0-9]{6,16})'
 ID_RE = re.compile(rf'^{_ID}$')
@@ -156,9 +158,11 @@ def _screenshot_prefix(parsed):
 
 class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
     name = HANDLER_FILE
+    can_pause = True
 
     def __init__(self, datastore, notification_q):
         super().__init__(datastore, notification_q)
+        self._paused = False
         self.base_path = os.path.join(datastore.datastore_path, 'notifications')
         self._lock = threading.Lock()
         # (not before, filename) of what waits in queue/ for its next attempt
@@ -192,6 +196,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 self._waiting = waiting
                 heapq.heapify(self._waiting)
             self._recount_failed()
+            self._paused = os.path.isfile(os.path.join(self.base_path, PAUSED_MARKER))
             self._ready = True
         except OSError as e:
             # Still sends: put() falls back to the in-memory queue for as long as the directory can't be used
@@ -333,6 +338,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
 
         from changedetectionio.notification_service import FormattableTimestamp, NotificationContextData
         data.pop('attempts_log', None)
+        data.pop('edits_log', None)
         data.pop('engine', None)
         change_timestamp = data.pop('change_timestamp', None)
         n_object = NotificationContextData(data)
@@ -627,6 +633,10 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             'url_masked': mask_notification_url(urls[0]) if urls else None,
             'attempts_log': data.get('attempts_log') or [],
             'has_screenshot': bool(self._screenshot_path(which, FILENAME_RE.match(filename))),
+            # Where it is kept, for whoever wants to look at the file itself
+            'path': os.path.join(self._dir(which), filename),
+            'edited': bool(data.get('edits_log')),
+            'sending': FILENAME_RE.match(filename).group('state') == 's',
         })
         return item
 
@@ -640,6 +650,44 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         self._recount_failed()
         parsed = FILENAME_RE.match(new_name)
         self.notification_q.put({'spool_file': new_name, 'uuid': None if parsed.group('watch') == 'none' else parsed.group('watch')})
+        return True
+
+    def is_paused(self):
+        return self._paused
+
+    def set_paused(self, paused):
+        marker = os.path.join(self.base_path, PAUSED_MARKER)
+        try:
+            if paused:
+                with open(marker, 'w') as f:
+                    f.write(str(int(time.time())))
+            elif os.path.isfile(marker):
+                os.remove(marker)
+        except OSError as e:
+            logger.error(f"Could not keep the paused state of the notification queue for the next start: {e}")
+        self._paused = bool(paused)
+        logger.info(f"Notification sending {'paused' if paused else 'resumed'}")
+
+    def update_item(self, item_id, title=None, body=None):
+        if not self._paused:
+            return False
+        which, filename = self._find(item_id, dirs=(QUEUE_DIR,))
+        # Not one a runner has claimed (.s): that one is on its way out
+        if not filename or FILENAME_RE.match(filename).group('state') != 't':
+            return False
+        path = os.path.join(self._dir(QUEUE_DIR), filename)
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            if title is not None:
+                data['notification_title'] = title
+            if body is not None:
+                data['notification_body'] = body
+            data.setdefault('edits_log', []).append({'at': int(time.time())})
+            _write_json(path, data)
+        except (OSError, ValueError) as e:
+            logger.error(f"Queued notification {item_id} could not be changed: {e}")
+            return False
         return True
 
     def replay(self, item_id):

@@ -16,6 +16,15 @@ $(function () {
         });
     }
 
+    // Editing a waiting notification: the form is in the page already, shown as a dialog here
+    const edit = document.getElementById('nq-edit');
+    if (edit && edit.showModal) {
+        edit.removeAttribute('open');
+        edit.showModal();
+        const body = edit.querySelector('textarea');
+        if (body) body.focus();
+    }
+
     // A row's menu: closed by a click anywhere else, Escape, or opening another one
     $(document).on('click keydown', function (e) {
         if (e.type === 'keydown' && e.key !== 'Escape') return;

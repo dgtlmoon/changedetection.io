@@ -662,6 +662,7 @@ msgid "deleted groups"
 msgstr "已刪除的群組"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/edit.py
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Edit"
@@ -1183,6 +1184,7 @@ msgid ""
 msgstr "關閉：MCP 與 OAuth 端點已關閉，任何助理都無法連線。這裡的所有設定仍可事先完成。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Off"
 msgstr "關"
 
@@ -1524,6 +1526,22 @@ msgid "That notification is not there any more."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Sending is paused. Notifications wait here, and a waiting one can be edited before it goes out."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Sending is on again."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notification changed, it goes out like this when sending is on again."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification cannot be changed: it is not waiting any more, or sending is not paused."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "Queued to be sent again."
 msgstr ""
 
@@ -1604,6 +1622,14 @@ msgid "Queued"
 msgstr "已排程"
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Pause all sending"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Nothing is being sent. Waiting notifications can be edited from their menu."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Status"
 msgstr "狀態"
@@ -1639,6 +1665,34 @@ msgid "Apply"
 msgstr "套用"
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Edit notification before sending"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Sent to"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "File"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Copy path"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Copied"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Body"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "This changes this one notification only. Its tokens (the diff, the watch URL ...) are filled in when it is sent."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "(watch deleted)"
 msgstr ""
 
@@ -1648,10 +1702,6 @@ msgstr "操作"
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "View logs"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Copied"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -1717,10 +1767,6 @@ msgid "only this watch"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Sent to"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Attempts"
 msgstr ""
 
@@ -1742,11 +1788,15 @@ msgid "ID"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "No attempt was made yet."
+msgid "Edited"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Body"
+msgid "Changed by hand before sending"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "No attempt was made yet."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -4106,7 +4156,8 @@ msgstr "通知基礎 URL 覆寫"
 msgid "Not set"
 msgstr "未設定"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/blueprint/tags/form.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html changedetectionio/blueprint/tags/form.py
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/forms.py
 msgid "Save"
 msgstr "儲存"
@@ -4282,7 +4333,8 @@ msgstr "代理伺服器"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "當頁面上找不到過濾器時發送通知"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html changedetectionio/forms.py
 msgid "On"
 msgstr "開啟"
 

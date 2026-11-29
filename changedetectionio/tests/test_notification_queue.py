@@ -388,3 +388,46 @@ def test_query_pages_filters_and_replay(client, live_server, measure_memory_usag
     replayed = handler.notification_q.get()
     assert sent_id not in replayed['spool_file']
     assert len(handler.load(replayed)['notification_urls']) == 1
+
+
+def test_pause_all_sending_and_edit_what_waits(client, live_server, measure_memory_usage, datastore_path, handler):
+    """Paused: nothing is sent, notifications wait, and a waiting one can be changed before it goes out."""
+    handler.put(_n_object(None, ['json://first.example/']))
+    item_id = handler.list_queued()[0]['id']
+
+    # Not while sending is on
+    assert not handler.is_paused()
+    assert not handler.update_item(item_id, title='Changed', body='Changed')
+    page = client.get(url_for('settings.notifications.queue')).data
+    assert b'id="nq-pause"' in page and b'nq-edit-link' not in page
+
+    res = client.post(url_for('settings.notifications.queue_pause'), data={'paused': 'on'}, follow_redirects=True)
+    assert handler.is_paused()
+    assert b'Sending is paused' in res.data and b'nq-edit-link' in res.data
+    # Kept for the next start
+    assert notification_mechanism_create(handler).is_paused()
+
+    # The form, with what is being edited above it
+    res = client.get(url_for('settings.notifications.queue', id=item_id, edit=1))
+    assert b'id="nq-edit"' in res.data and b'Body {{current_snapshot}}' in res.data
+    assert handler.get_item(item_id)['path'].encode() in res.data
+
+    res = client.post(url_for('settings.notifications.queue_item_edit', item_id=item_id),
+                      data={'notification_title': 'Edited title', 'notification_body': 'Edited body {{watch_url}}\nsecond line'},
+                      follow_redirects=True)
+    assert b'Notification changed' in res.data
+    detail = handler.get_item(item_id)
+    assert detail['title'] == 'Edited title' and detail['body'] == 'Edited body {{watch_url}}\nsecond line' and detail['edited']
+
+    # Sending on again: it goes out as it was changed, and can no longer be edited
+    client.post(url_for('settings.notifications.queue_pause'), data={'paused': 'off'}, follow_redirects=True)
+    assert not handler.is_paused() and not notification_mechanism_create(handler).is_paused()
+    assert not handler.update_item(item_id, body='Too late')
+    n_object = handler.load(handler.notification_q.get())
+    assert n_object['notification_body'] == 'Edited body {{watch_url}}\nsecond line'
+    assert 'edits_log' not in n_object
+
+    # One that is being sent is not edited, paused or not
+    handler.set_paused(True)
+    assert not handler.update_item(item_id, body='It is on its way')
+    handler.set_paused(False)

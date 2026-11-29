@@ -1770,6 +1770,10 @@ def notification_runner(worker_id=0):
         while not app.config.exit.is_set():
             from changedetectionio import notification_delivery
             queue_handler = notification_delivery.get_handler()
+            # "Pause all sending" on the notification activity page: everything waits where it is
+            if queue_handler and queue_handler.is_paused():
+                app.config.exit.wait(1)
+                continue
             try:
                 # Multiple workers can run concurrently (configurable via NOTIFICATION_WORKERS)
                 queued_item = notification_q.get(block=False)

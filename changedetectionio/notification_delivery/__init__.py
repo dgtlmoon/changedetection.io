@@ -149,6 +149,23 @@ class NotificationQueueHandler(ABC):
         """A failed notification is thrown away. True when it was there."""
         return False
 
+    # ---- Holding everything back, and changing what waits ------------------------------------------------
+    # False for a handler that cannot hold notifications back (it keeps nothing to hold)
+    can_pause = False
+
+    def is_paused(self):
+        """True while nothing is to be sent: notifications are still taken and wait. Asked by the runner before
+        every send, so it has to cost nothing."""
+        return False
+
+    def set_paused(self, paused):
+        """Hold all sending back, or let it go again. Survives a restart."""
+
+    def update_item(self, item_id, title=None, body=None):
+        """Change the title and body of a notification that is waiting, before it is sent. Only while sending is
+        paused, so that it cannot be sent in the middle of being changed. True when it was changed."""
+        return False
+
     def replay(self, item_id):
         """Send a notification again: a failed one is retried, one that was sent is queued once more as a new
         notification (the sent one stays where it is). True when it was there."""

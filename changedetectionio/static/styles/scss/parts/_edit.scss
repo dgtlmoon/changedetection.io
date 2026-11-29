@@ -146,6 +146,107 @@ hr.settings-divider {
     font-family: var(--font-monospace, monospace);
   }
 
+  // "Pause all sending [On | Off]" above the list
+  .nq-pause {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem 0;
+    padding: 0.5rem 0.8rem;
+    border: 1px solid var(--color-border-table-cell);
+    border-radius: var(--common-round-border);
+    font-size: 0.85rem;
+    > svg {
+      width: 1.1em;
+      height: 1.1em;
+      color: var(--color-text-input-description);
+    }
+    .nq-pause-label {
+      font-weight: 600;
+    }
+    .nq-pause-note {
+      color: var(--color-text-input-description);
+    }
+    &.is-paused {
+      border-color: #e0b64a;
+      background: rgba(240, 190, 60, 0.14);
+      > svg {
+        color: #b07a00;
+      }
+      .seg button.active {
+        background: #e7a917;
+        color: #2b2000;
+      }
+    }
+  }
+
+  // A waiting notification being changed before it is sent
+  .nq-edit-dialog {
+    width: min(46rem, 94vw);
+    max-width: none;
+    .nq-edit-summary {
+      margin-bottom: 1em;
+      padding: 0.7em 0.9em;
+      border-radius: var(--common-round-border);
+      background: var(--color-background-table-thead);
+      font-size: 0.82rem;
+    }
+    label {
+      display: block;
+      margin: 0.8em 0 0.3em 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-text-input-description);
+    }
+    .nq-edit-field {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.6em 0.8em;
+      border: 1px solid var(--color-border-input);
+      border-radius: var(--common-round-border);
+      background: var(--color-background-input);
+      color: var(--color-text-input);
+      font-family: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      box-shadow: none;
+      &:focus-visible {
+        outline: 2px solid var(--color-link);
+        outline-offset: 1px;
+      }
+    }
+    .nq-edit-body {
+      min-height: 14em;
+      resize: vertical;
+      white-space: pre-wrap;
+      tab-size: 4;
+    }
+    .nq-edit-hint {
+      margin: 0.6em 0 0 0;
+      font-size: 0.8rem;
+    }
+    .nq-copy-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+      margin-left: 0.4em;
+      padding: 0.05em 0.5em;
+      border: 1px solid var(--color-border-table-cell);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-input-description);
+      font: inherit;
+      font-size: 0.9em;
+      cursor: pointer;
+      svg { width: 0.95em; height: 0.95em; }
+      &:hover { color: var(--color-text); }
+    }
+  }
+
   // The filters along the top: dashed until one is set
   .nq-filterbar {
     display: flex;
