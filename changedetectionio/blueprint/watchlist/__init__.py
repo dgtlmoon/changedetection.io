@@ -70,6 +70,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         deals_count = 0
         unread_count = 0
         processor_counts = {}
+        browser_counts = {}
         list_filters = wl_filters.list_filters_from_args(datastore, request.args)
         for uuid, watch in datastore.data['watching'].items():
             # The processor facet is counted over the tag/search base (ignoring the
@@ -85,6 +86,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
             # Narrow to the selected processor for the remaining facets + the list.
             if list_filters['processor'] and proc != list_filters['processor']:
+                continue
+            # The browser facet, counted the same way: over everything but the selected browser
+            browser = wl_filters.watch_browser(datastore, watch)
+            browser_counts[browser] = browser_counts.get(browser, 0) + 1
+            if list_filters['browser'] and browser != list_filters['browser']:
                 continue
             if watch.get('last_error'):
                 errored_count += 1
@@ -125,6 +131,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
         from changedetectionio import content_fetchers
         available_fetchers = content_fetchers.available_fetchers()
+        # The browsers in use, by the name they have on a watch's "Fetch Method": [(name, label, count)]
+        fetcher_labels = {name: str(label) for name, label in available_fetchers}
+        fetcher_labels.update({name: str(label) for name, label in datastore.extra_browsers})
+        browser_choices = sorted(((name, fetcher_labels.get(name, name), count) for name, count in browser_counts.items() if name),
+                                 key=lambda c: c[1].casefold())
 
         from changedetectionio.llm.evaluator import get_llm_config as _get_llm_config
         from changedetectionio.llm.ui_strings import LLM_INTENT_WATCH_PLACEHOLDER
@@ -150,6 +161,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             deals_count=deals_count,
             unread_count=unread_count,
             processor_counts=processor_counts,
+            browser_choices=browser_choices,
+            active_browser=list_filters['browser'],
             # body classes for app-wide state; realtime.js keeps these in sync live
             # (has-any-unviewed reveals the "Mark all viewed" button - see _watch_table.scss)
             extra_classes=' '.join(filter(None, ['has-queue' if not update_q.empty() else '',

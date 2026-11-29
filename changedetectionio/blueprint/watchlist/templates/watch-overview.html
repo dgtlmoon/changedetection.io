@@ -277,6 +277,18 @@ window.watchOverviewI18n = {
                 {% endfor %}
             </div>
             {% endif %}
+            {# Browser (fetch method) filter - only when more than one is in use, or one is selected. A dropdown and
+               not a row of buttons: the names are long and there can be many. Each option is the address of its list. #}
+            {% if browser_choices|length > 1 or active_browser %}
+            <div class="seg seg-select-wrap">
+                <select class="seg-select{{ ' active' if active_browser }}" id="filter-by-browser" aria-label="{{ _('Filter by browser') }}">
+                    <option value="{{ filter_url(browser=None) }}" {{ 'selected' if not active_browser }}>{{ _('All browsers') }}</option>
+                    {% for name, label, count in browser_choices %}
+                    <option value="{{ filter_url(browser=name) }}" {{ 'selected' if active_browser == name }}>{{ label }} ({{ count|format_int_locale }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
             <div id="buttons-for-all-watches">
                 {# Always rendered, hidden by CSS unless #watch-table-wrapper has .has-unread-changes.
                    It used to be {% if unread_count %}-gated, which meant it could not exist in the DOM

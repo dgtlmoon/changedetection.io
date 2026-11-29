@@ -70,3 +70,49 @@
   &--error  { background: var(--color-background-button-error); }
   &--deal   { background: var(--color-background-button-success); } // price drop = good = green
 }
+
+// A filter with too many or too long options for a row of buttons (the browser a watch is fetched with): one
+// dropdown in the same track, raised like an active option once something other than "all" is chosen.
+.seg-select-wrap {
+  padding: 2px;
+}
+
+.seg-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;
+  color: var(--color-text-input-description);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 5px 30px 5px 11px;
+  border-radius: calc(var(--common-round-border) - 1px);
+  max-width: 16em;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible,
+  &.active {
+    background-color: var(--color-background);
+    color: var(--color-text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  }
+
+  option {
+    background: var(--color-background);
+    color: var(--color-text);
+    font-weight: normal;
+  }
+
+  @include dark-mode {
+    &:hover,
+    &:focus-visible,
+    &.active {
+      background-color: var(--color-grey-400);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+  }
+}

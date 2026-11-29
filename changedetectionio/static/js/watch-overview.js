@@ -1,4 +1,9 @@
 $(function () {
+    // A filter that is a dropdown (the browser): each option's value is the address of its list
+    $('.seg-select').on('change', function () {
+        window.location.href = this.value;
+    });
+
     function normalizeUrl(el) {
         const val = el.value.trim();
         if (val && !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(val)) {

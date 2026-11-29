@@ -26,6 +26,7 @@ def list_filters_from_args(datastore, args):
         'unread_only': args.get('unread') == "1",
         'deals': args.get('deals') == "1",
         'processor': (args.get('processor') or '').strip(),
+        'browser': (args.get('browser') or '').strip(),
         'tag_uuid': resolve_active_tag_uuid(datastore, active_tag_req),
         'search_q': args.get('q').strip().lower() if args.get('q') else False,
     }
@@ -53,11 +54,22 @@ def watch_matches_tag(datastore, watch, f):
     return not f['tag_uuid'] or f['tag_uuid'] in datastore.get_all_tags_for_watch(watch['uuid'])
 
 
+def watch_browser(datastore, watch):
+    """What fetches this watch (a fetcher's name, 'html_requests', 'extra_browser_...'): its own choice or the
+    one its groups decide, the system's when it is left on the default. What its row shows the icon of."""
+    fetcher = watch.get_fetch_backend
+    if not fetcher or fetcher == 'system':
+        fetcher = datastore.data['settings']['application'].get('fetch_backend')
+    return fetcher or ''
+
+
 def watch_in_context(datastore, watch, f):
-    """Tag + processor — the working set the operator is looking at."""
+    """Tag + processor + browser — the working set the operator is looking at."""
     if not watch_matches_tag(datastore, watch, f):
         return False
     if f['processor'] and watch.get('processor') != f['processor']:
+        return False
+    if f['browser'] and watch_browser(datastore, watch) != f['browser']:
         return False
     return True
 
@@ -98,7 +110,7 @@ def matching_watch_uuids(datastore, args):
 
 
 # The query-string keys that define a watch-list view.
-FILTER_KEYS = ('tag', 'processor', 'unread', 'with_errors', 'healthy', 'deals', 'q')
+FILTER_KEYS = ('tag', 'processor', 'browser', 'unread', 'with_errors', 'healthy', 'deals', 'q')
 
 
 def filter_query_args(args):
