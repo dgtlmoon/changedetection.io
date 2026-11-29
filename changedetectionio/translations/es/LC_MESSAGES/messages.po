@@ -2091,6 +2091,18 @@ msgid "Tag added"
 msgstr "Etiqueta agregada"
 
 #: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid ""
+"Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
+"system notification settings."
+msgstr "El grupo '%(title)s' está silenciado: no se usa su propia configuración de notificaciones. Sus monitores siguen enviando con su propia configuración o la del sistema."
+
+#: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid "Group '%(title)s' is unmuted, its notification settings are used again."
+msgstr "El grupo '%(title)s' ya no está silenciado, su configuración de notificaciones se usa de nuevo."
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag deleted, removing from watches in background"
 msgstr "Etiqueta eliminada, eliminada de monitores en segundo plano"
 
