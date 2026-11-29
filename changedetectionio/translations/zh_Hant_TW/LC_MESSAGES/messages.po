@@ -1545,7 +1545,6 @@ msgstr "已排程"
 
 #: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Sent"
 msgstr ""
@@ -1589,6 +1588,11 @@ msgstr "在此閱讀更多內容"
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "Back to settings"
 msgstr "返回設定"
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Delivered"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
 msgid "Send again"
@@ -1639,6 +1643,14 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Next attempt"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Sending"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Retrying"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html

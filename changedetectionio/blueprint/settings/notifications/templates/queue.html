@@ -20,7 +20,7 @@
             {% endif %}
 
             {% if entries %}
-            <table class="pure-table notification-queue-table" id="notification-queue-{{ state }}">
+            <table class="notification-queue-table" id="notification-queue-{{ state }}">
                 <thead>
                 <tr>
                     <th>{{ _('Service') }}</th>
@@ -36,7 +36,20 @@
                 <tbody>
                 {% for entry in entries %}
                 <tr data-id="{{ entry.id }}">
-                    <td><span class="notification-queue-type">{{ entry.type }}</span> <span class="notification-queue-index">#{{ entry.index }}</span></td>
+                    <td>
+                        <span class="notification-queue-type">{{ entry.type }}</span> <span class="notification-queue-index">#{{ entry.index }}</span>
+                        {%- if state == 'sent' %}
+                        <span class="nq-pill nq-pill--sent"><i data-feather="check"></i>{{ _('Delivered') }}</span>
+                        {%- elif state == 'failed' %}
+                        <span class="nq-pill nq-pill--failed"><i data-feather="x"></i>{{ _('Failed') }}</span>
+                        {%- elif entry.sending %}
+                        <span class="nq-pill nq-pill--sending"><i data-feather="send"></i>{{ _('Sending') }}</span>
+                        {%- elif entry.attempts %}
+                        <span class="nq-pill nq-pill--retrying"><i data-feather="rotate-cw"></i>{{ _('Retrying') }}</span>
+                        {%- else %}
+                        <span class="nq-pill nq-pill--queued"><i data-feather="clock"></i>{{ _('Queued') }}</span>
+                        {%- endif %}
+                    </td>
                     <td class="notification-queue-watch">
                         {%- if entry.watch_label -%}
                             <a href="{{ url_for('ui.ui_edit.edit_page', uuid=entry.watch_uuid) }}">{{ entry.watch_label }}</a>

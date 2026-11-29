@@ -1,3 +1,5 @@
+@use "../settings" as *;
+
 // LLM intent/summary textareas are prose, not code — override the
 // .monospaced-textarea rules so they wrap vertically, not scroll horizontally.
 #llm-intent-section textarea {
@@ -137,18 +139,85 @@ hr.settings-divider {
     background: var(--color-background-table-thead);
     border-radius: var(--common-round-border);
   }
+  // No box and no lines between the columns: a light line under each row is all
   .notification-queue-table,
   .notification-queue-summary {
     width: 100%;
+    border: 0;
+    border-collapse: collapse;
     td, th {
-      padding: 0.45em 0.7em;
+      padding: 0.6em 0.7em;
       vertical-align: middle;
+      border: 0;
+      border-bottom: 1px solid var(--color-border-table-cell);
+      text-align: left;
+    }
+    tbody tr:last-child td,
+    tbody tr:last-child th {
+      border-bottom: 0;
+    }
+  }
+  .notification-queue-table {
+    thead th {
+      padding-top: 0.2em;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-text-input-description);
+      background: transparent;
+    }
+    tbody tr:hover td {
+      background: var(--color-background-table-thead);
     }
   }
   .notification-queue-summary th {
     width: 9em;
-    text-align: left;
     font-weight: 600;
+    color: var(--color-text-input-description);
+  }
+  // What became of it, next to the service: a green "Delivered", a red "Failed" ...
+  .nq-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    margin-left: 0.5em;
+    padding: 0.15em 0.6em 0.15em 0.45em;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--color-text);
+    background: var(--color-background-table-thead);
+    svg {
+      width: 1em;
+      height: 1em;
+      stroke-width: 3;
+    }
+    &--sent {
+      color: #1b6e36;
+      background: #dff3e4;
+    }
+    &--failed {
+      color: #a12727;
+      background: #fbe1e1;
+    }
+    &--retrying {
+      color: #8a5a00;
+      background: #fdf0d2;
+    }
+    &--sending {
+      color: #1f5f8b;
+      background: #dcedf8;
+    }
+    @include dark-mode {
+      &--sent { color: #9be3b0; background: rgba(46, 160, 87, 0.22); }
+      &--failed { color: #ffb0b0; background: rgba(214, 69, 69, 0.25); }
+      &--retrying { color: #ffd98a; background: rgba(214, 150, 20, 0.25); }
+      &--sending { color: #a8d6f5; background: rgba(62, 149, 187, 0.25); }
+    }
   }
   .notification-queue-type {
     font-weight: 600;
@@ -161,17 +230,6 @@ hr.settings-divider {
   .notification-queue-actions {
     text-align: right;
     white-space: nowrap;
-  }
-  .notification-queue-state {
-    margin-left: 0.6em;
-    padding: 0.15em 0.6em;
-    border-radius: 999px;
-    font-size: 0.7em;
-    vertical-align: middle;
-    color: var(--color-white);
-    background: var(--color-background-button-tag);
-    &--failed { background: var(--color-background-button-error); }
-    &--sent { background: var(--color-background-button-success); }
   }
   .notification-queue-item-actions {
     display: flex;

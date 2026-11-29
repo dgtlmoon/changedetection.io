@@ -5,7 +5,7 @@ from . import auth, validate_openapi_request
 
 def _safe(entries):
     """What is fit for a monitoring tool: when, which service, which watch. Never a notification URL or body."""
-    return [{key: entry.get(key) for key in ('id', 'age', 'queued_at', 'state_at', 'type', 'index', 'watch_uuid', 'attempts')}
+    return [{key: entry.get(key) for key in ('id', 'age', 'queued_at', 'state_at', 'type', 'index', 'watch_uuid', 'attempts', 'sending')}
             for entry in entries]
 
 

@@ -46,10 +46,12 @@ def _n_object(watch_uuid, urls):
 
 
 @pytest.fixture
-def handler(client, live_server, datastore_path, monkeypatch):
+def handler(client, live_server, datastore_path, monkeypatch, tmp_path):
     datastore = live_server.app.config['DATASTORE']
     q = _Queue()
     h = notification_delivery.create_handler(datastore, q, name='file')
+    # A directory of its own: the datastore's is also written to by the application of the other tests
+    h.base_path = str(tmp_path / 'notifications')
     h.start()
     # The pages and the API ask the application for its handler
     monkeypatch.setattr(notification_delivery, '_handler', h)
@@ -75,13 +77,17 @@ def test_one_file_per_notification_url_then_sent(client, live_server, measure_me
 
     listed = handler.list_queued()
     assert [e['type'] for e in listed] == ['json', 'discord']
-    assert set(listed[0]) == {'id', 'age', 'queued_at', 'state_at', 'type', 'index', 'watch_uuid', 'attempts'}
+    assert set(listed[0]) == {'id', 'age', 'queued_at', 'state_at', 'type', 'index', 'watch_uuid', 'attempts', 'sending'}
+    assert not listed[0]['sending']
 
     # The in-memory queue has the names only, the notification is read when it is sent
     item = handler.notification_q.get()
     assert item == {'spool_file': queued[0], 'uuid': watch_uuid}
     n_object = handler.load(item)
     assert isinstance(n_object, NotificationContextData)
+    # Claimed while it is sent: only one runner can have it
+    assert '.s' in item['spool_file'] and handler.list_queued()[0]['sending']
+    assert handler.load({'spool_file': queued[0]}) is None, "Not a second time under the name it had"
     assert n_object['notification_urls'] == ['json://first.example/a?secret=1'], "Its own URL only"
     assert n_object['notification_body'] == 'Body {{current_snapshot}}' and n_object['current_snapshot'] == 'now'
 
@@ -120,8 +126,7 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert waiting['attempts'] == 2 and waiting['state_at'] > time.time() + 3000
 
     # What waits is picked up again when the application starts, and is not sent before its time
-    restarted = notification_delivery.create_handler(handler.datastore, _Queue(), name='file')
-    restarted.start()
+    restarted = notification_mechanism_create(handler)
     assert restarted.notification_q.empty() and len(restarted.list_queued()) == 1
 
     # Attempt 3 fails: that was the last one
@@ -206,10 +211,124 @@ def test_file_that_cannot_be_written_is_still_sent(client, live_server, measure_
 
     def no_space(path, data):
         raise OSError(28, 'No space left on device')
-    monkeypatch.setattr(FileQueued, '_write_json', no_space)
+    monkeypatch.setattr(FileQueued, '_write_json_new', no_space)
     handler.put(_n_object(None, ['json://first.example/', 'json://second.example/']))
     first, second = handler.notification_q.get(), handler.notification_q.get()
     assert isinstance(first, NotificationContextData) and first['notification_urls'] == ['json://first.example/']
     assert second['notification_urls'] == ['json://second.example/']
     assert handler.load(first) is first
     assert handler.list_queued() == []
+
+
+def test_screenshot_is_copied_with_the_notification(client, live_server, measure_memory_usage, datastore_path, handler):
+    """A watch's screenshot file is overwritten by its next check, so the notification keeps its own copy, named
+    after itself, and attaches it under the name the watch's file has."""
+    source = os.path.join(datastore_path, 'last-screenshot.png')
+    with open(source, 'wb') as f:
+        f.write(b'first screenshot')
+    n_object = _n_object(None, ['json://first.example/', 'json://second.example/'])
+    n_object['screenshot'] = source
+    handler.put(n_object)
+
+    files = _names(handler, 'queue')
+    screenshots = [n for n in files if n.endswith('-screenshot.png')]
+    notifications = [n for n in files if n.endswith('.json')]
+    assert len(screenshots) == 2 and len(notifications) == 2, "One copy for each notification URL"
+    for name in notifications:
+        parsed = FILENAME_RE.match(name)
+        assert f"{parsed.group('ns')}-{parsed.group('index')}-{parsed.group('type')}-{parsed.group('watch')}-screenshot.png" in screenshots
+
+    # The watch is checked again before the notification goes out
+    with open(source, 'wb') as f:
+        f.write(b'a later screenshot')
+    item = handler.notification_q.get()
+    loaded = handler.load(item)
+    assert loaded['screenshot'].startswith('file://') and loaded['screenshot'].endswith('?name=last-screenshot.png')
+    import apprise
+    attachment = apprise.AppriseAttachment()
+    assert attachment.add(loaded['screenshot'])
+    assert attachment[0].name == 'last-screenshot.png'
+    with open(attachment[0].path, 'rb') as f:
+        assert f.read() == b'first screenshot'
+
+    # It goes where the notification goes, and is deleted with it
+    handler.sent(item)
+    assert len([n for n in _names(handler, 'sent') if n.endswith('-screenshot.png')]) == 1
+    monkeypatch_delays = os.environ.get('NOTIFICATION_RETRY_DELAYS')
+    os.environ['NOTIFICATION_RETRY_DELAYS'] = ''
+    try:
+        handler.failed(handler.notification_q.get(), Exception('down'))
+    finally:
+        if monkeypatch_delays is None:
+            os.environ.pop('NOTIFICATION_RETRY_DELAYS', None)
+        else:
+            os.environ['NOTIFICATION_RETRY_DELAYS'] = monkeypatch_delays
+    assert _names(handler, 'queue') == []
+    assert len(_names(handler, 'fail')) == 2
+    assert handler.delete(handler.list_failed()[0]['id'])
+    assert _names(handler, 'fail') == []
+
+
+def test_no_two_notifications_ever_get_the_same_file(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    import threading
+    from changedetectionio.notification_delivery import FileQueued
+
+    # A clock that stands still, and "random" that is not: the names still differ
+    monkeypatch.setattr(FileQueued.time, 'time_ns', lambda: 1795952000000000000)
+    monkeypatch.setattr(FileQueued.secrets, 'token_hex', lambda n: 'abcdef12')
+    threads = [threading.Thread(target=lambda: handler.put(_n_object(None, ['json://first.example/']))) for _ in range(40)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(_names(handler, 'queue')) == 40
+    assert len({e['id'] for e in handler.list_queued()}) == 40
+
+    # A name that is taken is never written over
+    taken = os.path.join(handler.base_path, 'queue', _names(handler, 'queue')[0])
+    with pytest.raises(FileExistsError):
+        FileQueued._write_json_new(taken, {'other': 'notification'})
+    with open(taken) as f:
+        assert 'other' not in json.load(f)
+    assert not [n for n in os.listdir(os.path.join(handler.base_path, 'queue')) if n.endswith('.tmp')]
+
+
+def test_interrupted_send_and_hard_fail(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    from changedetectionio.notification_delivery import NotificationHardFail
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '3600')
+
+    # Being sent when the application stopped: a failed attempt, due again when it starts
+    handler.put(_n_object(None, ['json://first.example/']))
+    assert handler.load(handler.notification_q.get())
+    restarted = notification_mechanism_create(handler)
+    again = restarted.notification_q.get()
+    assert FILENAME_RE.match(again['spool_file']).group('attempts') == '1'
+    detail = restarted.get_item(restarted.list_queued()[0]['id'])
+    assert detail['attempts_log'][0]['error'] == 'The application stopped while this was being sent'
+
+    # And when that was its last attempt it is a failed one, not sent over and over
+    assert restarted.load(again)
+    once_more = notification_mechanism_create(handler)
+    assert once_more.notification_q.empty() and once_more.list_queued() == []
+    assert once_more.failed_count() == 1
+
+    # Something waiting cannot fix: straight to failed, whatever attempts are left
+    handler.put(_n_object(None, ['json://blocked.example/']))
+    item = handler.notification_q.get()
+    handler.load(item)
+    handler.failed(item, NotificationHardFail('Not allowed', user_message='That address is not allowed'))
+    assert handler.list_queued() == []
+    assert len(handler.list_failed()) == 2
+
+    # One line per attempt, nothing of the URL in it
+    with open(os.path.join(handler.base_path, 'notifications.log')) as f:
+        log = f.read()
+    assert ' FAILED ' in log and 'attempt=1' in log and 'Not allowed' in log
+    assert 'blocked.example' not in log
+
+
+def notification_mechanism_create(handler):
+    restarted = notification_delivery.create_handler(handler.datastore, _Queue(), name='file')
+    restarted.base_path = handler.base_path
+    restarted.start()
+    return restarted

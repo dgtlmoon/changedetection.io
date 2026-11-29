@@ -9,9 +9,13 @@
         <div class="notification-queue-pane notification-queue-item" id="notification-queue-item">
             <h3>
                 <span class="notification-queue-type">{{ item.type }}</span> <span class="notification-queue-index">#{{ item.index }}</span>
-                <span class="notification-queue-state notification-queue-state--{{ item.state }}">
-                    {%- if item.state == 'queued' %}{{ _('Queued') }}{% elif item.state == 'failed' %}{{ _('Failed') }}{% else %}{{ _('Sent') }}{% endif -%}
-                </span>
+                {%- if item.state == 'sent' %}
+                <span class="nq-pill nq-pill--sent"><i data-feather="check"></i>{{ _('Delivered') }}</span>
+                {%- elif item.state == 'failed' %}
+                <span class="nq-pill nq-pill--failed"><i data-feather="x"></i>{{ _('Failed') }}</span>
+                {%- else %}
+                <span class="nq-pill nq-pill--queued"><i data-feather="clock"></i>{{ _('Queued') }}</span>
+                {%- endif %}
             </h3>
 
             {% if item.state == 'failed' %}
@@ -27,7 +31,7 @@
             </div>
             {% endif %}
 
-            <table class="pure-table notification-queue-summary">
+            <table class="notification-queue-summary">
                 <tbody>
                 <tr><th>{{ _('Watch') }}</th><td>
                     {%- if watch -%}<a href="{{ url_for('ui.ui_edit.edit_page', uuid=item.watch_uuid) }}">{{ watch.label }}</a>
@@ -46,7 +50,7 @@
             <ol class="notification-queue-attempts">
                 {% for attempt in item.attempts_log %}
                 <li class="{{ 'ok' if attempt.ok else 'failed' }}">
-                    <strong>{{ _('Sent') if attempt.ok else _('Failed') }}</strong> - {{ attempt.at|format_timestamp_timeago }}
+                    <strong>{{ _('Delivered') if attempt.ok else _('Failed') }}</strong> - {{ attempt.at|format_timestamp_timeago }}
                     {% if attempt.error %}<pre class="notification-queue-error">{{ attempt.error }}</pre>{% endif %}
                 </li>
                 {% endfor %}

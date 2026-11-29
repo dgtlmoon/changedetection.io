@@ -333,6 +333,9 @@ components:
         attempts:
           type: integer
           description: Attempts made so far
+        sending:
+          type: boolean
+          description: It is being sent right now
 
     WatchBase:
       type: object

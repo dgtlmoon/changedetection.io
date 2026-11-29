@@ -29,6 +29,16 @@ HANDLER_MINIMUM = 'minimum'
 HANDLER_DEFAULT = HANDLER_FILE
 
 
+class NotificationHardFail(Exception):
+    """Raised while sending for something that trying again cannot fix (where it goes is not allowed, it needs
+    something this installation does not have). The notification goes straight to the failed list.
+    user_message: what to change, for whoever looks at it there."""
+
+    def __init__(self, message, user_message=None):
+        super().__init__(message)
+        self.user_message = user_message or message
+
+
 class NotificationQueueHandler(ABC):
     # Shown in the UI / API, and what NOTIFICATION_QUEUE_HANDLER is set to for it
     name = None
@@ -66,7 +76,8 @@ class NotificationQueueHandler(ABC):
     # ---- The lists ------------------------------------------------------------------------------------------
     # Each a list of dicts with only what is safe to show anywhere (never a notification URL):
     #   {'id', 'age' (seconds since it was queued), 'queued_at', 'state_at', 'type' (the service, "discord"),
-    #    'index' (which of the notification URLs in its list, 1-based), 'watch_uuid', 'attempts'}
+    #    'index' (which of the notification URLs in its list, 1-based), 'watch_uuid', 'attempts',
+    #    'sending' (a runner is sending it right now)}
 
     def list_queued(self):
         return []

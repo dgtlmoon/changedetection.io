@@ -9,13 +9,17 @@ One file per notification URL, so each is sent, retried and failed on its own (o
 another one get the notification twice):
 
     {time_ns}-{index}-{type}-{watch_uuid}-{random}.a{N}.t{epoch}.json     the notification
-    {time_ns}-{index}-{type}-{watch_uuid}-{random}.png                    its screenshot, when it has one
+    {time_ns}-{index}-{type}-{watch_uuid}-screenshot.png                  its own copy of the screenshot, when it has one
 
-    time_ns   when it was queued: a sorted directory listing is the order, and the age needs no stat()
+    time_ns   when it was queued: a sorted directory listing is the order, and the age needs no stat().
+              Never given out twice (a lock and a counter, see _unique_time_ns()), and a file is only ever
+              created under a name that is not there yet, so one notification can never overwrite another.
     index     which of the notification URLs of its list this is, 1-based ("Discord #2")
     type      the service only (the URL's scheme: discord, mailtos, json ...), never more of the URL
     .a{N}     attempts made so far
     .t{epoch} in queue/ "not before", in fail/ when it failed, in sent/ when it was sent
+    .s{epoch} instead of .t, in queue/: being sent since then (claimed by a runner). One that is still there at
+              startup was being sent when the application stopped: that counts as a failed attempt.
     Everything before .a{N} is the notification's ID and never changes.
 
 Every list is a directory listing, no file is opened for it. Nothing relies on a file's mtime.
@@ -24,20 +28,29 @@ The in-memory queue only carries {'spool_file': <filename>}; the JSON is read wh
 notification is not held in memory, and deleting the file cancels it.
 
 A failed send is tried again after 1 minute, 5 minutes, 30 minutes and 2 hours (NOTIFICATION_RETRY_DELAYS,
-seconds, comma separated), then the file goes to fail/. If a file cannot be written (disk full, permissions) the
-notification is sent the plain way, it is never dropped for that.
+seconds, comma separated), then the file goes to fail/. A NotificationHardFail (something waiting cannot fix)
+goes there straight away. If a file cannot be written (disk nearly full, permissions) the notification is sent
+the plain way, it is never dropped for that.
+
+The screenshot is copied when the notification is queued (a watch's screenshot file is overwritten by its next
+check), so a retry hours later still attaches the one that belongs to it.
+
+notifications.log in the same directory has one line per attempt (NOTIFICATION_LOG=off for none), with where it
+went only as far as is safe to write down.
 """
 import heapq
 import json
 import os
 import re
 import secrets
+import shutil
 import threading
 import time
+from urllib.parse import quote
 
 from loguru import logger
 
-from . import HANDLER_FILE, NotificationQueueHandler
+from . import HANDLER_FILE, NotificationHardFail, NotificationQueueHandler
 
 QUEUE_DIR = 'queue'
 FAIL_DIR = 'fail'
@@ -45,7 +58,10 @@ SENT_DIR = 'sent'
 
 _ID = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)-(?P<rand>[a-z0-9]{6,16})'
 ID_RE = re.compile(rf'^{_ID}$')
-FILENAME_RE = re.compile(rf'^(?P<id>{_ID})\.a(?P<attempts>\d{{1,4}})\.t(?P<t>\d{{1,12}})\.json$')
+FILENAME_RE = re.compile(rf'^(?P<id>{_ID})\.a(?P<attempts>\d{{1,4}})\.(?P<state>[ts])(?P<t>\d{{1,12}})\.json$')
+SCREENSHOT_EXTENSIONS = ('.png', '.jpeg', '.jpg', '.webp')
+# Less free space than this where the queue is kept: nothing more is written, notifications are sent the plain way
+MIN_FREE_BYTES = 50 * 1024 * 1024
 _UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 
 # What a JSON file can hold as it is. Exactly these types: the str subclasses the notification context starts
@@ -77,6 +93,63 @@ def _write_json(path, data):
     os.replace(tmp, path)
 
 
+_time_ns_lock = threading.Lock()
+_last_time_ns = 0
+
+
+def _unique_time_ns():
+    """The time in nanoseconds, never the same twice in this process: two notifications queued in the same instant
+    (several workers, a coarse clock) still get different names."""
+    global _last_time_ns
+    with _time_ns_lock:
+        now = time.time_ns()
+        if now <= _last_time_ns:
+            now = _last_time_ns + 1
+        _last_time_ns = now
+        return now
+
+
+_create_lock = threading.Lock()
+
+
+def _create_file(path, write):
+    """Create `path` with what write(tmp_path) writes. Raises FileExistsError when there is a file of that name
+    already, it is never overwritten."""
+    tmp = path + '.tmp'
+    write(tmp)
+    try:
+        try:
+            # A hard link only succeeds when the name is free, and the file is complete the moment it has the name
+            os.link(tmp, path)
+            return
+        except FileExistsError:
+            raise
+        except OSError:
+            # No hard links here (some network and FUSE volumes): look and rename, with nobody else in between
+            with _create_lock:
+                if os.path.exists(path):
+                    raise FileExistsError(path)
+                os.replace(tmp, path)
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
+def _write_json_new(path, data):
+    def write(tmp):
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(data, f, default=str)
+    _create_file(path, write)
+
+
+def _screenshot_prefix(parsed):
+    """The start of the name of a notification's screenshot, from its own name: everything of the ID but the
+    random part."""
+    return f"{parsed.group('ns')}-{parsed.group('index')}-{parsed.group('type')}-{parsed.group('watch')}-screenshot"
+
+
 class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
     name = HANDLER_FILE
 
@@ -103,6 +176,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                     if name.endswith('.tmp'):
                         self._remove(os.path.join(self._dir(which), name))
             self._prune_failed()
+            self._unclaim_interrupted()
             now = int(time.time())
             waiting = []
             for entry in self._entries(QUEUE_DIR):
@@ -129,28 +203,24 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if not urls or not self._ready:
             return self.notification_q.put(n_object)
 
-        data, screenshot = self._plain(n_object)
+        try:
+            if shutil.disk_usage(self.base_path).free < MIN_FREE_BYTES:
+                logger.error(f"Less than {MIN_FREE_BYTES // (1024 * 1024)}MB free in {self.base_path}, notifications are sent without the file queue")
+                return self.notification_q.put(n_object)
+        except OSError:
+            pass
+
+        data, screenshot, screenshot_name = self._plain(n_object)
         watch_uuid = n_object.get('uuid') if _UUID_RE.match(str(n_object.get('uuid') or '')) else None
-        time_ns = time.time_ns()
         now = int(time.time())
         first_screenshot = None
         for index, url in enumerate(urls, start=1):
             scheme = re.sub(r'[^a-z0-9]', '', str(url).split('://', 1)[0].lower())[:40] or 'unknown'
-            item_id = f"{time_ns}-{index}-{scheme}-{watch_uuid or 'none'}-{secrets.token_hex(4)}"
-            filename = f"{item_id}.a0.t{now}.json"
             try:
-                if screenshot:
-                    png = os.path.join(self._dir(QUEUE_DIR), item_id + '.png')
-                    if first_screenshot:
-                        try:
-                            os.link(first_screenshot, png)
-                        except OSError:
-                            self._write_bytes(png, screenshot)
-                    else:
-                        self._write_bytes(png, screenshot)
-                        first_screenshot = png
-                _write_json(os.path.join(self._dir(QUEUE_DIR), filename),
-                            {**data, 'notification_urls': [url], 'engine': 'apprise', 'attempts_log': []})
+                filename = self._write_notification(data, url, index, scheme, watch_uuid, now,
+                                                    screenshot, screenshot_name, first_screenshot)
+                if screenshot and first_screenshot is None:
+                    first_screenshot = self._screenshot_path(QUEUE_DIR, FILENAME_RE.match(filename))
             except (OSError, TypeError, ValueError) as e:
                 # Never lost for the sake of the file: sent the plain way
                 logger.error(f"Notification could not be written to {self._dir(QUEUE_DIR)}, sending it without the file queue: {e}")
@@ -161,29 +231,90 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             self.notification_q.put({'spool_file': filename, 'uuid': watch_uuid})
         return True
 
+    def _write_notification(self, data, url, index, scheme, watch_uuid, now, screenshot, screenshot_name, first_screenshot):
+        """One notification URL's file (and its copy of the screenshot) in queue/, under a name nothing else has.
+        Returns the filename."""
+        for _ in range(5):
+            item_id = f"{_unique_time_ns()}-{index}-{scheme}-{watch_uuid or 'none'}-{secrets.token_hex(4)}"
+            filename = f"{item_id}.a0.t{now}.json"
+            parsed = FILENAME_RE.match(filename)
+            stored = dict(data, notification_urls=[url], engine='apprise', attempts_log=[])
+            screenshot_path = None
+            try:
+                if screenshot:
+                    extension = os.path.splitext(screenshot_name or '')[1].lower()
+                    extension = extension if extension in SCREENSHOT_EXTENSIONS else '.png'
+                    screenshot_path = os.path.join(self._dir(QUEUE_DIR), _screenshot_prefix(parsed) + extension)
+                    self._copy_screenshot(screenshot, first_screenshot, screenshot_path)
+                    stored['screenshot_file'] = os.path.basename(screenshot_path)
+                    stored['screenshot_name'] = screenshot_name
+                _write_json_new(os.path.join(self._dir(QUEUE_DIR), filename), stored)
+                return filename
+            except FileExistsError:
+                # A name that is taken (a file of another run with a clock that went back): never written over,
+                # the next one is tried
+                continue
+            except Exception:
+                if screenshot_path:
+                    self._remove(screenshot_path)
+                raise
+        raise OSError("No free name for the notification's file")
+
     @staticmethod
-    def _write_bytes(path, data):
-        tmp = path + '.tmp'
-        with open(tmp, 'wb') as f:
-            f.write(data)
-        os.replace(tmp, path)
+    def _copy_screenshot(screenshot, first_screenshot, path):
+        """The notification's own copy: the same file as the first URL's (a hard link) where that can be done"""
+        if first_screenshot:
+            try:
+                os.link(first_screenshot, path)
+                return
+            except FileExistsError:
+                raise
+            except OSError:
+                pass
+
+        def write(tmp):
+            if isinstance(screenshot, (bytes, bytearray)):
+                with open(tmp, 'wb') as f:
+                    f.write(screenshot)
+            else:
+                shutil.copyfile(screenshot, tmp)
+        _create_file(path, write)
 
     @staticmethod
     def _plain(n_object):
-        """(what goes in the JSON, the screenshot's bytes or None)"""
-        data = {key: value for key, value in n_object.items() if type(value) in _PLAIN_TYPES}
+        """(what goes in the JSON, the screenshot - the path of its file or its bytes - or None, the name it is
+        attached under)"""
+        data = {key: value for key, value in n_object.items() if type(value) in _PLAIN_TYPES and key != 'screenshot'}
         change_datetime = n_object.get('change_datetime')
         when = getattr(change_datetime, '_dt', None)
         if when is not None:
             data['change_timestamp'] = when.timestamp()
         screenshot = n_object.get('screenshot')
-        return data, screenshot if isinstance(screenshot, (bytes, bytearray)) else None
+        if isinstance(screenshot, (bytes, bytearray)):
+            return data, screenshot, 'screenshot.png'
+        if isinstance(screenshot, str) and os.path.isfile(screenshot):
+            return data, screenshot, os.path.basename(screenshot)
+        return data, None, None
 
     def load(self, item):
         filename = item.get('spool_file') if type(item) is dict else None
         if not filename:
             # Put on the queue as it is (no notification URLs, or the file could not be written)
             return item
+        # Claimed first, by a rename only one runner can win: .t (waiting) becomes .s (being sent since)
+        parsed = FILENAME_RE.match(filename)
+        if parsed:
+            claimed = f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json"
+            try:
+                os.rename(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), claimed))
+            except FileNotFoundError:
+                logger.debug(f"Queued notification {filename} is gone (deleted, moved or taken by another runner), nothing to send")
+                return None
+            except OSError as e:
+                logger.error(f"Queued notification {filename} could not be claimed for sending: {e}")
+                return None
+            # sent() / failed() are told about the file under the name it has now
+            filename = item['spool_file'] = claimed
         path = os.path.join(self._dir(QUEUE_DIR), filename)
         try:
             with open(path, 'r', encoding='utf-8') as f:
@@ -203,18 +334,15 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         n_object = NotificationContextData(data)
         if change_timestamp:
             n_object['change_datetime'] = FormattableTimestamp(change_timestamp)
-        # A watch's screenshot is given as the path of its file: one that is gone by now is left out, it would
-        # fail the whole notification
-        screenshot = n_object.get('screenshot')
-        if isinstance(screenshot, str) and not os.path.isfile(screenshot):
-            n_object['screenshot'] = None
-        png = os.path.join(self._dir(QUEUE_DIR), FILENAME_RE.match(filename).group('id') + '.png') if FILENAME_RE.match(filename) else None
-        if png and os.path.isfile(png):
-            try:
-                with open(png, 'rb') as f:
-                    n_object['screenshot'] = f.read()
-            except OSError:
-                pass
+        # Its own copy of the screenshot, attached under the name the watch's file has
+        screenshot_file = data.get('screenshot_file')
+        n_object.pop('screenshot_file', None)
+        screenshot_name = n_object.pop('screenshot_name', None)
+        n_object['screenshot'] = None
+        if screenshot_file and os.path.basename(screenshot_file) == screenshot_file:
+            copy = os.path.join(self._dir(QUEUE_DIR), screenshot_file)
+            if os.path.isfile(copy):
+                n_object['screenshot'] = 'file://' + quote(copy) + '?name=' + quote(screenshot_name or screenshot_file)
         return n_object
 
     def sent(self, item, sent_objs=None):
@@ -224,6 +352,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             return
         now = int(time.time())
         self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), {'at': now, 'ok': True})
+        self._log('SENT', parsed, int(parsed.group('attempts')) + 1)
         self._move(QUEUE_DIR, filename, SENT_DIR, f"{parsed.group('id')}.a{int(parsed.group('attempts')) + 1}.t{now}.json")
         self._prune_sent()
 
@@ -235,8 +364,13 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         now = int(time.time())
         attempts = int(parsed.group('attempts')) + 1
         self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), {'at': now, 'ok': False, 'error': str(error)[:4000]})
+        self._log('FAILED', parsed, attempts, error)
         delays = retry_delays()
-        if attempts <= len(delays):
+        if isinstance(error, NotificationHardFail):
+            # Nothing that waiting would fix
+            self._to_failed(filename, attempts)
+            logger.warning(f"Notification {parsed.group('id')} cannot be sent ({error}), moved to the failed list")
+        elif attempts <= len(delays):
             not_before = now + delays[attempts - 1]
             new_name = f"{parsed.group('id')}.a{attempts}.t{not_before}.json"
             try:
@@ -284,14 +418,62 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         parsed = FILENAME_RE.match(filename)
         try:
             # The screenshot first: a JSON never arrives somewhere without it
-            png = os.path.join(self._dir(from_dir), parsed.group('id') + '.png')
-            if os.path.isfile(png):
-                os.replace(png, os.path.join(self._dir(to_dir), parsed.group('id') + '.png'))
+            screenshot = self._screenshot_path(from_dir, parsed)
+            if screenshot:
+                os.replace(screenshot, os.path.join(self._dir(to_dir), os.path.basename(screenshot)))
             os.replace(os.path.join(self._dir(from_dir), filename), os.path.join(self._dir(to_dir), new_name))
             return True
         except OSError as e:
             logger.error(f"Notification {filename} could not be moved to {to_dir}/: {e}")
             return False
+
+    def _screenshot_path(self, which, parsed):
+        """Where a notification's copy of the screenshot is in that directory, None when it has none. Its name is
+        made from the notification's, no directory is searched."""
+        for extension in SCREENSHOT_EXTENSIONS:
+            path = os.path.join(self._dir(which), _screenshot_prefix(parsed) + extension)
+            if os.path.isfile(path):
+                return path
+        return None
+
+    def _unclaim_interrupted(self):
+        """At startup: what was being sent (.s) when the application stopped. Whether it arrived is not known, so
+        it counts as an attempt that failed and is due again now. Something that takes the application down every
+        time it is sent runs out of attempts this way and ends in the failed list."""
+        now = int(time.time())
+        for name in self._names(QUEUE_DIR):
+            parsed = FILENAME_RE.match(name)
+            if parsed.group('state') != 's':
+                continue
+            attempts = int(parsed.group('attempts')) + 1
+            self._record_attempt(os.path.join(self._dir(QUEUE_DIR), name),
+                                 {'at': now, 'ok': False, 'error': 'The application stopped while this was being sent'})
+            if attempts <= len(retry_delays()):
+                try:
+                    os.replace(os.path.join(self._dir(QUEUE_DIR), name),
+                               os.path.join(self._dir(QUEUE_DIR), f"{parsed.group('id')}.a{attempts}.t{now}.json"))
+                except OSError as e:
+                    logger.error(f"Queued notification {name} could not be put back for another attempt: {e}")
+            else:
+                self._to_failed(name, attempts)
+
+    def _log(self, result, parsed, attempts, error=None):
+        """One line per attempt in notifications.log. Only what a name has in it: never the notification URL."""
+        if (os.getenv('NOTIFICATION_LOG') or 'on').strip().lower() in ('off', 'false', '0', 'no'):
+            return
+        line = (f"{time.strftime('%Y-%m-%d %H:%M:%S%z')} {result} {parsed.group('id')} "
+                f"{parsed.group('type')}#{parsed.group('index')} watch={parsed.group('watch')} attempt={attempts}")
+        if error is not None:
+            line += ' ' + ' '.join(str(error).split())[:500]
+        path = os.path.join(self.base_path, 'notifications.log')
+        try:
+            # Kept to a few MB: the one before is kept as .1
+            if os.path.isfile(path) and os.path.getsize(path) > 5 * 1024 * 1024:
+                os.replace(path, path + '.1')
+            with open(path, 'a', encoding='utf-8') as f:
+                f.write(line + '\n')
+        except OSError as e:
+            logger.debug(f"notifications.log could not be written: {e}")
 
     def _to_failed(self, filename, attempts):
         parsed = FILENAME_RE.match(filename)
@@ -329,6 +511,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 'index': int(parsed.group('index')),
                 'watch_uuid': None if parsed.group('watch') == 'none' else parsed.group('watch'),
                 'attempts': int(parsed.group('attempts')),
+                'sending': parsed.group('state') == 's',
             })
         return entries
 
@@ -348,7 +531,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         parsed = FILENAME_RE.match(filename)
         self._remove(os.path.join(self._dir(which), filename))
         if parsed:
-            self._remove(os.path.join(self._dir(which), parsed.group('id') + '.png'))
+            screenshot = self._screenshot_path(which, parsed)
+            if screenshot:
+                self._remove(screenshot)
 
     def _find(self, item_id, dirs=(QUEUE_DIR, FAIL_DIR, SENT_DIR)):
         """(directory, filename) of a notification by its ID, (None, None) when it is nowhere. The ID is matched
@@ -404,7 +589,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             'watch_url': data.get('watch_url'),
             'url_masked': mask_notification_url(urls[0]) if urls else None,
             'attempts_log': data.get('attempts_log') or [],
-            'has_screenshot': os.path.isfile(os.path.join(self._dir(which), entry['id'] + '.png')),
+            'has_screenshot': bool(self._screenshot_path(which, FILENAME_RE.match(filename))),
         })
         return item
 
