@@ -270,7 +270,7 @@ class RuleEngine:
         return not conditions_result.get('result')
 
 
-PDF_TO_HTML_TIMEOUT_SECONDS = int(os.environ.get('PDF_TO_HTML_TIMEOUT_SECONDS', 90))
+PDF_TO_HTML_TIMEOUT_SECONDS = int(os.environ.get('PDF_TO_HTML_TIMEOUT_SECONDS', 60))
 
 
 
