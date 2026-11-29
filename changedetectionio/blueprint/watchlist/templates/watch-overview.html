@@ -171,7 +171,7 @@ window.watchOverviewI18n = {
             Adding from inside a group starts with that group in it. #}
         <div class="add-watch-option-group" id="quick-watch-group">
             <label for="{{ form.tags.id }}"><strong>{{ _('Group') }}</strong></label>
-            {{ form.tags(value=(active_tag.title if active_tag else ''), placeholder=_("Watch group / tag")) }}
+            {{ form.tags(value=active_tag_titles, placeholder=_("Watch group / tag")) }}
         </div>
         <div class="add-watch-option-group" id="quick-watch-processor-type">
             {{ render_simple_field(form.processor) }}
@@ -217,7 +217,7 @@ window.watchOverviewI18n = {
 
     {%- if search_q -%}<div id="search-result-info">{{ _('Searching') }} "<strong><i>{{search_q}}</i></strong>"</div>{%- endif -%}
     {%- set sort_order = sort_order or 'asc' -%}
-    {%- set sort_attribute = sort_attribute or 'last_changed'  -%}
+    {%- set sort_attribute = '' if sorted_by_discount else (sort_attribute or 'last_changed') -%}
     {%- set pagination_page = request.args.get('page', 0) -%}
     {%- set cols_required = 7 -%}
     {%- if any_has_restock_price_processor -%}
@@ -228,14 +228,31 @@ window.watchOverviewI18n = {
         'has-error' if errored_count else '',
     ] -%}
     <div id="watch-table-wrapper" class="{{ wrapper_classes | reject('equalto', '') | join(' ') }}">
-        <div id="tag-lister" class="{% if active_tag %}active-tag{% endif %}">
-            <a id="tag-all" href="{{ filter_url(tag=None) }}" class="pure-button button-tag {{'active' if not active_tag_uuid }}">{{ _('All') }}</a>
+        {#- The groups the list is filtered by. A group opens that group alone; once one is open the "+" next to
+            another adds it, and a group that is open with others is taken out again by its own button.
+            data-groups: for the scripts, the address does not say it when the groups are only remembered #}
+        <div id="tag-lister" class="{% if active_tag_uuids %}active-tag{% endif %}" data-groups="{{ active_tag_uuids|join(',') }}">
+            <a id="tag-all" href="{{ filter_url(tag=None) }}" class="pure-button button-tag {{'active' if not active_tag_uuids }}">{{ _('All') }}</a>
             <!-- tag list -->
             {%- for uuid, tag in tags -%}
                 {%- if tag != "" -%}
-                    <a href="{{ filter_url(tag=uuid) }}" class="pure-button button-tag tag-{{ tag.title|sanitize_tag_class }} {{'active' if active_tag_uuid == uuid }}">{{ tag.title }}</a>
+                    {%- set is_open = uuid in active_tag_uuids -%}
+                    {%- set others = active_tag_uuids|reject('equalto', uuid)|list -%}
+                    <span class="tag-tab">
+                        <a href="{{ filter_url(tag=(others if is_open and others else uuid)) }}" class="pure-button button-tag tag-{{ tag.title|sanitize_tag_class }} {{'active' if is_open }}">{{ tag.title }}</a>
+                        {%- if active_tag_uuids and not is_open -%}
+                            <a href="{{ filter_url(tag=active_tag_uuids + [uuid]) }}" class="pure-button button-tag tag-add" title="{{ _('Also show this group') }}" aria-label="{{ _('Also show this group') }}: {{ tag.title }}">+</a>
+                        {%- endif -%}
+                    </span>
                 {%- endif -%}
             {%- endfor -%}
+            {%- if active_tag_uuids|length > 1 %}
+            <span class="tag-match" role="radiogroup" aria-label="{{ _('Show watches in') }}">
+                <span class="tag-match-label">{{ _('Show watches in') }}</span>
+                <label><input type="radio" name="tag_match" value="any" data-href="{{ filter_url(tag_match=None) }}" {{ 'checked' if not tag_match_all }}> {{ _('Any of these groups') }}</label>
+                <label><input type="radio" name="tag_match" value="all" data-href="{{ filter_url(tag_match='all') }}" {{ 'checked' if tag_match_all }}> {{ _('All of these groups') }}</label>
+            </span>
+            {%- endif %}
         </div>
 
         <div id="list-related-buttons">
@@ -252,7 +269,7 @@ window.watchOverviewI18n = {
                 {# Deals appears only when a price drop has been detected in the current view. #}
                 {% if deals_count %}
                 <a id="post-list-deals" class="{{ 'active' if request.args.get('deals') == '1' }}"
-                   href="{{ filter_url(deals=1, unread=None, with_errors=None, healthy=None) }}">{{ _('Deals') }} <span class="seg-count seg-count--deal" id="deals-tab-counter">{{ deals_count|format_int_locale }}</span></a>
+                   href="{{ filter_url(deals=1, unread=None, with_errors=None, healthy=None, sort=None, order=None) }}">{{ _('Deals') }} <span class="seg-count seg-count--deal" id="deals-tab-counter">{{ deals_count|format_int_locale }}</span></a>
                 {% endif %}
                 {% if errored_count %}
                 <a id="post-list-with-errors" class="{{ 'active' if request.args.get('with_errors') == '1' }}"
@@ -402,7 +419,8 @@ window.watchOverviewI18n = {
             {%- endif -%}
 
             {%- set ns = namespace(any_in_page_had_restock=false) -%}
-            {%- for watch in (watches|sort(attribute=sort_attribute, reverse=sort_order == 'asc'))|pagination_slice(skip=pagination.skip) -%}
+            {#- "Deals" comes in order already (the biggest discount first), see index() #}
+            {%- for watch in (watches if sorted_by_discount else watches|sort(attribute=sort_attribute, reverse=sort_order == 'asc'))|pagination_slice(skip=pagination.skip) -%}
                 {%- include "watch-overview-single-row.html" -%}
 
                 {%- if watch['processor'] == 'restock_diff' -%}

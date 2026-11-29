@@ -44,20 +44,18 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
     @watchlist_blueprint.route("/", methods=['GET'])
     @login_optionally_required
     def index():
-        active_tag_req = request.args.get('tag', '').lower().strip()
-        active_tag_uuid = active_tag = None
-
-        # Be sure limit_tag is a uuid
-        if active_tag_req:
-            for uuid, tag in datastore.data['settings']['application'].get('tags', {}).items():
-                if active_tag_req == tag.get('title', '').lower().strip() or active_tag_req == uuid:
-                    active_tag = tag
-                    active_tag_uuid = uuid
-                    break
-
-        # Redirect for the old rss path which used the /?rss=true
+        # Redirect for the old rss path which used the /?rss=true, by the group in its own address only
         if request.args.get('rss'):
-            return redirect(url_for('rss.feed', tag=active_tag_uuid))
+            return redirect(url_for('rss.feed', tag=wl_filters.resolve_active_tag_uuid(datastore, request.args.get('tag', '').lower().strip())))
+
+        # The groups the list is filtered by: from ?tag=, or the ones remembered from last time
+        active_tag_uuids, tag_match_all = wl_filters.selected_groups(datastore, request.args)
+        all_tags = datastore.data['settings']['application'].get('tags', {})
+        active_tags = [all_tags[uuid] for uuid in active_tag_uuids]
+        # What takes one group (a row's links, the RSS feed, searching in a group) has it when one is selected.
+        # With several the links carry none and come back to the remembered groups.
+        active_tag_uuid = active_tag_uuids[0] if len(active_tag_uuids) == 1 else None
+        active_tag = active_tags[0] if len(active_tags) == 1 else None
 
         # Sort by last_changed and add the uuid which is usually the key..
         sorted_watches = []
@@ -104,6 +102,12 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 unread_count += 1
             if wl_filters.watch_passes_status(watch, list_filters):
                 sorted_watches.append(watch)
+
+        # "Deals" is by how much the price fell, the biggest discount first. A column that was clicked (?sort=)
+        # still decides, the column last sorted by (the cookie) does not: that is not what Deals was opened for.
+        sorted_by_discount = list_filters['deals'] and not request.args.get('sort')
+        if sorted_by_discount:
+            sorted_watches.sort(key=lambda w: wl_filters.watch_price_change_percent(w) or 0)
 
         form = forms.quickWatchForm(request.form)
 
@@ -152,9 +156,13 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         output = render_template(
             "watch-overview.html",
             # The whole list is the home page, a group's list says which group
-            extra_title=f" - {_('Group: %(name)s', name=active_tag.get('title', ''))}" if active_tag else '',
+            extra_title=f" - {_('Group: %(name)s', name=', '.join(t.get('title', '') for t in active_tags))}" if active_tags else '',
             **row_ctx,
             active_tag=active_tag,
+            active_tag_uuids=active_tag_uuids,
+            # A new watch starts in the groups that are open
+            active_tag_titles=', '.join(t.get('title', '') for t in active_tags),
+            tag_match_all=tag_match_all,
             checking_now_size=len(worker_pool.get_running_uuids()),
             app_rss_token=datastore.data['settings']['application'].get('rss_access_token'),
             errored_count=errored_count,
@@ -186,6 +194,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             # can re-apply them and not drop the operator's current filtered view.
             active_filters=wl_filters.filter_query_args(request.args),
             search_q=request.args.get('q', '').strip(),
+            sorted_by_discount=sorted_by_discount,
             sort_attribute=request.args.get('sort') if request.args.get('sort') else request.cookies.get('sort'),
             sort_order=request.args.get('order') if request.args.get('order') else request.cookies.get('order'),
             tags=sorted_tags,
