@@ -571,6 +571,16 @@ body.has-any-unviewed #post-list-mark-views {
     .watch-controls, .watch-count {
       text-align: center;
     }
+    // Recheck / Edit / Delete / Unlink / RSS of a group, evenly spaced whatever the markup has between them
+    .group-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      .pure-button, .cdio-btn {
+        margin: 0;
+      }
+    }
     td {
       padding: 5px !important;
       color: var(--color-watch-table-row-text);
