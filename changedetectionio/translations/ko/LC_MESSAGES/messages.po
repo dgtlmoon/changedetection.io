@@ -3417,6 +3417,14 @@ msgid "All types"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Filter by browser"
+msgstr "브라우저로 필터"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All browsers"
+msgstr "모든 브라우저"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Mark all viewed"
 msgstr "모두 본 것으로 표시"
 

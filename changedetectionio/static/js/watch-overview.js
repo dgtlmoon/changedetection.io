@@ -4,6 +4,14 @@ $(function () {
         window.location.href = this.dataset.href;
     });
 
+    // A filter that is a dropdown (the browser): closed again by a click anywhere else, or Escape
+    $(document).on('click keydown', function (e) {
+        if (e.type === 'keydown' && e.key !== 'Escape') return;
+        $('details.seg-dropdown[open]').each(function () {
+            if (e.type === 'keydown' || !this.contains(e.target)) this.open = false;
+        });
+    });
+
     function normalizeUrl(el) {
         const val = el.value.trim();
         if (val && !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(val)) {

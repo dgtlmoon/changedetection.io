@@ -3604,6 +3604,14 @@ msgid "All types"
 msgstr "Wszystkie typy"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Filter by browser"
+msgstr "Filtruj według przeglądarki"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All browsers"
+msgstr "Wszystkie przeglądarki"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Mark all viewed"
 msgstr "Oznacz wszystkie jako przeczytane"
 
