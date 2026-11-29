@@ -1996,6 +1996,18 @@ msgid "Tag added"
 msgstr "标签已添加"
 
 #: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid ""
+"Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
+"system notification settings."
+msgstr "分组 '%(title)s' 已静音：不使用其自身的通知设置。其中的监控项仍按各自或系统的通知设置发送。"
+
+#: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid "Group '%(title)s' is unmuted, its notification settings are used again."
+msgstr "分组 '%(title)s' 已取消静音，其通知设置重新生效。"
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag deleted, removing from watches in background"
 msgstr "标签已删除，正在后台从监视器中移除"
 
