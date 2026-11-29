@@ -224,7 +224,7 @@
                                 {%- for attempt in item.attempts_log %}
                                 <li>
                                     {{ attempt_pill(attempt) }}
-                                    <span class="nq-try-number">{{ _('Attempt %(n)s', n=attempt.number) }}</span>
+                                    <span class="nq-try-number">{{ _('Attempt %(number)s', number=attempt.number) }}</span>
                                     <span class="nq-try-headline">{{ attempt.headline }}</span>
                                     <span class="nq-row-time">{{ attempt.time_label }}</span>
                                 </li>
