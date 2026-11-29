@@ -431,3 +431,52 @@ def test_pause_all_sending_and_edit_what_waits(client, live_server, measure_memo
     handler.set_paused(True)
     assert not handler.update_item(item_id, body='It is on its way')
     handler.set_paused(False)
+
+
+def test_failed_notification_shows_what_was_sent_and_can_be_fixed(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """The other end did not like it (broken JSON in the body, say): the failed notification shows the body as it
+    was really sent, with every token filled in, and can be edited and sent again - no pausing needed."""
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '')
+    watch_uuid = live_server.app.config['DATASTORE'].add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    n_object = _n_object(watch_uuid, ['json://hooks.example/'])
+    n_object['notification_body'] = '{"text": "{{watch_url}} changed", }'
+    handler.put(n_object)
+    handler.failed(handler.notification_q.get(), Exception('400 Bad Request: Unexpected token } in JSON at position 41'))
+    failed = handler.list_failed()[0]
+
+    res = client.get(url_for('settings.notifications.queue', id=failed['id']))
+    page = res.get_data(as_text=True)
+    # The body as it is sent, not only its template
+    assert 'id="nq-rendered-body"' in page
+    assert '{&#34;text&#34;: &#34;https://changed.example/ changed&#34;, }' in page
+    assert 'Unexpected token' in page
+    assert 'id="notification-edit"' in page and not handler.is_paused()
+
+    # The form says what the last attempt said
+    page = client.get(url_for('settings.notifications.queue', id=failed['id'], edit=1)).get_data(as_text=True)
+    assert 'id="nq-edit"' in page and 'nq-edit-last-error' in page and 'id="nq-edit-save-send"' in page
+    # With the list of tokens of the notification settings under it
+    assert 'Show token/placeholders' in page and 'id="token-table"' in page
+
+    # Fixed and sent again in one go
+    res = client.post(url_for('settings.notifications.queue_item_edit', item_id=failed['id']),
+                      data={'notification_title': 'Title', 'notification_body': '{"text": "{{watch_url}} changed"}', 'send': '1'},
+                      follow_redirects=True)
+    assert b'changed and queued to be sent again' in res.data
+    assert handler.list_failed() == []
+    again = handler.load(handler.notification_q.get())
+    assert again['notification_body'] == '{"text": "{{watch_url}} changed"}'
+
+    # A template that cannot be made at all says why, in place of what is sent
+    handler.failed({'spool_file': [n for n in os.listdir(os.path.join(handler.base_path, 'queue')) if n.endswith('.json')][0]}, Exception('x'))
+    broken = handler.list_failed()[0]
+    assert handler.update_item(broken['id'], body='{{ watch_url ')
+    page = client.get(url_for('settings.notifications.queue', id=broken['id'])).get_data(as_text=True)
+    assert 'id="nq-rendered-error"' in page
+
+    # One that was delivered is not edited
+    handler.put(_n_object(None, ['json://first.example/']))
+    item = handler.notification_q.get()
+    handler.load(item)
+    handler.sent(item)
+    assert not handler.update_item(handler.list_sent()[0]['id'], body='x')

@@ -47,6 +47,23 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         from changedetectionio import notification_delivery
         return notification_delivery.get_handler()
 
+    def _rendered(handler, item_id):
+        """{'title', 'body'} of a notification as it is sent, or {'error'} when it cannot even be made (a template
+        that does not parse ...). Made the way a send makes it, to the null:// service, so nothing goes anywhere."""
+        n_object = handler.peek(item_id)
+        if n_object is None:
+            return None
+        try:
+            from changedetectionio.notification.handler import process_notification
+            n_object['notification_urls'] = ['null://']
+            n_object['screenshot'] = None
+            sent = process_notification(n_object, datastore)
+            if not sent:
+                return None
+            return {'title': str(sent[0].get('title') or ''), 'body': str(sent[0].get('body') or '')}
+        except Exception as e:
+            return {'error': str(e)}
+
     def _per_page():
         try:
             per_page = int(request.args.get('per_page') or request.cookies.get(PER_PAGE_COOKIE) or PER_PAGE_DEFAULT)
@@ -106,9 +123,11 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
 
         selected = handler.get_item(request.args.get('id')) if handler and request.args.get('id') else None
         paused = bool(handler and handler.is_paused())
-        # Changing what waits, only while nothing is being sent (the row menu's "Edit")
-        editing = bool(selected and paused and request.args.get('edit')
-                       and selected['state'] == 'queued' and not selected.get('sending'))
+        # A failed one can be changed and sent again, a waiting one while nothing is being sent (the menu's "Edit")
+        can_edit_selected = bool(selected and handler.can_edit(selected))
+        editing = bool(can_edit_selected and request.args.get('edit'))
+        # What actually goes out for the selected one: its title and body with every token filled in
+        rendered = _rendered(handler, selected['id']) if selected else None
         if selected:
             selected_watch = watches.get(selected.get('watch_uuid'))
             selected['watch_label'] = selected_watch.label if selected_watch else None
@@ -129,6 +148,11 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
                                  types=page.types if page else [],
                                  selected=selected,
                                  editing=editing,
+                                 can_edit_selected=can_edit_selected,
+                                 # For the list of tokens under the edit form, as on the settings page
+                                 extra_notification_token_placeholder_info=datastore.get_unique_notification_token_placeholders_available() if editing else None,
+                                 settings_application=datastore.data['settings']['application'],
+                                 rendered=rendered,
                                  paused=paused,
                                  can_pause=bool(handler and handler.can_pause),
                                  updated_at=datetime.datetime.now().strftime('%H:%M:%S'),
@@ -178,9 +202,13 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         handler = _queue_handler()
         if handler and handler.update_item(item_id, title=request.form.get('notification_title', ''),
                                            body=request.form.get('notification_body', '')):
-            flash(gettext("Notification changed, it goes out like this when sending is on again."))
+            # "Save and send again" on a failed one
+            if request.form.get('send') and handler.replay(item_id):
+                flash(gettext("Notification changed and queued to be sent again."))
+            else:
+                flash(gettext("Notification changed."))
         else:
-            flash(gettext("That notification cannot be changed: it is not waiting any more, or sending is not paused."), 'error')
+            flash(gettext("That notification cannot be changed: it is being sent or was sent, or it is waiting and sending is not paused."), 'error')
         return redirect(url_for('settings.notifications.queue', id=item_id))
 
     @notifications_blueprint.route("/queue/item/<string:item_id>/replay", methods=['POST'])

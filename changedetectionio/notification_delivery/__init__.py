@@ -161,10 +161,20 @@ class NotificationQueueHandler(ABC):
     def set_paused(self, paused):
         """Hold all sending back, or let it go again. Survives a restart."""
 
-    def update_item(self, item_id, title=None, body=None):
-        """Change the title and body of a notification that is waiting, before it is sent. Only while sending is
-        paused, so that it cannot be sent in the middle of being changed. True when it was changed."""
+    def can_edit(self, item):
+        """Whether this notification (as get_item() gives it) can be changed with update_item() right now."""
         return False
+
+    def update_item(self, item_id, title=None, body=None):
+        """Change the title and body of a notification before it is sent (again): a failed one at any time - to
+        fix what the other end did not like and send it again - and a waiting one only while sending is paused,
+        so that it cannot go out in the middle of being changed. True when it was changed."""
+        return False
+
+    def peek(self, item_id):
+        """The notification as it would be sent (NotificationContextData), without sending or claiming it. None
+        when there is no such thing. For showing what goes out, see the activity page's "What is sent"."""
+        return None
 
     def replay(self, item_id):
         """Send a notification again: a failed one is retried, one that was sent is queued once more as a new

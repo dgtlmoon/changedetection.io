@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
+{% from '_common_fields.html' import show_token_placeholders %}
 {#- Notification activity: every notification that is waiting, failed or was delivered, newest first, in one list.
     The list on the left, the selected notification on the right. Everything is in the address (filters, page,
     ?id= of the selected one), so it works without JavaScript; notification-queue.js opens the filters as a
@@ -48,6 +49,8 @@
                 </span>
                 {%- if paused %}
                 <span class="nq-pause-note">{{ _('Nothing is being sent. Waiting notifications can be edited from their menu.') }}</span>
+                {%- else %}
+                <span class="nq-pause-note">{{ _('A failed notification can be edited and sent again at any time.') }}</span>
                 {%- endif %}
             </form>
             {%- endif %}
@@ -113,7 +116,7 @@
             <dialog class="modal-dialog nq-edit-dialog" id="nq-edit" aria-labelledby="nq-edit-title" open>
                 <form method="POST" action="{{ url_for('settings.notifications.queue_item_edit', item_id=selected.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="modal-header"><h2 class="modal-title" id="nq-edit-title">{{ _('Edit notification before sending') }}</h2></div>
+                    <div class="modal-header"><h2 class="modal-title" id="nq-edit-title">{{ _('Edit notification and send it again') if selected.state == 'failed' else _('Edit notification before sending') }}</h2></div>
                     <div class="modal-body">
                         <dl class="nq-summary nq-edit-summary">
                             <dt>{{ _('Service') }}</dt><dd><span class="notification-queue-type">{{ selected.type }}</span> <span class="notification-queue-index">#{{ selected.index }}</span></dd>
@@ -123,15 +126,29 @@
                             <dd><code class="nq-id">{{ selected.path }}</code>
                                 <button type="button" class="nq-copy-inline" data-nq-copy="{{ selected.path }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy path') }}</span></button></dd>
                         </dl>
+                        {%- set last_attempt = selected.attempts_log[-1] if selected.attempts_log else None %}
+                        {%- if last_attempt and last_attempt.error %}
+                        <label>{{ _('What the last attempt said') }}</label>
+                        <pre class="notification-queue-error nq-edit-last-error">{{ last_attempt.error }}</pre>
+                        {%- endif %}
                         <label for="nq-edit-title-field">{{ _('Title') }}</label>
                         <input type="text" id="nq-edit-title-field" name="notification_title" value="{{ selected.title or '' }}" class="nq-edit-field" spellcheck="false">
                         <label for="nq-edit-body-field">{{ _('Body') }}</label>
                         <textarea id="nq-edit-body-field" name="notification_body" class="nq-edit-field nq-edit-body" rows="14" spellcheck="false">{{ selected.body or '' }}</textarea>
                         <p class="nq-muted nq-edit-hint">{{ _('This changes this one notification only. Its tokens (the diff, the watch URL ...) are filled in when it is sent.') }}</p>
+                        {#- The same list of tokens as under the notification body of the settings #}
+                        <div class="nq-edit-tokens">
+                            {{ show_token_placeholders(extra_notification_token_placeholder_info=extra_notification_token_placeholder_info, settings_application=settings_application) }}
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <a class="pure-button modal-btn-cancel" href="{{ nq_url(page=page_number, id=selected.id) }}" data-nq-close-edit>{{ _('Cancel') }}</a>
+                        {%- if selected.state == 'failed' %}
+                        <button type="submit" class="pure-button" id="nq-edit-save">{{ _('Save') }}</button>
+                        <button type="submit" name="send" value="1" class="pure-button pure-button-primary" id="nq-edit-save-send"><i data-feather="repeat"></i> {{ _('Save and send again') }}</button>
+                        {%- else %}
                         <button type="submit" class="pure-button pure-button-primary" id="nq-edit-save">{{ _('Save') }}</button>
+                        {%- endif %}
                     </div>
                 </form>
             </dialog>
@@ -155,7 +172,7 @@
                                 <ul>
                                     <li><a href="{{ nq_url(page=page_number, id=item.id) }}"><i data-feather="file-text"></i>{{ _('View logs') }}</a></li>
                                     <li><button type="button" data-nq-copy="{{ item.id }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy ID') }}</span></button></li>
-                                    {%- if paused and item.state == 'queued' and not item.sending %}
+                                    {%- if item.state == 'failed' or (paused and item.state == 'queued' and not item.sending) %}
                                     <li><a href="{{ nq_url(page=page_number, id=item.id) }}&amp;edit=1" class="nq-edit-link"><i data-feather="edit-3"></i>{{ _('Edit') }}</a></li>
                                     {%- endif %}
                                     {%- if item.state != 'queued' %}
@@ -215,6 +232,7 @@
                             <button type="submit" class="pure-button pure-button-primary button-small" id="notification-retry"><i data-feather="repeat"></i> {{ _('Send again') if selected.state == 'failed' else _('Replay') }}</button>
                         </form>
                         {%- if selected.state == 'failed' %}
+                        <a class="pure-button button-small" id="notification-edit" href="{{ nq_url(page=page_number, id=selected.id) }}&amp;edit=1"><i data-feather="edit-3"></i> {{ _('Edit and send again') }}</a>
                         <form method="POST" action="{{ url_for('settings.notifications.queue_item_delete', item_id=selected.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="pure-button button-error button-small" id="notification-delete">{{ _('Delete') }}</button>
@@ -222,7 +240,7 @@
                         {%- endif %}
                     </div>
                     {%- endif %}
-                    {%- if paused and selected.state == 'queued' and not selected.sending %}
+                    {%- if can_edit_selected and selected.state == 'queued' %}
                     <div class="notification-queue-item-actions">
                         <a class="pure-button button-small" id="notification-edit" href="{{ nq_url(page=page_number, id=selected.id) }}&amp;edit=1"><i data-feather="edit-3"></i> {{ _('Edit') }}</a>
                     </div>
@@ -240,6 +258,24 @@
                         {%- if selected.edited %}<dt>{{ _('Edited') }}</dt><dd>{{ _('Changed by hand before sending') }}</dd>{% endif %}
                     </dl>
 
+                    {#- What the other end is given: the title and body with every token filled in, made the way a send
+                        makes them. Where a rejected notification (broken JSON in the body ...) is found out. #}
+                    <h4>{{ _('What is sent') }}</h4>
+                    {%- if rendered and rendered.error %}
+                    <p class="nq-render-error">{{ _('This notification cannot be made from its template:') }}</p>
+                    <pre class="notification-queue-error" id="nq-rendered-error">{{ rendered.error }}</pre>
+                    {%- elif rendered %}
+                    <pre class="notification-queue-body nq-rendered" id="nq-rendered-title">{{ rendered.title }}</pre>
+                    <pre class="notification-queue-body nq-rendered" id="nq-rendered-body">{{ rendered.body }}</pre>
+                    <button type="button" class="nq-copy-inline" data-nq-copy="{{ rendered.body }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy body') }}</span></button>
+                    {%- else %}
+                    <p class="nq-muted">-</p>
+                    {%- endif %}
+
+                    <h4>{{ _('Template') }}{% if selected.edited %} · {{ _('edited') }}{% endif %}</h4>
+                    <pre class="notification-queue-body">{{ selected.title or '' }}</pre>
+                    <pre class="notification-queue-body">{{ selected.body or '' }}</pre>
+
                     <h4>{{ _('Attempts') }}</h4>
                     {%- if selected.attempts_log %}
                     <ol class="notification-queue-attempts">
@@ -253,11 +289,6 @@
                     {%- else %}
                     <p class="nq-muted">{{ _('No attempt was made yet.') }}</p>
                     {%- endif %}
-
-                    <h4>{{ _('Title') }}</h4>
-                    <pre class="notification-queue-body">{{ selected.title or '' }}</pre>
-                    <h4>{{ _('Body') }}</h4>
-                    <pre class="notification-queue-body">{{ selected.body or '' }}</pre>
                     {%- else %}
                     <p class="nq-muted nq-detail-hint">{{ _('Choose a notification on the left to see where it went and every attempt made.') }}</p>
                     {%- endif %}

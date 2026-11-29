@@ -668,14 +668,21 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         self._paused = bool(paused)
         logger.info(f"Notification sending {'paused' if paused else 'resumed'}")
 
+    def can_edit(self, item):
+        if not item:
+            return False
+        if item.get('state') == STATE_FAILED:
+            return True
+        return item.get('state') == STATE_QUEUED and self._paused and not item.get('sending')
+
     def update_item(self, item_id, title=None, body=None):
-        if not self._paused:
+        which, filename = self._find(item_id, dirs=(FAIL_DIR, QUEUE_DIR))
+        if not filename:
             return False
-        which, filename = self._find(item_id, dirs=(QUEUE_DIR,))
-        # Not one a runner has claimed (.s): that one is on its way out
-        if not filename or FILENAME_RE.match(filename).group('state') != 't':
+        # A waiting one only while nothing is sent, and never one a runner has claimed (.s): it is on its way out
+        if which == QUEUE_DIR and (not self._paused or FILENAME_RE.match(filename).group('state') != 't'):
             return False
-        path = os.path.join(self._dir(QUEUE_DIR), filename)
+        path = os.path.join(self._dir(which), filename)
         try:
             with open(path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
@@ -686,9 +693,27 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             data.setdefault('edits_log', []).append({'at': int(time.time())})
             _write_json(path, data)
         except (OSError, ValueError) as e:
-            logger.error(f"Queued notification {item_id} could not be changed: {e}")
+            logger.error(f"Notification {item_id} could not be changed: {e}")
             return False
         return True
+
+    def peek(self, item_id):
+        which, filename = self._find(item_id)
+        if not filename:
+            return None
+        try:
+            with open(os.path.join(self._dir(which), filename), 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return None
+        from changedetectionio.notification_service import FormattableTimestamp, NotificationContextData
+        for key in ('attempts_log', 'edits_log', 'engine', 'screenshot_file', 'screenshot_name'):
+            data.pop(key, None)
+        change_timestamp = data.pop('change_timestamp', None)
+        n_object = NotificationContextData(data)
+        if change_timestamp:
+            n_object['change_datetime'] = FormattableTimestamp(change_timestamp)
+        return n_object
 
     def replay(self, item_id):
         which, filename = self._find(item_id, dirs=(FAIL_DIR, SENT_DIR))

@@ -1535,11 +1535,15 @@ msgid "Sending is on again."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
-msgid "Notification changed, it goes out like this when sending is on again."
+msgid "Notification changed and queued to be sent again."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
-msgid "That notification cannot be changed: it is not waiting any more, or sending is not paused."
+msgid "Notification changed."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification cannot be changed: it is being sent or was sent, or it is waiting and sending is not paused."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
@@ -1634,6 +1638,10 @@ msgid "Nothing is being sent. Waiting notifications can be edited from their men
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "A failed notification can be edited and sent again at any time."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Status"
 msgstr "状態"
@@ -1669,6 +1677,10 @@ msgid "Apply"
 msgstr "適用"
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Edit notification and send it again"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Edit notification before sending"
 msgstr ""
 
@@ -1689,11 +1701,19 @@ msgid "Copied"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "What the last attempt said"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Body"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "This changes this one notification only. Its tokens (the diff, the watch URL ...) are filled in when it is sent."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Save and send again"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -1761,6 +1781,10 @@ msgid "Send again"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Edit and send again"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
 msgid "Delete"
@@ -1797,6 +1821,26 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Changed by hand before sending"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "What is sent"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "This notification cannot be made from its template:"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Copy body"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Template"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "edited"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html

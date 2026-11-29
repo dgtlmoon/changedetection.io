@@ -181,6 +181,34 @@ hr.settings-divider {
     }
   }
 
+  // What is sent: set apart from the template it was made from
+  .nq-rendered {
+    border-left: 3px solid var(--color-link);
+  }
+  .nq-render-error {
+    margin: 0;
+    color: var(--color-background-button-error);
+  }
+  .nq-detail .nq-copy-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    margin-top: 0.4em;
+    padding: 0.05em 0.5em;
+    border: 1px solid var(--color-border-table-cell);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-input-description);
+    font: inherit;
+    font-size: 0.9em;
+    cursor: pointer;
+    svg { width: 0.95em; height: 0.95em; }
+    &:hover { color: var(--color-text); }
+  }
+  .notification-queue-body + .notification-queue-body {
+    margin-top: 0.4em;
+  }
+
   // A waiting notification being changed before it is sent
   .nq-edit-dialog {
     width: min(46rem, 94vw);
@@ -224,6 +252,24 @@ hr.settings-divider {
       resize: vertical;
       white-space: pre-wrap;
       tab-size: 4;
+    }
+    // The shared token list (_common_fields.html), fitted into the dialog
+    .nq-edit-tokens {
+      margin-top: 0.8em;
+      font-size: 0.82rem;
+      .pure-controls {
+        margin: 0;
+      }
+      details[open] {
+        max-height: 16em;
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+      }
+    }
+    .nq-edit-last-error {
+      max-height: 8em;
     }
     .nq-edit-hint {
       margin: 0.6em 0 0 0;
@@ -611,7 +657,9 @@ hr.settings-divider {
     gap: 0.5rem;
     margin-bottom: 1em;
     form { margin: 0; }
-    button svg { width: 1em; height: 1em; vertical-align: -0.12em; }
+    align-items: center;
+    flex-wrap: wrap;
+    svg { width: 1em; height: 1em; vertical-align: -0.12em; }
   }
   .notification-queue-attempts {
     margin: 0;
