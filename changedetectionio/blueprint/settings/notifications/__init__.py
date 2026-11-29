@@ -66,8 +66,12 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         if n_object is None:
             return None
         if n_object.get('tokens_rendered'):
-            # Filled in when it was queued: what it holds is what is sent
-            return {'title': n_object.get('notification_title') or '', 'body': n_object.get('notification_body') or ''}
+            # Finished when it was queued: what it holds is what is sent
+            from changedetectionio.notification.handler import diff_markers_as_words
+            body = n_object.get('notification_body') or ''
+            shown = diff_markers_as_words(body)
+            # (The one service that is given the diff's markers and colours them itself)
+            return {'title': n_object.get('notification_title') or '', 'body': shown, 'coloured_by_service': shown != body}
         try:
             from changedetectionio.notification.handler import process_notification
             n_object['notification_urls'] = ['null://']
@@ -144,6 +148,9 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         # What actually goes out for the selected one: its title and body with every token filled in
         rendered = _rendered(handler, selected['id']) if selected else None
         if selected:
+            from changedetectionio.notification import valid_notification_formats
+            # "HTML Color" for 'htmlcolor'
+            selected['style_label'] = valid_notification_formats.get(selected.get('style'), selected.get('style'))
             for attempt in selected.get('attempts_log') or []:
                 attempt['status_code'] = _attempt_status(attempt.get('error'))
             selected_watch = watches.get(selected.get('watch_uuid'))

@@ -1693,6 +1693,10 @@ msgid "Sent to"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Style"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "File"
 msgstr ""
 
@@ -1710,6 +1714,10 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Body"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "The @..._PLACEMARKER_... marks are where this service colours the changes, leave them around the text they belong to."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
@@ -1814,10 +1822,6 @@ msgid "Attempts"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "Format"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/processors/templates/extract.html
 msgid "Screenshot"
 msgstr "截圖"
@@ -1852,6 +1856,12 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "This notification cannot be made from its template:"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid ""
+"This service shows the changes in colour: what is marked (removed), (added), (changed), (into) here is a coloured "
+"block there."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html

@@ -88,7 +88,7 @@ def test_one_file_per_notification_url_then_sent(client, live_server, measure_me
     # Claimed while it is sent: only one runner can have it
     assert '.s' in item['spool_file'] and handler.list_queued()[0]['sending']
     assert handler.load({'spool_file': queued[0]}) is None, "Not a second time under the name it had"
-    assert n_object['notification_urls'] == ['json://first.example/a?secret=1'], "Its own URL only"
+    assert len(n_object['notification_urls']) == 1 and n_object['notification_urls'][0].startswith('json://first.example/a?secret=1'), "Its own URL only"
     # The finished text, its tokens were filled in when it was queued
     assert n_object['notification_title'] == 'Title https://changed.example/' and n_object['notification_body'] == 'Body now'
     assert n_object['tokens_rendered'] is True
@@ -226,8 +226,10 @@ def test_file_that_cannot_be_written_is_still_sent(client, live_server, measure_
     monkeypatch.setattr(FileQueued, '_write_json_new', no_space)
     handler.put(_n_object(None, ['json://first.example/', 'json://second.example/']))
     first, second = handler.notification_q.get(), handler.notification_q.get()
-    assert isinstance(first, NotificationContextData) and first['notification_urls'] == ['json://first.example/']
-    assert second['notification_urls'] == ['json://second.example/']
+    assert isinstance(first, NotificationContextData) and first['notification_urls'][0].startswith('json://first.example/')
+    assert second['notification_urls'][0].startswith('json://second.example/')
+    # As finished as the file would have been
+    assert first['tokens_rendered'] and first['notification_body'] == 'Body now'
     assert handler.load(first) is first
     assert handler.list_queued() == []
 
@@ -372,6 +374,11 @@ def test_query_pages_filters_and_replay(client, live_server, measure_memory_usag
     assert {i['state'] for i in handler.query(NotificationQuery(states=('sent',))).items} == {'sent'}
     assert handler.query(NotificationQuery(type='discord', limit=None)).total == 6
     assert handler.query(NotificationQuery(watch_uuid=watch_uuid, limit=None)).total == 6
+
+    # The tab says how many are waiting, on this page and on the notification settings
+    for endpoint in ('settings.notifications.queue', 'settings.notifications.apprise'):
+        tab = client.get(url_for(endpoint)).get_data(as_text=True).split('id="nq-activity-tab">')[1].split('</a>')[0]
+        assert 'Activity (5)' in tab
 
     # The page: its own "Items per page", remembered, and the pager
     res = client.get(url_for('settings.notifications.queue', per_page=25))
@@ -537,7 +544,7 @@ def test_tokens_are_filled_in_when_it_is_queued(client, live_server, measure_mem
     assert stored['notification_title'] == 'Before changed'
     assert stored['notification_body'].startswith('Now: price {{ 7 * 6 }} / was: price 41 / https://changed.example/ / ')
     assert f'/diff/{watch_uuid}' in stored['notification_body']
-    assert stored['notification_urls'] == [f'json://hooks.example/?watch={watch_uuid}']
+    assert len(stored['notification_urls']) == 1 and stored['notification_urls'][0].startswith(f'json://hooks.example/?watch={watch_uuid}')
     for field in ('watch_title', 'watch_url', 'watch_uuid', 'current_snapshot', 'prev_snapshot', 'diff_url'):
         assert '{{' + field not in json.dumps([stored['notification_title'], stored['notification_body'], stored['notification_urls']])
 
@@ -645,3 +652,61 @@ def test_send_test_notification_goes_through_the_queue(client, live_server, meas
     assert res.status_code == 400 and b'see Notifications > Activity' in res.data
     assert any(e['type'] == 'json' and e['attempts'] >= 1 for e in handler.list_queued() + handler.list_failed())
     client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
+
+
+@pytest.mark.parametrize('style, watch_setting', [('htmlcolor', 'System default'), ('htmlcolor', 'htmlcolor'), ('html', 'html'),
+                                                    ('markdown', 'markdown'), ('text', 'text')])
+def test_what_is_queued_is_marked_up_for_its_service(client, live_server, measure_memory_usage, datastore_path, handler, style, watch_setting):
+    """What waits in the queue is finished for the service it goes to, in every notification style: the diff's
+    colours are markup already, none of the diff's internal markers are left in it, and sending it changes
+    nothing more. (With "HTML Color" - also as the system default of a watch left on "System default" - the
+    queue showed @changed_PLACEMARKER_OPEN... where the coloured text belongs.)"""
+    from changedetectionio.notification.handler import process_notification
+    datastore = live_server.app.config['DATASTORE']
+    datastore.data['settings']['application']['notification_format'] = style
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    n_object = NotificationContextData({
+        'notification_urls': ['mailtos://user:pass@mail.example/?to=me@example.net', 'discord://1234567890/abcdefghij', 'json://hooks.example/'],
+        'notification_title': 'Change on {{watch_url}}',
+        'notification_body': '{{watch_url}} had a change.\n---\n{{diff}}\n---\n',
+        'notification_format': watch_setting,
+        'uuid': watch_uuid,
+        'watch_url': 'https://changed.example/',
+        'prev_snapshot': 'Example text: example test\nExample text: change detection is cool\nExample text: some more examples\n',
+        'current_snapshot': 'Example text: example test\nExample text: change detection is fantastic\nExample text: even more examples\n',
+    })
+    handler.put(n_object)
+
+    queued = handler.list_queued()
+    assert [e['type'] for e in queued] == ['mailtos', 'discord', 'json']
+    for entry in queued:
+        detail = handler.get_item(entry['id'])
+        assert detail['tokens_rendered'] and detail['style'] == style
+        body = detail['body']
+        # (Discord's sender is the one that is given the diff's markers: it makes its coloured blocks from them)
+        if not (entry['type'] == 'discord' and style == 'htmlcolor'):
+            assert 'PLACEMARKER' not in body, f"{entry['type']} in {style}: {body}"
+        assert 'PLACEMARKER' not in detail['title']
+        assert '{{' not in body
+        assert 'change detection is fantastic' in body and 'https://changed.example/ had a change.' in body
+
+        # The page shows that, and the style by its name
+        page = client.get(url_for('settings.notifications.queue', id=entry['id'])).get_data(as_text=True)
+        assert 'PLACEMARKER' not in page, "Never shown, whatever the service"
+        assert 'change detection is fantastic' in page
+        if style == 'htmlcolor':
+            assert '>HTML Color<' in page
+
+        # Sent as it is: what a send would give the service is what is stored, to the letter
+        loaded = handler.peek(entry['id'])
+        loaded['notification_urls'] = ['null://']
+        sent = process_notification(loaded, datastore)
+        assert sent[0]['body'] == body and sent[0]['title'] == detail['title']
+
+    by_type = {e['type']: handler.get_item(e['id'])['body'] for e in queued}
+    if style == 'htmlcolor':
+        # The colours, as markup the e-mail shows
+        assert '<span style=' in by_type['mailtos'] and 'change detection is fantastic</span>' in by_type['mailtos']
+    if style == 'text':
+        assert '<span' not in by_type['mailtos'] and '(into) Example text: change detection is fantastic' in by_type['mailtos']
+    datastore.data['settings']['application']['notification_format'] = 'text'

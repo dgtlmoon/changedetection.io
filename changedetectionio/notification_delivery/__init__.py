@@ -127,6 +127,10 @@ class NotificationQueueHandler(ABC):
     def list_sent(self):
         return self.query(NotificationQuery(states=(STATE_SENT,), limit=None)).items
 
+    def queued_count(self):
+        """How many are waiting to be sent or for another attempt: the number on the "Activity" tab."""
+        return self.query(NotificationQuery(states=(STATE_QUEUED,), limit=1)).state_counts.get(STATE_QUEUED, 0)
+
     def failed_count(self):
         """How many failed since the list was last looked at (acknowledge_failed()), cheap enough to ask on every
         page: the red count on the menu."""

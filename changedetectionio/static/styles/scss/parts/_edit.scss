@@ -514,10 +514,11 @@ hr.settings-divider {
       list-style: none;
       cursor: pointer;
       border-radius: 6px;
-      color: var(--color-text-input-description);
+      // In the link colour: grey dots at the end of a row were all but invisible
+      color: var(--color-link);
       &::-webkit-details-marker { display: none; }
-      &:hover { color: var(--color-text); background: var(--color-background); }
-      svg { width: 1.1em; height: 1.1em; }
+      &:hover { background: var(--color-background-table-thead); box-shadow: inset 0 0 0 1px var(--color-border-table-cell); }
+      svg { width: 1.35em; height: 1.35em; stroke-width: 2.6; }
     }
     ul {
       position: absolute;

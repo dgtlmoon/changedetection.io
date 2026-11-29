@@ -37,7 +37,8 @@
     <div class="tabs collapsable">
         <ul>
             <li class="tab"><a href="{{ url_for('settings.notifications.apprise') }}">{{ _('Default Notifications') }}</a></li>
-            <li class="tab active"><a href="{{ url_for('settings.notifications.queue') }}">{{ _('Activity') }}</a></li>
+            {%- set queued_n = state_counts.get('queued', 0) %}
+            <li class="tab active"><a href="{{ url_for('settings.notifications.queue') }}" id="nq-activity-tab">{{ _('Activity') }}{% if queued_n %} ({{ queued_n|format_int_locale }}){% endif %}</a></li>
         </ul>
     </div>
     <div class="box-wrap inner">
@@ -131,6 +132,7 @@
                             <dt>{{ _('Service') }}</dt><dd><span class="notification-queue-type">{{ selected.type }}</span> <span class="notification-queue-index">#{{ selected.index }}</span></dd>
                             <dt>{{ _('Watch') }}</dt><dd>{{ selected.watch_label or selected.watch_url or '-' }}</dd>
                             <dt>{{ _('Sent to') }}</dt><dd><code>{{ selected.url_masked or '-' }}</code></dd>
+                            <dt>{{ _('Style') }}</dt><dd>{{ selected.style_label or '-' }}</dd>
                             <dt>{{ _('File') }}</dt>
                             <dd><code class="nq-id">{{ selected.path }}</code>
                                 <button type="button" class="nq-copy-inline" data-nq-copy="{{ selected.path }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy path') }}</span></button></dd>
@@ -144,6 +146,9 @@
                         <input type="text" id="nq-edit-title-field" name="notification_title" value="{{ selected.title or '' }}" class="nq-edit-field" spellcheck="false">
                         <label for="nq-edit-body-field">{{ _('Body') }}</label>
                         <textarea id="nq-edit-body-field" name="notification_body" class="nq-edit-field nq-edit-body" rows="14" spellcheck="false">{{ selected.body or '' }}</textarea>
+                        {%- if selected.tokens_rendered and 'PLACEMARKER' in (selected.body or '') %}
+                        <p class="nq-muted nq-edit-hint">{{ _('The @..._PLACEMARKER_... marks are where this service colours the changes, leave them around the text they belong to.') }}</p>
+                        {%- endif %}
                         {%- if selected.tokens_rendered %}
                         <p class="nq-muted nq-edit-hint">{{ _('This is exactly what is sent, for this one notification only. Nothing in it is a token any more.') }}</p>
                         {%- else %}
@@ -269,13 +274,14 @@
                     {%- endif %}
                     <dl class="nq-summary">
                         <dt>{{ _('Watch') }}</dt>
-                        <dd>{#- To the watch in the watch list (found by its UUID): its state, its history and Edit are all there #}
-                            {%- if selected.watch_label %}<a id="nq-watch-link" href="{{ url_for('watchlist.index', q=selected.watch_uuid) }}">{{ selected.watch_label }}</a>{% else %}{{ selected.watch_url or '-' }}{% endif %}
+                        <dd>{#- To the watch in the watch list (found by its UUID): its state, its history and Edit are all there.
+                                On the whole list (tag=''), or the groups the list was last filtered by could hide it #}
+                            {%- if selected.watch_label %}<a id="nq-watch-link" href="{{ url_for('watchlist.index', q=selected.watch_uuid, tag='') }}">{{ selected.watch_label }}</a>{% else %}{{ selected.watch_url or '-' }}{% endif %}
                             {%- if selected.watch_uuid %} · <a href="{{ nq_url(watch=selected.watch_uuid, page=None) }}">{{ _('only this watch') }}</a>{% endif %}</dd>
                         <dt>{{ _('Sent to') }}</dt><dd><code>{{ selected.url_masked or '-' }}</code></dd>
                         <dt>{{ _('Queued') }}</dt><dd>{{ selected.queued_at|format_timestamp_timeago }}</dd>
                         <dt>{{ _('Attempts') }}</dt><dd>{{ selected.attempts }}</dd>
-                        <dt>{{ _('Format') }}</dt><dd>{{ selected.format or '-' }}</dd>
+                        <dt>{{ _('Style') }}</dt><dd id="nq-style">{{ selected.style_label or '-' }}</dd>
                         <dt>{{ _('Screenshot') }}</dt>
                         <dd>{{ _('Attached') if selected.has_screenshot else '-' }}</dd>
                         <dt>{{ _('ID') }}</dt><dd><code class="nq-id">{{ selected.id }}</code></dd>
@@ -298,6 +304,9 @@
                     {%- elif rendered %}
                     <pre class="notification-queue-body nq-rendered" id="nq-rendered-title">{{ rendered.title }}</pre>
                     <pre class="notification-queue-body nq-rendered" id="nq-rendered-body">{{ rendered.body }}</pre>
+                    {%- if rendered.coloured_by_service %}
+                    <p class="nq-muted">{{ _('This service shows the changes in colour: what is marked (removed), (added), (changed), (into) here is a coloured block there.') }}</p>
+                    {%- endif %}
                     <button type="button" class="nq-copy-inline" data-nq-copy="{{ rendered.body }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy body') }}</span></button>
                     {%- else %}
                     <p class="nq-muted">-</p>

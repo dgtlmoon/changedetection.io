@@ -221,13 +221,25 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         except OSError:
             pass
 
-        # Every token filled in now: what waits is the finished text
+        # Finished now, for each URL: what waits is what that service is given, every token filled in and marked
+        # up the way that service takes it
         render_error = None
+        prepared = None
         try:
             from changedetectionio.notification.handler import apply_system_notification_defaults, render_notification_tokens
             apply_system_notification_defaults(n_object, self.datastore)
-            render_notification_tokens(n_object, self.datastore)
-            urls = [u for u in (n_object.get('notification_urls') or []) if u]
+            # The notification style it is made in, by its name ('htmlcolor', 'text' ...): a watch left on
+            # "System default" is the system's at this moment, kept so that the file says which that was
+            from changedetectionio.notification import (USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH,
+                                                        default_notification_format)
+            style = n_object.get('notification_format')
+            if not style or style == USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH:
+                style = self.datastore.data['settings']['application'].get('notification_format') or default_notification_format
+            n_object['notification_style_used'] = style
+            prepared = render_notification_tokens(n_object, self.datastore)
+            urls = [p['url'] for p in prepared]
+            if not urls:
+                return True
         except Exception as e:
             render_error = f"This notification could not be made from its template: {e}"
             logger.error(f"Notification for {n_object.get('uuid', 'unknown')}: {render_error}")
@@ -239,8 +251,14 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         queued_ids = []
         for index, url in enumerate(urls, start=1):
             scheme = re.sub(r'[^a-z0-9]', '', str(url).split('://', 1)[0].lower())[:40] or 'unknown'
+            item_data = data
+            if prepared:
+                finished = prepared[index - 1]
+                item_data = dict(data, notification_title=finished['title'], notification_body=finished['body'],
+                                 apprise_input_format=finished['apprise_input_format'],
+                                 url_output_format=finished['url_output_format'], tokens_rendered=True)
             try:
-                filename = self._write_notification(data, url, index, scheme, watch_uuid, now,
+                filename = self._write_notification(item_data, url, index, scheme, watch_uuid, now,
                                                     screenshot, screenshot_name, first_screenshot)
                 if screenshot and first_screenshot is None:
                     first_screenshot = self._screenshot_path(QUEUE_DIR, FILENAME_RE.match(filename))
@@ -248,6 +266,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 # Never lost for the sake of the file: sent the plain way
                 logger.error(f"Notification could not be written to {self._dir(QUEUE_DIR)}, sending it without the file queue: {e}")
                 direct = type(n_object)(n_object)
+                direct.update({key: value for key, value in item_data.items() if key in (
+                    'notification_title', 'notification_body', 'apprise_input_format', 'url_output_format', 'tokens_rendered')})
                 direct['notification_urls'] = [url]
                 self.notification_q.put(direct)
                 continue
@@ -605,6 +625,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         items = items[offset:offset + query.limit] if query.limit else items[offset:]
         return NotificationPage(items=items, total=total, state_counts=state_counts, types=sorted(types))
 
+    def queued_count(self):
+        return len(self._names(QUEUE_DIR))
+
     def failed_count(self):
         return self._failed_count
 
@@ -650,6 +673,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             'title': data.get('notification_title'),
             'body': data.get('notification_body'),
             'format': data.get('notification_format'),
+            # The style it was made in ('htmlcolor' ...), where "System default" has been looked up
+            'style': data.get('notification_style_used') or data.get('notification_format'),
             # False for one that could not be made when it was queued: its title and body are still a template
             'tokens_rendered': bool(data.get('tokens_rendered')),
             # From a "Send test notification" button
