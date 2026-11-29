@@ -615,3 +615,32 @@ def test_nothing_of_a_notification_is_markup_on_the_page(client, live_server, me
     # The start of a UUID finds it too, a few characters of it do not find everything
     assert f'data-watch-uuid="{watch_uuid}"' in client.get(url_for('watchlist.index', q=watch_uuid[:8])).get_data(as_text=True)
     assert f'data-watch-uuid="{watch_uuid}"' not in client.get(url_for('watchlist.index', q=watch_uuid[:3])).get_data(as_text=True)
+
+
+def test_send_test_notification_goes_through_the_queue(client, live_server, measure_memory_usage, datastore_path):
+    """The "Send test notification" button (watch, group and main settings) queues like any other notification,
+    so it is in the activity list with what was sent, and still answers with how it went."""
+    datastore = live_server.app.config['DATASTORE']
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    handler = notification_delivery.get_handler()
+    assert handler.name == 'file'
+    before = {e['id'] for e in handler.list_sent()}
+
+    res = client.post(url_for('ui.ui_notification.ajax_callback_send_notification_test', watch_uuid=watch_uuid),
+                      data={'notification_urls': url_for('test_notification_endpoint', _external=True).replace('http', 'json'),
+                            'notification_title': 'Test of {{watch_url}}',
+                            'notification_body': 'A test body', 'notification_format': 'text', 'window_url': 'https://test.example/'})
+    assert res.status_code == 200 and b'OK - Sent test notifications' in res.data
+
+    new = [e for e in handler.list_sent() if e['id'] not in before]
+    assert len(new) == 1 and new[0]['watch_uuid'] == watch_uuid
+    detail = handler.get_item(new[0]['id'])
+    assert detail['is_test'] and detail['title'] == 'Test of https://test.example/' and detail['attempts_log'][0]['ok']
+
+    # One that cannot be delivered says so on the button, and is in the list to be looked at
+    res = client.post(url_for('ui.ui_notification.ajax_callback_send_notification_test', watch_uuid=watch_uuid),
+                      data={'notification_urls': 'json://127.0.0.1:1/nothing-listens-here', 'notification_title': 'T',
+                            'notification_body': 'B', 'notification_format': 'text'})
+    assert res.status_code == 400 and b'see Notifications > Activity' in res.data
+    assert any(e['type'] == 'json' and e['attempts'] >= 1 for e in handler.list_queued() + handler.list_failed())
+    client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)

@@ -236,6 +236,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         watch_uuid = n_object.get('uuid') if _UUID_RE.match(str(n_object.get('uuid') or '')) else None
         now = int(time.time())
         first_screenshot = None
+        queued_ids = []
         for index, url in enumerate(urls, start=1):
             scheme = re.sub(r'[^a-z0-9]', '', str(url).split('://', 1)[0].lower())[:40] or 'unknown'
             try:
@@ -250,11 +251,14 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 direct['notification_urls'] = [url]
                 self.notification_q.put(direct)
                 continue
+            queued_ids.append(FILENAME_RE.match(filename).group('id'))
             if render_error:
                 # Nothing a retry would fix: kept as failed with the reason, where its template can be put right
                 self.failed({'spool_file': filename}, NotificationHardFail(render_error))
                 continue
             self.notification_q.put({'spool_file': filename, 'uuid': watch_uuid})
+        # For whoever wants to follow what becomes of them ("Send test notification" waits for the result)
+        n_object['queued_ids'] = queued_ids
         return True
 
     def _write_notification(self, data, url, index, scheme, watch_uuid, now, screenshot, screenshot_name, first_screenshot):
@@ -648,6 +652,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             'format': data.get('notification_format'),
             # False for one that could not be made when it was queued: its title and body are still a template
             'tokens_rendered': bool(data.get('tokens_rendered')),
+            # From a "Send test notification" button
+            'is_test': bool(data.get('is_test')),
             'watch_url': data.get('watch_url'),
             'url_masked': mask_notification_url(urls[0]) if urls else None,
             'attempts_log': data.get('attempts_log') or [],
