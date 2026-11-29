@@ -16,8 +16,8 @@ class _NotificationList(Resource):
 
     @staticmethod
     def _handler():
-        from changedetectionio import notification_mechanism
-        return notification_mechanism.get_handler()
+        from changedetectionio import notification_delivery
+        return notification_delivery.get_handler()
 
 
 class NotificationQueueList(_NotificationList):

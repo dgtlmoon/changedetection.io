@@ -4785,7 +4785,7 @@ msgstr "필수"
 msgid "The URL must start with http:// or https://"
 msgstr "URL은 http:// 또는 https://로 시작해야 합니다"
 
-#: changedetectionio/notification_mechanism/Minimum.py
+#: changedetectionio/notification_delivery/Minimum.py
 #, python-format
 msgid ""
 "The '%(name)s' notification queue handler sends each notification straight away and keeps no lists: nothing is shown "

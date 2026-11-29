@@ -483,9 +483,9 @@ class NotificationService:
 
     def _enqueue(self, n_object):
         """For sending: through the application's notification queue handler (the file queue by default, see
-        notification_mechanism/), or straight onto a queue that is not the application's own."""
-        from changedetectionio import notification_mechanism
-        handler = notification_mechanism.handler_for(self.notification_q)
+        notification_delivery/), or straight onto a queue that is not the application's own."""
+        from changedetectionio import notification_delivery
+        handler = notification_delivery.handler_for(self.notification_q)
         if handler:
             return handler.put(n_object)
         return self.notification_q.put(n_object)

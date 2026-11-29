@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The notification queue (notification_mechanism/): a notification is a file until it is sent, a failed one is
+"""The notification queue (notification_delivery/): a notification is a file until it is sent, a failed one is
 tried again and then kept in the failed list, and NOTIFICATION_QUEUE_HANDLER=minimum is the plain behaviour with
 empty lists. The lists are pages under /settings/notifications/queue and two API endpoints for monitoring."""
 
@@ -11,8 +11,8 @@ import time
 import pytest
 from flask import url_for
 
-from changedetectionio import notification_mechanism
-from changedetectionio.notification_mechanism.FileQueued import FILENAME_RE
+from changedetectionio import notification_delivery
+from changedetectionio.notification_delivery.FileQueued import FILENAME_RE
 from changedetectionio.notification_service import NotificationContextData
 
 
@@ -49,10 +49,10 @@ def _n_object(watch_uuid, urls):
 def handler(client, live_server, datastore_path, monkeypatch):
     datastore = live_server.app.config['DATASTORE']
     q = _Queue()
-    h = notification_mechanism.create_handler(datastore, q, name='file')
+    h = notification_delivery.create_handler(datastore, q, name='file')
     h.start()
     # The pages and the API ask the application for its handler
-    monkeypatch.setattr(notification_mechanism, '_handler', h)
+    monkeypatch.setattr(notification_delivery, '_handler', h)
     return h
 
 
@@ -120,7 +120,7 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert waiting['attempts'] == 2 and waiting['state_at'] > time.time() + 3000
 
     # What waits is picked up again when the application starts, and is not sent before its time
-    restarted = notification_mechanism.create_handler(handler.datastore, _Queue(), name='file')
+    restarted = notification_delivery.create_handler(handler.datastore, _Queue(), name='file')
     restarted.start()
     assert restarted.notification_q.empty() and len(restarted.list_queued()) == 1
 
@@ -179,10 +179,10 @@ def test_minimum_handler_is_the_plain_queue(client, live_server, measure_memory_
     monkeypatch.setenv('NOTIFICATION_QUEUE_HANDLER', 'minimum')
     datastore = live_server.app.config['DATASTORE']
     q = _Queue()
-    handler = notification_mechanism.create_handler(datastore, q)
+    handler = notification_delivery.create_handler(datastore, q)
     handler.start()
     assert handler.name == 'minimum'
-    monkeypatch.setattr(notification_mechanism, '_handler', handler)
+    monkeypatch.setattr(notification_delivery, '_handler', handler)
 
     n_object = _n_object(None, ['json://first.example/', 'json://second.example/'])
     handler.put(n_object)
@@ -202,7 +202,7 @@ def test_minimum_handler_is_the_plain_queue(client, live_server, measure_memory_
 
 
 def test_file_that_cannot_be_written_is_still_sent(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
-    from changedetectionio.notification_mechanism import FileQueued
+    from changedetectionio.notification_delivery import FileQueued
 
     def no_space(path, data):
         raise OSError(28, 'No space left on device')

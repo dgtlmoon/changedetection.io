@@ -833,8 +833,8 @@ def changedetection_app(config=None, datastore_o=None):
     # Set datastore reference in notification queue for all_muted checking
     notification_q.set_datastore(datastore)
     # How notifications are kept until they are sent (the file queue, or NOTIFICATION_QUEUE_HANDLER=minimum)
-    from changedetectionio import notification_mechanism
-    notification_mechanism.init_handler(datastore, notification_q)
+    from changedetectionio import notification_delivery
+    notification_delivery.init_handler(datastore, notification_q)
 
     # One-shot validation/repair of persisted settings that may have gone stale between runs.
     clean_startup_state(datastore)
@@ -911,8 +911,8 @@ def changedetection_app(config=None, datastore_o=None):
     @app.context_processor
     def inject_notification_failed_count():
         # The red count on the menu's "Notifications" link. A number the queue handler keeps, no directory is read
-        from changedetectionio import notification_mechanism
-        handler = notification_mechanism.get_handler()
+        from changedetectionio import notification_delivery
+        handler = notification_delivery.get_handler()
         return dict(notification_failed_count=handler.failed_count() if handler else 0)
 
     @app.context_processor
@@ -1700,7 +1700,7 @@ def changedetection_app(config=None, datastore_o=None):
         )
 
         # What the notification queue handler kept from the last run is picked up before anything is sent
-        notification_mechanism.get_handler().start()
+        notification_delivery.get_handler().start()
 
         # Start configurable number of notification workers (default 1)
         notification_workers = int(os.getenv("NOTIFICATION_WORKERS", "1"))
@@ -1768,8 +1768,8 @@ def notification_runner(worker_id=0):
 
     with app.app_context():
         while not app.config.exit.is_set():
-            from changedetectionio import notification_mechanism
-            queue_handler = notification_mechanism.get_handler()
+            from changedetectionio import notification_delivery
+            queue_handler = notification_delivery.get_handler()
             try:
                 # Multiple workers can run concurrently (configurable via NOTIFICATION_WORKERS)
                 queued_item = notification_q.get(block=False)

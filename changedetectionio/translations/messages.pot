@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.70.4\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 12:37+0100\n"
+"POT-Creation-Date: 2026-11-29 12:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4774,7 +4774,7 @@ msgstr ""
 msgid "The URL must start with http:// or https://"
 msgstr ""
 
-#: changedetectionio/notification_mechanism/Minimum.py
+#: changedetectionio/notification_delivery/Minimum.py
 #, python-format
 msgid ""
 "The '%(name)s' notification queue handler sends each notification straight away and keeps no lists: nothing is shown "

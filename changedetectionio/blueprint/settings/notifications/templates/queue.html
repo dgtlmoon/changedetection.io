@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 {#- One list of the notification queue: waiting to be sent, failed, or sent. A directory listing, nothing about a
-    notification is read until its row is opened (queue-item.html). See notification_mechanism/ #}
+    notification is read until its row is opened (queue-item.html). See notification_delivery/ #}
 <div class="edit-form notification-queue">
     {% include '_queue_tabs.html' %}
     <div class="box-wrap inner">

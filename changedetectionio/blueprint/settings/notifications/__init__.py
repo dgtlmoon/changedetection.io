@@ -36,11 +36,11 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
     # JSON for the notification setup widget (static/js/notification-setup.js), also used on the
     # watch and group edit pages. See notification/apprise_form.py.
     # ---- The notification queue: what is waiting, what failed, what was sent -------------------------------
-    # Each list is its own page (a plain GET, one directory listing each), see notification_mechanism/
+    # Each list is its own page (a plain GET, one directory listing each), see notification_delivery/
 
     def _queue_handler():
-        from changedetectionio import notification_mechanism
-        return notification_mechanism.get_handler()
+        from changedetectionio import notification_delivery
+        return notification_delivery.get_handler()
 
     def _queue_page(state):
         handler = _queue_handler()

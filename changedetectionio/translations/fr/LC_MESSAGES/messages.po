@@ -4852,7 +4852,7 @@ msgstr "Obligatoire"
 msgid "The URL must start with http:// or https://"
 msgstr "L'URL doit commencer par http:// ou https://"
 
-#: changedetectionio/notification_mechanism/Minimum.py
+#: changedetectionio/notification_delivery/Minimum.py
 #, python-format
 msgid ""
 "The '%(name)s' notification queue handler sends each notification straight away and keeps no lists: nothing is shown "
