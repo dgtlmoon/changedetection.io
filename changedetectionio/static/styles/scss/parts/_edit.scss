@@ -436,6 +436,7 @@ hr.settings-divider {
   .nq-row {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     border-bottom: 1px solid var(--color-border-table-cell);
     border-radius: 6px;
@@ -458,6 +459,49 @@ hr.settings-divider {
     color: var(--color-text);
     text-decoration: none;
     font-size: 0.9rem;
+  }
+  // The tries of a notification, under it: smaller, set in from its row
+  .nq-tries {
+    flex-basis: 100%;
+    margin: 0 0 0.5em 0;
+    padding: 0 2.6em 0 1.6em;
+    list-style: none;
+    border-left: 2px solid var(--color-border-table-cell);
+    margin-left: 1.4em;
+    li {
+      display: grid;
+      grid-template-columns: 6.4em 5.6em minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.7em;
+      padding: 0.2em 0;
+      font-size: 0.8rem;
+      color: var(--color-text-input-description);
+    }
+    .nq-pill {
+      justify-self: start;
+      font-size: 0.68rem;
+    }
+    .nq-try-headline {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .nq-attempt-headline {
+    margin: 0.3em 0 0.2em 0;
+    overflow-wrap: anywhere;
+  }
+  .nq-attempt-log {
+    summary {
+      cursor: pointer;
+      font-size: 0.9em;
+      color: var(--color-link);
+    }
+  }
+  .nq-menu .nq-delete,
+  .nq-menu .nq-delete svg {
+    color: var(--color-background-button-error);
   }
   .nq-row-watch {
     min-width: 0;

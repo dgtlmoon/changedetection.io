@@ -51,6 +51,9 @@ class NotificationQuery(NamedTuple):
     offset: int = 0
     # None for no limit
     limit: Optional[int] = 50
+    # Each item of the page also gets its 'attempts_log' ([{'at', 'ok', 'error'}]): every try that was made, for
+    # a list that shows them. Costs a handler more than the list alone (the file queue opens those files).
+    with_attempts: bool = False
 
 
 class NotificationPage(NamedTuple):
@@ -150,7 +153,8 @@ class NotificationQueueHandler(ABC):
         return False
 
     def delete(self, item_id):
-        """A failed notification is thrown away. True when it was there."""
+        """A notification is thrown away, whatever became of it - but not one that is being sent at this moment.
+        True when it was there."""
         return False
 
     # ---- Holding everything back, and changing what waits ------------------------------------------------

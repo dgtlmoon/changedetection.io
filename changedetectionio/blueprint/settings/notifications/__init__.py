@@ -55,6 +55,27 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
     # ... or that starts with one ("400 Bad Request: ...")
     _HTTP_STATUS_FIRST = re.compile(r'^\s*([1-5]\d\d)\s+[A-Za-z]')
 
+    _LOG_PREFIX = re.compile(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:,\d+)? - [A-Z]+ - ')
+
+    def _attempt_headline(error):
+        """One line of an attempt's error to show for it: what went wrong and not the sender's whole log - the
+        last warning or error of it, else its first line."""
+        lines = [line.strip() for line in (error or '').splitlines() if line.strip()]
+        if not lines:
+            return ''
+        serious = [line for line in lines if ' - WARNING - ' in line or ' - ERROR - ' in line or ' - CRITICAL - ' in line]
+        return _LOG_PREFIX.sub('', (serious[-1] if serious else lines[0]))[:300]
+
+    def _describe_attempts(attempts):
+        import datetime
+        for number, attempt in enumerate(attempts or [], start=1):
+            attempt['number'] = number
+            attempt['status_code'] = _attempt_status(attempt.get('error'))
+            attempt['headline'] = _attempt_headline(attempt.get('error'))
+            attempt['has_log'] = len((attempt.get('error') or '').strip().splitlines()) > 1
+            attempt['time_label'] = datetime.datetime.fromtimestamp(attempt.get('at') or 0).strftime('%H:%M:%S')
+        return attempts or []
+
     def _attempt_status(error):
         found = _HTTP_STATUS_FIRST.match(error or '') or _HTTP_STATUS.search(error or '')
         return found.group(1) if found else None
@@ -117,7 +138,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             handler.acknowledge_failed()
             page = handler.query(NotificationQuery(states=tuple(filters['state'] or ()), type=filters['type'],
                                                    watch_uuid=filters['watch'], offset=(page_number - 1) * per_page,
-                                                   limit=per_page))
+                                                   limit=per_page, with_attempts=True))
         items = page.items if page else []
         total = page.total if page else 0
 
@@ -128,6 +149,8 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         for item in items:
             watch = watches.get(item.get('watch_uuid'))
             item['watch_label'] = watch.label if watch else None
+            # Every try that was made is a line of its own under it
+            item['attempts_log'] = _describe_attempts(item.get('attempts_log'))
             when = datetime.datetime.fromtimestamp(item['when'])
             item['time_label'] = when.strftime('%H:%M:%S')
             if when.date() == today:
@@ -151,8 +174,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             from changedetectionio.notification import valid_notification_formats
             # "HTML Color" for 'htmlcolor'
             selected['style_label'] = valid_notification_formats.get(selected.get('style'), selected.get('style'))
-            for attempt in selected.get('attempts_log') or []:
-                attempt['status_code'] = _attempt_status(attempt.get('error'))
+            _describe_attempts(selected.get('attempts_log'))
             selected_watch = watches.get(selected.get('watch_uuid'))
             selected['watch_label'] = selected_watch.label if selected_watch else None
 

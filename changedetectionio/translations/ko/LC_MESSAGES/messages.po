@@ -1183,7 +1183,6 @@ msgid ""
 msgstr "꺼짐: MCP 및 OAuth 엔드포인트가 꺼져 있어 어떤 어시스턴트도 연결할 수 없습니다. 여기의 모든 설정은 미리 해 둘 수 있습니다."
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Off"
 msgstr "꺼짐"
 
@@ -1641,15 +1640,20 @@ msgid "Queued"
 msgstr "대기 중"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "Pause all sending"
+msgid "Sending notifications"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Not paused"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/templates/menu.html
+msgid "Paused"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Nothing is being sent. From its menu a waiting notification can be edited, or sent now on its own."
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "Pause to hold notifications back, to look at or edit them before they go out."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
@@ -1724,10 +1728,6 @@ msgid "Body"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "The @..._PLACEMARKER_... marks are where this service colours the changes, leave them around the text they belong to."
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "This is exactly what is sent, for this one notification only. Nothing in it is a token any more."
 msgstr ""
 
@@ -1759,11 +1759,30 @@ msgid "Copy ID"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Delete this notification?"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "It is removed from the list for good. One that is still waiting will not be sent."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
+msgid "Delete"
+msgstr "삭제"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Send now"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Replay"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "Attempt %(n)s"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
@@ -1813,12 +1832,6 @@ msgstr ""
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Edit and send again"
 msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
-msgid "Delete"
-msgstr "삭제"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "only this watch"
@@ -1877,6 +1890,10 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Template"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Full log"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
@@ -4450,8 +4467,7 @@ msgstr "프록시"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "페이지에서 필터를 더 이상 찾을 수 없으면 알림 보내기"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "켜짐"
 
@@ -6378,10 +6394,6 @@ msgstr ""
 
 #: changedetectionio/templates/menu.html
 msgid "Scheduling active — click to pause all"
-msgstr ""
-
-#: changedetectionio/templates/menu.html
-msgid "Paused"
 msgstr ""
 
 #: changedetectionio/templates/menu.html

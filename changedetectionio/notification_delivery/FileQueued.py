@@ -636,6 +636,17 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         total = len(items)
         offset = max(0, query.offset or 0)
         items = items[offset:offset + query.limit] if query.limit else items[offset:]
+        if query.with_attempts:
+            # Only for what is on the page: the tries are in the files
+            for item in items:
+                which, filename = self._find(item['id'], dirs=(STATE_DIRS[item['state']],))
+                item['attempts_log'] = []
+                if filename:
+                    try:
+                        with open(os.path.join(self._dir(which), filename), 'r', encoding='utf-8') as f:
+                            item['attempts_log'] = json.load(f).get('attempts_log') or []
+                    except (OSError, ValueError):
+                        pass
         return NotificationPage(items=items, total=total, state_counts=state_counts, types=sorted(types))
 
     def queued_count(self):
@@ -759,6 +770,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 data['notification_title'] = title
             if body is not None:
                 data['notification_body'] = body
+                if 'PLACEMARKER' not in body:
+                    # Plain text now: nothing for the sender to colour
+                    data['sender_takes_diff_markers'] = False
             data.setdefault('edits_log', []).append({'at': int(time.time())})
             _write_json(held or path, data)
             changed = True
@@ -822,9 +836,21 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         return True
 
     def delete(self, item_id):
-        which, filename = self._find(item_id, dirs=(FAIL_DIR,))
+        which, filename = self._find(item_id)
         if not filename:
             return False
-        self._remove_item(FAIL_DIR, filename)
+        if which == QUEUE_DIR:
+            parsed = FILENAME_RE.match(filename)
+            if parsed.group('state') != 't':
+                # A runner is sending it at this moment
+                return False
+            # Taken the way a runner takes it, so that it cannot go out while it is being thrown away
+            held = f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json"
+            try:
+                os.rename(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), held))
+            except OSError:
+                return False
+            filename = held
+        self._remove_item(which, filename)
         self._recount_failed()
         return True

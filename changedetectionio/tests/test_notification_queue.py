@@ -783,3 +783,44 @@ def test_check_filters_refuse_a_notification_before_it_is_sent(client, live_serv
     direct = _n_object(None, ['json://forbidden.example/hook'])
     with pytest.raises(NotificationHardFail):
         process_notification(direct, datastore)
+
+
+def test_every_try_is_in_the_list_and_anything_can_be_deleted(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """The list shows each attempt of a notification as a line of its own under it, with what went wrong in one
+    line and not the sender's whole log. And every notification can be deleted from its menu, whatever became of
+    it - but for one that is being sent."""
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '3600,3600')
+    log = ("2026-11-29 16:26:57,462 - DEBUG - Connecting to remote SMTP server...\n"
+           "2026-11-29 16:27:12,533 - WARNING - Connection error while submitting email to \"mail.example\"\n"
+           "2026-11-29 16:27:12,534 - DEBUG - E-Mail send() completed in 15.07s.")
+    handler.put(_n_object(None, ['json://first.example/', 'json://second.example/', 'json://third.example/']))
+    retried, delivered, sending = (handler.notification_q.get() for _ in range(3))
+    handler.failed(retried, Exception(log))
+    handler.failed({'spool_file': _names(handler, 'queue')[0]}, Exception(log.replace('16:2', '16:4')))
+    handler.load(delivered)
+    handler.sent(delivered)
+
+    page = client.get(url_for('settings.notifications.queue')).get_data(as_text=True)
+    tries = page.split('class="nq-tries"')[1].split('</ol>')[0]
+    assert tries.count('<li>') == 2 and 'Attempt 1' in tries and 'Attempt 2' in tries
+    assert 'Connection error while submitting email to' in tries
+    assert 'Connecting to remote SMTP server' not in tries and '2026-11-29 16:27:12,533' not in tries
+    # The detail has the line, and the whole log folded away under it
+    retried_id = handler.list_queued()[0]['id']
+    detail = client.get(url_for('settings.notifications.queue', id=retried_id)).get_data(as_text=True)
+    assert 'class="nq-attempt-log"' in detail and 'Connecting to remote SMTP server' in detail
+    # The pause switch says what state it is in
+    assert '>Not paused<' in page and '>Paused<' in page
+
+    # Delete: one that waits, one that was delivered - not the one a runner is sending
+    assert page.count('class="nq-delete"') == 3
+    assert handler.load(sending)
+    sending_id = [e['id'] for e in handler.list_queued() if e['sending']][0]
+    assert not handler.delete(sending_id)
+    for item_id in (retried_id, handler.list_sent()[0]['id']):
+        res = client.post(url_for('settings.notifications.queue_item_delete', item_id=item_id), follow_redirects=True)
+        assert b'Deleted.' in res.data
+    assert [e['id'] for e in handler.list_queued()] == [sending_id] and handler.list_sent() == []
+    # What was waiting for another attempt is gone for the runner too
+    handler.requeue_due()
+    assert handler.notification_q.empty()
