@@ -3354,6 +3354,22 @@ msgid "All"
 msgstr "全部"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Also show this group"
+msgstr "同時顯示此群組"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Show watches in"
+msgstr "顯示監控項："
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Any of these groups"
+msgstr "任一所選群組"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All of these groups"
+msgstr "全部所選群組"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter watches"
 msgstr "過濾監測任務"
 

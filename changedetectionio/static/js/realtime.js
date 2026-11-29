@@ -137,7 +137,10 @@ $(document).ready(function () {
                 const subscription = {uuids: watchUuidsOnThisPage()};
                 if (document.querySelector('.watch-table tr[data-watch-uuid]')) {
                     const pageParams = new URLSearchParams(window.location.search);
-                    subscription.rows_for_tag = pageParams.get('tag') || '';
+                    // One group open (in the address or remembered): its rows link back to it. Several: none do
+                    const lister = document.getElementById('tag-lister');
+                    const groups = lister ? (lister.dataset.groups || '') : (pageParams.get('tag') || '');
+                    subscription.rows_for_tag = groups.includes(',') ? '' : groups;
                     // And the processor it is filtered by, whose badge is shown active
                     subscription.rows_for_processor = (pageParams.get('processor') || '').trim();
                     // And under which sub-path this page is served (example.com/our-changedetection/), so the

@@ -115,14 +115,16 @@ def test_har_record_env_writes_har_zip(client, live_server, measure_memory_usage
     # So: paused until the recording is switched on, and marked as checked just now, which the scheduler leaves
     # alone for the recheck time set above.
     import time
-    not_due = {'paused': True, 'last_checked': int(time.time())}
-    recorded = datastore.add_watch(url=recorded_url, extras=dict(not_due))
+    recorded = datastore.add_watch(url=recorded_url, extras={'paused': True})
     not_recorded = datastore.add_watch(url=_cdio(url_for('test_interstitial', key='har-off', _external=True)),
-                                       extras=dict(not_due))
+                                       extras={'paused': True})
 
     # Upper-cased and with a neighbour in the list, the match is case insensitive
     monkeypatch.setenv('HAR_UUID_RECORD', f"not-a-real-uuid, {recorded.upper()}")
     for uuid in (recorded, not_recorded):
+        # Set on the watch itself: add_watch() does not take last_checked, a new watch always starts at 0,
+        # which is "never checked" and due at once
+        datastore.data['watching'][uuid]['last_checked'] = int(time.time())
         datastore.data['watching'][uuid]['paused'] = False
 
     client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
@@ -130,6 +132,8 @@ def test_har_record_env_writes_har_zip(client, live_server, measure_memory_usage
 
     watch = datastore.data['watching'][recorded]
     assert not watch.get('last_error'), watch.get('last_error')
+    # The one check asked for above and no other, or what is asserted below is about some later fetch
+    assert watch.get('check_count') == 1, f"Checked {watch.get('check_count')} times, the recording is of the last one"
 
     har_zip = os.path.join(watch.data_dir, 'har-record.zip')
     assert os.path.isfile(har_zip), "HAR_UUID_RECORD listed this watch but nothing was recorded"

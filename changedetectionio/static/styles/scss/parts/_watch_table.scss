@@ -516,6 +516,48 @@ body.has-any-unviewed #post-list-mark-views {
         }
       }
     }
+    // A group and, once another one is open, the "+" that adds it: one piece
+    .tag-tab {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      .tag-add {
+        margin-left: 1px;
+        padding-left: 0.45em;
+        padding-right: 0.45em;
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        font-weight: bold;
+      }
+      &:has(.tag-add) > .button-tag:first-child {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+    }
+    // Several groups open: in any of them, or in every one
+    .tag-match {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.2em 0.9em;
+      margin-left: 0.6em;
+      vertical-align: middle;
+      font-size: 0.85rem;
+      .tag-match-label {
+        opacity: 0.7;
+      }
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3em;
+        margin: 0;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      input[type="radio"] {
+        margin: 0;
+      }
+    }
   }
 }
 .content {
