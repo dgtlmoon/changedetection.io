@@ -552,7 +552,8 @@ def test_tokens_are_filled_in_when_it_is_queued(client, live_server, measure_mem
     sent = process_notification(loaded, datastore)
     assert sent[0]['title'] == 'Before changed'
     assert sent[0]['body'].startswith('Now: price {{ 7 * 6 }} / was: price 41 / ')
-    assert '42' not in sent[0]['body']
+    # (Only the part before the address with the watch's UUID in it, which can have any digits)
+    assert sent[0]['body'].split(' / ')[0] == 'Now: price {{ 7 * 6 }}'
     # And the page shows that same text as what is sent
     page = client.get(url_for('settings.notifications.queue', id=handler.list_queued()[0]['id'])).get_data(as_text=True)
     assert 'Before changed' in page and 'price {{ 7 * 6 }}' in page
