@@ -89,7 +89,9 @@ def test_one_file_per_notification_url_then_sent(client, live_server, measure_me
     assert '.s' in item['spool_file'] and handler.list_queued()[0]['sending']
     assert handler.load({'spool_file': queued[0]}) is None, "Not a second time under the name it had"
     assert n_object['notification_urls'] == ['json://first.example/a?secret=1'], "Its own URL only"
-    assert n_object['notification_body'] == 'Body {{current_snapshot}}' and n_object['current_snapshot'] == 'now'
+    # The finished text, its tokens were filled in when it was queued
+    assert n_object['notification_title'] == 'Title https://changed.example/' and n_object['notification_body'] == 'Body now'
+    assert n_object['tokens_rendered'] is True
 
     handler.sent(item)
     assert len(_names(handler, 'queue')) == 1
@@ -390,47 +392,73 @@ def test_query_pages_filters_and_replay(client, live_server, measure_memory_usag
     assert len(handler.load(replayed)['notification_urls']) == 1
 
 
-def test_pause_all_sending_and_edit_what_waits(client, live_server, measure_memory_usage, datastore_path, handler):
-    """Paused: nothing is sent, notifications wait, and a waiting one can be changed before it goes out."""
+def test_pause_all_sending_edit_and_send_now(client, live_server, measure_memory_usage, datastore_path, handler):
+    """Paused (an application setting): nothing is sent, notifications wait, and from its menu a waiting one can
+    be edited or sent now on its own."""
+    datastore = live_server.app.config['DATASTORE']
     handler.put(_n_object(None, ['json://first.example/']))
-    item_id = handler.list_queued()[0]['id']
+    handler.put(_n_object(None, ['json://second.example/']))
+    first_id, second_id = (e['id'] for e in handler.list_queued())
 
-    # Not while sending is on
     assert not handler.is_paused()
-    assert not handler.update_item(item_id, title='Changed', body='Changed')
     page = client.get(url_for('settings.notifications.queue')).data
-    assert b'id="nq-pause"' in page and b'nq-edit-link' not in page
+    assert b'id="nq-pause"' in page and b'nq-send-now' not in page
+    # A waiting one can be edited whether sending is paused or not
+    assert b'nq-edit-link' in page
 
     res = client.post(url_for('settings.notifications.queue_pause'), data={'paused': 'on'}, follow_redirects=True)
-    assert handler.is_paused()
-    assert b'Sending is paused' in res.data and b'nq-edit-link' in res.data
-    # Kept for the next start
+    assert handler.is_paused() and datastore.data['settings']['application']['notifications_paused'] is True
+    assert b'Sending is paused' in res.data and b'nq-send-now' in res.data
+    # A setting, so the next start is paused too
     assert notification_mechanism_create(handler).is_paused()
+    assert handler.pop_released() is None
 
     # The form, with what is being edited above it
-    res = client.get(url_for('settings.notifications.queue', id=item_id, edit=1))
-    assert b'id="nq-edit"' in res.data and b'Body {{current_snapshot}}' in res.data
-    assert handler.get_item(item_id)['path'].encode() in res.data
+    res = client.get(url_for('settings.notifications.queue', id=first_id, edit=1))
+    assert b'id="nq-edit"' in res.data and b'Body now' in res.data and b'{{' not in res.data.split(b'id="nq-edit"')[1].split(b'</dialog>')[0]
+    assert handler.get_item(first_id)['path'].encode() in res.data
 
-    res = client.post(url_for('settings.notifications.queue_item_edit', item_id=item_id),
+    res = client.post(url_for('settings.notifications.queue_item_edit', item_id=first_id),
                       data={'notification_title': 'Edited title', 'notification_body': 'Edited body {{watch_url}}\nsecond line'},
                       follow_redirects=True)
     assert b'Notification changed' in res.data
-    detail = handler.get_item(item_id)
+    detail = handler.get_item(first_id)
     assert detail['title'] == 'Edited title' and detail['body'] == 'Edited body {{watch_url}}\nsecond line' and detail['edited']
+    assert detail['state'] == 'queued' and not detail['sending'], "Waiting again, under the name it had"
 
-    # Sending on again: it goes out as it was changed, and can no longer be edited
+    # "Send now": that one goes to the runner, the other stays
+    res = client.post(url_for('settings.notifications.queue_item_send_now', item_id=first_id), follow_redirects=True)
+    assert b'Sending that one now' in res.data
+    released = handler.pop_released()
+    assert first_id in released['spool_file'] and handler.pop_released() is None
+    n_object = handler.load(released)
+    assert n_object['notification_body'] == 'Edited body {{watch_url}}\nsecond line' and 'edits_log' not in n_object
+    handler.sent(released)
+    assert [e['id'] for e in handler.list_queued()] == [second_id]
+
+    # One that is being sent is not edited or sent twice
+    second = {'spool_file': [n for n in os.listdir(os.path.join(handler.base_path, 'queue')) if second_id in n][0]}
+    assert handler.load(second)
+    assert not handler.update_item(second_id, body='It is on its way') and not handler.send_now(second_id)
+
     client.post(url_for('settings.notifications.queue_pause'), data={'paused': 'off'}, follow_redirects=True)
-    assert not handler.is_paused() and not notification_mechanism_create(handler).is_paused()
-    assert not handler.update_item(item_id, body='Too late')
-    n_object = handler.load(handler.notification_q.get())
-    assert n_object['notification_body'] == 'Edited body {{watch_url}}\nsecond line'
-    assert 'edits_log' not in n_object
+    assert not handler.is_paused() and not datastore.data['settings']['application']['notifications_paused']
 
-    # One that is being sent is not edited, paused or not
-    handler.set_paused(True)
-    assert not handler.update_item(item_id, body='It is on its way')
-    handler.set_paused(False)
+
+def test_waiting_notification_edited_while_sending_is_on_is_not_lost(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """Not paused: one that waits for another attempt can be edited, and is still sent afterwards."""
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '0,3600')
+    handler.put(_n_object(None, ['json://down.example/']))
+    handler.failed(handler.notification_q.get(), Exception('down'))
+    item_id = handler.list_queued()[0]['id']
+    assert handler.update_item(item_id, body='Fixed')
+    # Due (a delay of 0): back in line once, as the file it was
+    handler.requeue_due()
+    names = []
+    while not handler.notification_q.empty():
+        names.append(handler.notification_q.get())
+    loaded = [n for n in (handler.load(name) for name in names) if n is not None]
+    assert len(loaded) == 1 and loaded[0]['notification_body'] == 'Fixed'
 
 
 def test_failed_notification_shows_what_was_sent_and_can_be_fixed(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
@@ -451,28 +479,27 @@ def test_failed_notification_shows_what_was_sent_and_can_be_fixed(client, live_s
     assert '{&#34;text&#34;: &#34;https://changed.example/ changed&#34;, }' in page
     assert 'Unexpected token' in page
     assert 'id="notification-edit"' in page and not handler.is_paused()
+    # The status the other end answered with, as a pill at the start of the attempt
+    assert 'nq-attempt-pill' in page and '</i>400</span>' in page
 
-    # The form says what the last attempt said
+    # The form says what the last attempt said, and has the finished text: no tokens, so no list of them
     page = client.get(url_for('settings.notifications.queue', id=failed['id'], edit=1)).get_data(as_text=True)
-    assert 'id="nq-edit"' in page and 'nq-edit-last-error' in page and 'id="nq-edit-save-send"' in page
-    # With the list of tokens of the notification settings under it
-    assert 'Show token/placeholders' in page and 'id="token-table"' in page
+    form = page.split('id="nq-edit"')[1].split('</dialog>')[0]
+    assert 'nq-edit-last-error' in form and 'id="nq-edit-save-send"' in form
+    assert 'https://changed.example/ changed' in form and '{{' not in form
+    assert 'Show token/placeholders' not in form
 
-    # Fixed and sent again in one go
+    # Fixed and sent again in one go. What is typed is what is sent, "{{" in it is not a token
+    fixed = '{"text": "https://changed.example/ changed", "note": "{{not a token}}"}'
     res = client.post(url_for('settings.notifications.queue_item_edit', item_id=failed['id']),
-                      data={'notification_title': 'Title', 'notification_body': '{"text": "{{watch_url}} changed"}', 'send': '1'},
-                      follow_redirects=True)
+                      data={'notification_title': 'Title', 'notification_body': fixed, 'send': '1'}, follow_redirects=True)
     assert b'changed and queued to be sent again' in res.data
     assert handler.list_failed() == []
     again = handler.load(handler.notification_q.get())
-    assert again['notification_body'] == '{"text": "{{watch_url}} changed"}'
-
-    # A template that cannot be made at all says why, in place of what is sent
-    handler.failed({'spool_file': [n for n in os.listdir(os.path.join(handler.base_path, 'queue')) if n.endswith('.json')][0]}, Exception('x'))
-    broken = handler.list_failed()[0]
-    assert handler.update_item(broken['id'], body='{{ watch_url ')
-    page = client.get(url_for('settings.notifications.queue', id=broken['id'])).get_data(as_text=True)
-    assert 'id="nq-rendered-error"' in page
+    assert again['notification_body'] == fixed and again['tokens_rendered']
+    from changedetectionio.notification.handler import process_notification
+    again['notification_urls'] = ['null://']
+    assert process_notification(again, live_server.app.config['DATASTORE'])[0]['body'] == fixed
 
     # One that was delivered is not edited
     handler.put(_n_object(None, ['json://first.example/']))
@@ -480,3 +507,110 @@ def test_failed_notification_shows_what_was_sent_and_can_be_fixed(client, live_s
     handler.load(item)
     handler.sent(item)
     assert not handler.update_item(handler.list_sent()[0]['id'], body='x')
+
+
+def test_tokens_are_filled_in_when_it_is_queued(client, live_server, measure_memory_usage, datastore_path, handler):
+    """By the time a notification is in the queue nothing in it is a token any more: title, body and URL are the
+    finished text. What happens to the watch or the settings afterwards does not change it, and it is never
+    rendered a second time."""
+    from changedetectionio.notification.handler import process_notification
+    datastore = live_server.app.config['DATASTORE']
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True, 'title': 'Before'})
+    n_object = NotificationContextData({
+        'notification_urls': ['json://hooks.example/?watch={{watch_uuid}}', 'null://'],
+        'notification_title': '{{watch_title}} changed',
+        'notification_body': 'Now: {{current_snapshot}} / was: {{prev_snapshot}} / {{watch_url}} / {{diff_url}}',
+        'notification_format': 'text',
+        'uuid': watch_uuid,
+        'watch_url': 'https://changed.example/',
+        # What the page itself says looks like a token, and stays what the page says
+        'current_snapshot': 'price {{ 7 * 6 }}',
+        'prev_snapshot': 'price 41',
+    })
+    handler.put(n_object)
+
+    files = sorted(n for n in os.listdir(os.path.join(handler.base_path, 'queue')) if n.endswith('.json'))
+    assert len(files) == 2
+    with open(os.path.join(handler.base_path, 'queue', files[0])) as f:
+        stored = json.load(f)
+    assert stored['tokens_rendered'] is True
+    assert stored['notification_title'] == 'Before changed'
+    assert stored['notification_body'].startswith('Now: price {{ 7 * 6 }} / was: price 41 / https://changed.example/ / ')
+    assert f'/diff/{watch_uuid}' in stored['notification_body']
+    assert stored['notification_urls'] == [f'json://hooks.example/?watch={watch_uuid}']
+    for field in ('watch_title', 'watch_url', 'watch_uuid', 'current_snapshot', 'prev_snapshot', 'diff_url'):
+        assert '{{' + field not in json.dumps([stored['notification_title'], stored['notification_body'], stored['notification_urls']])
+
+    # The watch is renamed, the system's templates are changed: what waits is what it was
+    datastore.data['watching'][watch_uuid]['title'] = 'After'
+    datastore.data['settings']['application']['notification_title'] = 'Something else {{watch_url}}'
+    items = [handler.notification_q.get(), handler.notification_q.get()]
+    loaded = handler.load(items[1])
+    assert loaded['notification_title'] == 'Before changed'
+
+    # Sent as it is: the page's "{{ 7 * 6 }}" is not worked out now either
+    sent = process_notification(loaded, datastore)
+    assert sent[0]['title'] == 'Before changed'
+    assert sent[0]['body'].startswith('Now: price {{ 7 * 6 }} / was: price 41 / ')
+    assert '42' not in sent[0]['body']
+    # And the page shows that same text as what is sent
+    page = client.get(url_for('settings.notifications.queue', id=handler.list_queued()[0]['id'])).get_data(as_text=True)
+    assert 'Before changed' in page and 'price {{ 7 * 6 }}' in page
+
+
+def test_template_that_cannot_be_made_fails_when_it_is_queued(client, live_server, measure_memory_usage, datastore_path, handler):
+    """A broken template is found out when the notification is queued: straight to failed with the reason, where
+    the template (still a template, this once) can be put right and sent again."""
+    n_object = _n_object(None, ['json://first.example/'])
+    n_object['notification_body'] = 'Unclosed {{ watch_url '
+    handler.put(n_object)
+    assert handler.notification_q.empty() and handler.list_queued() == []
+    failed = handler.list_failed()[0]
+    detail = handler.get_item(failed['id'])
+    assert not detail['tokens_rendered']
+    assert 'could not be made from its template' in detail['attempts_log'][0]['error']
+
+    page = client.get(url_for('settings.notifications.queue', id=failed['id'], edit=1)).get_data(as_text=True)
+    assert 'id="nq-rendered-error"' in page
+    form = page.split('id="nq-edit"')[1].split('</dialog>')[0]
+    # Its template, with the list of tokens of the notification settings under it
+    assert 'Unclosed {{ watch_url' in form
+    assert 'Show token/placeholders' in form and 'id="token-table"' in form
+
+    res = client.post(url_for('settings.notifications.queue_item_edit', item_id=failed['id']),
+                      data={'notification_title': 'Title', 'notification_body': 'Closed {{ watch_url }}', 'send': '1'}, follow_redirects=True)
+    assert b'changed and queued to be sent again' in res.data
+    again = handler.load(handler.notification_q.get())
+    assert again['notification_body'] == 'Closed {{ watch_url }}' and not again.get('tokens_rendered'), "Rendered when it is sent, this once"
+
+
+def test_nothing_of_a_notification_is_markup_on_the_page(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """A watch's title, what a page said, what the other end answered: all of it is somebody else's text, shown
+    as text."""
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '')
+    datastore = live_server.app.config['DATASTORE']
+    attack = '<script>alert(1)</script><img src=x onerror=alert(2)>"\'>'
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True, 'title': 'T ' + attack})
+    n_object = _n_object(watch_uuid, ['json://first.example/'])
+    n_object.update({'notification_title': 'Title ' + attack, 'notification_body': 'Body ' + attack + ' {{current_snapshot}}',
+                     'current_snapshot': 'Page ' + attack})
+    handler.put(n_object)
+    handler.failed(handler.notification_q.get(), Exception('500 ' + attack))
+    failed = handler.list_failed()[0]
+
+    for args in ({'id': failed['id']}, {'id': failed['id'], 'edit': 1}, {}):
+        page = client.get(url_for('settings.notifications.queue', **args)).get_data(as_text=True)
+        assert '<script>alert(1)' not in page and '<img src=x' not in page
+        assert 'onerror=alert(2)>' not in page.replace('&lt;img src=x onerror=alert(2)&gt;', '')
+    assert '&lt;script&gt;alert(1)' in page
+
+    # The watch's name links to it in the watch list, found by its UUID
+    page = client.get(url_for('settings.notifications.queue', id=failed['id'])).get_data(as_text=True)
+    link = page.split('id="nq-watch-link" href="')[1].split('"')[0]
+    assert watch_uuid in link
+    other = datastore.add_watch(url=url_for('test_endpoint', _external=True) + '?other', extras={'paused': True})
+    listed = client.get(link.replace('&amp;', '&')).get_data(as_text=True)
+    assert f'data-watch-uuid="{watch_uuid}"' in listed and f'data-watch-uuid="{other}"' not in listed
+    # The start of a UUID finds it too, a few characters of it do not find everything
+    assert f'data-watch-uuid="{watch_uuid}"' in client.get(url_for('watchlist.index', q=watch_uuid[:8])).get_data(as_text=True)
+    assert f'data-watch-uuid="{watch_uuid}"' not in client.get(url_for('watchlist.index', q=watch_uuid[:3])).get_data(as_text=True)

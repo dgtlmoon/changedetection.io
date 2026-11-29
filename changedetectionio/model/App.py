@@ -41,6 +41,8 @@ class model(dict):
                     # Custom notification content
                     'all_paused': False,
                     'all_muted': False,
+                    # Notification activity's "Pause all sending": notifications wait in the queue, nothing is sent
+                    'notifications_paused': False,
                     'api_access_token_enabled': True,
                     'base_url' : None,
                     'empty_pages_are_a_change': False,

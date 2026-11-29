@@ -329,7 +329,29 @@ def apply_service_tweaks(url, n_body, n_title, requested_output_format):
     return url, n_body, n_title
 
 
-def process_notification(n_object: NotificationContextData, datastore):
+def apply_system_notification_defaults(n_object, datastore):
+    """A notification without its own title, body or format takes the system's."""
+    app_settings = datastore.data['settings']['application']
+    for key in ('notification_body', 'notification_title', 'notification_format'):
+        if not n_object.get(key) and app_settings.get(key):
+            n_object[key] = app_settings.get(key)
+
+
+def render_notification_tokens(n_object: NotificationContextData, datastore):
+    """Fill in every token of the title, the body and the notification URLs now, and mark the notification as
+    done ('tokens_rendered'): what it holds from here on is what is sent, process_notification() no longer
+    treats it as a template. For a notification that waits (the notification queue), so that what is looked at,
+    edited and retried later is the finished text and not a template that would come out differently by then."""
+    rendered = process_notification(n_object, datastore, render_only=True)
+    if rendered is None:
+        return
+    n_object['notification_title'] = rendered['title']
+    n_object['notification_body'] = rendered['body']
+    n_object['notification_urls'] = rendered['urls']
+    n_object['tokens_rendered'] = True
+
+
+def process_notification(n_object: NotificationContextData, datastore, render_only=False):
     import apprise
     from apprise import NotifyFormat
     from .apprise_plugin.assets import apprise_asset
@@ -439,11 +461,28 @@ def process_notification(n_object: NotificationContextData, datastore):
                 continue
             notification_parameters[key] = str(html_escape(str(value)))
 
+    # Already filled in when it was queued (render_notification_tokens()): sent as it is, never rendered twice -
+    # a page's text with "{{" in it, or what was typed into it by hand since, is not a template
+    tokens_rendered = bool(n_object.get('tokens_rendered'))
+
+    if render_only:
+        # Only the tokens: what each service then does to the text (markup, formats) is done when it is sent
+        return {
+            'title': str(jinja_render(template_str=n_object.get('notification_title', ''), **notification_parameters)),
+            'body': str(jinja_render(template_str=n_object.get('notification_body', ''), **notification_parameters)),
+            'urls': [u if (not u.strip() or u.strip().startswith('#')) else str(jinja_render(template_str=u.strip(), **notification_parameters))
+                     for u in n_object['notification_urls']],
+        }
+
     with (apprise.LogCapture(level=apprise.logging.DEBUG) as logs):
         for url in n_object['notification_urls']:
 
-            n_body = jinja_render(template_str=n_object.get('notification_body', ''), **notification_parameters)
-            n_title = jinja_render(template_str=n_object.get('notification_title', ''), **notification_parameters)
+            if tokens_rendered:
+                n_body = n_object.get('notification_body', '')
+                n_title = n_object.get('notification_title', '')
+            else:
+                n_body = jinja_render(template_str=n_object.get('notification_body', ''), **notification_parameters)
+                n_title = jinja_render(template_str=n_object.get('notification_title', ''), **notification_parameters)
 
             if n_object.get('markup_text_links_to_html_links'):
                 n_body = markup_text_links_to_html(body=n_body)
@@ -453,7 +492,8 @@ def process_notification(n_object: NotificationContextData, datastore):
                 logger.debug("Skipping commented out or empty notification URL")
                 continue
 
-            url = jinja_render(template_str=url, **notification_parameters)
+            if not tokens_rendered:
+                url = jinja_render(template_str=url, **notification_parameters)
             # Never the URL itself, its password or token would be in the logs with it
             logger.info(f">> Process Notification: AppRise start notifying '{notification_url_for_logs(url)}'")
 

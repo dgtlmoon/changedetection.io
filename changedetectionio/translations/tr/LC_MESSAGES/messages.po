@@ -1576,11 +1576,19 @@ msgid "That notification is not there any more."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
-msgid "Sending is paused. Notifications wait here, and a waiting one can be edited before it goes out."
+msgid "Sending is paused. Notifications wait here, to be edited or sent one by one."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "Sending is on again."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Sending that one now, the rest stay paused."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification is not waiting any more."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
@@ -1592,7 +1600,7 @@ msgid "Notification changed."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
-msgid "That notification cannot be changed: it is being sent or was sent, or it is waiting and sending is not paused."
+msgid "That notification cannot be changed: it is being sent, or was sent already."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
@@ -1682,11 +1690,11 @@ msgid "Pause all sending"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Nothing is being sent. Waiting notifications can be edited from their menu."
+msgid "Nothing is being sent. From its menu a waiting notification can be edited, or sent now on its own."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "A failed notification can be edited and sent again at any time."
+msgid "Pause to hold notifications back, to look at or edit them before they go out."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -1729,7 +1737,7 @@ msgid "Edit notification and send it again"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Edit notification before sending"
+msgid "Edit notification before it is sent"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -1757,7 +1765,13 @@ msgid "Body"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "This changes this one notification only. Its tokens (the diff, the watch URL ...) are filled in when it is sent."
+msgid "This is exactly what is sent, for this one notification only. Nothing in it is a token any more."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid ""
+"This notification could not be made from its template, which is what you are editing. Its tokens are filled in when "
+"it is sent again."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -1778,6 +1792,10 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Copy ID"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Send now"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -1885,10 +1903,6 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Template"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "edited"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html

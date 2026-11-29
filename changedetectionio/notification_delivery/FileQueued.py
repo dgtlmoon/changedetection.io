@@ -24,6 +24,10 @@ another one get the notification twice):
 
 Every list is a directory listing, no file is opened for it. Nothing relies on a file's mtime.
 
+What is queued is the finished notification: every token of its title, body and URL is filled in when it is
+queued, not when it is sent. So what is looked at, edited or retried hours later is exactly what goes out, and a
+template that cannot be made fails straight away (into fail/, to be fixed there) instead of at every attempt.
+
 The in-memory queue only carries {'spool_file': <filename>}; the JSON is read when it is sent, so a waiting
 notification is not held in memory, and deleting the file cancels it.
 
@@ -59,8 +63,6 @@ SENT_DIR = 'sent'
 STATE_DIRS = {STATE_QUEUED: QUEUE_DIR, STATE_FAILED: FAIL_DIR, STATE_SENT: SENT_DIR}
 # In fail/: when the failed list was last looked at, see acknowledge_failed()
 SEEN_MARKER = '.seen'
-# In notifications/: there while all sending is paused, see set_paused()
-PAUSED_MARKER = '.paused'
 
 _ID = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)-(?P<rand>[a-z0-9]{6,16})'
 ID_RE = re.compile(rf'^{_ID}$')
@@ -162,7 +164,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
 
     def __init__(self, datastore, notification_q):
         super().__init__(datastore, notification_q)
-        self._paused = False
+        # What send_now() let out while sending is paused, for the runner
+        self._released = []
         self.base_path = os.path.join(datastore.datastore_path, 'notifications')
         self._lock = threading.Lock()
         # (not before, filename) of what waits in queue/ for its next attempt
@@ -196,7 +199,6 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 self._waiting = waiting
                 heapq.heapify(self._waiting)
             self._recount_failed()
-            self._paused = os.path.isfile(os.path.join(self.base_path, PAUSED_MARKER))
             self._ready = True
         except OSError as e:
             # Still sends: put() falls back to the in-memory queue for as long as the directory can't be used
@@ -219,6 +221,17 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         except OSError:
             pass
 
+        # Every token filled in now: what waits is the finished text
+        render_error = None
+        try:
+            from changedetectionio.notification.handler import apply_system_notification_defaults, render_notification_tokens
+            apply_system_notification_defaults(n_object, self.datastore)
+            render_notification_tokens(n_object, self.datastore)
+            urls = [u for u in (n_object.get('notification_urls') or []) if u]
+        except Exception as e:
+            render_error = f"This notification could not be made from its template: {e}"
+            logger.error(f"Notification for {n_object.get('uuid', 'unknown')}: {render_error}")
+
         data, screenshot, screenshot_name = self._plain(n_object)
         watch_uuid = n_object.get('uuid') if _UUID_RE.match(str(n_object.get('uuid') or '')) else None
         now = int(time.time())
@@ -236,6 +249,10 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 direct = type(n_object)(n_object)
                 direct['notification_urls'] = [url]
                 self.notification_q.put(direct)
+                continue
+            if render_error:
+                # Nothing a retry would fix: kept as failed with the reason, where its template can be put right
+                self.failed({'spool_file': filename}, NotificationHardFail(render_error))
                 continue
             self.notification_q.put({'spool_file': filename, 'uuid': watch_uuid})
         return True
@@ -629,6 +646,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             'title': data.get('notification_title'),
             'body': data.get('notification_body'),
             'format': data.get('notification_format'),
+            # False for one that could not be made when it was queued: its title and body are still a template
+            'tokens_rendered': bool(data.get('tokens_rendered')),
             'watch_url': data.get('watch_url'),
             'url_masked': mask_notification_url(urls[0]) if urls else None,
             'attempts_log': data.get('attempts_log') or [],
@@ -652,50 +671,69 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         self.notification_q.put({'spool_file': new_name, 'uuid': None if parsed.group('watch') == 'none' else parsed.group('watch')})
         return True
 
-    def is_paused(self):
-        return self._paused
+    def send_now(self, item_id):
+        which, filename = self._find(item_id, dirs=(QUEUE_DIR,))
+        if not filename or FILENAME_RE.match(filename).group('state') != 't':
+            return False
+        parsed = FILENAME_RE.match(filename)
+        with self._lock:
+            self._released.append({'spool_file': filename, 'uuid': None if parsed.group('watch') == 'none' else parsed.group('watch')})
+        return True
 
-    def set_paused(self, paused):
-        marker = os.path.join(self.base_path, PAUSED_MARKER)
-        try:
-            if paused:
-                with open(marker, 'w') as f:
-                    f.write(str(int(time.time())))
-            elif os.path.isfile(marker):
-                os.remove(marker)
-        except OSError as e:
-            logger.error(f"Could not keep the paused state of the notification queue for the next start: {e}")
-        self._paused = bool(paused)
-        logger.info(f"Notification sending {'paused' if paused else 'resumed'}")
+    def pop_released(self):
+        with self._lock:
+            return self._released.pop(0) if self._released else None
 
     def can_edit(self, item):
         if not item:
             return False
-        if item.get('state') == STATE_FAILED:
-            return True
-        return item.get('state') == STATE_QUEUED and self._paused and not item.get('sending')
+        # What failed, and what waits (for its turn, or for another attempt) - not what a runner is sending
+        return item.get('state') == STATE_FAILED or (item.get('state') == STATE_QUEUED and not item.get('sending'))
 
     def update_item(self, item_id, title=None, body=None):
         which, filename = self._find(item_id, dirs=(FAIL_DIR, QUEUE_DIR))
         if not filename:
             return False
-        # A waiting one only while nothing is sent, and never one a runner has claimed (.s): it is on its way out
-        if which == QUEUE_DIR and (not self._paused or FILENAME_RE.match(filename).group('state') != 't'):
-            return False
+        parsed = FILENAME_RE.match(filename)
         path = os.path.join(self._dir(which), filename)
+        held = None
+        if which == QUEUE_DIR:
+            if parsed.group('state') != 't':
+                # A runner has it (.s): it is on its way out
+                return False
+            # Taken out of the runners' reach while it is changed, the way a runner takes it: only one can
+            held = os.path.join(self._dir(QUEUE_DIR), f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json")
+            try:
+                os.rename(path, held)
+            except OSError:
+                return False
+        changed = False
         try:
-            with open(path, 'r', encoding='utf-8') as f:
+            with open(held or path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             if title is not None:
                 data['notification_title'] = title
             if body is not None:
                 data['notification_body'] = body
             data.setdefault('edits_log', []).append({'at': int(time.time())})
-            _write_json(path, data)
+            _write_json(held or path, data)
+            changed = True
         except (OSError, ValueError) as e:
             logger.error(f"Notification {item_id} could not be changed: {e}")
-            return False
-        return True
+        finally:
+            if held:
+                # Back under the name it had, and back in line: a runner that came for it meanwhile found
+                # nothing and let it go
+                try:
+                    os.rename(held, path)
+                    if int(parsed.group('t')) <= time.time():
+                        self.notification_q.put({'spool_file': filename, 'uuid': None if parsed.group('watch') == 'none' else parsed.group('watch')})
+                    else:
+                        with self._lock:
+                            heapq.heappush(self._waiting, (int(parsed.group('t')), filename))
+                except OSError as e:
+                    logger.error(f"Queued notification {item_id} could not be put back after it was changed: {e}")
+        return changed
 
     def peek(self, item_id):
         which, filename = self._find(item_id)

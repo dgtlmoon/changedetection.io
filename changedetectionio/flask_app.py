@@ -1770,13 +1770,17 @@ def notification_runner(worker_id=0):
         while not app.config.exit.is_set():
             from changedetectionio import notification_delivery
             queue_handler = notification_delivery.get_handler()
-            # "Pause all sending" on the notification activity page: everything waits where it is
+            # "Pause all sending" on the notification activity page: everything waits where it is, but for the
+            # ones that were let out one by one ("Send now")
+            released = None
             if queue_handler and queue_handler.is_paused():
-                app.config.exit.wait(1)
-                continue
+                released = queue_handler.pop_released()
+                if released is None:
+                    app.config.exit.wait(1)
+                    continue
             try:
                 # Multiple workers can run concurrently (configurable via NOTIFICATION_WORKERS)
-                queued_item = notification_q.get(block=False)
+                queued_item = released if released is not None else notification_q.get(block=False)
             except queue.Empty:
                 # Whatever is due for another attempt goes back on the queue
                 if queue_handler:

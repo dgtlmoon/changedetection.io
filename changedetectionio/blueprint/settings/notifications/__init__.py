@@ -47,12 +47,27 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         from changedetectionio import notification_delivery
         return notification_delivery.get_handler()
 
+    # The status the other end answered with, where an attempt's error text has one
+    # ("... error=400.", "returned 400 Bad Request", "status code: 503", "HTTP 404")
+    import re
+    _HTTP_STATUS = re.compile(r'(?:error=|status(?:[ _]code)?[=: ]+|returned |responded with |HTTP(?:/[\d.]+)?[ :]+)([1-5]\d\d)\b', re.I)
+
+    # ... or that starts with one ("400 Bad Request: ...")
+    _HTTP_STATUS_FIRST = re.compile(r'^\s*([1-5]\d\d)\s+[A-Za-z]')
+
+    def _attempt_status(error):
+        found = _HTTP_STATUS_FIRST.match(error or '') or _HTTP_STATUS.search(error or '')
+        return found.group(1) if found else None
+
     def _rendered(handler, item_id):
         """{'title', 'body'} of a notification as it is sent, or {'error'} when it cannot even be made (a template
         that does not parse ...). Made the way a send makes it, to the null:// service, so nothing goes anywhere."""
         n_object = handler.peek(item_id)
         if n_object is None:
             return None
+        if n_object.get('tokens_rendered'):
+            # Filled in when it was queued: what it holds is what is sent
+            return {'title': n_object.get('notification_title') or '', 'body': n_object.get('notification_body') or ''}
         try:
             from changedetectionio.notification.handler import process_notification
             n_object['notification_urls'] = ['null://']
@@ -129,6 +144,8 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         # What actually goes out for the selected one: its title and body with every token filled in
         rendered = _rendered(handler, selected['id']) if selected else None
         if selected:
+            for attempt in selected.get('attempts_log') or []:
+                attempt['status_code'] = _attempt_status(attempt.get('error'))
             selected_watch = watches.get(selected.get('watch_uuid'))
             selected['watch_label'] = selected_watch.label if selected_watch else None
 
@@ -191,9 +208,19 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             paused = request.form.get('paused') == 'on'
             handler.set_paused(paused)
             if paused:
-                flash(gettext("Sending is paused. Notifications wait here, and a waiting one can be edited before it goes out."), 'notice')
+                flash(gettext("Sending is paused. Notifications wait here, to be edited or sent one by one."), 'notice')
             else:
                 flash(gettext("Sending is on again."))
+        return redirect(url_for('settings.notifications.queue'))
+
+    @notifications_blueprint.route("/queue/item/<string:item_id>/send-now", methods=['POST'])
+    @login_optionally_required
+    def queue_item_send_now(item_id):
+        handler = _queue_handler()
+        if handler and handler.send_now(item_id):
+            flash(gettext("Sending that one now, the rest stay paused."))
+        else:
+            flash(gettext("That notification is not waiting any more."), 'error')
         return redirect(url_for('settings.notifications.queue'))
 
     @notifications_blueprint.route("/queue/item/<string:item_id>/edit", methods=['POST'])
@@ -208,7 +235,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             else:
                 flash(gettext("Notification changed."))
         else:
-            flash(gettext("That notification cannot be changed: it is being sent or was sent, or it is waiting and sending is not paused."), 'error')
+            flash(gettext("That notification cannot be changed: it is being sent, or was sent already."), 'error')
         return redirect(url_for('settings.notifications.queue', id=item_id))
 
     @notifications_blueprint.route("/queue/item/<string:item_id>/replay", methods=['POST'])

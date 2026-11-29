@@ -268,8 +268,27 @@ hr.settings-divider {
         width: 100%;
       }
     }
+    .modal-footer svg {
+      width: 1em;
+      height: 1em;
+      margin-right: 0.3em;
+      vertical-align: -0.12em;
+    }
+    // The status first, then what was said
     .nq-edit-last-error {
-      max-height: 8em;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6em;
+      .nq-pill {
+        margin: 0.45em 0 0 0;
+        flex: none;
+      }
+      pre {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        max-height: 8em;
+      }
     }
     .nq-edit-hint {
       margin: 0.6em 0 0 0;
@@ -665,9 +684,11 @@ hr.settings-divider {
     margin: 0;
     padding-left: 1.4em;
     li {
-      margin-bottom: 0.4em;
-      &.failed strong { color: var(--color-background-button-error); }
-      &.ok strong { color: var(--color-background-button-success); }
+      margin-bottom: 0.5em;
+    }
+    .nq-attempt-pill {
+      margin-left: 0;
+      font-variant-numeric: tabular-nums;
     }
   }
   .notification-queue-error,

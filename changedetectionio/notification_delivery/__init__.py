@@ -153,13 +153,31 @@ class NotificationQueueHandler(ABC):
     # False for a handler that cannot hold notifications back (it keeps nothing to hold)
     can_pause = False
 
+    # The application setting that says all sending is paused (settings > application)
+    PAUSED_SETTING = 'notifications_paused'
+
     def is_paused(self):
         """True while nothing is to be sent: notifications are still taken and wait. Asked by the runner before
-        every send, so it has to cost nothing."""
-        return False
+        every send, a dictionary lookup. The setting does nothing for a handler that cannot hold anything back,
+        which then could never be let go again either."""
+        return bool(self.can_pause and self.datastore.data['settings']['application'].get(self.PAUSED_SETTING))
 
     def set_paused(self, paused):
-        """Hold all sending back, or let it go again. Survives a restart."""
+        """Hold all sending back, or let it go again. An application setting, so it survives a restart."""
+        if not self.can_pause:
+            return
+        self.datastore.data['settings']['application'][self.PAUSED_SETTING] = bool(paused)
+        self.datastore.commit()
+        logger.info(f"Notification sending {'paused' if paused else 'resumed'}")
+
+    def send_now(self, item_id):
+        """While sending is paused: let this one waiting notification out all the same. True when it was there."""
+        return False
+
+    def pop_released(self):
+        """Asked by the runner while sending is paused: the next notification send_now() let out (what would
+        have come off the in-memory queue for it), None when there is none."""
+        return None
 
     def can_edit(self, item):
         """Whether this notification (as get_item() gives it) can be changed with update_item() right now."""
