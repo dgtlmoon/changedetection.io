@@ -210,6 +210,15 @@ class difference_detection_processor():
         # Scheme allowlist (file:// etc), parser-differential and private/reserved IP checks.
         await self.validate_url_is_fetchable()
 
+        # Several groups that decide this watch's fetch method, proxy or recheck time differently: say so on the
+        # watch before anything is fetched, never pick one of them by the order they happen to be in
+        from changedetectionio.model.group_settings import WatchConfigConflict, watch_check_conflict_proxy_request_timecheck
+        try:
+            watch_check_conflict_proxy_request_timecheck(self.watch.get('uuid'), self.datastore)
+        except WatchConfigConflict as e:
+            from changedetectionio.processors.exceptions import ProcessorException
+            raise ProcessorException(message=e.message, url=url)
+
         # Proxy ID "key"
         preferred_proxy_id = preferred_proxy_id if preferred_proxy_id else self._proxy_for_this_check()
 

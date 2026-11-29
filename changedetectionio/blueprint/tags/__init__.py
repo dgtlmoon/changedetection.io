@@ -293,9 +293,19 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         # (With no proxies configured the proxy fields are not on the page and were taken off the form above, what
         # the group has stored is kept)
-        tag.update(form.data)
-        if 'proxy' in form.data and not form.data['proxy']:
-            tag['proxy'] = None
+        changes = dict(form.data)
+        if 'proxy' in changes and not changes['proxy']:
+            changes['proxy'] = None
+
+        # Not saved when it would have a watch follow two groups that say different things
+        from changedetectionio.model.group_settings import WatchConfigConflict, check_group_change_for_conflicts
+        try:
+            check_group_change_for_conflicts(datastore, uuid, changes)
+        except WatchConfigConflict as e:
+            flash(e.message, 'error')
+            return redirect(url_for('tags.form_tag_edit', uuid=uuid))
+
+        tag.update(changes)
         tag['processor'] = 'restock_diff'
         tag.commit()
 
