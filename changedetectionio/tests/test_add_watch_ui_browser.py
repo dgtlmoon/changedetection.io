@@ -198,6 +198,8 @@ def test_watchlist_quick_add_is_unaffected(client, live_server, measure_memory_u
     """The watch-list quick-add posts no browser at all - that still means 'system'."""
     datastore = _datastore(client)
     test_url = url_for('test_endpoint', _external=True)
+    # Whatever was left by a test before this one is not the watch that is added here
+    before = set(datastore.data['watching'])
 
     res = client.post(
         url_for("ui.ui_views.form_quick_watch_add"),
@@ -206,5 +208,7 @@ def test_watchlist_quick_add_is_unaffected(client, live_server, measure_memory_u
     )
     assert b"Watch added" in res.data
 
-    uuid = next(iter(datastore.data['watching']))
+    added = set(datastore.data['watching']) - before
+    assert len(added) == 1
+    uuid = added.pop()
     assert datastore.data['watching'][uuid].get('fetch_backend') in (None, '', 'system')
