@@ -1869,13 +1869,13 @@ msgid "Format"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "Attached"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/processors/templates/extract.html
 msgid "Screenshot"
 msgstr "Screenshot"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Attached"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "ID"
