@@ -97,6 +97,12 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             if wl_filters.watch_passes_status(watch, list_filters):
                 sorted_watches.append(watch)
 
+        # "Deals" is by how much the price fell, the biggest discount first. A column that was clicked (?sort=)
+        # still decides, the column last sorted by (the cookie) does not: that is not what Deals was opened for.
+        sorted_by_discount = list_filters['deals'] and not request.args.get('sort')
+        if sorted_by_discount:
+            sorted_watches.sort(key=lambda w: wl_filters.watch_price_change_percent(w) or 0)
+
         form = forms.quickWatchForm(request.form)
 
         # A share from the Android share sheet lands here (see pwa_preset_url). Prefill only -
@@ -175,6 +181,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             # can re-apply them and not drop the operator's current filtered view.
             active_filters=wl_filters.filter_query_args(request.args),
             search_q=request.args.get('q', '').strip(),
+            sorted_by_discount=sorted_by_discount,
             sort_attribute=request.args.get('sort') if request.args.get('sort') else request.cookies.get('sort'),
             sort_order=request.args.get('order') if request.args.get('order') else request.cookies.get('order'),
             tags=sorted_tags,
