@@ -1,4 +1,4 @@
-// The notification activity page (blueprint/settings/notifications/templates/queue.html). Everything there is a
+// The notification activity page (blueprint/settings/notifications/templates/notification-queue.html). Everything there is a
 // link or a form and works without this, here is only: the filters as a dialog, the row menus closing again,
 // "Copy ID", and the "Items per page" choice applying itself.
 $(function () {

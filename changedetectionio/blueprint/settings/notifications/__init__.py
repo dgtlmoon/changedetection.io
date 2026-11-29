@@ -150,7 +150,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             selected['watch_label'] = selected_watch.label if selected_watch else None
 
         filter_watch = watches.get(filters['watch']) if filters['watch'] else None
-        output = render_template('queue.html',
+        output = render_template('notification-queue.html',
                                  extra_title=f" - {gettext('Notifications')}",
                                  days=days,
                                  total=total,

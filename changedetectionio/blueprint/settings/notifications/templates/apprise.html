@@ -15,7 +15,7 @@
     <div class="tabs collapsable">
         <ul>
             <li class="tab" id=""><a href="#all-notifications">{{ _('Default Notifications') }}</a></li>
-            {#- Everything that is waiting, failed or was delivered (queue.html) #}
+            {#- Everything that is waiting, failed or was delivered (notification-queue.html) #}
             <li class="tab"><a href="{{ url_for('settings.notifications.queue') }}">{{ _('Activity') }}{% if notification_failed_count %} <span class="tab-count tab-count--failed">{{ notification_failed_count|format_int_locale }}</span>{% endif %}</a></li>
         </ul>
     </div>
