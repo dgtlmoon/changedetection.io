@@ -2348,6 +2348,20 @@ msgid "Tag added"
 msgstr "Přidáno"
 
 #: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid ""
+"Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
+"system notification settings."
+msgstr ""
+"Skupina '%(title)s' je ztlumena: její vlastní nastavení oznámení se nepoužívá. Její sledování dál odesílají podle "
+"vlastního nebo systémového nastavení oznámení."
+
+#: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid "Group '%(title)s' is unmuted, its notification settings are used again."
+msgstr "Skupina '%(title)s' už není ztlumena, její nastavení oznámení se znovu používá."
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag deleted, removing from watches in background"
 msgstr ""
 
@@ -2459,10 +2473,6 @@ msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/edit-tag-extra-form.html
 msgid "Used for watches in \"Restock & Price detection\" mode"
-msgstr ""
-
-#: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "Note: a watch in several groups follows the first group in its list that has this switched on."
 msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
@@ -3686,6 +3696,22 @@ msgid "All"
 msgstr "Vše"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Also show this group"
+msgstr "Zobrazit také tuto skupinu"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Show watches in"
+msgstr "Zobrazit sledování v"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Any of these groups"
+msgstr "Kterákoli z těchto skupin"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All of these groups"
+msgstr "Všechny tyto skupiny"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter watches"
 msgstr ""
 
@@ -3712,6 +3738,14 @@ msgstr ""
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "All types"
 msgstr ""
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Filter by browser"
+msgstr "Filtrovat podle prohlížeče"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All browsers"
+msgstr "Všechny prohlížeče"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Mark all viewed"

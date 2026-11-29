@@ -264,6 +264,16 @@ def queue_rechecks(update_q, uuids, metadata=None):
     return (len(uuids), 0) if metadata else (len(to_queue), len(uuids) - len(to_queue))
 
 
+def _refuse_group_conflict(datastore, uuid, data):
+    """A group is not saved when it would have a watch follow two groups that decide its fetch method, proxy or
+    recheck time differently (model/group_settings.py)."""
+    from changedetectionio.model.group_settings import WatchConfigConflict, check_group_change_for_conflicts
+    try:
+        check_group_change_for_conflicts(datastore, uuid, data)
+    except WatchConfigConflict as e:
+        raise ApiError(e.message)
+
+
 def create_tag(datastore, data):
     """Create a tag/group from API-style JSON (`title` required). Returns its uuid (the existing one if the title exists)."""
     from changedetectionio.api import get_tag_schema_properties, strip_internal_api_fields
@@ -283,6 +293,8 @@ def create_tag(datastore, data):
     from changedetectionio.model.Tag import group_name_has_separator
     if group_name_has_separator(title) and not datastore.tag_uuid_for_title(title):
         raise ApiError("title: a group name cannot have a comma in it, commas are what goes between several groups")
+
+    _refuse_group_conflict(datastore, datastore.tag_uuid_for_title(title) if title else None, data)
 
     new_uuid = datastore.add_tag(title=title)
     if not new_uuid:
@@ -327,6 +339,8 @@ def update_tag(datastore, uuid, data):
     colour_error = validate_tag_colour(json_data)
     if colour_error:
         raise ApiError(colour_error)
+
+    _refuse_group_conflict(datastore, uuid, json_data)
 
     tag.update(json_data)
     tag.commit()

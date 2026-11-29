@@ -83,6 +83,9 @@ def run_in_browser(steps, name, dark_mode=False):
         try:
             page = await browser.newPage()
             await page.setViewport(VIEWPORT)
+            # Every test starts as a new visitor. The browser is the same one for all of them, and what one test
+            # left in its cookies (signed in, the groups the watch list was last filtered by) is not the next one's.
+            await page._client.send('Network.clearBrowserCookies')
             page.setDefaultNavigationTimeout(20000)
             if dark_mode:
                 # The cookie of the theme switch in the menu

@@ -70,3 +70,110 @@
   &--error  { background: var(--color-background-button-error); }
   &--deal   { background: var(--color-background-button-success); } // price drop = good = green
 }
+
+// A filter with too many or too long options for a row of buttons (the browser a watch is fetched with): one
+// button in the same track that drops a list down, each option with its icon and count. A <details>, so it
+// opens without JavaScript.
+.seg-dropdown {
+  position: relative;
+
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    color: var(--color-text-input-description);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    padding: 5px 11px;
+    border-radius: calc(var(--common-round-border) - 1px);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    // The chevron
+    &::after {
+      content: "";
+      width: 0.4em;
+      height: 0.4em;
+      margin-left: 2px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: translateY(-25%) rotate(45deg);
+      opacity: 0.7;
+    }
+    &:hover,
+    &.active {
+      background: var(--color-background);
+      color: var(--color-text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+  }
+
+  &[open] summary {
+    background: var(--color-background);
+    color: var(--color-text);
+  }
+
+  .seg-dropdown-label {
+    max-width: 16em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .status-icon {
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0;
+    flex: none;
+  }
+
+  .seg-dropdown-menu {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid var(--color-border-table-cell);
+    border-radius: var(--common-round-border);
+    background: var(--color-background);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+
+    a {
+      display: flex;
+      width: 100%;
+      box-sizing: border-box;
+      font-weight: normal;
+      color: var(--color-text);
+
+      &:hover,
+      &.active {
+        background: var(--color-background-table-thead);
+        box-shadow: none;
+      }
+      &.active {
+        font-weight: 600;
+      }
+      .seg-dropdown-label {
+        max-width: 24em;
+        flex: 1;
+      }
+    }
+  }
+
+  @include dark-mode {
+    summary:hover,
+    summary.active,
+    &[open] summary {
+      background: var(--color-grey-400);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+  }
+}
