@@ -2128,7 +2128,9 @@ msgstr "Тег добавлен"
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
 "system notification settings."
-msgstr "Группа '%(title)s' отключена: её собственные настройки уведомлений не используются. Её мониторы по-прежнему отправляют по своим или системным настройкам."
+msgstr ""
+"Группа '%(title)s' отключена: её собственные настройки уведомлений не используются. Её мониторы по-прежнему "
+"отправляют по своим или системным настройкам."
 
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-format

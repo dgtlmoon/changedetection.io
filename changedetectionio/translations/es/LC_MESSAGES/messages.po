@@ -2103,7 +2103,9 @@ msgstr "Etiqueta agregada"
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
 "system notification settings."
-msgstr "El grupo '%(title)s' está silenciado: no se usa su propia configuración de notificaciones. Sus monitores siguen enviando con su propia configuración o la del sistema."
+msgstr ""
+"El grupo '%(title)s' está silenciado: no se usa su propia configuración de notificaciones. Sus monitores siguen "
+"enviando con su propia configuración o la del sistema."
 
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-format

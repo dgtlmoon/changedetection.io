@@ -2082,7 +2082,9 @@ msgstr "Etiket eklendi"
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
 "system notification settings."
-msgstr "'%(title)s' grubu sessize alındı: kendi bildirim ayarları kullanılmıyor. İzlemeleri kendi veya sistem bildirim ayarlarıyla göndermeye devam eder."
+msgstr ""
+"'%(title)s' grubu sessize alındı: kendi bildirim ayarları kullanılmıyor. İzlemeleri kendi veya sistem bildirim "
+"ayarlarıyla göndermeye devam eder."
 
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-format

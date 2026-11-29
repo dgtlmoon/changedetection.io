@@ -2063,7 +2063,9 @@ msgstr "Ajouté"
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
 "system notification settings."
-msgstr "Le groupe '%(title)s' est en sourdine : ses propres réglages de notification ne sont pas utilisés. Ses moniteurs envoient toujours avec leurs propres réglages ou ceux du système."
+msgstr ""
+"Le groupe '%(title)s' est en sourdine : ses propres réglages de notification ne sont pas utilisés. Ses moniteurs "
+"envoient toujours avec leurs propres réglages ou ceux du système."
 
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-format

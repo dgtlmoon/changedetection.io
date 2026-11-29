@@ -2072,7 +2072,9 @@ msgstr "Tag adicionada"
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
 "system notification settings."
-msgstr "O grupo '%(title)s' está silenciado: suas próprias configurações de notificação não são usadas. Seus monitores continuam enviando com as configurações próprias ou do sistema."
+msgstr ""
+"O grupo '%(title)s' está silenciado: suas próprias configurações de notificação não são usadas. Seus monitores "
+"continuam enviando com as configurações próprias ou do sistema."
 
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-format

@@ -2039,7 +2039,9 @@ msgstr "Přidáno"
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
 "system notification settings."
-msgstr "Skupina '%(title)s' je ztlumena: její vlastní nastavení oznámení se nepoužívá. Její sledování dál odesílají podle vlastního nebo systémového nastavení oznámení."
+msgstr ""
+"Skupina '%(title)s' je ztlumena: její vlastní nastavení oznámení se nepoužívá. Její sledování dál odesílají podle "
+"vlastního nebo systémového nastavení oznámení."
 
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-format

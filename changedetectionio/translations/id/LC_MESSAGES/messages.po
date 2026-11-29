@@ -2132,7 +2132,9 @@ msgstr "Tag ditambahkan"
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
 "system notification settings."
-msgstr "Grup '%(title)s' dibisukan: pengaturan notifikasinya sendiri tidak dipakai. Pantauannya tetap mengirim dengan pengaturan notifikasi sendiri atau sistem."
+msgstr ""
+"Grup '%(title)s' dibisukan: pengaturan notifikasinya sendiri tidak dipakai. Pantauannya tetap mengirim dengan "
+"pengaturan notifikasi sendiri atau sistem."
 
 #: changedetectionio/blueprint/tags/__init__.py
 #, python-format
