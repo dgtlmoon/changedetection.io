@@ -635,7 +635,8 @@ def test_send_test_notification_goes_through_the_queue(client, live_server, meas
     new = [e for e in handler.list_sent() if e['id'] not in before]
     assert len(new) == 1 and new[0]['watch_uuid'] == watch_uuid
     detail = handler.get_item(new[0]['id'])
-    assert detail['is_test'] and detail['title'] == 'Test of https://test.example/' and detail['attempts_log'][0]['ok']
+    # (The watch's own address: its tokens are filled in from the watch the button was pressed for)
+    assert detail['is_test'] and detail['title'] == 'Test of ' + url_for('test_endpoint', _external=True) and detail['attempts_log'][0]['ok']
 
     # One that cannot be delivered says so on the button, and is in the list to be looked at
     res = client.post(url_for('ui.ui_notification.ajax_callback_send_notification_test', watch_uuid=watch_uuid),
