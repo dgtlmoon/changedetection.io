@@ -457,6 +457,7 @@ msgstr "Вы вернётесь на %(host)s."
 #: changedetectionio/blueprint/mcp/oauth/templates/mcp-oauth-consent.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/ui/templates/clear_all_history.html changedetectionio/templates/base.html
 msgid "Cancel"
 msgstr "Отмена"
@@ -1190,9 +1191,6 @@ msgid "Connected"
 msgstr "Подключено"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
-#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Failed"
 msgstr "Неуспешный"
@@ -1608,6 +1606,14 @@ msgid "Incoming · AI assistants"
 msgstr "Входящие · ИИ-ассистенты"
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Today"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Yesterday"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "That notification is not there any more."
 msgstr ""
 
@@ -1623,24 +1629,14 @@ msgstr "Удален."
 msgid "Unknown notification service"
 msgstr "Неизвестная служба уведомлений"
 
-#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Default Notifications"
 msgstr ""
 
-#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-#: changedetectionio/blueprint/ui/templates/queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Queued"
-msgstr "В очереди"
-
-#: changedetectionio/blueprint/settings/notifications/templates/_queue_tabs.html
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Sent"
+msgid "Activity"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
@@ -1685,60 +1681,8 @@ msgstr "читайте больше здесь"
 msgid "Back to settings"
 msgstr ""
 
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "Delivered"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
-msgid "Send again"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
-#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
-msgid "Delete"
-msgstr "Удалить"
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
-msgid "Sent to"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Attempts"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
-msgid "Format"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
-msgid "No attempt was made yet."
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
-msgid "Body"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Notifications waiting to be sent, or waiting for another attempt after one that failed."
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Notifications that could not be sent after every attempt. They are kept here to be sent again or deleted."
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "The most recent notifications that were sent."
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Service"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Next attempt"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
@@ -1750,27 +1694,159 @@ msgid "Retrying"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Queued"
+msgstr "В очереди"
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+msgid "Status"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Service"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Clear filters"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#, python-format
+msgid "Updated %(time)s"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Refresh"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Filter notifications"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "All services"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Apply"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
 msgid "(watch deleted)"
 msgstr ""
 
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html changedetectionio/templates/_helpers.html
+msgid "Actions"
+msgstr "Действия"
+
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Now"
+msgid "View logs"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Details"
+msgid "Copied"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Nothing is waiting to be sent."
+msgid "Copy ID"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "No failed notifications."
+msgid "Replay"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
-msgid "Nothing was sent yet."
+msgid "No notifications match these filters."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "No notifications yet."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#, python-format
+msgid "%(total)s notifications"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Newer"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Older"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Items per page"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Notification"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/templates/_common_fields-notification.html changedetectionio/templates/base.html
+msgid "Close"
+msgstr "Закрывать"
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Send again"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
+msgid "Delete"
+msgstr "Удалить"
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "only this watch"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Sent to"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Attempts"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Format"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Attached"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+#: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/processors/templates/extract.html
+msgid "Screenshot"
+msgstr "Скриншот"
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "ID"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "No attempt was made yet."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Body"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html
+msgid "Choose a notification on the left to see where it went and every attempt made."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/notification-log.html
@@ -2905,10 +2981,6 @@ msgstr "Скриншот ошибки"
 msgid "Text"
 msgstr "Текст"
 
-#: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/processors/templates/extract.html
-msgid "Screenshot"
-msgstr "Скриншот"
-
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/processors/extract.py
 #: changedetectionio/processors/templates/extract.html
 msgid "Extract Data"
@@ -3470,10 +3542,6 @@ msgid "Elapsed"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/queue.html
-msgid "Status"
-msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/queue.html
 msgid "No workers configured (FETCH_WORKERS=0) and queue is empty"
 msgstr ""
 
@@ -3656,11 +3724,6 @@ msgid "RSS Feed"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/templates/_common_fields-notification.html changedetectionio/templates/base.html
-msgid "Close"
-msgstr "Закрывать"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Invert"
 msgstr ""
 
@@ -3683,10 +3746,6 @@ msgstr "Включить звук"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Add selected to group"
 msgstr "Добавить выбранные в группу"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Apply"
-msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Set browser / fetch method for selected"
@@ -4154,7 +4213,6 @@ msgstr "Пустое значение не допускается."
 msgid "Invalid value."
 msgstr "Недопустимое значение."
 
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html
 #: changedetectionio/blueprint/settings/notifications/templates/queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #: changedetectionio/forms.py
@@ -4320,7 +4378,7 @@ msgid "Extract text"
 msgstr "Извлечь текст"
 
 #: changedetectionio/blueprint/imports/templates/import.html
-#: changedetectionio/blueprint/settings/notifications/templates/queue-item.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/notifications/templates/queue.html changedetectionio/forms.py
 msgid "Title"
 msgstr "Заголовок"
 
@@ -5750,10 +5808,6 @@ msgstr "и другие объекты HTML, которые буквально �
 #: changedetectionio/templates/_helpers.html
 msgid "Entry"
 msgstr "Вход"
-
-#: changedetectionio/templates/_helpers.html
-msgid "Actions"
-msgstr "Действия"
 
 #: changedetectionio/templates/_helpers.html
 msgid "Add a row/rule after"

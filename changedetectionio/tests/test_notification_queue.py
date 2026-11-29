@@ -77,7 +77,7 @@ def test_one_file_per_notification_url_then_sent(client, live_server, measure_me
 
     listed = handler.list_queued()
     assert [e['type'] for e in listed] == ['json', 'discord']
-    assert set(listed[0]) == {'id', 'age', 'queued_at', 'state_at', 'type', 'index', 'watch_uuid', 'attempts', 'sending'}
+    assert set(listed[0]) == {'id', 'age', 'queued_at', 'state_at', 'type', 'index', 'watch_uuid', 'attempts', 'sending', 'state', 'when'}
     assert not listed[0]['sending']
 
     # The in-memory queue has the names only, the notification is read when it is sent
@@ -139,15 +139,25 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     detail = handler.get_item(failed['id'])
     assert [a['error'] for a in detail['attempts_log']] == ['Connection refused', 'Connection refused again', 'Still refused']
 
-    # The pages
-    res = client.get(url_for('settings.notifications.queue_failed'))
+    # The red count on the menu, on any page, until the activity list is opened
+    assert b'id="notification-failed-count"' in client.get(url_for('watchlist.index')).data
+
+    # The activity page: one list of everything, the selected notification next to it
+    res = client.get(url_for('settings.notifications.queue', id=failed['id']))
     assert res.status_code == 200 and failed['id'].encode() in res.data
-    assert b'id="notification-failed-count"' in res.data, "The menu's red count"
-    res = client.get(url_for('settings.notifications.queue_item', item_id=failed['id']))
     assert b'Still refused' in res.data
     assert b'hunter2secret' not in res.data, "Where it goes is only shown masked"
-    assert client.get(url_for('settings.notifications.queue')).status_code == 200
-    assert client.get(url_for('settings.notifications.queue_sent')).status_code == 200
+    assert b'id="notification-failed-count"' not in res.data, "Seen now"
+    assert handler.failed_count() == 0 and len(handler.list_failed()) == 1, "Still in the list"
+    assert b'id="notification-failed-count"' not in client.get(url_for('watchlist.index')).data
+    # The addresses the lists had
+    assert client.get(url_for('settings.notifications.queue_failed')).status_code == 302
+    assert client.get(url_for('settings.notifications.queue_item', item_id=failed['id']), follow_redirects=True).status_code == 200
+    # Filtered to nothing
+    res = client.get(url_for('settings.notifications.queue', state='sent'))
+    assert b'id="notification-queue-empty"' in res.data and failed['id'].encode() not in res.data
+    assert failed['id'].encode() in client.get(url_for('settings.notifications.queue', state=['sent', 'failed'], type='json')).data
+    assert failed['id'].encode() not in client.get(url_for('settings.notifications.queue', type='discord')).data
     # An ID is matched against the names that are there, never made into a path
     res = client.get(url_for('settings.notifications.queue_item', item_id='..%2F..%2Fwatch.json'), follow_redirects=True)
     assert b'is not there any more' in res.data
@@ -164,9 +174,9 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert client.get(url_for('notificationfailedlist')).status_code == 403
 
     # Send again: back in the queue from attempt 0, off the failed list
-    res = client.post(url_for('settings.notifications.queue_item_retry', item_id=failed['id']), follow_redirects=True)
+    res = client.post(url_for('settings.notifications.queue_item_replay', item_id=failed['id']), follow_redirects=True)
     assert b'Queued to be sent again' in res.data
-    assert handler.failed_count() == 0 and handler.list_queued()[0]['attempts'] == 0
+    assert handler.list_failed() == [] and handler.list_queued()[0]['attempts'] == 0
     assert handler.notification_q.get()['spool_file'] == _names(handler, 'queue')[0]
 
     # Delete
@@ -200,7 +210,7 @@ def test_minimum_handler_is_the_plain_queue(client, live_server, measure_memory_
     assert handler.list_queued() == [] and handler.list_failed() == [] and handler.list_sent() == []
     assert handler.failed_count() == 0
 
-    res = client.get(url_for('settings.notifications.queue_failed'))
+    res = client.get(url_for('settings.notifications.queue'))
     assert res.status_code == 200
     assert b"keeps no lists" in res.data
     assert b'id="notification-failed-count"' not in res.data
@@ -332,3 +342,49 @@ def notification_mechanism_create(handler):
     restarted.base_path = handler.base_path
     restarted.start()
     return restarted
+
+
+def test_query_pages_filters_and_replay(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """The list is one query of the handler: states, service, watch, offset and limit. The page's pager and its
+    "Items per page" are that and nothing else."""
+    from changedetectionio.notification_delivery import NotificationQuery
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '')
+    watch_uuid = live_server.app.config['DATASTORE'].add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    for i in range(6):
+        handler.put(_n_object(watch_uuid if i % 2 else None, ['json://first.example/', 'discord://1234/token']))
+    items = [handler.notification_q.get() for _ in range(12)]
+    for item in items[:4]:
+        handler.load(item)
+        handler.sent(item)
+    for item in items[4:7]:
+        handler.failed(item, Exception('down'))
+
+    everything = handler.query(NotificationQuery(limit=None))
+    assert everything.total == 12 and len(everything.items) == 12
+    assert everything.state_counts == {'queued': 5, 'failed': 3, 'sent': 4}
+    assert everything.types == ['discord', 'json']
+    assert [i['when'] for i in everything.items] == sorted((i['when'] for i in everything.items), reverse=True), "Newest first"
+
+    page = handler.query(NotificationQuery(states=('failed', 'sent'), offset=5, limit=5))
+    assert page.total == 7 and len(page.items) == 2, "The last page of 7 by fives"
+    assert {i['state'] for i in handler.query(NotificationQuery(states=('sent',))).items} == {'sent'}
+    assert handler.query(NotificationQuery(type='discord', limit=None)).total == 6
+    assert handler.query(NotificationQuery(watch_uuid=watch_uuid, limit=None)).total == 6
+
+    # The page: its own "Items per page", remembered, and the pager
+    res = client.get(url_for('settings.notifications.queue', per_page=25))
+    assert res.data.count(b'<li class="nq-row') == 12
+    assert 'notifications_per_page=25' in res.headers.get('Set-Cookie', '')
+    assert b'<option value="25" selected>' in res.data
+    assert b'rel="next"' not in res.data
+    # A row's menu
+    assert b'View logs' in res.data and b'Copy ID' in res.data and b'Replay' in res.data
+
+    # Replay: one that was sent goes out once more as a new notification, the sent one stays
+    sent_id = handler.list_sent()[0]['id']
+    res = client.post(url_for('settings.notifications.queue_item_replay', item_id=sent_id), follow_redirects=True)
+    assert b'Queued to be sent again' in res.data
+    assert len(handler.list_sent()) == 4 and len(handler.list_queued()) == 6
+    replayed = handler.notification_q.get()
+    assert sent_id not in replayed['spool_file']
+    assert len(handler.load(replayed)['notification_urls']) == 1

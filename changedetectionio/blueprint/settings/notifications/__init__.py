@@ -35,71 +35,132 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
 
     # JSON for the notification setup widget (static/js/notification-setup.js), also used on the
     # watch and group edit pages. See notification/apprise_form.py.
-    # ---- The notification queue: what is waiting, what failed, what was sent -------------------------------
-    # Each list is its own page (a plain GET, one directory listing each), see notification_delivery/
+    # ---- Notification activity: everything that is waiting, failed or was delivered, in one list -------------
+    # A plain GET page: the list is one query of the notification queue handler (notification_delivery/), the
+    # filters, the page and the selected notification are all in the address.
+
+    PER_PAGE_CHOICES = (25, 50, 100, 200)
+    PER_PAGE_DEFAULT = 50
+    PER_PAGE_COOKIE = 'notifications_per_page'
 
     def _queue_handler():
         from changedetectionio import notification_delivery
         return notification_delivery.get_handler()
 
-    def _queue_page(state):
-        handler = _queue_handler()
-        entries = []
-        if handler:
-            entries = {'queued': handler.list_queued, 'failed': handler.list_failed, 'sent': handler.list_sent}[state]()
-        # The watch's name for each row, from what is in memory already
-        watches = datastore.data['watching']
-        for entry in entries:
-            watch = watches.get(entry.get('watch_uuid'))
-            entry['watch_label'] = watch.label if watch else None
-        return render_template('queue.html',
-                               extra_title=f" - {gettext('Notifications')}",
-                               state=state,
-                               entries=entries,
-                               list_message=handler.list_message() if handler else None,
-                               handler_name=handler.name if handler else None,
-                               failed_count=handler.failed_count() if handler else 0)
+    def _per_page():
+        try:
+            per_page = int(request.args.get('per_page') or request.cookies.get(PER_PAGE_COOKIE) or PER_PAGE_DEFAULT)
+        except ValueError:
+            per_page = PER_PAGE_DEFAULT
+        return per_page if per_page in PER_PAGE_CHOICES else PER_PAGE_DEFAULT
+
+    def _queue_filters():
+        """The filters of the address, as arguments for url_for() to come back to the same list"""
+        from changedetectionio.notification_delivery import STATES
+        states = [state for state in request.args.getlist('state') if state in STATES]
+        return {'state': states or None, 'type': request.args.get('type') or None, 'watch': request.args.get('watch') or None}
 
     @notifications_blueprint.route("/queue", methods=['GET'])
     @login_optionally_required
     def queue():
-        return _queue_page('queued')
+        import datetime
+        from flask import make_response
+        from changedetectionio.notification_delivery import STATES, NotificationQuery
 
+        handler = _queue_handler()
+        filters = _queue_filters()
+        per_page = _per_page()
+        try:
+            page_number = max(1, int(request.args.get('page', 1)))
+        except ValueError:
+            page_number = 1
+
+        page = None
+        if handler:
+            # Opening the list is having seen what failed: the red count on the menu starts again from nothing
+            handler.acknowledge_failed()
+            page = handler.query(NotificationQuery(states=tuple(filters['state'] or ()), type=filters['type'],
+                                                   watch_uuid=filters['watch'], offset=(page_number - 1) * per_page,
+                                                   limit=per_page))
+        items = page.items if page else []
+        total = page.total if page else 0
+
+        # Grouped by day, with the watch's name from what is in memory already
+        watches = datastore.data['watching']
+        today = datetime.date.today()
+        days = []
+        for item in items:
+            watch = watches.get(item.get('watch_uuid'))
+            item['watch_label'] = watch.label if watch else None
+            when = datetime.datetime.fromtimestamp(item['when'])
+            item['time_label'] = when.strftime('%H:%M:%S')
+            if when.date() == today:
+                day = gettext('Today')
+            elif when.date() == today - datetime.timedelta(days=1):
+                day = gettext('Yesterday')
+            else:
+                day = when.strftime('%d %b %Y')
+            if not days or days[-1]['label'] != day:
+                days.append({'label': day, 'items': []})
+            days[-1]['items'].append(item)
+
+        selected = handler.get_item(request.args.get('id')) if handler and request.args.get('id') else None
+        if selected:
+            selected_watch = watches.get(selected.get('watch_uuid'))
+            selected['watch_label'] = selected_watch.label if selected_watch else None
+
+        filter_watch = watches.get(filters['watch']) if filters['watch'] else None
+        output = render_template('queue.html',
+                                 extra_title=f" - {gettext('Notifications')}",
+                                 days=days,
+                                 total=total,
+                                 page_number=page_number,
+                                 page_count=max(1, -(-total // per_page)),
+                                 per_page=per_page,
+                                 per_page_choices=PER_PAGE_CHOICES,
+                                 filters=filters,
+                                 filter_watch_label=filter_watch.label if filter_watch else filters['watch'],
+                                 states=STATES,
+                                 state_counts=page.state_counts if page else {},
+                                 types=page.types if page else [],
+                                 selected=selected,
+                                 updated_at=datetime.datetime.now().strftime('%H:%M:%S'),
+                                 list_message=handler.list_message() if handler else None)
+        response = make_response(output)
+        if request.args.get('per_page'):
+            response.set_cookie(PER_PAGE_COOKIE, str(per_page), max_age=60 * 60 * 24 * 365, samesite='Lax')
+        return response
+
+    # The addresses the three lists had, and a notification's own
     @notifications_blueprint.route("/queue/failed", methods=['GET'])
     @login_optionally_required
     def queue_failed():
-        return _queue_page('failed')
+        return redirect(url_for('settings.notifications.queue', state='failed'))
 
     @notifications_blueprint.route("/queue/sent", methods=['GET'])
     @login_optionally_required
     def queue_sent():
-        return _queue_page('sent')
+        return redirect(url_for('settings.notifications.queue', state='sent'))
 
     # Under its own item/ so that an ID can never be taken for "failed" or "sent"
     @notifications_blueprint.route("/queue/item/<string:item_id>", methods=['GET'])
     @login_optionally_required
     def queue_item(item_id):
         handler = _queue_handler()
-        item = handler.get_item(item_id) if handler else None
-        if not item:
+        if not handler or not handler.get_item(item_id):
             flash(gettext("That notification is not there any more."), 'error')
             return redirect(url_for('settings.notifications.queue'))
-        watch = datastore.data['watching'].get(item.get('watch_uuid'))
-        return render_template('queue-item.html',
-                               extra_title=f" - {gettext('Notifications')}",
-                               item=item,
-                               watch=watch,
-                               failed_count=handler.failed_count())
+        return redirect(url_for('settings.notifications.queue', id=item_id))
 
-    @notifications_blueprint.route("/queue/item/<string:item_id>/retry", methods=['POST'])
+    @notifications_blueprint.route("/queue/item/<string:item_id>/replay", methods=['POST'])
     @login_optionally_required
-    def queue_item_retry(item_id):
+    def queue_item_replay(item_id):
         handler = _queue_handler()
-        if handler and handler.retry(item_id):
+        if handler and handler.replay(item_id):
             flash(gettext("Queued to be sent again."))
         else:
             flash(gettext("That notification is not there any more."), 'error')
-        return redirect(url_for('settings.notifications.queue_failed'))
+        return redirect(url_for('settings.notifications.queue'))
 
     @notifications_blueprint.route("/queue/item/<string:item_id>/delete", methods=['POST'])
     @login_optionally_required
@@ -109,7 +170,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             flash(gettext("Deleted."))
         else:
             flash(gettext("That notification is not there any more."), 'error')
-        return redirect(url_for('settings.notifications.queue_failed'))
+        return redirect(url_for('settings.notifications.queue'))
 
     @notifications_blueprint.route("/apprise/services", methods=['GET'])
     @login_optionally_required

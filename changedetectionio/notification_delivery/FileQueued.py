@@ -50,11 +50,15 @@ from urllib.parse import quote
 
 from loguru import logger
 
-from . import HANDLER_FILE, NotificationHardFail, NotificationQueueHandler
+from . import (HANDLER_FILE, STATE_FAILED, STATE_QUEUED, STATE_SENT, STATES, NotificationHardFail, NotificationPage,
+               NotificationQuery, NotificationQueueHandler)
 
 QUEUE_DIR = 'queue'
 FAIL_DIR = 'fail'
 SENT_DIR = 'sent'
+STATE_DIRS = {STATE_QUEUED: QUEUE_DIR, STATE_FAILED: FAIL_DIR, STATE_SENT: SENT_DIR}
+# In fail/: when the failed list was last looked at, see acknowledge_failed()
+SEEN_MARKER = '.seen'
 
 _ID = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)-(?P<rand>[a-z0-9]{6,16})'
 ID_RE = re.compile(rf'^{_ID}$')
@@ -187,7 +191,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             with self._lock:
                 self._waiting = waiting
                 heapq.heapify(self._waiting)
-                self._failed_count = len(self._names(FAIL_DIR))
+            self._recount_failed()
             self._ready = True
         except OSError as e:
             # Still sends: put() falls back to the in-memory queue for as long as the directory can't be used
@@ -546,27 +550,60 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                     return which, name
         return None, None
 
-    # ---- The lists -----------------------------------------------------------------------------------------
+    # ---- The list ------------------------------------------------------------------------------------------
 
-    @staticmethod
-    def _public(entries):
-        return [{key: value for key, value in entry.items() if key != 'filename'} for entry in entries]
-
-    def list_queued(self):
-        return self._public(self._entries(QUEUE_DIR))
-
-    def list_failed(self):
-        entries = self._entries(FAIL_DIR, newest_first=True)
-        # The list was just read from the disk, so the count of the menu is right again whatever happened by hand
-        with self._lock:
-            self._failed_count = len(entries)
-        return self._public(entries)
-
-    def list_sent(self):
-        return self._public(self._entries(SENT_DIR, newest_first=True))
+    def query(self, query: NotificationQuery) -> NotificationPage:
+        """Directory listings, nothing is opened: everything a row shows is in a file's name."""
+        wanted = [state for state in STATES if not query.states or state in query.states]
+        items, state_counts, types = [], {}, set()
+        for state in STATES:
+            entries = self._entries(STATE_DIRS[state])
+            state_counts[state] = len(entries)
+            types.update(entry['type'] for entry in entries)
+            if state not in wanted:
+                continue
+            for entry in entries:
+                if query.type and entry['type'] != query.type:
+                    continue
+                if query.watch_uuid and entry['watch_uuid'] != query.watch_uuid:
+                    continue
+                item = {key: value for key, value in entry.items() if key != 'filename'}
+                item['state'] = state
+                # Its latest event: when it was queued, or when it failed / was sent
+                item['when'] = entry['queued_at'] if state == STATE_QUEUED else entry['state_at']
+                items.append(item)
+        items.sort(key=lambda item: (item['when'], item['id']), reverse=True)
+        total = len(items)
+        offset = max(0, query.offset or 0)
+        items = items[offset:offset + query.limit] if query.limit else items[offset:]
+        return NotificationPage(items=items, total=total, state_counts=state_counts, types=sorted(types))
 
     def failed_count(self):
         return self._failed_count
+
+    def _seen_at(self):
+        try:
+            with open(os.path.join(self._dir(FAIL_DIR), SEEN_MARKER), 'r') as f:
+                return int(f.read().strip() or 0)
+        except (OSError, ValueError):
+            return 0
+
+    def _recount_failed(self):
+        seen_at = self._seen_at()
+        count = sum(1 for name in self._names(FAIL_DIR) if int(FILENAME_RE.match(name).group('t')) > seen_at)
+        with self._lock:
+            self._failed_count = count
+
+    def acknowledge_failed(self):
+        if not self._failed_count:
+            return
+        try:
+            with open(os.path.join(self._dir(FAIL_DIR), SEEN_MARKER), 'w') as f:
+                f.write(str(int(time.time())))
+        except OSError as e:
+            logger.debug(f"Could not note that the failed notifications were seen: {e}")
+        with self._lock:
+            self._failed_count = 0
 
     def get_item(self, item_id):
         which, filename = self._find(item_id)
@@ -600,10 +637,33 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         new_name = f"{item_id}.a0.t{int(time.time())}.json"
         if not self._move(FAIL_DIR, filename, QUEUE_DIR, new_name):
             return False
-        with self._lock:
-            self._failed_count = max(0, self._failed_count - 1)
+        self._recount_failed()
         parsed = FILENAME_RE.match(new_name)
         self.notification_q.put({'spool_file': new_name, 'uuid': None if parsed.group('watch') == 'none' else parsed.group('watch')})
+        return True
+
+    def replay(self, item_id):
+        which, filename = self._find(item_id, dirs=(FAIL_DIR, SENT_DIR))
+        if which == FAIL_DIR:
+            return self.retry(item_id)
+        if not filename:
+            return False
+        # One that was sent stays as it is, what goes out is a new notification made from it
+        parsed = FILENAME_RE.match(filename)
+        try:
+            with open(os.path.join(self._dir(SENT_DIR), filename), 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            urls = data.pop('notification_urls', None) or []
+            for key in ('attempts_log', 'engine', 'screenshot_file'):
+                data.pop(key, None)
+            screenshot = self._screenshot_path(SENT_DIR, parsed)
+            watch_uuid = None if parsed.group('watch') == 'none' else parsed.group('watch')
+            new_name = self._write_notification(data, urls[0], int(parsed.group('index')), parsed.group('type'), watch_uuid,
+                                                int(time.time()), screenshot, data.pop('screenshot_name', None), None)
+        except (OSError, ValueError, IndexError) as e:
+            logger.error(f"Notification {item_id} could not be queued again: {e}")
+            return False
+        self.notification_q.put({'spool_file': new_name, 'uuid': watch_uuid})
         return True
 
     def delete(self, item_id):
@@ -611,6 +671,5 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if not filename:
             return False
         self._remove_item(FAIL_DIR, filename)
-        with self._lock:
-            self._failed_count = max(0, self._failed_count - 1)
+        self._recount_failed()
         return True

@@ -111,7 +111,8 @@ hr.settings-divider {
   border-radius: 0 3px 3px 0;
 }
 
-// The notification queue pages (Queued / Failed / Sent and one notification), see notification_delivery/
+// Notification activity (blueprint/settings/notifications/templates/queue.html): one list of everything that is
+// waiting, failed or was delivered on the left, the selected notification on the right. See notification_delivery/
 .notification-queue {
   .tab-count {
     display: inline-block;
@@ -128,10 +129,6 @@ hr.settings-divider {
       background: var(--color-background-button-error);
     }
   }
-  .notification-queue-intro {
-    margin-top: 0;
-    color: var(--color-text-input-description);
-  }
   .notification-queue-message {
     margin: 0 0 1em 0;
     padding: 0.7em 1em;
@@ -139,49 +136,188 @@ hr.settings-divider {
     background: var(--color-background-table-thead);
     border-radius: var(--common-round-border);
   }
-  // No box and no lines between the columns: a light line under each row is all
-  .notification-queue-table,
-  .notification-queue-summary {
-    width: 100%;
-    border: 0;
-    border-collapse: collapse;
-    td, th {
-      padding: 0.6em 0.7em;
-      vertical-align: middle;
-      border: 0;
-      border-bottom: 1px solid var(--color-border-table-cell);
-      text-align: left;
-    }
-    tbody tr:last-child td,
-    tbody tr:last-child th {
-      border-bottom: 0;
-    }
-  }
-  .notification-queue-table {
-    thead th {
-      padding-top: 0.2em;
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--color-text-input-description);
-      background: transparent;
-    }
-    tbody tr:hover td {
-      background: var(--color-background-table-thead);
-    }
-  }
-  .notification-queue-summary th {
-    width: 9em;
-    font-weight: 600;
+  .nq-muted,
+  .notification-queue-index,
+  .notification-queue-empty {
     color: var(--color-text-input-description);
   }
-  // What became of it, next to the service: a green "Delivered", a red "Failed" ...
+  .notification-queue-type {
+    font-weight: 600;
+    font-family: var(--font-monospace, monospace);
+  }
+
+  // The filters along the top: dashed until one is set
+  .nq-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+  }
+  .nq-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.25em 0.75em 0.25em 0.55em;
+    border: 1px dashed var(--color-border-table-cell);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-input-description);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    svg {
+      width: 1.05em;
+      height: 1.05em;
+    }
+    &:hover {
+      color: var(--color-text);
+      border-color: var(--color-text-input-description);
+    }
+    &.active {
+      border-style: solid;
+      color: var(--color-text);
+    }
+    .nq-filter-value {
+      margin-left: 0.3em;
+      padding-left: 0.6em;
+      border-left: 1px solid var(--color-border-table-cell);
+      color: var(--color-link);
+      max-width: 16em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .nq-filter-clear,
+  .nq-updated {
+    font-size: 0.8rem;
+  }
+  .nq-updated {
+    margin-left: auto;
+    color: var(--color-text-input-description);
+  }
+
+  .nq-filters-dialog {
+    .nq-filters-group {
+      margin: 0 0 1em 0;
+      padding: 0;
+      border: 0;
+      legend {
+        padding: 0;
+        margin-bottom: 0.4em;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--color-text-input-description);
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 0.4em;
+        margin: 0.3em 0;
+        cursor: pointer;
+      }
+      select {
+        width: 100%;
+      }
+      .nq-pill {
+        margin-left: 0;
+      }
+    }
+    .nq-filters-count {
+      margin-left: auto;
+      font-size: 0.8rem;
+      color: var(--color-text-input-description);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // The list, and next to it the selected notification
+  .nq-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+    .nq-detail {
+      display: none;
+    }
+    &.has-selection {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      .nq-detail {
+        display: block;
+      }
+    }
+    @media (max-width: 900px) {
+      &.has-selection {
+        grid-template-columns: minmax(0, 1fr);
+        .nq-list {
+          display: none;
+        }
+      }
+    }
+  }
+  .nq-day {
+    margin: 1.1em 0 0.3em 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-text-input-description);
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+  .nq-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  // No box and no lines between the columns: a light line under each row is all
+  .nq-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--color-border-table-cell);
+    border-radius: 6px;
+    &:hover {
+      background: var(--color-background-table-thead);
+    }
+    &.selected {
+      border-bottom-color: transparent;
+      box-shadow: inset 0 0 0 1.5px var(--color-link);
+    }
+  }
+  .nq-row-link {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 7.2em minmax(6em, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.55em 0.3em 0.55em 0.6em;
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .nq-row-watch {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-input-description);
+  }
+  .nq-row-time {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.82rem;
+    color: var(--color-text-input-description);
+  }
+
+  // What became of it: a green "Delivered", a red "Failed" ...
   .nq-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.3em;
-    margin-left: 0.5em;
     padding: 0.15em 0.6em 0.15em 0.45em;
     border-radius: 999px;
     font-size: 0.72rem;
@@ -196,22 +332,10 @@ hr.settings-divider {
       height: 1em;
       stroke-width: 3;
     }
-    &--sent {
-      color: #1b6e36;
-      background: #dff3e4;
-    }
-    &--failed {
-      color: #a12727;
-      background: #fbe1e1;
-    }
-    &--retrying {
-      color: #8a5a00;
-      background: #fdf0d2;
-    }
-    &--sending {
-      color: #1f5f8b;
-      background: #dcedf8;
-    }
+    &--sent { color: #1b6e36; background: #dff3e4; }
+    &--failed { color: #a12727; background: #fbe1e1; }
+    &--retrying { color: #8a5a00; background: #fdf0d2; }
+    &--sending { color: #1f5f8b; background: #dcedf8; }
     @include dark-mode {
       &--sent { color: #9be3b0; background: rgba(46, 160, 87, 0.22); }
       &--failed { color: #ffb0b0; background: rgba(214, 69, 69, 0.25); }
@@ -219,37 +343,164 @@ hr.settings-divider {
       &--sending { color: #a8d6f5; background: rgba(62, 149, 187, 0.25); }
     }
   }
-  .notification-queue-type {
-    font-weight: 600;
-    font-family: var(--font-monospace, monospace);
+
+  // A row's "..." menu
+  .nq-menu {
+    position: relative;
+    flex: none;
+    summary {
+      display: flex;
+      align-items: center;
+      padding: 0.35em 0.5em;
+      list-style: none;
+      cursor: pointer;
+      border-radius: 6px;
+      color: var(--color-text-input-description);
+      &::-webkit-details-marker { display: none; }
+      &:hover { color: var(--color-text); background: var(--color-background); }
+      svg { width: 1.1em; height: 1.1em; }
+    }
+    ul {
+      position: absolute;
+      z-index: 20;
+      top: 100%;
+      right: 0;
+      min-width: 11em;
+      margin: 2px 0 0 0;
+      padding: 4px;
+      list-style: none;
+      border: 1px solid var(--color-border-table-cell);
+      border-radius: var(--common-round-border);
+      background: var(--color-background);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+    form { margin: 0; }
+    a, button {
+      display: flex;
+      align-items: center;
+      gap: 0.55em;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.4em 0.6em;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--color-text);
+      font: inherit;
+      font-size: 0.85rem;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      &:hover { background: var(--color-background-table-thead); }
+      svg { width: 1em; height: 1em; color: var(--color-text-input-description); }
+    }
   }
-  .notification-queue-index,
-  .notification-queue-gone {
+
+  .nq-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.2rem;
+    margin-top: 1rem;
+    font-size: 0.82rem;
+    color: var(--color-text-input-description);
+    .nq-pager-pages {
+      display: inline-flex;
+      gap: 0.8em;
+    }
+    .nq-per-page {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      margin: 0 0 0 auto;
+      label { margin: 0; }
+      select {
+        padding: 0.15em 0.4em;
+        font-size: inherit;
+        height: auto;
+      }
+    }
+  }
+
+  // The selected notification: a tidy summary in smaller text
+  .nq-detail {
+    position: sticky;
+    top: 1rem;
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--color-border-table-cell);
+    font-size: 0.85rem;
+    min-width: 0;
+    h3 {
+      margin: 0.1em 0 0.8em 0;
+      font-size: 1.05rem;
+    }
+    h4 {
+      margin: 1.3em 0 0.4em 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-text-input-description);
+    }
+    .nq-pill { margin-left: 0.4em; }
+  }
+  .nq-detail-head {
+    position: relative;
+    padding-right: 2em;
+  }
+  .nq-detail-kind {
+    font-size: 0.75rem;
+    font-weight: 600;
     color: var(--color-text-input-description);
   }
-  .notification-queue-actions {
-    text-align: right;
-    white-space: nowrap;
+  .nq-detail-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    color: var(--color-text-input-description);
+    svg { width: 1.1em; height: 1.1em; }
+  }
+  .nq-detail-hint {
+    margin: 0;
+  }
+  .nq-summary {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr);
+    gap: 0.35em 1em;
+    margin: 0;
+    dt { color: var(--color-text-input-description); }
+    dd {
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    code { font-size: 0.95em; }
   }
   .notification-queue-item-actions {
     display: flex;
     gap: 0.5rem;
     margin-bottom: 1em;
+    form { margin: 0; }
+    button svg { width: 1em; height: 1em; vertical-align: -0.12em; }
   }
-  .notification-queue-attempts li {
-    margin-bottom: 0.4em;
-    &.failed strong { color: var(--color-background-button-error); }
-    &.ok strong { color: var(--color-background-button-success); }
+  .notification-queue-attempts {
+    margin: 0;
+    padding-left: 1.4em;
+    li {
+      margin-bottom: 0.4em;
+      &.failed strong { color: var(--color-background-button-error); }
+      &.ok strong { color: var(--color-background-button-success); }
+    }
   }
   .notification-queue-error,
   .notification-queue-body {
     margin: 0.3em 0 0 0;
     padding: 0.6em 0.8em;
-    max-height: 22em;
+    max-height: 18em;
     overflow: auto;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font-size: 0.85em;
+    font-size: 0.95em;
     border-radius: var(--common-round-border);
     background: var(--color-background-table-thead);
   }

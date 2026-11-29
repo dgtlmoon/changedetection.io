@@ -16,10 +16,16 @@ The application only ever does four things with a handler:
     handler.put(n_object)            a notification to send (notification_service.py)
     handler.load(item)               what came off the in-memory queue -> the notification to send (the runner)
     handler.sent(item) / .failed()   how that went (the runner)
-    handler.list_queued() ...        the lists for the pages under /settings/notifications/queue and the API
+    handler.query(NotificationQuery) the list for the page at /settings/notifications/queue and the API
+
+The list is asked for through one method, query(): which states, which service, which watch, from where and how
+many. That is all a handler has to answer, however it keeps its notifications - the file queue reads directory
+listings, one that kept them in a database would turn the same NotificationQuery into a SELECT with a WHERE,
+ORDER BY, LIMIT and OFFSET. Paging, filters and counts are therefore the same everywhere above the handler.
 """
 import os
 from abc import ABC, abstractmethod
+from typing import NamedTuple, Optional
 
 from loguru import logger
 
@@ -27,6 +33,37 @@ HANDLER_ENV_VAR = 'NOTIFICATION_QUEUE_HANDLER'
 HANDLER_FILE = 'file'
 HANDLER_MINIMUM = 'minimum'
 HANDLER_DEFAULT = HANDLER_FILE
+
+
+STATE_QUEUED = 'queued'
+STATE_FAILED = 'failed'
+STATE_SENT = 'sent'
+STATES = (STATE_QUEUED, STATE_FAILED, STATE_SENT)
+
+
+class NotificationQuery(NamedTuple):
+    """What to list. Everything is optional: the default is the newest 50 of everything."""
+    # Any of STATES, empty for all of them
+    states: tuple = ()
+    # The service, as in a notification URL's scheme ("discord")
+    type: Optional[str] = None
+    watch_uuid: Optional[str] = None
+    offset: int = 0
+    # None for no limit
+    limit: Optional[int] = 50
+
+
+class NotificationPage(NamedTuple):
+    """One page of the list, newest first, and what is needed to draw the filters and the pager around it."""
+    # Each: {'id', 'state', 'when' (its latest event: queued, failed or sent at), 'age', 'queued_at', 'state_at',
+    #        'type', 'index', 'watch_uuid', 'attempts', 'sending'} - only what is safe to show anywhere
+    items: list
+    # How many match the query in all, not only on this page
+    total: int
+    # {state: how many there are}, whatever the query's own states (the numbers on the status filter)
+    state_counts: dict
+    # The services there are notifications of, for the service filter
+    types: list
 
 
 class NotificationHardFail(Exception):
@@ -73,24 +110,30 @@ class NotificationQueueHandler(ABC):
     def start(self):
         """Once, at startup, before the runner threads: pick up what was left from the last run."""
 
-    # ---- The lists ------------------------------------------------------------------------------------------
-    # Each a list of dicts with only what is safe to show anywhere (never a notification URL):
-    #   {'id', 'age' (seconds since it was queued), 'queued_at', 'state_at', 'type' (the service, "discord"),
-    #    'index' (which of the notification URLs in its list, 1-based), 'watch_uuid', 'attempts',
-    #    'sending' (a runner is sending it right now)}
+    # ---- The list -------------------------------------------------------------------------------------------
 
+    def query(self, query: NotificationQuery) -> NotificationPage:
+        """The one method a handler answers the list with, see NotificationQuery / NotificationPage."""
+        return NotificationPage(items=[], total=0, state_counts={state: 0 for state in STATES}, types=[])
+
+    # The API's lists, from query(): everything of one state
     def list_queued(self):
-        return []
+        """Waiting to be sent or for another attempt, oldest first"""
+        return sorted(self.query(NotificationQuery(states=(STATE_QUEUED,), limit=None)).items, key=lambda item: (item['queued_at'], item['id']))
 
     def list_failed(self):
-        return []
+        return self.query(NotificationQuery(states=(STATE_FAILED,), limit=None)).items
 
     def list_sent(self):
-        return []
+        return self.query(NotificationQuery(states=(STATE_SENT,), limit=None)).items
 
     def failed_count(self):
-        """How many are in the failed list, cheap enough to ask on every page (the menu's badge)."""
+        """How many failed since the list was last looked at (acknowledge_failed()), cheap enough to ask on every
+        page: the red count on the menu."""
         return 0
+
+    def acknowledge_failed(self):
+        """The failed ones have been seen: failed_count() starts from nothing again. They stay in the list."""
 
     def get_item(self, item_id):
         """Everything about one notification for its detail page, None when there is no such thing:
@@ -105,6 +148,11 @@ class NotificationQueueHandler(ABC):
     def delete(self, item_id):
         """A failed notification is thrown away. True when it was there."""
         return False
+
+    def replay(self, item_id):
+        """Send a notification again: a failed one is retried, one that was sent is queued once more as a new
+        notification (the sent one stays where it is). True when it was there."""
+        return self.retry(item_id)
 
     def list_message(self):
         """Text for the top of the lists, None for nothing. A handler that keeps no lists says so here."""

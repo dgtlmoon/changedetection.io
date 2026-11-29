@@ -1,85 +1,212 @@
 {% extends 'base.html' %}
 {% block content %}
-{#- One list of the notification queue: waiting to be sent, failed, or sent. A directory listing, nothing about a
-    notification is read until its row is opened (queue-item.html). See notification_delivery/ #}
+{#- Notification activity: every notification that is waiting, failed or was delivered, newest first, in one list.
+    The list on the left, the selected notification on the right. Everything is in the address (filters, page,
+    ?id= of the selected one), so it works without JavaScript; notification-queue.js opens the filters as a
+    dialog, closes the row menus and copies an ID. See notification_delivery/ #}
+{%- macro nq_url() -%}
+    {{- url_for('settings.notifications.queue', state=kwargs.get('state', filters.state), type=kwargs.get('type', filters.type),
+                watch=kwargs.get('watch', filters.watch), page=kwargs.get('page'), id=kwargs.get('id'), per_page=kwargs.get('per_page')) -}}
+{%- endmacro -%}
+{%- macro state_pill(state, item=None) -%}
+    {%- if state == 'sent' -%}
+    <span class="nq-pill nq-pill--sent"><i data-feather="check"></i>{{ _('Delivered') }}</span>
+    {%- elif state == 'failed' -%}
+    <span class="nq-pill nq-pill--failed"><i data-feather="x"></i>{{ _('Failed') }}</span>
+    {%- elif item and item.sending -%}
+    <span class="nq-pill nq-pill--sending"><i data-feather="send"></i>{{ _('Sending') }}</span>
+    {%- elif item and item.attempts -%}
+    <span class="nq-pill nq-pill--retrying"><i data-feather="rotate-cw"></i>{{ _('Retrying') }}</span>
+    {%- else -%}
+    <span class="nq-pill nq-pill--queued"><i data-feather="clock"></i>{{ _('Queued') }}</span>
+    {%- endif -%}
+{%- endmacro -%}
+{%- set state_names = {'queued': _('Queued'), 'failed': _('Failed'), 'sent': _('Delivered')} -%}
+<script src="{{url_for('static_content', group='js', filename='notification-queue.js')}}" defer></script>
 <div class="edit-form notification-queue">
-    {% include '_queue_tabs.html' %}
+    <div class="tabs collapsable">
+        <ul>
+            <li class="tab"><a href="{{ url_for('settings.notifications.apprise') }}">{{ _('Default Notifications') }}</a></li>
+            <li class="tab active"><a href="{{ url_for('settings.notifications.queue') }}">{{ _('Activity') }}</a></li>
+        </ul>
+    </div>
     <div class="box-wrap inner">
         <div class="notification-queue-pane">
-            <p class="notification-queue-intro">
-                {%- if state == 'queued' -%}
-                    {{ _('Notifications waiting to be sent, or waiting for another attempt after one that failed.') }}
-                {%- elif state == 'failed' -%}
-                    {{ _('Notifications that could not be sent after every attempt. They are kept here to be sent again or deleted.') }}
-                {%- else -%}
-                    {{ _('The most recent notifications that were sent.') }}
-                {%- endif -%}
-            </p>
             {% if list_message %}
             <div class="notification-queue-message">{{ list_message }}</div>
             {% endif %}
 
-            {% if entries %}
-            <table class="notification-queue-table" id="notification-queue-{{ state }}">
-                <thead>
-                <tr>
-                    <th>{{ _('Service') }}</th>
-                    <th>{{ _('Watch') }}</th>
-                    <th>{{ _('Queued') }}</th>
-                    <th>
-                        {%- if state == 'queued' %}{{ _('Next attempt') }}{% elif state == 'failed' %}{{ _('Failed') }}{% else %}{{ _('Sent') }}{% endif -%}
-                    </th>
-                    <th>{{ _('Attempts') }}</th>
-                    <th></th>
-                </tr>
-                </thead>
-                <tbody>
-                {% for entry in entries %}
-                <tr data-id="{{ entry.id }}">
-                    <td>
-                        <span class="notification-queue-type">{{ entry.type }}</span> <span class="notification-queue-index">#{{ entry.index }}</span>
-                        {%- if state == 'sent' %}
-                        <span class="nq-pill nq-pill--sent"><i data-feather="check"></i>{{ _('Delivered') }}</span>
-                        {%- elif state == 'failed' %}
-                        <span class="nq-pill nq-pill--failed"><i data-feather="x"></i>{{ _('Failed') }}</span>
-                        {%- elif entry.sending %}
-                        <span class="nq-pill nq-pill--sending"><i data-feather="send"></i>{{ _('Sending') }}</span>
-                        {%- elif entry.attempts %}
-                        <span class="nq-pill nq-pill--retrying"><i data-feather="rotate-cw"></i>{{ _('Retrying') }}</span>
-                        {%- else %}
-                        <span class="nq-pill nq-pill--queued"><i data-feather="clock"></i>{{ _('Queued') }}</span>
+            {#- The filters: each button says what it is set to and opens the dialog #}
+            <div class="nq-filterbar" id="nq-filterbar">
+                <button type="button" class="nq-filter{{ ' active' if filters.state }}" data-nq-open-filters>
+                    <i data-feather="{{ 'x-circle' if filters.state else 'plus-circle' }}"></i>{{ _('Status') }}
+                    {%- if filters.state %}<span class="nq-filter-value">{% for s in filters.state %}{{ state_names[s] }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}
+                </button>
+                <button type="button" class="nq-filter{{ ' active' if filters.type }}" data-nq-open-filters>
+                    <i data-feather="{{ 'x-circle' if filters.type else 'plus-circle' }}"></i>{{ _('Service') }}
+                    {%- if filters.type %}<span class="nq-filter-value">{{ filters.type }}</span>{% endif %}
+                </button>
+                {%- if filters.watch %}
+                <button type="button" class="nq-filter active" data-nq-open-filters>
+                    <i data-feather="x-circle"></i>{{ _('Watch') }}<span class="nq-filter-value">{{ filter_watch_label }}</span>
+                </button>
+                {%- endif %}
+                {%- if filters.state or filters.type or filters.watch %}
+                <a class="nq-filter-clear" href="{{ url_for('settings.notifications.queue') }}">{{ _('Clear filters') }}</a>
+                {%- endif %}
+                <span class="nq-updated">{{ _('Updated %(time)s', time=updated_at) }} · <a href="{{ nq_url(page=page_number, id=selected.id if selected else None) }}">{{ _('Refresh') }}</a></span>
+            </div>
+
+            <dialog class="modal-dialog nq-filters-dialog" id="nq-filters" aria-labelledby="nq-filters-title">
+                <form method="GET" action="{{ url_for('settings.notifications.queue') }}">
+                    <div class="modal-header"><h2 class="modal-title" id="nq-filters-title">{{ _('Filter notifications') }}</h2></div>
+                    <div class="modal-body">
+                        <fieldset class="nq-filters-group">
+                            <legend>{{ _('Status') }}</legend>
+                            {%- for s in states %}
+                            <label><input type="checkbox" name="state" value="{{ s }}" {{ 'checked' if filters.state and s in filters.state }}> {{ state_pill(s) }} <span class="nq-filters-count">{{ state_counts.get(s, 0)|format_int_locale }}</span></label>
+                            {%- endfor %}
+                        </fieldset>
+                        <fieldset class="nq-filters-group">
+                            <legend>{{ _('Service') }}</legend>
+                            <select name="type">
+                                <option value="">{{ _('All services') }}</option>
+                                {%- for t in types %}
+                                <option value="{{ t }}" {{ 'selected' if filters.type == t }}>{{ t }}</option>
+                                {%- endfor %}
+                            </select>
+                        </fieldset>
+                        {%- if filters.watch %}
+                        <fieldset class="nq-filters-group">
+                            <legend>{{ _('Watch') }}</legend>
+                            <label><input type="checkbox" name="watch" value="{{ filters.watch }}" checked> {{ filter_watch_label }}</label>
+                        </fieldset>
                         {%- endif %}
-                    </td>
-                    <td class="notification-queue-watch">
-                        {%- if entry.watch_label -%}
-                            <a href="{{ url_for('ui.ui_edit.edit_page', uuid=entry.watch_uuid) }}">{{ entry.watch_label }}</a>
-                        {%- elif entry.watch_uuid -%}
-                            <span class="notification-queue-gone">{{ _('(watch deleted)') }}</span>
-                        {%- else -%}
-                            -
-                        {%- endif -%}
-                    </td>
-                    <td>{{ entry.queued_at|format_timestamp_timeago }}</td>
-                    <td>
-                        {%- if state == 'queued' and entry.attempts == 0 -%}
-                            {{ _('Now') }}
-                        {%- else -%}
-                            {{ entry.state_at|format_timestamp_timeago }}
-                        {%- endif -%}
-                    </td>
-                    <td>{{ entry.attempts }}</td>
-                    <td class="notification-queue-actions">
-                        <a class="cdio-btn button-small" href="{{ url_for('settings.notifications.queue_item', item_id=entry.id) }}">{{ _('Details') }}</a>
-                    </td>
-                </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-            {% else %}
-            <p class="notification-queue-empty" id="notification-queue-empty">
-                {%- if state == 'queued' %}{{ _('Nothing is waiting to be sent.') }}{% elif state == 'failed' %}{{ _('No failed notifications.') }}{% else %}{{ _('Nothing was sent yet.') }}{% endif -%}
-            </p>
-            {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="pure-button modal-btn-cancel" data-nq-close-filters>{{ _('Cancel') }}</button>
+                        <button type="submit" class="pure-button pure-button-primary" id="nq-filters-apply">{{ _('Apply') }}</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <div class="nq-split{{ ' has-selection' if selected }}">
+                <div class="nq-list" id="notification-queue-list">
+                    {%- for day in days %}
+                    <h4 class="nq-day">{{ day.label }}</h4>
+                    <ul class="nq-rows">
+                        {%- for item in day['items'] %}
+                        <li class="nq-row{{ ' selected' if selected and selected.id == item.id }}" data-id="{{ item.id }}" data-state="{{ item.state }}">
+                            <a class="nq-row-link" href="{{ nq_url(page=page_number, id=item.id) }}">
+                                <span class="nq-row-state">{{ state_pill(item.state, item) }}</span>
+                                <span class="nq-row-service"><span class="notification-queue-type">{{ item.type }}</span> <span class="notification-queue-index">#{{ item.index }}</span></span>
+                                <span class="nq-row-watch">{{ item.watch_label or (_('(watch deleted)') if item.watch_uuid else '') }}</span>
+                                <span class="nq-row-time">{{ item.time_label }}</span>
+                            </a>
+                            <details class="nq-menu">
+                                <summary aria-label="{{ _('Actions') }}" title="{{ _('Actions') }}"><i data-feather="more-horizontal"></i></summary>
+                                <ul>
+                                    <li><a href="{{ nq_url(page=page_number, id=item.id) }}"><i data-feather="file-text"></i>{{ _('View logs') }}</a></li>
+                                    <li><button type="button" data-nq-copy="{{ item.id }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy ID') }}</span></button></li>
+                                    {%- if item.state != 'queued' %}
+                                    <li>
+                                        <form method="POST" action="{{ url_for('settings.notifications.queue_item_replay', item_id=item.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit"><i data-feather="repeat"></i>{{ _('Replay') }}</button>
+                                        </form>
+                                    </li>
+                                    {%- endif %}
+                                </ul>
+                            </details>
+                        </li>
+                        {%- endfor %}
+                    </ul>
+                    {%- else %}
+                    <p class="notification-queue-empty" id="notification-queue-empty">
+                        {%- if filters.state or filters.type or filters.watch %}{{ _('No notifications match these filters.') }}{% else %}{{ _('No notifications yet.') }}{% endif -%}
+                    </p>
+                    {%- endfor %}
+
+                    <div class="nq-pager">
+                        <span class="nq-pager-total">{{ _('%(total)s notifications', total=total|format_int_locale) }}</span>
+                        {%- if page_count > 1 %}
+                        <span class="nq-pager-pages">
+                            {%- if page_number > 1 %}<a href="{{ nq_url(page=page_number - 1) }}" rel="prev">‹ {{ _('Newer') }}</a>{% endif %}
+                            <span>{{ _('Page %(page)s of %(pages)s', page=page_number, pages=page_count) }}</span>
+                            {%- if page_number < page_count %}<a href="{{ nq_url(page=page_number + 1) }}" rel="next">{{ _('Older') }} ›</a>{% endif %}
+                        </span>
+                        {%- endif %}
+                        <form method="GET" action="{{ url_for('settings.notifications.queue') }}" class="nq-per-page">
+                            {%- for s in filters.state or [] %}<input type="hidden" name="state" value="{{ s }}">{% endfor %}
+                            {%- if filters.type %}<input type="hidden" name="type" value="{{ filters.type }}">{% endif %}
+                            {%- if filters.watch %}<input type="hidden" name="watch" value="{{ filters.watch }}">{% endif %}
+                            <label for="nq-per-page">{{ _('Items per page') }}</label>
+                            <select name="per_page" id="nq-per-page" data-nq-autosubmit>
+                                {%- for n in per_page_choices %}
+                                <option value="{{ n }}" {{ 'selected' if n == per_page }}>{{ n }}</option>
+                                {%- endfor %}
+                            </select>
+                            <noscript><button type="submit" class="pure-button button-xsmall">{{ _('Apply') }}</button></noscript>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="nq-detail" id="notification-queue-item">
+                    {%- if selected %}
+                    <div class="nq-detail-head">
+                        <div class="nq-detail-kind">{{ _('Notification') }}</div>
+                        <h3><span class="notification-queue-type">{{ selected.type }}</span> <span class="notification-queue-index">#{{ selected.index }}</span> {{ state_pill(selected.state, selected) }}</h3>
+                        <a class="nq-detail-close" href="{{ nq_url(page=page_number) }}" title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><i data-feather="x"></i></a>
+                    </div>
+                    {%- if selected.state != 'queued' %}
+                    <div class="notification-queue-item-actions">
+                        <form method="POST" action="{{ url_for('settings.notifications.queue_item_replay', item_id=selected.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="pure-button pure-button-primary button-small" id="notification-retry"><i data-feather="repeat"></i> {{ _('Send again') if selected.state == 'failed' else _('Replay') }}</button>
+                        </form>
+                        {%- if selected.state == 'failed' %}
+                        <form method="POST" action="{{ url_for('settings.notifications.queue_item_delete', item_id=selected.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="pure-button button-error button-small" id="notification-delete">{{ _('Delete') }}</button>
+                        </form>
+                        {%- endif %}
+                    </div>
+                    {%- endif %}
+                    <dl class="nq-summary">
+                        <dt>{{ _('Watch') }}</dt>
+                        <dd>{% if selected.watch_label %}<a href="{{ url_for('ui.ui_edit.edit_page', uuid=selected.watch_uuid) }}">{{ selected.watch_label }}</a>{% else %}{{ selected.watch_url or '-' }}{% endif %}
+                            {%- if selected.watch_uuid %} · <a href="{{ nq_url(watch=selected.watch_uuid, page=None) }}">{{ _('only this watch') }}</a>{% endif %}</dd>
+                        <dt>{{ _('Sent to') }}</dt><dd><code>{{ selected.url_masked or '-' }}</code></dd>
+                        <dt>{{ _('Queued') }}</dt><dd>{{ selected.queued_at|format_timestamp_timeago }}</dd>
+                        <dt>{{ _('Attempts') }}</dt><dd>{{ selected.attempts }}</dd>
+                        <dt>{{ _('Format') }}</dt><dd>{{ selected.format or '-' }}</dd>
+                        <dt>{{ _('Screenshot') }}</dt><dd>{{ _('Attached') if selected.has_screenshot else '-' }}</dd>
+                        <dt>{{ _('ID') }}</dt><dd><code class="nq-id">{{ selected.id }}</code></dd>
+                    </dl>
+
+                    <h4>{{ _('Attempts') }}</h4>
+                    {%- if selected.attempts_log %}
+                    <ol class="notification-queue-attempts">
+                        {%- for attempt in selected.attempts_log %}
+                        <li class="{{ 'ok' if attempt.ok else 'failed' }}">
+                            <strong>{{ _('Delivered') if attempt.ok else _('Failed') }}</strong> · {{ attempt.at|format_timestamp_timeago }}
+                            {%- if attempt.error %}<pre class="notification-queue-error">{{ attempt.error }}</pre>{% endif %}
+                        </li>
+                        {%- endfor %}
+                    </ol>
+                    {%- else %}
+                    <p class="nq-muted">{{ _('No attempt was made yet.') }}</p>
+                    {%- endif %}
+
+                    <h4>{{ _('Title') }}</h4>
+                    <pre class="notification-queue-body">{{ selected.title or '' }}</pre>
+                    <h4>{{ _('Body') }}</h4>
+                    <pre class="notification-queue-body">{{ selected.body or '' }}</pre>
+                    {%- else %}
+                    <p class="nq-muted nq-detail-hint">{{ _('Choose a notification on the left to see where it went and every attempt made.') }}</p>
+                    {%- endif %}
+                </div>
+            </div>
         </div>
     </div>
 </div>
