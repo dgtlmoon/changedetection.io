@@ -34,9 +34,11 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         # Start on the browser the live preview would actually use
         form.fetch_backend.data = browser_config.default_visual_browser(datastore)
 
-        # Opened from inside a group on the watch list (?tag=<uuid>), start with that group filled in
-        active_tag = datastore.data['settings']['application'].get('tags', {}).get(request.args.get('tag', '').strip())
-        active_tag_title = active_tag.get('title', '') if active_tag else ''
+        # Opened from inside a group on the watch list (?tag=<uuid>, or the groups remembered from it),
+        # start with those groups filled in
+        from changedetectionio.blueprint.watchlist import filters as wl_filters
+        all_tags = datastore.data['settings']['application'].get('tags', {})
+        active_tag_title = ', '.join(all_tags[uuid].get('title', '') for uuid in wl_filters.selected_groups(datastore, request.args)[0])
 
         return render_template(
             "add-watch-ui.html",

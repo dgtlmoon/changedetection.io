@@ -29,7 +29,8 @@ async def _add_groups(page, titles):
 
 async def _add_watch(page, marker):
     """Through the form above the watch list. Returns the address of the new watch's edit page."""
-    await page.goto(site_url('watchlist.index'))
+    # "All": the list otherwise comes back to the groups it was last filtered by, and the new watch is in none
+    await page.goto(site_url('watchlist.index', tag=''))
     # Never fetched, every watch of the application under test is paused
     await page.type('#new-watch-form input[name="url"]', f'https://example.com/?{marker}')
     await click_and_wait_for_new_page(page, '#add-watch-go')
