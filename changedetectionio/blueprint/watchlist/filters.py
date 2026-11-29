@@ -162,6 +162,10 @@ def watch_passes_search(watch, f):
         return True
     if watch.get('last_error') and search_q in watch.get('last_error').lower():
         return True
+    # By its UUID, or the start of it (not any part of it: a short search would match half the list by chance).
+    # What other pages link to a watch with, e.g. a notification on the notification activity page.
+    if len(search_q) >= 8 and (watch.get('uuid') or '').lower().startswith(search_q):
+        return True
     return False
 
 

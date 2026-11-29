@@ -329,7 +329,46 @@ def apply_service_tweaks(url, n_body, n_title, requested_output_format):
     return url, n_body, n_title
 
 
-def process_notification(n_object: NotificationContextData, datastore):
+def sender_takes_diff_markers(url, requested_output_format):
+    """True for the one case where a body goes to its sender with the diff's markers still in it, on purpose:
+    the Discord sender (apprise_plugin/discord.py) makes its coloured blocks from them in the "HTML Color" style,
+    see apply_service_tweaks()."""
+    url = (url or '').lower()
+    return requested_output_format == 'htmlcolor' and (
+        url.startswith('discord://') or url.startswith('https://discordapp.com/api/webhooks') or url.startswith('https://discord.com/api'))
+
+
+def diff_markers_as_words(text):
+    """The diff's internal markers as the words the plain text style uses ("(removed) ...", "(into) ..."), for
+    showing a body that still has them: the Discord sender is given the markers and makes its coloured blocks
+    from them itself."""
+    for marker, word in ((REMOVED_PLACEMARKER_OPEN, '(removed) '), (ADDED_PLACEMARKER_OPEN, '(added) '),
+                         (CHANGED_PLACEMARKER_OPEN, '(changed) '), (CHANGED_INTO_PLACEMARKER_OPEN, '(into) '),
+                         (REMOVED_PLACEMARKER_CLOSED, ''), (ADDED_PLACEMARKER_CLOSED, ''),
+                         (CHANGED_PLACEMARKER_CLOSED, ''), (CHANGED_INTO_PLACEMARKER_CLOSED, '')):
+        text = text.replace(marker, word)
+    return text
+
+
+def apply_system_notification_defaults(n_object, datastore):
+    """A notification without its own title, body or format takes the system's."""
+    app_settings = datastore.data['settings']['application']
+    for key in ('notification_body', 'notification_title', 'notification_format'):
+        if not n_object.get(key) and app_settings.get(key):
+            n_object[key] = app_settings.get(key)
+
+
+def render_notification_tokens(n_object: NotificationContextData, datastore):
+    """What each notification URL of this notification is given, finished: one
+    {'url', 'title', 'body', 'apprise_input_format', 'url_output_format'} per URL, with every token filled in and
+    everything done that a send does to them (the diff's colours as the service's kind of markup, links, the
+    format). For a notification that waits (the notification queue): stored with 'tokens_rendered' set,
+    process_notification() sends exactly that and prepares nothing a second time. So what is looked at, edited and
+    retried later is what goes out, not a template that would come out differently by then."""
+    return process_notification(n_object, datastore, render_only=True) or []
+
+
+def process_notification(n_object: NotificationContextData, datastore, render_only=False):
     import apprise
     from apprise import NotifyFormat
     from .apprise_plugin.assets import apprise_asset
@@ -439,68 +478,113 @@ def process_notification(n_object: NotificationContextData, datastore):
                 continue
             notification_parameters[key] = str(html_escape(str(value)))
 
+    # Prepared when it was queued (render_notification_tokens()): what it holds is what is sent, nothing below is
+    # done to it a second time - a page's text with "{{" in it, or what was typed into it by hand since, is not a
+    # template, and markup that is in it already is not marked up again
+    tokens_rendered = bool(n_object.get('tokens_rendered'))
+
+    def prepare_for_url(url):
+        """Everything that makes the title and body this one notification URL is given: the tokens, links,
+        whitespace, what the service needs (the diff's colours as its kind of markup, its length limit) and the
+        format. None for a line that is no URL (empty, commented out)."""
+        n_body = jinja_render(template_str=n_object.get('notification_body', ''), **notification_parameters)
+        n_title = jinja_render(template_str=n_object.get('notification_title', ''), **notification_parameters)
+
+        if n_object.get('markup_text_links_to_html_links'):
+            n_body = markup_text_links_to_html(body=n_body)
+
+        url = url.strip()
+        if not url or url.startswith('#'):
+            logger.debug("Skipping commented out or empty notification URL")
+            return None
+
+        url = jinja_render(template_str=url, **notification_parameters)
+        # Never the URL itself, its password or token would be in the logs with it
+
+        if 'html' in requested_output_format:
+            # Since the n_body is always some kind of text from the 'diff' engine, attempt to preserve whitespaces that get sent to the HTML output
+            # But only where its more than 1 consecutive whitespace, otherwise "and this" becomes "and&nbsp;this" etc which is too much.
+            n_body = n_body.replace('  ', '&nbsp;&nbsp;')
+
+        (url, n_body, n_title) = apply_service_tweaks(url=url, n_body=n_body, n_title=n_title, requested_output_format=requested_output_format_original)
+
+        apprise_input_format = "NO-THANKS-WE-WILL-MANAGE-ALL-OF-THIS"
+        # Per URL. Markdown-to-HTML (or an explicit ?format= on this URL) must
+        # not change the format used for the next notification URL (#4619).
+        url_output_format = requested_output_format
+
+        if not 'format=' in url:
+            parsed_url = urlparse(url)
+            prefix_add_to_url = '?' if not parsed_url.query else '&'
+
+            # THIS IS THE TRICK HOW TO DISABLE APPRISE DOING WEIRD AUTO-CONVERSION WITH BREAKING BR TAGS ETC
+            if 'html' in url_output_format:
+                url = f"{url}{prefix_add_to_url}format={NotifyFormat.HTML.value}"
+                apprise_input_format = NotifyFormat.HTML.value
+            elif 'text' in url_output_format:
+                url = f"{url}{prefix_add_to_url}format={NotifyFormat.TEXT.value}"
+                apprise_input_format = NotifyFormat.TEXT.value
+
+            elif url_output_format == NotifyFormat.MARKDOWN.value:
+                # Convert markdown to HTML ourselves since not all plugins do this
+                from apprise.conversion import markdown_to_html
+                # Make sure there are paragraph breaks around horizontal rules
+                n_body = n_body.replace('---', '\n\n---\n\n')
+                n_body = markdown_to_html(n_body)
+                url = f"{url}{prefix_add_to_url}format={NotifyFormat.HTML.value}"
+                url_output_format = NotifyFormat.HTML.value
+                apprise_input_format = NotifyFormat.HTML.value  # Changed from MARKDOWN to HTML
+
+        else:
+            # ?format was IN the apprise URL, they are kind of on their own here, we will try our best
+            if 'format=html' in url:
+                n_body = newline_re.sub('<br>\r\n', n_body)
+                # This will also prevent apprise from doing conversion
+                apprise_input_format = NotifyFormat.HTML.value
+                url_output_format = NotifyFormat.HTML.value
+            elif 'format=text' in url:
+                apprise_input_format = NotifyFormat.TEXT.value
+                url_output_format = NotifyFormat.TEXT.value
+
+        return url, n_title, n_body, apprise_input_format, url_output_format
+
+    if render_only:
+        prepared = []
+        for url in n_object['notification_urls']:
+            result = prepare_for_url(url)
+            if result is not None:
+                finished = dict(zip(('url', 'title', 'body', 'apprise_input_format', 'url_output_format'), result))
+                finished['sender_takes_diff_markers'] = sender_takes_diff_markers(finished['url'], requested_output_format_original)
+                prepared.append(finished)
+        return prepared
+
     with (apprise.LogCapture(level=apprise.logging.DEBUG) as logs):
         for url in n_object['notification_urls']:
 
-            n_body = jinja_render(template_str=n_object.get('notification_body', ''), **notification_parameters)
-            n_title = jinja_render(template_str=n_object.get('notification_title', ''), **notification_parameters)
+            if tokens_rendered:
+                url = url.strip()
+                if not url or url.startswith('#'):
+                    continue
+                n_body = n_object.get('notification_body', '')
+                n_title = n_object.get('notification_title', '')
+                apprise_input_format = n_object.get('apprise_input_format') or "NO-THANKS-WE-WILL-MANAGE-ALL-OF-THIS"
+                url_output_format = n_object.get('url_output_format') or requested_output_format
+                takes_markers = bool(n_object.get('sender_takes_diff_markers'))
+            else:
+                prepared = prepare_for_url(url)
+                if prepared is None:
+                    continue
+                url, n_title, n_body, apprise_input_format, url_output_format = prepared
+                takes_markers = sender_takes_diff_markers(url, requested_output_format_original)
 
-            if n_object.get('markup_text_links_to_html_links'):
-                n_body = markup_text_links_to_html(body=n_body)
-
-            url = url.strip()
-            if not url or url.startswith('#'):
-                logger.debug("Skipping commented out or empty notification URL")
-                continue
-
-            url = jinja_render(template_str=url, **notification_parameters)
+            # The checks every notification has to pass, on exactly what this service is about to be given
+            # (notification_delivery/check_filters/). One that fails raises NotificationHardFail: not sent, and
+            # not retried.
+            from changedetectionio.notification_delivery.check_filters import NotificationToCheck, run_check_filters
+            run_check_filters(NotificationToCheck(url=url, title=n_title, body=n_body, sender_takes_diff_markers=takes_markers,
+                                                  watch_uuid=n_object.get('uuid')), datastore)
             # Never the URL itself, its password or token would be in the logs with it
             logger.info(f">> Process Notification: AppRise start notifying '{notification_url_for_logs(url)}'")
-
-            if 'html' in requested_output_format:
-                # Since the n_body is always some kind of text from the 'diff' engine, attempt to preserve whitespaces that get sent to the HTML output
-                # But only where its more than 1 consecutive whitespace, otherwise "and this" becomes "and&nbsp;this" etc which is too much.
-                n_body = n_body.replace('  ', '&nbsp;&nbsp;')
-
-            (url, n_body, n_title) = apply_service_tweaks(url=url, n_body=n_body, n_title=n_title, requested_output_format=requested_output_format_original)
-
-            apprise_input_format = "NO-THANKS-WE-WILL-MANAGE-ALL-OF-THIS"
-            # Per URL. Markdown-to-HTML (or an explicit ?format= on this URL) must
-            # not change the format used for the next notification URL (#4619).
-            url_output_format = requested_output_format
-
-            if not 'format=' in url:
-                parsed_url = urlparse(url)
-                prefix_add_to_url = '?' if not parsed_url.query else '&'
-
-                # THIS IS THE TRICK HOW TO DISABLE APPRISE DOING WEIRD AUTO-CONVERSION WITH BREAKING BR TAGS ETC
-                if 'html' in url_output_format:
-                    url = f"{url}{prefix_add_to_url}format={NotifyFormat.HTML.value}"
-                    apprise_input_format = NotifyFormat.HTML.value
-                elif 'text' in url_output_format:
-                    url = f"{url}{prefix_add_to_url}format={NotifyFormat.TEXT.value}"
-                    apprise_input_format = NotifyFormat.TEXT.value
-
-                elif url_output_format == NotifyFormat.MARKDOWN.value:
-                    # Convert markdown to HTML ourselves since not all plugins do this
-                    from apprise.conversion import markdown_to_html
-                    # Make sure there are paragraph breaks around horizontal rules
-                    n_body = n_body.replace('---', '\n\n---\n\n')
-                    n_body = markdown_to_html(n_body)
-                    url = f"{url}{prefix_add_to_url}format={NotifyFormat.HTML.value}"
-                    url_output_format = NotifyFormat.HTML.value
-                    apprise_input_format = NotifyFormat.HTML.value  # Changed from MARKDOWN to HTML
-
-            else:
-                # ?format was IN the apprise URL, they are kind of on their own here, we will try our best
-                if 'format=html' in url:
-                    n_body = newline_re.sub('<br>\r\n', n_body)
-                    # This will also prevent apprise from doing conversion
-                    apprise_input_format = NotifyFormat.HTML.value
-                    url_output_format = NotifyFormat.HTML.value
-                elif 'format=text' in url:
-                    apprise_input_format = NotifyFormat.TEXT.value
-                    url_output_format = NotifyFormat.TEXT.value
 
 #@todo on null:// (only if its a 1 url with null) probably doesnt need to actually .add/setup/etc
             sent_objs.append({'title': n_title,
