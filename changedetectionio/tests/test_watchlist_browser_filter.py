@@ -27,19 +27,23 @@ def test_filter_by_browser(client, live_server, measure_memory_usage, datastore_
     chrome = datastore.add_watch(url=url + '?chrome', extras={'paused': True, 'fetch_backend': 'html_webdriver'})
     soup, rows = _page(client)
     assert rows == {plain, on_default, chrome}
-    options = soup.select('#filter-by-browser option')
-    assert options[0].has_attr('selected') and 'browser=' not in options[0]['value']
-    by_browser = {o['value'].split('browser=')[1].split('&')[0]: o for o in options[1:]}
+    options = soup.select('#filter-by-browser .seg-dropdown-menu a')
+    assert 'active' in options[0]['class'] and 'browser=' not in options[0]['href']
+    by_browser = {o['data-browser']: o for o in options[1:]}
     assert set(by_browser) == {'html_requests', 'html_webdriver'}
     # A watch left on the system default counts as the browser that is
-    assert by_browser['html_requests'].get_text(strip=True).endswith('(2)')
-    assert by_browser['html_webdriver'].get_text(strip=True).endswith('(1)')
+    assert by_browser['html_requests'].select_one('.seg-count').get_text(strip=True) == '2'
+    assert by_browser['html_webdriver'].select_one('.seg-count').get_text(strip=True) == '1'
+    # Each with the icon its watches have in their row
+    assert all(o.select_one('img.status-icon') for o in by_browser.values())
 
     soup, rows = _page(client, browser='html_webdriver')
     assert rows == {chrome}
-    assert soup.select_one('#filter-by-browser option[selected]')['value'] == by_browser['html_webdriver']['value']
+    assert soup.select_one('#filter-by-browser .seg-dropdown-menu a.active')['data-browser'] == 'html_webdriver'
+    # The button says which, with its icon
+    assert soup.select_one('#filter-by-browser summary img.status-icon')
     # The other browsers are still offered with their own count, to switch to
-    assert len(soup.select('#filter-by-browser option')) == 3
+    assert len(soup.select('#filter-by-browser .seg-dropdown-menu a')) == 3
 
     _, rows = _page(client, browser='html_requests')
     assert rows == {plain, on_default}

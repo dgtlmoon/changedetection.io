@@ -278,16 +278,25 @@ window.watchOverviewI18n = {
             </div>
             {% endif %}
             {# Browser (fetch method) filter - only when more than one is in use, or one is selected. A dropdown and
-               not a row of buttons: the names are long and there can be many. Each option is the address of its list. #}
+               not a row of buttons: the names are long and there can be many. Not a <select>: each browser has its
+               icon, the one its watches show in their row. Works without JavaScript (<details>), watch-overview.js
+               only closes it again on a click elsewhere or Escape. #}
             {% if browser_choices|length > 1 or active_browser %}
-            <div class="seg seg-select-wrap">
-                <select class="seg-select{{ ' active' if active_browser }}" id="filter-by-browser" aria-label="{{ _('Filter by browser') }}">
-                    <option value="{{ filter_url(browser=None) }}" {{ 'selected' if not active_browser }}>{{ _('All browsers') }}</option>
+            <details class="seg seg-dropdown" id="filter-by-browser">
+                <summary class="{{ 'active' if active_browser }}" aria-label="{{ _('Filter by browser') }}">
+                    {%- set ns_browser = namespace(label=_('All browsers'), name='') -%}
+                    {%- for name, label, count in browser_choices if name == active_browser -%}
+                        {%- set ns_browser.label = label -%}{%- set ns_browser.name = name -%}
+                    {%- endfor -%}
+                    {{ ns_browser.name|fetcher_status_icons if ns_browser.name }}<span class="seg-dropdown-label">{{ ns_browser.label }}</span>
+                </summary>
+                <ul class="seg-dropdown-menu">
+                    <li><a class="{{ 'active' if not active_browser }}" href="{{ filter_url(browser=None) }}"><span class="seg-dropdown-label">{{ _('All browsers') }}</span></a></li>
                     {% for name, label, count in browser_choices %}
-                    <option value="{{ filter_url(browser=name) }}" {{ 'selected' if active_browser == name }}>{{ label }} ({{ count|format_int_locale }})</option>
+                    <li><a class="{{ 'active' if active_browser == name }}" data-browser="{{ name }}" href="{{ filter_url(browser=name) }}">{{ name|fetcher_status_icons }}<span class="seg-dropdown-label">{{ label }}</span> <span class="seg-count">{{ count|format_int_locale }}</span></a></li>
                     {% endfor %}
-                </select>
-            </div>
+                </ul>
+            </details>
             {% endif %}
             <div id="buttons-for-all-watches">
                 {# Always rendered, hidden by CSS unless #watch-table-wrapper has .has-unread-changes.

@@ -1,7 +1,10 @@
 $(function () {
-    // A filter that is a dropdown (the browser): each option's value is the address of its list
-    $('.seg-select').on('change', function () {
-        window.location.href = this.value;
+    // A filter that is a dropdown (the browser): closed again by a click anywhere else, or Escape
+    $(document).on('click keydown', function (e) {
+        if (e.type === 'keydown' && e.key !== 'Escape') return;
+        $('details.seg-dropdown[open]').each(function () {
+            if (e.type === 'keydown' || !this.contains(e.target)) this.open = false;
+        });
     });
 
     function normalizeUrl(el) {
