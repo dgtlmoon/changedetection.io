@@ -414,12 +414,41 @@ hr.settings-divider {
       gap: 0.5em;
       margin: 0 0 0 auto;
       label { margin: 0; }
-      select {
-        padding: 0.15em 0.4em;
-        font-size: inherit;
-        height: auto;
-      }
     }
+  }
+  // The selects of this page (items per page, the service filter): the app's input colours, its own chevron
+  // instead of the browser's control
+  .nq-per-page select,
+  .nq-filters-dialog select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: auto;
+    padding: 0.3em 1.9em 0.3em 0.7em;
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--common-round-border);
+    background-color: var(--color-background-input);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65em center;
+    color: var(--color-text-input);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    box-shadow: none;
+    &:hover {
+      border-color: var(--color-text-input-description);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--color-link);
+      outline-offset: 1px;
+    }
+  }
+  .nq-filters-dialog select {
+    padding-top: 0.5em;
+    padding-bottom: 0.5em;
+    font-weight: normal;
   }
 
   // The selected notification: a tidy summary in smaller text
