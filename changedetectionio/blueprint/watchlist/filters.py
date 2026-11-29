@@ -18,15 +18,72 @@ def resolve_active_tag_uuid(datastore, active_tag_req):
     return None
 
 
+# Where the groups the list is filtered by are remembered: the session, which is a signed cookie
+GROUPS_SESSION_KEY = 'watchlist_groups'
+# ?tag_match=all - only the watches that are in every one of the selected groups
+MATCH_ALL = 'all'
+
+
+def selected_groups(datastore, args):
+    """The groups the watch list is filtered by, as (uuids, match_all).
+
+    `?tag=` in the address decides, and is remembered (once per group, ?tag=a&tag=b for several, with
+    ?tag_match=all for "in every one of them" instead of "in any of them"). An empty ?tag= is "All" and forgets
+    it. Without ?tag the remembered groups apply, so the logo, a saved watch or a bulk action all come back to
+    the groups that were open.
+
+    For the pages of the UI only: the API, RSS and MCP take what they are given and remember nothing.
+    """
+    from flask import session
+    known = datastore.data['settings']['application'].get('tags', {})
+
+    if 'tag' in args:
+        asked = [t.lower().strip() for t in (args.getlist('tag') if hasattr(args, 'getlist') else [args.get('tag') or ''])]
+        asked = [t for t in asked if t]
+        uuids = []
+        for t in asked:
+            uuid = t if t in known else resolve_active_tag_uuid(datastore, t)
+            if uuid and uuid not in uuids:
+                uuids.append(uuid)
+        if asked and not uuids:
+            # A group that is not there (an old bookmark): nothing to show by, nothing to forget either
+            return [], False
+        match_all = len(uuids) > 1 and args.get('tag_match') == MATCH_ALL
+        remember = {'uuids': uuids, 'all': match_all} if uuids else None
+    else:
+        stored = session.get(GROUPS_SESSION_KEY) or {}
+        # A group deleted since is dropped
+        uuids = [u for u in stored.get('uuids', []) if u in known]
+        match_all = len(uuids) > 1 and bool(stored.get('all'))
+        remember = {'uuids': uuids, 'all': match_all} if uuids else None
+
+    # Written only when it changed, the cookie is not sent again for nothing
+    if session.get(GROUPS_SESSION_KEY) != remember:
+        if remember:
+            session[GROUPS_SESSION_KEY] = remember
+            # As with the language: kept when the browser is closed
+            session.permanent = True
+        else:
+            session.pop(GROUPS_SESSION_KEY, None)
+    return uuids, match_all
+
+
+def group_query_args(datastore, args):
+    """The selected groups as arguments for url_for(), to come back to the same list."""
+    uuids, match_all = selected_groups(datastore, args)
+    return {'tag': uuids or None, 'tag_match': MATCH_ALL if match_all else None}
+
+
 def list_filters_from_args(datastore, args):
-    active_tag_req = (args.get('tag') or '').lower().strip()
+    tag_uuids, tag_match_all = selected_groups(datastore, args)
     return {
         'with_errors': args.get('with_errors') == "1",
         'healthy': args.get('healthy') == "1",
         'unread_only': args.get('unread') == "1",
         'deals': args.get('deals') == "1",
         'processor': (args.get('processor') or '').strip(),
-        'tag_uuid': resolve_active_tag_uuid(datastore, active_tag_req),
+        'tag_uuids': tag_uuids,
+        'tag_match_all': tag_match_all,
         'search_q': args.get('q').strip().lower() if args.get('q') else False,
     }
 
@@ -56,7 +113,11 @@ def watch_matches_tag(datastore, watch, f):
     # Membership includes tags auto-applied via a Tag's url_match_pattern, not just
     # watch['tags'] (manually-assigned) — otherwise a regex-matched watch shows its
     # tag badge on the row but silently drops out of that tag's filtered/tab view.
-    return not f['tag_uuid'] or f['tag_uuid'] in datastore.get_all_tags_for_watch(watch['uuid'])
+    if not f['tag_uuids']:
+        return True
+    watch_tags = datastore.get_all_tags_for_watch(watch['uuid'])
+    # Several groups selected: in any of them, or (tag_match=all) in every one
+    return (all if f['tag_match_all'] else any)(uuid in watch_tags for uuid in f['tag_uuids'])
 
 
 def watch_in_context(datastore, watch, f):
@@ -104,10 +165,14 @@ def matching_watch_uuids(datastore, args):
 
 
 # The query-string keys that define a watch-list view.
-FILTER_KEYS = ('tag', 'processor', 'unread', 'with_errors', 'healthy', 'deals', 'q')
+FILTER_KEYS = ('tag', 'tag_match', 'processor', 'unread', 'with_errors', 'healthy', 'deals', 'q')
 
 
 def filter_query_args(args):
     """The active filter params (drop blanks) — used to redirect back to the same
-    filtered view after a bulk action so the operator doesn't lose their filters."""
-    return {k: args.get(k) for k in FILTER_KEYS if args.get(k)}
+    filtered view after a bulk action so the operator doesn't lose their filters.
+    `tag` can be there several times (several groups), so it is the list of them."""
+    found = {k: args.get(k) for k in FILTER_KEYS if args.get(k)}
+    if 'tag' in found and hasattr(args, 'getlist'):
+        found['tag'] = [t for t in args.getlist('tag') if t]
+    return found

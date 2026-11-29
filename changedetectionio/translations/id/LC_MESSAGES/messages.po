@@ -2128,6 +2128,20 @@ msgid "Tag added"
 msgstr "Tag ditambahkan"
 
 #: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid ""
+"Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
+"system notification settings."
+msgstr ""
+"Grup '%(title)s' dibisukan: pengaturan notifikasinya sendiri tidak dipakai. Pantauannya tetap mengirim dengan "
+"pengaturan notifikasi sendiri atau sistem."
+
+#: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid "Group '%(title)s' is unmuted, its notification settings are used again."
+msgstr "Grup '%(title)s' tidak lagi dibisukan, pengaturan notifikasinya dipakai lagi."
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag deleted, removing from watches in background"
 msgstr "Tag dihapus, sedang dihapus dari monitor di latar belakang"
 
@@ -3502,6 +3516,22 @@ msgstr "Mencari"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "All"
 msgstr "Semua"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Also show this group"
+msgstr "Tampilkan juga grup ini"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Show watches in"
+msgstr "Tampilkan pantauan di"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Any of these groups"
+msgstr "Salah satu grup ini"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All of these groups"
+msgstr "Semua grup ini"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter watches"

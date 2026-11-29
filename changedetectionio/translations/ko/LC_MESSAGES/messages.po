@@ -2007,6 +2007,18 @@ msgid "Tag added"
 msgstr "태그가 추가되었습니다."
 
 #: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid ""
+"Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
+"system notification settings."
+msgstr "그룹 '%(title)s'이(가) 음소거되었습니다: 그룹 자체 알림 설정은 사용되지 않습니다. 그룹의 모니터는 자체 또는 시스템 알림 설정으로 계속 전송합니다."
+
+#: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid "Group '%(title)s' is unmuted, its notification settings are used again."
+msgstr "그룹 '%(title)s'의 음소거가 해제되어 알림 설정이 다시 사용됩니다."
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag deleted, removing from watches in background"
 msgstr "태그가 삭제되었습니다. 백그라운드에서 모니터링에서 제거하고 있습니다."
 
@@ -3359,6 +3371,22 @@ msgstr "검색 중"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "All"
 msgstr "모두"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Also show this group"
+msgstr "이 그룹도 표시"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Show watches in"
+msgstr "표시할 모니터"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Any of these groups"
+msgstr "이 그룹 중 하나"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All of these groups"
+msgstr "이 그룹 모두"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter watches"

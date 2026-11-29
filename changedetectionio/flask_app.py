@@ -414,11 +414,25 @@ def _filtered_action_url(endpoint, **overrides):
     """Build a URL to `endpoint` carrying the CURRENT watch-list filters (query args)
     with `overrides` merged in. Used so filter links compose AND so list actions
     (mark-all-viewed, recheck-all) act on exactly the filtered view, not everything.
-    Keys set to None/''/0 are dropped, and pagination always resets."""
+    Keys set to None/''/0 are dropped, and pagination always resets.
+
+    The selected groups are spelled out in it, also when they are only remembered (no ?tag in this page's
+    address), and tag=None is an explicit `tag=`: "All", which also forgets the remembered ones."""
+    from changedetectionio.blueprint.watchlist import filters as wl_filters
     args = request.args.to_dict()
-    args.pop('page', None)
+    for key in ('page', 'tag', 'tag_match'):
+        args.pop(key, None)
+    selected = wl_filters.group_query_args(datastore, request.args)
+    no_groups = 'tag' in overrides and not overrides['tag']
+    tags = overrides.pop('tag') if 'tag' in overrides else selected['tag']
+    tags = [tags] if isinstance(tags, str) else list(tags or [])
+    tag_match = overrides.pop('tag_match') if 'tag_match' in overrides else selected['tag_match']
     args.update(overrides)
     args = {k: v for k, v in args.items() if v not in (None, '', 0, '0')}
+    if tags or no_groups:
+        args['tag'] = tags or ''
+    if tag_match and len(tags) > 1:
+        args['tag_match'] = tag_match
     return url_for(endpoint, **args)
 
 
