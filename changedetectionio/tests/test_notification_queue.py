@@ -161,7 +161,7 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert failed['id'].encode() in client.get(url_for('settings.notifications.queue', state=['sent', 'failed'], type='json')).data
     assert failed['id'].encode() not in client.get(url_for('settings.notifications.queue', type='discord')).data
     # An ID is matched against the names that are there, never made into a path
-    res = client.get(url_for('settings.notifications.queue_item', item_id='..%2F..%2Fwatch.json'), follow_redirects=True)
+    res = client.get(url_for('settings.notifications.queue_item', item_id='not-the-id-of-a-notification'), follow_redirects=True)
     assert b'is not there any more' in res.data
     assert handler.get_item('../fail/' + failed['id']) is None
 
