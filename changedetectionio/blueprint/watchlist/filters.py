@@ -31,10 +31,11 @@ def list_filters_from_args(datastore, args):
     }
 
 
-def watch_is_deal(watch):
-    """A restock/price watch whose latest check reported a price DROP."""
+def watch_price_change_percent(watch):
+    """How much the price moved at the latest check, in percent (-18.0 is 18% cheaper). None when the watch has
+    no price, or it did not move."""
     if not watch.has_restock_info:
-        return False
+        return None
     restock = watch['restock']
     # Defensive: restock should be a Restock, but some sources (e.g. the LLM restock fallback
     # plugin) can leave a plain dict. Normalise so .get_price_change_percent() always exists
@@ -42,7 +43,12 @@ def watch_is_deal(watch):
     if not hasattr(restock, 'get_price_change_percent'):
         from changedetectionio.processors.restock_diff import Restock
         restock = Restock(restock)
-    pct = restock.get_price_change_percent()
+    return restock.get_price_change_percent()
+
+
+def watch_is_deal(watch):
+    """A restock/price watch whose latest check reported a price DROP."""
+    pct = watch_price_change_percent(watch)
     return pct is not None and pct < 0
 
 
