@@ -710,3 +710,76 @@ def test_what_is_queued_is_marked_up_for_its_service(client, live_server, measur
     if style == 'text':
         assert '<span' not in by_type['mailtos'] and '(into) Example text: change detection is fantastic' in by_type['mailtos']
     datastore.data['settings']['application']['notification_format'] = 'text'
+
+
+def test_check_filters_refuse_a_notification_before_it_is_sent(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """notification_delivery/check_filters/: every notification passes every filter there, when it is queued and
+    again right before it is sent. One that is refused is not sent and not retried: straight to failed, with what
+    to do about it."""
+    from changedetectionio.diff import CHANGED_PLACEMARKER_CLOSED, CHANGED_PLACEMARKER_OPEN
+    from changedetectionio.notification import handler as notification_handler
+    from changedetectionio.notification.handler import process_notification
+    from changedetectionio.notification_delivery import NotificationHardFail, check_filters
+    datastore = live_server.app.config['DATASTORE']
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '60,300')
+
+    # The filters are the files of that directory
+    assert 'PlacemarkersNotPresent' in [type(f).__name__ for f in check_filters.load_filters()]
+
+    # 1. Refused when it is queued. (Made on purpose: a notification that was not prepared properly)
+    marked = f"Price {CHANGED_PLACEMARKER_OPEN}10{CHANGED_PLACEMARKER_CLOSED}"
+    real_render = notification_handler.render_notification_tokens
+
+    def badly_prepared(n_object, ds):
+        prepared = real_render(n_object, ds)
+        for finished in prepared:
+            finished['body'] = marked
+        return prepared
+    monkeypatch.setattr(notification_handler, 'render_notification_tokens', badly_prepared)
+    handler.put(_n_object(None, ['json://first.example/']))
+    monkeypatch.setattr(notification_handler, 'render_notification_tokens', real_render)
+
+    assert handler.notification_q.empty() and handler.list_queued() == [], "Never on its way out"
+    failed = handler.list_failed()
+    assert len(failed) == 1 and failed[0]['attempts'] == 1, "Not retried, whatever attempts there are"
+    detail = handler.get_item(failed[0]['id'])
+    assert 'still has internal markers in it' in detail['attempts_log'][0]['error']
+    assert 'Edit it to take them out' in detail['attempts_log'][0]['error']
+    page = client.get(url_for('settings.notifications.queue', id=failed[0]['id'])).get_data(as_text=True)
+    assert 'still has internal markers in it' in page
+
+    # 2. And right before it is sent, whatever way it got there: taken out by hand, it goes; put back, it does not
+    assert handler.update_item(failed[0]['id'], body='Price 10')
+    assert handler.replay(failed[0]['id'])
+    item = handler.notification_q.get()
+    loaded = handler.load(item)
+    loaded['notification_urls'] = ['null://']
+    assert process_notification(loaded, datastore)[0]['body'] == 'Price 10'
+    loaded['notification_body'] = marked
+    with pytest.raises(NotificationHardFail):
+        process_notification(loaded, datastore)
+    # What the runner then does with it
+    handler.failed(item, NotificationHardFail('markers', user_message='Take them out'))
+    assert handler.list_queued() == [] and len(handler.list_failed()) == 1
+
+    # A title is plain text for every service, also the one that is given the markers in its body
+    loaded['notification_body'] = 'Price 10'
+    loaded['notification_title'] = marked
+    loaded['sender_takes_diff_markers'] = True
+    with pytest.raises(NotificationHardFail):
+        process_notification(loaded, datastore)
+
+    # 3. Another check is another filter, nothing else has to know: here one that refuses where it goes
+    class NotToThere(check_filters.NotificationCheckFilter):
+        def check(self, notification, ds):
+            if 'forbidden.example' in notification.url:
+                raise NotificationHardFail('Not allowed', user_message='Notifications are not sent to forbidden.example')
+    monkeypatch.setattr(check_filters, '_filters', check_filters.load_filters() + [NotToThere()])
+    handler.put(_n_object(None, ['json://allowed.example/', 'json://forbidden.example/hook']))
+    assert [e['type'] for e in handler.list_queued()] == ['json'] and len(handler.list_failed()) == 2
+    refused = handler.get_item(handler.list_failed()[0]['id'])
+    assert refused['attempts_log'][0]['error'] == 'Notifications are not sent to forbidden.example'
+    # ... also for one sent without the queue
+    direct = _n_object(None, ['json://forbidden.example/hook'])
+    with pytest.raises(NotificationHardFail):
+        process_notification(direct, datastore)

@@ -329,6 +329,15 @@ def apply_service_tweaks(url, n_body, n_title, requested_output_format):
     return url, n_body, n_title
 
 
+def sender_takes_diff_markers(url, requested_output_format):
+    """True for the one case where a body goes to its sender with the diff's markers still in it, on purpose:
+    the Discord sender (apprise_plugin/discord.py) makes its coloured blocks from them in the "HTML Color" style,
+    see apply_service_tweaks()."""
+    url = (url or '').lower()
+    return requested_output_format == 'htmlcolor' and (
+        url.startswith('discord://') or url.startswith('https://discordapp.com/api/webhooks') or url.startswith('https://discord.com/api'))
+
+
 def diff_markers_as_words(text):
     """The diff's internal markers as the words the plain text style uses ("(removed) ...", "(into) ..."), for
     showing a body that still has them: the Discord sender is given the markers and makes its coloured blocks
@@ -544,7 +553,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         for url in n_object['notification_urls']:
             result = prepare_for_url(url)
             if result is not None:
-                prepared.append(dict(zip(('url', 'title', 'body', 'apprise_input_format', 'url_output_format'), result)))
+                finished = dict(zip(('url', 'title', 'body', 'apprise_input_format', 'url_output_format'), result))
+                finished['sender_takes_diff_markers'] = sender_takes_diff_markers(finished['url'], requested_output_format_original)
+                prepared.append(finished)
         return prepared
 
     with (apprise.LogCapture(level=apprise.logging.DEBUG) as logs):
@@ -558,11 +569,20 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                 n_title = n_object.get('notification_title', '')
                 apprise_input_format = n_object.get('apprise_input_format') or "NO-THANKS-WE-WILL-MANAGE-ALL-OF-THIS"
                 url_output_format = n_object.get('url_output_format') or requested_output_format
+                takes_markers = bool(n_object.get('sender_takes_diff_markers'))
             else:
                 prepared = prepare_for_url(url)
                 if prepared is None:
                     continue
                 url, n_title, n_body, apprise_input_format, url_output_format = prepared
+                takes_markers = sender_takes_diff_markers(url, requested_output_format_original)
+
+            # The checks every notification has to pass, on exactly what this service is about to be given
+            # (notification_delivery/check_filters/). One that fails raises NotificationHardFail: not sent, and
+            # not retried.
+            from changedetectionio.notification_delivery.check_filters import NotificationToCheck, run_check_filters
+            run_check_filters(NotificationToCheck(url=url, title=n_title, body=n_body, sender_takes_diff_markers=takes_markers,
+                                                  watch_uuid=n_object.get('uuid')), datastore)
             # Never the URL itself, its password or token would be in the logs with it
             logger.info(f">> Process Notification: AppRise start notifying '{notification_url_for_logs(url)}'")
 

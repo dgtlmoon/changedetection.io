@@ -252,11 +252,22 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         for index, url in enumerate(urls, start=1):
             scheme = re.sub(r'[^a-z0-9]', '', str(url).split('://', 1)[0].lower())[:40] or 'unknown'
             item_data = data
+            refused = None
             if prepared:
                 finished = prepared[index - 1]
                 item_data = dict(data, notification_title=finished['title'], notification_body=finished['body'],
                                  apprise_input_format=finished['apprise_input_format'],
-                                 url_output_format=finished['url_output_format'], tokens_rendered=True)
+                                 url_output_format=finished['url_output_format'],
+                                 sender_takes_diff_markers=finished['sender_takes_diff_markers'], tokens_rendered=True)
+                # The checks every notification has to pass (check_filters/): one that fails is kept as failed
+                # with the reason, straight away
+                try:
+                    from .check_filters import NotificationToCheck, run_check_filters
+                    run_check_filters(NotificationToCheck(url=url, title=finished['title'], body=finished['body'],
+                                                          sender_takes_diff_markers=finished['sender_takes_diff_markers'],
+                                                          watch_uuid=watch_uuid), self.datastore)
+                except NotificationHardFail as e:
+                    refused = e
             try:
                 filename = self._write_notification(item_data, url, index, scheme, watch_uuid, now,
                                                     screenshot, screenshot_name, first_screenshot)
@@ -272,9 +283,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 self.notification_q.put(direct)
                 continue
             queued_ids.append(FILENAME_RE.match(filename).group('id'))
-            if render_error:
-                # Nothing a retry would fix: kept as failed with the reason, where its template can be put right
-                self.failed({'spool_file': filename}, NotificationHardFail(render_error))
+            if render_error or refused:
+                # Nothing a retry would fix: kept as failed with the reason, where it can be put right
+                self.failed({'spool_file': filename}, refused or NotificationHardFail(render_error))
                 continue
             self.notification_q.put({'spool_file': filename, 'uuid': watch_uuid})
         # For whoever wants to follow what becomes of them ("Send test notification" waits for the result)
@@ -414,7 +425,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             return
         now = int(time.time())
         attempts = int(parsed.group('attempts')) + 1
-        self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), {'at': now, 'ok': False, 'error': str(error)[:4000]})
+        # What to do about it, where the error says (a check that refused the notification), else the error itself
+        self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename),
+                             {'at': now, 'ok': False, 'error': str(getattr(error, 'user_message', None) or error)[:4000]})
         self._log('FAILED', parsed, attempts, error)
         delays = retry_delays()
         if isinstance(error, NotificationHardFail):
@@ -776,7 +789,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         except (OSError, ValueError):
             return None
         from changedetectionio.notification_service import FormattableTimestamp, NotificationContextData
-        for key in ('attempts_log', 'edits_log', 'engine', 'screenshot_file', 'screenshot_name'):
+        for key in ('attempts_log', 'edits_log', 'engine', 'screenshot_file', 'screenshot_name'):  # (not what a send needs)
             data.pop(key, None)
         change_timestamp = data.pop('change_timestamp', None)
         n_object = NotificationContextData(data)
