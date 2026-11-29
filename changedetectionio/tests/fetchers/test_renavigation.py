@@ -108,11 +108,17 @@ def test_har_record_env_writes_har_zip(client, live_server, measure_memory_usage
 
     datastore = live_server.app.config['DATASTORE']
     recorded_url = _cdio(url_for('test_interstitial', key='har-on', _external=True))
-    recorded = datastore.add_watch(url=recorded_url)
-    not_recorded = datastore.add_watch(url=_cdio(url_for('test_interstitial', key='har-off', _external=True)))
+    # Paused until the recording is switched on: a new watch is picked up for its first check straight away,
+    # and a check before HAR_UUID_RECORD is set uses up the interstitial (the page answers 503 once, then 200
+    # for the next 10 seconds), so the recorded check only ever saw the 200.
+    recorded = datastore.add_watch(url=recorded_url, extras={'paused': True})
+    not_recorded = datastore.add_watch(url=_cdio(url_for('test_interstitial', key='har-off', _external=True)),
+                                       extras={'paused': True})
 
     # Upper-cased and with a neighbour in the list, the match is case insensitive
     monkeypatch.setenv('HAR_UUID_RECORD', f"not-a-real-uuid, {recorded.upper()}")
+    for uuid in (recorded, not_recorded):
+        datastore.data['watching'][uuid]['paused'] = False
 
     client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
     wait_for_all_checks(client)
