@@ -7,9 +7,11 @@ For each of them, the group says how its choice relates to the watch's own:
   'fallback' - used only when the watch has none of its own (left on the system default)
   'replace'  - used instead of the watch's own
 
-Order: a 'replace' group, then the watch's own, then a 'fallback' group, then the system default. A watch in
-several groups takes the first one that has a value, in the order of the watch's own group list, then the groups
-that were applied by URL pattern.
+Order: a 'replace' group, then the watch's own, then a 'fallback' group, then the system default.
+
+A watch in several groups that would decide the same setting differently is a conflict: the order of a watch's
+groups is not something to rely on, so nothing is picked. See watch_check_conflict_proxy_request_timecheck(), asked
+before a check fetches anything and when a group is saved (the page and the API).
 
 Fetch method and proxy are core's own implementation of the fetch_route_alter hook, see
 pluggy_interface.resolve_fetch_route(). The recheck time is read directly by the scheduler, which asks for every
@@ -192,3 +194,105 @@ def fetch_route_alter(watch, datastore, route):
     if choice:
         route['proxy'] = choice.value
         route['changed_by']['proxy'] = _changed_by(choice)
+
+
+class WatchConfigConflict(Exception):
+    """Several groups of a watch decide the same setting (fetch method, proxy or recheck time) differently."""
+
+    def __init__(self, setting, groups, watch=None):
+        self.setting = setting
+        self.groups = groups
+        self.watch = watch
+        names = ', '.join(f"'{group.get('title')}'" for group in groups)
+        self.message = (f"Groups {names} each set the {setting} for this watch, to different ones. "
+                        f"Switch it off (\"Don't use\") on all but one of them, or take the watch out of the others.")
+        super().__init__(self.message)
+
+
+def _url_matcher_of(group):
+    # Also for a group that is not saved yet, which is its values and nothing more
+    from changedetectionio.model.Tag import model as Tag
+    return Tag.url_matcher(group)
+
+
+def _recheck_time_value(group):
+    import json
+    return group_recheck_seconds(group), json.dumps(group_time_schedule_limit(group), sort_keys=True)
+
+
+def _conflict_for_watch(watch, groups, proxy_list) -> Optional[WatchConfigConflict]:
+    """The first setting that several of this watch's groups (`groups`: uuid -> group) decide differently.
+
+    Only what would really depend on the order counts: the groups that are used instead of the watch's own
+    ('replace') when there are any, else the fallback ones when the watch has none of its own. Two groups that
+    say the same thing are not a conflict, nor is a group that is switched off or has nothing set."""
+    assigned = [uuid for uuid in (watch.get('tags') or ()) if uuid in groups]
+    applies = [groups[uuid] for uuid in assigned]
+    watch_url = (watch.get('url') or '').lower()
+    if watch_url:
+        for uuid, group in groups.items():
+            if uuid not in assigned:
+                matcher = _url_matcher_of(group)
+                if matcher and matcher(watch_url):
+                    applies.append(group)
+    if len(applies) < 2:
+        return None
+
+    settings = (
+        ('fetch method', FETCH_BACKEND_GROUP_MODE_FIELD,
+         lambda group: is_fetch_backend_set(group.get('fetch_backend')), lambda group: group.get('fetch_backend'),
+         is_fetch_backend_set(watch.get('fetch_backend'))),
+        ('proxy', PROXY_GROUP_MODE_FIELD,
+         lambda group: is_proxy_set(group.get('proxy'), proxy_list), lambda group: group.get('proxy'),
+         is_proxy_set(watch.get('proxy'), proxy_list)),
+        ('recheck time', RECHECK_TIME_GROUP_MODE_FIELD,
+         is_recheck_time_set, _recheck_time_value,
+         not watch.get('time_between_check_use_default')),
+    )
+    for setting, mode_field, has_value, value_of, watch_has_its_own in settings:
+        replacing = [g for g in applies if g.get(mode_field) == GROUP_SETTING_MODE_REPLACE and has_value(g)]
+        deciding = replacing
+        if not deciding and not watch_has_its_own:
+            deciding = [g for g in applies if g.get(mode_field) == GROUP_SETTING_MODE_FALLBACK and has_value(g)]
+        if len({value_of(g) for g in deciding}) > 1:
+            return WatchConfigConflict(setting, deciding, watch=watch)
+    return None
+
+
+def watch_check_conflict_proxy_request_timecheck(watch_uuid, datastore=None):
+    """Raises WatchConfigConflict when this watch is in several groups that decide its fetch method, proxy or
+    recheck time differently. Nothing happens for a watch that is in one group or none."""
+    if datastore is None:
+        from changedetectionio import flask_app
+        datastore = flask_app.datastore
+    watch = datastore.data['watching'].get(watch_uuid)
+    if not watch:
+        return
+    groups = datastore.data['settings']['application'].get('tags') or {}
+    if len(groups) < 2:
+        return
+    conflict = _conflict_for_watch(watch, groups, getattr(datastore, 'proxy_list', None))
+    if conflict:
+        raise conflict
+
+
+def check_group_change_for_conflicts(datastore, group_uuid, changes):
+    """Before a group is saved: raises WatchConfigConflict when, with `changes` applied, the group would be one
+    of several that decide a setting differently for a watch that is in it (or that its URL pattern applies to).
+    group_uuid None for a group that does not exist yet. Conflicts the group is no part of are not its to refuse."""
+    groups = dict(datastore.data['settings']['application'].get('tags') or {})
+    candidate = {**(groups.get(group_uuid) or {}), **(changes or {})}
+    if not any(candidate.get(field) in (GROUP_SETTING_MODE_FALLBACK, GROUP_SETTING_MODE_REPLACE)
+               for field in (FETCH_BACKEND_GROUP_MODE_FIELD, PROXY_GROUP_MODE_FIELD, RECHECK_TIME_GROUP_MODE_FIELD)):
+        return
+    groups[group_uuid or '(new group)'] = candidate
+    if len(groups) < 2:
+        return
+    proxy_list = getattr(datastore, 'proxy_list', None)
+    for watch in datastore.data['watching'].values():
+        conflict = _conflict_for_watch(watch, groups, proxy_list)
+        if conflict and any(group is candidate for group in conflict.groups):
+            title = watch.get('title') or watch.get('url')
+            conflict.message = f"Watch '{title}': {conflict.message}"
+            conflict.args = (conflict.message,)
+            raise conflict
