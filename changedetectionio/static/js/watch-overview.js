@@ -1,4 +1,17 @@
 $(function () {
+    // Several groups open: "in any of them" / "in every one", each radio button has the address of its list
+    $('#tag-lister').on('change', '.tag-match input[type="radio"]', function () {
+        window.location.href = this.dataset.href;
+    });
+
+    // A filter that is a dropdown (the browser): closed again by a click anywhere else, or Escape
+    $(document).on('click keydown', function (e) {
+        if (e.type === 'keydown' && e.key !== 'Escape') return;
+        $('details.seg-dropdown[open]').each(function () {
+            if (e.type === 'keydown' || !this.contains(e.target)) this.open = false;
+        });
+    });
+
     function normalizeUrl(el) {
         const val = el.value.trim();
         if (val && !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(val)) {
@@ -219,7 +232,9 @@ $(function () {
     const sel = window.cdioWatchSelection = (function () {
         const KEY = 'cdio-watch-selection';
         function scopeKey() {
-            const tag = new URLSearchParams(location.search).get('tag') || '';
+            // The groups the list is showing, from the page: the address does not have them when they are remembered
+            const lister = document.getElementById('tag-lister');
+            const tag = lister ? (lister.dataset.groups || '') : (new URLSearchParams(location.search).get('tag') || '');
             return location.pathname + (tag ? '?tag=' + tag : '');
         }
         let uuids = new Set();

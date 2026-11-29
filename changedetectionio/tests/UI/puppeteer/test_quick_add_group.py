@@ -16,8 +16,9 @@ async def _form_chips(page):
 
 
 async def _edit_links(page):
-    """The edit pages of every watch there is, from the whole list"""
-    await page.goto(site_url('watchlist.index'))
+    """The edit pages of every watch there is, from the whole list ("All": the list otherwise comes back to the
+    group it was last filtered by)"""
+    await page.goto(site_url('watchlist.index', tag=''))
     return set(await page.evaluate("""() => [...document.querySelectorAll('tr[data-watch-uuid] a[href*="/edit/"]')].map((a) => a.href.split('#')[0].split('?')[0])"""))
 
 

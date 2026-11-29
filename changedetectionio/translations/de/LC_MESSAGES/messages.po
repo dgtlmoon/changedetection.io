@@ -2073,6 +2073,20 @@ msgid "Tag added"
 msgstr "Tag hinzugefügt"
 
 #: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid ""
+"Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
+"system notification settings."
+msgstr ""
+"Gruppe '%(title)s' ist stummgeschaltet: ihre eigenen Benachrichtigungseinstellungen werden nicht verwendet. Ihre "
+"Überwachungen senden weiterhin mit ihren eigenen oder den Systemeinstellungen."
+
+#: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid "Group '%(title)s' is unmuted, its notification settings are used again."
+msgstr "Gruppe '%(title)s' ist nicht mehr stummgeschaltet, ihre Benachrichtigungseinstellungen werden wieder verwendet."
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag deleted, removing from watches in background"
 msgstr "Tag gelöscht, wird im Hintergrund aus Überwachungen entfernt"
 
@@ -3457,6 +3471,22 @@ msgid "All"
 msgstr "Alle"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Also show this group"
+msgstr "Diese Gruppe auch anzeigen"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Show watches in"
+msgstr "Überwachungen anzeigen in"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Any of these groups"
+msgstr "Einer dieser Gruppen"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All of these groups"
+msgstr "Allen diesen Gruppen"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter watches"
 msgstr ""
 
@@ -3483,6 +3513,14 @@ msgstr ""
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "All types"
 msgstr ""
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Filter by browser"
+msgstr "Nach Browser filtern"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All browsers"
+msgstr "Alle Browser"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Mark all viewed"
