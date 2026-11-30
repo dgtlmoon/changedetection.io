@@ -42,19 +42,3 @@ def notification_url_for_logs(url):
     except Exception:
         pass
     return '****'
-
-
-def mask_sent_notifications(sent_objs):
-    """What process_notification() returns, as a copy with every notification URL in it masked"""
-    masked = []
-    for sent in sent_objs or []:
-        sent = dict(sent)
-        if sent.get('url'):
-            sent['url'] = mask_notification_url(sent['url'])
-        context = sent.get('original_context')
-        if isinstance(context, dict) and context.get('notification_urls'):
-            context = dict(context)
-            context['notification_urls'] = [mask_notification_url(u) for u in context['notification_urls']]
-            sent['original_context'] = context
-        masked.append(sent)
-    return masked

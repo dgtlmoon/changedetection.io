@@ -225,14 +225,11 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         flash(gettext("API Key was regenerated."))
         return redirect(url_for('settings.settings_page')+'#api')
         
+    # The address the notification debug log had: what it showed is on the notification activity page
     @settings_blueprint.route("/notification-logs", methods=['GET'])
     @login_optionally_required
     def notification_logs():
-        from changedetectionio.flask_app import notification_debug_log
-        output = render_template("notification-log.html",
-                               extra_title=f" - {gettext('Notification debug log')}",
-                               logs=notification_debug_log if len(notification_debug_log) else ["Notification logs are empty - no notifications sent yet."])
-        return output
+        return redirect(url_for('settings.notifications.queue'))
 
     @settings_blueprint.route("/toggle-all-paused", methods=['POST'])
     @login_optionally_required

@@ -74,9 +74,11 @@
                     {%- if filters.type %}<span class="nq-filter-value">{{ filters.type }}</span>{% endif %}
                 </button>
                 {%- if filters.watch %}
-                <button type="button" class="nq-filter active" data-nq-open-filters>
-                    <i data-feather="x-circle"></i>{{ _('Watch') }}<span class="nq-filter-value">{{ filter_watch_label }}</span>
-                </button>
+                {#- Came here for one watch (the watch list's "Notification error" link): said so, with its own way out #}
+                <span class="nq-watch-pill" id="nq-watch-filter">
+                    <span class="nq-watch-pill-text" title="{{ filters.watch }}">{{ _('Filtering for watch: %(watch)s', watch=filter_watch_label) }}</span>
+                    <a href="{{ nq_url(watch=None, page=None) }}" title="{{ _('Remove this filter') }}" aria-label="{{ _('Remove this filter') }}"><i data-feather="x"></i></a>
+                </span>
                 {%- endif %}
                 {%- if filters.state or filters.type or filters.watch %}
                 <a class="nq-filter-clear" href="{{ url_for('settings.notifications.queue') }}">{{ _('Clear filters') }}</a>
