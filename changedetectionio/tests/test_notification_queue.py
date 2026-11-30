@@ -334,11 +334,57 @@ def test_interrupted_send_and_hard_fail(client, live_server, measure_memory_usag
     assert handler.list_queued() == []
     assert len(handler.list_failed()) == 2
 
-    # One line per attempt, nothing of the URL in it
+    # One line per attempt, with the time and its UTC offset, and of the URL only the service and the host
     with open(os.path.join(handler.base_path, 'notifications.log')) as f:
         log = f.read()
     assert ' FAILED ' in log and 'attempt=1' in log and 'Not allowed' in log
-    assert 'blocked.example' not in log
+    assert ' to=json://blocked.example/**** ' in log
+    import re
+    assert all(re.match(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d{4} (SENT|FAILED) ', line) for line in log.splitlines())
+
+
+def test_notification_log_has_only_the_host_of_the_url_and_is_rotated(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    log_path = os.path.join(handler.base_path, 'notifications.log')
+
+    def send_one():
+        handler.put(_n_object(None, ['json://someuser:s3cretPassw0rd@first.example/hook/t0ken-in-the-path?key=another-s3cret']))
+        item = handler.notification_q.get()
+        handler.load(item)
+        handler.sent(item)
+
+    def logs():
+        return sorted(name for name in os.listdir(handler.base_path) if name.startswith('notifications.log'))
+
+    send_one()
+    with open(log_path) as f:
+        line = f.read().strip()
+    assert ' SENT ' in line and line.endswith(' to=json://first.example/****')
+    for secret in ('someuser', 's3cretPassw0rd', 't0ken-in-the-path', 'another-s3cret'):
+        assert secret not in line
+
+    # Over the size: it becomes .1 and a new one is started, the ones before move up, the oldest is dropped
+    from changedetectionio.notification_delivery import FileQueued
+    monkeypatch.setattr(FileQueued, 'LOG_FILES_KEPT', 2)
+    monkeypatch.setenv('ROTATE_NOTIFICATION_LOG_MB', '1')
+    for marker in ('first', 'second', 'third'):
+        with open(log_path, 'w') as f:
+            f.write(marker + '\n' + 'x' * (1024 * 1024))
+        send_one()
+    assert logs() == ['notifications.log', 'notifications.log.1', 'notifications.log.2']
+    with open(log_path + '.1') as f:
+        assert f.readline().strip() == 'third'
+    with open(log_path + '.2') as f:
+        assert f.readline().strip() == 'second'
+    with open(log_path) as f:
+        assert f.read().count('\n') == 1
+
+    # 0: never rotated
+    monkeypatch.setenv('ROTATE_NOTIFICATION_LOG_MB', '0')
+    with open(log_path, 'w') as f:
+        f.write('x' * (2 * 1024 * 1024) + '\n')
+    send_one()
+    assert logs() == ['notifications.log', 'notifications.log.1', 'notifications.log.2']
+    assert os.path.getsize(log_path) > 2 * 1024 * 1024
 
 
 def notification_mechanism_create(handler):
@@ -828,3 +874,152 @@ def test_every_try_is_in_the_list_and_anything_can_be_deleted(client, live_serve
     # What was waiting for another attempt is gone for the runner too
     handler.requeue_due()
     assert handler.notification_q.empty()
+
+
+def test_busy_file_and_network_volume_quirks(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """A file that cannot be renamed for a moment (open elsewhere on Windows, busy or stale on NFS/SMB) is tried
+    again, one that cannot be claimed at all stays in line, and a hard link whose answer was lost is not made twice."""
+    import errno
+    from changedetectionio.notification_delivery import FileQueued
+
+    monkeypatch.setattr(FileQueued, '_PATIENCE', (0, 0, 0))
+    real_rename, real_link = os.rename, os.link
+    busy = {'left': 2}
+
+    def rename_busy_twice(src, dst):
+        if busy['left']:
+            busy['left'] -= 1
+            raise OSError(errno.EBUSY, 'Device or resource busy')
+        return real_rename(src, dst)
+
+    # Busy twice, then it goes through: claimed as usual
+    handler.put(_n_object(None, ['json://first.example/']))
+    item = handler.notification_q.get()
+    monkeypatch.setattr(FileQueued.os, 'rename', rename_busy_twice)
+    assert handler.load(item) is not None
+    assert busy['left'] == 0
+    assert FILENAME_RE.match(item['spool_file']).group('state') == 's'
+    handler.sent(item)
+    assert len(_names(handler, 'sent')) == 1 and not _names(handler, 'queue')
+
+    # Never goes through: not sent now, but still in the queue and due again later (not only at the next start)
+    def rename_refused(src, dst):
+        raise OSError(errno.EIO, 'Input/output error')
+
+    handler.put(_n_object(None, ['json://second.example/']))
+    item = handler.notification_q.get()
+    waiting_name = item['spool_file']
+    monkeypatch.setattr(FileQueued.os, 'rename', rename_refused)
+    assert handler.load(item) is None
+    monkeypatch.setattr(FileQueued.os, 'rename', real_rename)
+    assert _names(handler, 'queue') == [waiting_name]
+    assert [name for _, name in handler._waiting] == [waiting_name]
+    assert handler._waiting[0][0] > time.time()
+    handler.requeue_due()
+    assert handler.notification_q.empty()
+    handler._waiting[0] = (0, waiting_name)
+    handler.requeue_due()
+    assert handler.notification_q.get()['spool_file'] == waiting_name
+    assert handler.delete(FILENAME_RE.match(waiting_name).group('id'))
+    assert not _names(handler, 'queue')
+
+    # NFS: the link was made but its answer was lost, the one sent again says "exists". One file, not two.
+    def link_answer_lost(src, dst):
+        real_link(src, dst)
+        raise FileExistsError(errno.EEXIST, 'File exists')
+
+    monkeypatch.setattr(FileQueued.os, 'link', link_answer_lost)
+    handler.put(_n_object(None, ['json://third.example/']))
+    assert len(_names(handler, 'queue')) == 1
+    assert not [name for name in os.listdir(handler._dir('queue')) if name.endswith('.tmp')]
+
+
+def test_notification_file_is_synced_to_disk_before_it_has_its_name(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """Each file is fsync'ed while it is still a .tmp, and a volume without fsync still queues"""
+    from changedetectionio.notification_delivery import FileQueued
+
+    real_fsync = os.fsync
+    synced = []
+
+    def fsync(fd):
+        # What is synced is a .tmp: the name it is known by is not there yet
+        assert not [name for name in _names(handler, 'queue') if name.endswith('.json')]
+        synced.append(fd)
+        return real_fsync(fd)
+
+    monkeypatch.setattr(FileQueued.os, 'fsync', fsync)
+    n_object = _n_object(None, ['json://first.example/'])
+    n_object['screenshot'] = b'\x89PNG not really'
+    handler.put(n_object)
+    # The notification and its copy of the screenshot
+    assert len(synced) == 2
+    assert len(_names(handler, 'queue')) == 2
+
+    def no_fsync(fd):
+        raise OSError(22, 'Invalid argument')
+
+    monkeypatch.setattr(FileQueued.os, 'fsync', no_fsync)
+    handler.put(_n_object(None, ['json://second.example/']))
+    assert len(_names(handler, 'queue')) == 3
+
+
+def test_stopped_or_failed_halfway_leaves_nothing_sent_twice_or_left_over(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """A notification that went out but was not moved to sent/ is not sent again at the next start, a move that
+    fails halfway takes the screenshot back, and a screenshot without its notification is removed at startup."""
+    from changedetectionio.notification_delivery import FileQueued
+    from changedetectionio.notification_delivery.FileQueued import FileQueuedNotificationQueueHandler
+
+    def restarted():
+        h = FileQueuedNotificationQueueHandler(handler.datastore, handler.notification_q)
+        h.base_path = handler.base_path
+        h.start()
+        return h
+
+    def with_screenshot(url):
+        n_object = _n_object(None, [url])
+        n_object['screenshot'] = b'\x89PNG not really'
+        return n_object
+
+    real_replace = os.replace
+
+    def json_cannot_be_moved(src, dst):
+        if dst.endswith('.json') and os.path.dirname(src) != os.path.dirname(dst):
+            raise OSError(5, 'Input/output error')
+        return real_replace(src, dst)
+
+    # Sent, but the move to sent/ fails: the notification and its screenshot are both still in queue/
+    handler.put(with_screenshot('json://first.example/'))
+    item = handler.notification_q.get()
+    assert handler.load(item) is not None
+    monkeypatch.setattr(FileQueued.os, 'replace', json_cannot_be_moved)
+    handler.sent(item)
+    monkeypatch.setattr(FileQueued.os, 'replace', real_replace)
+    assert len(_names(handler, 'queue')) == 2 and not _names(handler, 'sent')
+    assert FILENAME_RE.match(item['spool_file']).group('state') == 's'
+
+    # The next start: it is in sent/ with its screenshot, and nothing is on its way out again
+    h = restarted()
+    assert not _names(h, 'queue')
+    sent = _names(h, 'sent')
+    assert len(sent) == 2 and any(name.endswith('-screenshot.png') for name in sent)
+    assert h.notification_q.empty() and not h._waiting
+    with open(os.path.join(h._dir('sent'), [name for name in sent if name.endswith('.json')][0])) as f:
+        assert [attempt['ok'] for attempt in json.load(f)['attempts_log']] == [True]
+
+    # One that really was interrupted (no attempt that worked) still counts as failed and is due again
+    handler.put(_n_object(None, ['json://second.example/']))
+    item = handler.notification_q.get()
+    assert handler.load(item) is not None
+    h = restarted()
+    queued = [name for name in _names(h, 'queue') if name.endswith('.json')]
+    assert len(queued) == 1 and FILENAME_RE.match(queued[0]).group('attempts') == '1'
+    assert h.notification_q.get()['spool_file'] == queued[0]
+    assert h.delete(FILENAME_RE.match(queued[0]).group('id'))
+
+    # Screenshots that belong to no notification: gone after a start, the one that has its notification stays
+    for which in ('queue', 'fail', 'sent'):
+        with open(os.path.join(handler._dir(which), '1795952000000000000-1-json-none-screenshot.png'), 'wb') as f:
+            f.write(b'left over')
+    h = restarted()
+    assert not _names(h, 'queue') and not _names(h, 'fail')
+    assert _names(h, 'sent') == sent
