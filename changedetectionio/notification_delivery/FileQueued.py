@@ -117,11 +117,23 @@ def _patiently(operation, *args):
             time.sleep(wait)
 
 
+def _to_disk(f):
+    """This one file's content on the disk (an fsync of the file, not of the filesystem) before it gets its name:
+    after a power cut the name is never there with an empty file behind it."""
+    try:
+        f.flush()
+        os.fsync(f.fileno())
+    except OSError as e:
+        # Some network and FUSE volumes have no fsync: written as before
+        logger.trace(f"No fsync for {getattr(f, 'name', f)}: {e}")
+
+
 def _write_json(path, data):
     # A .tmp in the same directory, then a rename: a reader never sees half a file
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f, default=str)
+        _to_disk(f)
     _patiently(os.replace, tmp, path)
 
 
@@ -156,6 +168,9 @@ def _create_file(path, write):
     already, it is never overwritten."""
     tmp = path + '.tmp'
     write(tmp)
+    # (opened for writing: Windows has no fsync for a file opened to read)
+    with open(tmp, 'rb+') as f:
+        _to_disk(f)
     try:
         try:
             # A hard link only succeeds when the name is free, and the file is complete the moment it has the name

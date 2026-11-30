@@ -882,3 +882,32 @@ def test_busy_file_and_network_volume_quirks(client, live_server, measure_memory
     handler.put(_n_object(None, ['json://third.example/']))
     assert len(_names(handler, 'queue')) == 1
     assert not [name for name in os.listdir(handler._dir('queue')) if name.endswith('.tmp')]
+
+
+def test_notification_file_is_synced_to_disk_before_it_has_its_name(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """Each file is fsync'ed while it is still a .tmp, and a volume without fsync still queues"""
+    from changedetectionio.notification_delivery import FileQueued
+
+    real_fsync = os.fsync
+    synced = []
+
+    def fsync(fd):
+        # What is synced is a .tmp: the name it is known by is not there yet
+        assert not [name for name in _names(handler, 'queue') if name.endswith('.json')]
+        synced.append(fd)
+        return real_fsync(fd)
+
+    monkeypatch.setattr(FileQueued.os, 'fsync', fsync)
+    n_object = _n_object(None, ['json://first.example/'])
+    n_object['screenshot'] = b'\x89PNG not really'
+    handler.put(n_object)
+    # The notification and its copy of the screenshot
+    assert len(synced) == 2
+    assert len(_names(handler, 'queue')) == 2
+
+    def no_fsync(fd):
+        raise OSError(22, 'Invalid argument')
+
+    monkeypatch.setattr(FileQueued.os, 'fsync', no_fsync)
+    handler.put(_n_object(None, ['json://second.example/']))
+    assert len(_names(handler, 'queue')) == 3
