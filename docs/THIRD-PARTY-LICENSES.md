@@ -28,8 +28,8 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [beautifulsoup4](https://www.crummy.com/software/BeautifulSoup/bs4/) | 4.15.0 | MIT License |
 | [bidict](https://github.com/jab/bidict) | 0.24.1 | MPL-2.0 |
 | [blinker](https://github.com/pallets-eco/blinker/) | 1.9.0 | MIT License |
-| [boto3](https://github.com/boto/boto3) | 1.44.14 | Apache-2.0 |
-| [botocore](https://github.com/boto/botocore) | 1.44.14 | Apache-2.0 |
+| [boto3](https://github.com/boto/boto3) | 1.44.15 | Apache-2.0 |
+| [botocore](https://github.com/boto/botocore) | 1.44.15 | Apache-2.0 |
 | [brotli](https://github.com/google/brotli) | 1.2.1 | MIT |
 | [certifi](https://github.com/certifi/python-certifi) | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
 | [cffi](https://cffi.readthedocs.io/en/latest/whatsnew.html) | 2.1.1 | MIT-0 |
@@ -69,9 +69,9 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [html-text](https://github.com/zytedata/html-text) | 0.7.1 | MIT |
 | [html5lib](https://github.com/html5lib/html5lib-python) | 1.1 | MIT License |
 | [httpcore](https://www.encode.io/httpcore/) | 1.0.9 | BSD-3-Clause |
-| [httpcore2](https://github.com/pydantic/httpx2) | 2.16.2 | BSD-3-Clause |
+| [httpcore2](https://github.com/pydantic/httpx2) | 2.17.0 | BSD-3-Clause |
 | [httpx](https://github.com/encode/httpx) | 0.29.0 | BSD-3-Clause |
-| [httpx2](https://github.com/pydantic/httpx2) | 2.16.2 | BSD-3-Clause |
+| [httpx2](https://github.com/pydantic/httpx2) | 2.17.0 | BSD-3-Clause |
 | [huggingface_hub](https://github.com/huggingface/huggingface_hub) | 2.5.0 | Apache Software License |
 | [hyperframe](https://github.com/python-hyper/hyperframe/) | 6.1.0 | MIT License |
 | [idna](https://github.com/kjd/idna) | 3.20 | BSD-3-Clause |
@@ -151,7 +151,7 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | 3.14.6 | MIT |
 | [rdflib](https://github.com/RDFLib/rdflib) | 7.6.0 | BSD License |
 | [referencing](https://github.com/python-jsonschema/referencing) | 0.37.0 | MIT |
-| [regex](https://github.com/mrabarnett/mrab-regex) | 2026.11.25 | Apache-2.0 AND CNRI-Python |
+| [regex](https://github.com/mrabarnett/mrab-regex) | 2026.11.30 | Apache-2.0 AND CNRI-Python |
 | [requests](https://github.com/psf/requests) | 2.34.2 | Apache Software License |
 | [requests-file](https://codeberg.org/dashea/requests-file) | 3.0.1 | Apache Software License |
 | [requests-oauthlib](https://github.com/requests/requests-oauthlib) | 2.0.0 | BSD License |
