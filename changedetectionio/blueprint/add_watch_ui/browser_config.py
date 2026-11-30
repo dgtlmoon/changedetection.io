@@ -123,7 +123,3 @@ def radio_choices(datastore):
         system_label = gettext('System settings default (%(browser)s)', browser=described)
         return [(SYSTEM_DEFAULT, system_label)] + choices
     return choices
-
-def unusable_values(datastore):
-    """Values that are listed for explanation only and must render disabled."""
-    return set() if is_visual_capable(SYSTEM_DEFAULT, datastore) else {SYSTEM_DEFAULT}

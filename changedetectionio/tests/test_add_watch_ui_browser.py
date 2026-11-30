@@ -78,6 +78,9 @@ def test_browser_picker_lists_only_live_preview_capable(client, live_server, mea
     res = client.get(url_for('add_watch_ui.add_watch_ui_index'))
     assert res.status_code == 200
     assert b'value="system"' in res.data
+    import re
+    system_radio = re.search(rb'<input[^>]*value="system"[^>]*>', res.data).group(0)
+    assert b'checked' in system_radio, "The system default is the one the page starts on"
 
 
 def test_snapshot_refuses_browser_that_cannot_preview(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
