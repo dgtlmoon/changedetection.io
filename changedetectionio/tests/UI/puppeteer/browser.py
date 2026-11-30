@@ -12,6 +12,8 @@ VIEWPORT = {'width': 1280, 'height': 900}
 
 # Where the browser finds the application, set by the running_app fixture
 APP_URL = None
+# ... and where that application keeps its data, for a test that has to put something there
+APP_DATASTORE_PATH = None
 
 
 def site_url(endpoint, **values):

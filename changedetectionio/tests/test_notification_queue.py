@@ -483,6 +483,10 @@ def test_failed_notification_shows_what_was_sent_and_can_be_fixed(client, live_s
     page = res.get_data(as_text=True)
     # The body as it is sent, not only its template
     assert 'id="nq-rendered-body"' in page
+    # A long body is cut off by the page's script until "Show all" (tests/UI/puppeteer/test_notification_long_body.py):
+    # the button for that is there, hidden, so without the script the body is simply whole
+    assert 'data-nq-collapsible' in page
+    assert 'data-nq-show-all="nq-rendered-body"' in page and 'aria-expanded="false" hidden' in page
     assert '{&#34;text&#34;: &#34;https://changed.example/ changed&#34;, }' in page
     assert 'Unexpected token' in page
     assert 'id="notification-edit"' in page and not handler.is_paused()
