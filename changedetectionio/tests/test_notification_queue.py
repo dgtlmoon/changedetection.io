@@ -1023,3 +1023,32 @@ def test_stopped_or_failed_halfway_leaves_nothing_sent_twice_or_left_over(client
     h = restarted()
     assert not _names(h, 'queue') and not _names(h, 'fail')
     assert _names(h, 'sent') == sent
+
+
+def test_notification_looked_at_while_the_runner_moves_it(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """The runner renames a notification's file when it takes it and moves it when it is sent. Asking for that
+    notification in that moment ("Send test notification" waits for its result this way) still gets it."""
+    handler.put(_n_object(None, ['json://first.example/']))
+    item = handler.notification_q.get()
+    item_id = FILENAME_RE.match(item['spool_file']).group('id')
+
+    real_find = handler._find
+    moves = [lambda: handler.load(item), lambda: handler.sent(item)]
+
+    def find_then_the_runner_moves_it(*args, **kwargs):
+        found = real_find(*args, **kwargs)
+        if moves:
+            moves.pop(0)()
+        return found
+
+    monkeypatch.setattr(handler, '_find', find_then_the_runner_moves_it)
+    # Found waiting, then claimed before it is read; found being sent, then moved to sent/ before it is read
+    detail = handler.get_item(item_id)
+    assert detail and detail['id'] == item_id
+    assert detail['state'] == 'sent'
+    assert detail['attempts_log'] and detail['attempts_log'][-1]['ok'] is True
+
+    # One that is gone is None, as before
+    monkeypatch.setattr(handler, '_find', real_find)
+    assert handler.delete(item_id)
+    assert handler.get_item(item_id) is None
