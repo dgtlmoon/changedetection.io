@@ -65,12 +65,16 @@ STATE_DIRS = {STATE_QUEUED: QUEUE_DIR, STATE_FAILED: FAIL_DIR, STATE_SENT: SENT_
 # In fail/: when the failed list was last looked at, see acknowledge_failed()
 SEEN_MARKER = '.seen'
 
-_ID = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)-(?P<rand>[a-z0-9]{6,16})'
+# What a notification's name and its screenshot's name both start with
+_ID_START = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)'
+_ID = rf'{_ID_START}-(?P<rand>[a-z0-9]{{6,16}})'
 ID_RE = re.compile(rf'^{_ID}$')
 FILENAME_RE = re.compile(rf'^(?P<id>{_ID})\.a(?P<attempts>\d{{1,4}})\.(?P<state>[ts])(?P<t>\d{{1,12}})\.json$')
 SCREENSHOT_EXTENSIONS = ('.png', '.jpeg', '.jpg', '.webp')
-# A notification's copy of the screenshot: the notification's ID with "screenshot" where its random part is
-SCREENSHOT_RE = re.compile(r'^(?P<prefix>\d{10,22}-\d{1,4}-[a-z0-9]{1,40}-(?:[0-9a-f-]{36}|none)-screenshot)\.(?:png|jpeg|jpg|webp)$')
+# A notification's copy of the screenshot: the notification's ID with "screenshot" where its random part is.
+# Made from the same parts as FILENAME_RE and from SCREENSHOT_EXTENSIONS, see _screenshot_prefix()
+_SCREENSHOT_EXTENSIONS_RE = '|'.join(re.escape(extension) for extension in SCREENSHOT_EXTENSIONS)
+SCREENSHOT_RE = re.compile(rf'^(?P<prefix>{_ID_START}-screenshot)(?P<extension>{_SCREENSHOT_EXTENSIONS_RE})$')
 # Less free space than this where the queue is kept: nothing more is written, notifications are sent the plain way
 MIN_FREE_BYTES = 50 * 1024 * 1024
 _UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
