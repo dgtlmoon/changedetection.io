@@ -57,6 +57,7 @@ def running_app(tmp_path_factory):
             time.sleep(0.3)
 
         browser.APP_URL = f"http://{socket.gethostname()}:{APP_PORT}"
+        browser.APP_DATASTORE_PATH = str(datastore_path)
         yield browser.APP_URL
     finally:
         process.terminate()
