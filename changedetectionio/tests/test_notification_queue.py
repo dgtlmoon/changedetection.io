@@ -824,3 +824,61 @@ def test_every_try_is_in_the_list_and_anything_can_be_deleted(client, live_serve
     # What was waiting for another attempt is gone for the runner too
     handler.requeue_due()
     assert handler.notification_q.empty()
+
+
+def test_busy_file_and_network_volume_quirks(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """A file that cannot be renamed for a moment (open elsewhere on Windows, busy or stale on NFS/SMB) is tried
+    again, one that cannot be claimed at all stays in line, and a hard link whose answer was lost is not made twice."""
+    import errno
+    from changedetectionio.notification_delivery import FileQueued
+
+    monkeypatch.setattr(FileQueued, '_PATIENCE', (0, 0, 0))
+    real_rename, real_link = os.rename, os.link
+    busy = {'left': 2}
+
+    def rename_busy_twice(src, dst):
+        if busy['left']:
+            busy['left'] -= 1
+            raise OSError(errno.EBUSY, 'Device or resource busy')
+        return real_rename(src, dst)
+
+    # Busy twice, then it goes through: claimed as usual
+    handler.put(_n_object(None, ['json://first.example/']))
+    item = handler.notification_q.get()
+    monkeypatch.setattr(FileQueued.os, 'rename', rename_busy_twice)
+    assert handler.load(item) is not None
+    assert busy['left'] == 0
+    assert FILENAME_RE.match(item['spool_file']).group('state') == 's'
+    handler.sent(item)
+    assert len(_names(handler, 'sent')) == 1 and not _names(handler, 'queue')
+
+    # Never goes through: not sent now, but still in the queue and due again later (not only at the next start)
+    def rename_refused(src, dst):
+        raise OSError(errno.EIO, 'Input/output error')
+
+    handler.put(_n_object(None, ['json://second.example/']))
+    item = handler.notification_q.get()
+    waiting_name = item['spool_file']
+    monkeypatch.setattr(FileQueued.os, 'rename', rename_refused)
+    assert handler.load(item) is None
+    monkeypatch.setattr(FileQueued.os, 'rename', real_rename)
+    assert _names(handler, 'queue') == [waiting_name]
+    assert [name for _, name in handler._waiting] == [waiting_name]
+    assert handler._waiting[0][0] > time.time()
+    handler.requeue_due()
+    assert handler.notification_q.empty()
+    handler._waiting[0] = (0, waiting_name)
+    handler.requeue_due()
+    assert handler.notification_q.get()['spool_file'] == waiting_name
+    assert handler.delete(FILENAME_RE.match(waiting_name).group('id'))
+    assert not _names(handler, 'queue')
+
+    # NFS: the link was made but its answer was lost, the one sent again says "exists". One file, not two.
+    def link_answer_lost(src, dst):
+        real_link(src, dst)
+        raise FileExistsError(errno.EEXIST, 'File exists')
+
+    monkeypatch.setattr(FileQueued.os, 'link', link_answer_lost)
+    handler.put(_n_object(None, ['json://third.example/']))
+    assert len(_names(handler, 'queue')) == 1
+    assert not [name for name in os.listdir(handler._dir('queue')) if name.endswith('.tmp')]

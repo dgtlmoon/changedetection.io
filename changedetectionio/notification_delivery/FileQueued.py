@@ -42,6 +42,7 @@ check), so a retry hours later still attaches the one that belongs to it.
 notifications.log in the same directory has one line per attempt (NOTIFICATION_LOG=off for none), with where it
 went only as far as is safe to write down.
 """
+import errno
 import heapq
 import json
 import os
@@ -93,12 +94,42 @@ def retry_delays():
         return [60, 300, 1800, 7200]
 
 
+# Errors that pass by themselves. On Windows a file that anything else has open (someone reading it, a virus
+# scanner, an indexer) cannot be renamed or removed for that moment. On a network volume (NFS, SMB) a file can be
+# busy, or its handle stale, for a moment.
+_PASSING_WINERRORS = (5, 32, 33)
+_PASSING_ERRNOS = (errno.EBUSY, errno.ESTALE, errno.EAGAIN, errno.ETIMEDOUT)
+_PATIENCE = (0.02, 0.05, 0.1, 0.2, 0.4)
+# A queued notification that could not be taken for sending is tried again after this many seconds
+CLAIM_RETRY_SECONDS = 60
+
+
+def _patiently(operation, *args):
+    """operation(*args) (a rename, a replace, a remove), tried again for a little under a second when it fails
+    with something that passes by itself. Everything else is raised straight away."""
+    for wait in _PATIENCE + (None,):
+        try:
+            return operation(*args)
+        except OSError as e:
+            passing = getattr(e, 'winerror', None) in _PASSING_WINERRORS or e.errno in _PASSING_ERRNOS
+            if wait is None or not passing:
+                raise
+            time.sleep(wait)
+
+
 def _write_json(path, data):
     # A .tmp in the same directory, then a rename: a reader never sees half a file
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f, default=str)
-    os.replace(tmp, path)
+    _patiently(os.replace, tmp, path)
+
+
+def _same_file(a, b):
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
 
 
 _time_ns_lock = threading.Lock()
@@ -131,16 +162,20 @@ def _create_file(path, write):
             os.link(tmp, path)
             return
         except FileExistsError:
+            # On a network volume the answer to a link that was made can be lost, and the one sent again finds
+            # the name taken: by this very file, so it was made
+            if _same_file(tmp, path):
+                return
             raise
         except OSError:
             # No hard links here (some network and FUSE volumes): look and rename, with nobody else in between
             with _create_lock:
                 if os.path.exists(path):
                     raise FileExistsError(path)
-                os.replace(tmp, path)
+                _patiently(os.replace, tmp, path)
     finally:
         try:
-            os.remove(tmp)
+            _patiently(os.remove, tmp)
         except OSError:
             pass
 
@@ -215,7 +250,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             return self.notification_q.put(n_object)
 
         try:
-            if shutil.disk_usage(self.base_path).free < MIN_FREE_BYTES:
+            usage = shutil.disk_usage(self.base_path)
+            # (a total of 0 is a volume that does not say how big it is, as some network and FUSE ones don't)
+            if usage.total and usage.free < MIN_FREE_BYTES:
                 logger.error(f"Less than {MIN_FREE_BYTES // (1024 * 1024)}MB free in {self.base_path}, notifications are sent without the file queue")
                 return self.notification_q.put(n_object)
         except OSError:
@@ -329,6 +366,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 os.link(first_screenshot, path)
                 return
             except FileExistsError:
+                if _same_file(first_screenshot, path):
+                    return
                 raise
             except OSError:
                 pass
@@ -367,12 +406,15 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if parsed:
             claimed = f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json"
             try:
-                os.rename(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), claimed))
+                _patiently(os.rename, os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), claimed))
             except FileNotFoundError:
                 logger.debug(f"Queued notification {filename} is gone (deleted, moved or taken by another runner), nothing to send")
                 return None
             except OSError as e:
-                logger.error(f"Queued notification {filename} could not be claimed for sending: {e}")
+                # Still there and still to be sent: back in line, not left until the next start
+                logger.error(f"Queued notification {filename} could not be claimed for sending, trying again in {CLAIM_RETRY_SECONDS}s: {e}")
+                with self._lock:
+                    heapq.heappush(self._waiting, (int(time.time()) + CLAIM_RETRY_SECONDS, filename))
                 return None
             # sent() / failed() are told about the file under the name it has now
             filename = item['spool_file'] = claimed
@@ -438,7 +480,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             not_before = now + delays[attempts - 1]
             new_name = f"{parsed.group('id')}.a{attempts}.t{not_before}.json"
             try:
-                os.replace(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), new_name))
+                _patiently(os.replace, os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), new_name))
             except OSError as e:
                 logger.error(f"Queued notification {filename} could not be kept for another attempt: {e}")
                 return
@@ -464,7 +506,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
     @staticmethod
     def _remove(path):
         try:
-            os.remove(path)
+            _patiently(os.remove, path)
         except OSError:
             pass
 
@@ -484,8 +526,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             # The screenshot first: a JSON never arrives somewhere without it
             screenshot = self._screenshot_path(from_dir, parsed)
             if screenshot:
-                os.replace(screenshot, os.path.join(self._dir(to_dir), os.path.basename(screenshot)))
-            os.replace(os.path.join(self._dir(from_dir), filename), os.path.join(self._dir(to_dir), new_name))
+                _patiently(os.replace, screenshot, os.path.join(self._dir(to_dir), os.path.basename(screenshot)))
+            _patiently(os.replace, os.path.join(self._dir(from_dir), filename), os.path.join(self._dir(to_dir), new_name))
             return True
         except OSError as e:
             logger.error(f"Notification {filename} could not be moved to {to_dir}/: {e}")
@@ -514,7 +556,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                                  {'at': now, 'ok': False, 'error': 'The application stopped while this was being sent'})
             if attempts <= len(retry_delays()):
                 try:
-                    os.replace(os.path.join(self._dir(QUEUE_DIR), name),
+                    _patiently(os.replace, os.path.join(self._dir(QUEUE_DIR), name),
                                os.path.join(self._dir(QUEUE_DIR), f"{parsed.group('id')}.a{attempts}.t{now}.json"))
                 except OSError as e:
                     logger.error(f"Queued notification {name} could not be put back for another attempt: {e}")
@@ -532,8 +574,12 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         path = os.path.join(self.base_path, 'notifications.log')
         try:
             # Kept to a few MB: the one before is kept as .1
-            if os.path.isfile(path) and os.path.getsize(path) > 5 * 1024 * 1024:
-                os.replace(path, path + '.1')
+            try:
+                if os.path.isfile(path) and os.path.getsize(path) > 5 * 1024 * 1024:
+                    os.replace(path, path + '.1')
+            except OSError:
+                # Someone has it open (Windows): it grows on, the line is still written
+                pass
             with open(path, 'a', encoding='utf-8') as f:
                 f.write(line + '\n')
         except OSError as e:
@@ -544,7 +590,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if not parsed:
             # Not one of ours by its name: kept, under a name that says so
             try:
-                os.replace(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(FAIL_DIR), filename + '.bad'))
+                _patiently(os.replace, os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(FAIL_DIR), filename + '.bad'))
             except OSError:
                 pass
             return
@@ -592,12 +638,17 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 self._remove_item(FAIL_DIR, name)
 
     def _remove_item(self, which, filename):
+        """Returns False when the notification's file is still there afterwards"""
         parsed = FILENAME_RE.match(filename)
-        self._remove(os.path.join(self._dir(which), filename))
+        path = os.path.join(self._dir(which), filename)
+        self._remove(path)
+        if os.path.exists(path):
+            return False
         if parsed:
             screenshot = self._screenshot_path(which, parsed)
             if screenshot:
                 self._remove(screenshot)
+        return True
 
     def _find(self, item_id, dirs=(QUEUE_DIR, FAIL_DIR, SENT_DIR)):
         """(directory, filename) of a notification by its ID, (None, None) when it is nowhere. The ID is matched
@@ -759,7 +810,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             # Taken out of the runners' reach while it is changed, the way a runner takes it: only one can
             held = os.path.join(self._dir(QUEUE_DIR), f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json")
             try:
-                os.rename(path, held)
+                _patiently(os.rename, path, held)
             except OSError:
                 return False
         changed = False
@@ -783,7 +834,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 # Back under the name it had, and back in line: a runner that came for it meanwhile found
                 # nothing and let it go
                 try:
-                    os.rename(held, path)
+                    _patiently(os.rename, held, path)
                     if int(parsed.group('t')) <= time.time():
                         self.notification_q.put({'spool_file': filename, 'uuid': None if parsed.group('watch') == 'none' else parsed.group('watch')})
                     else:
@@ -847,10 +898,21 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             # Taken the way a runner takes it, so that it cannot go out while it is being thrown away
             held = f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json"
             try:
-                os.rename(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), held))
+                _patiently(os.rename, os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), held))
             except OSError:
                 return False
-            filename = held
-        self._remove_item(which, filename)
+            if not self._remove_item(QUEUE_DIR, held):
+                # Could not be removed: back under its name and back in line, as it was. Left as "being sent"
+                # it would go out at the next start.
+                logger.error(f"Queued notification {item_id} could not be deleted")
+                try:
+                    _patiently(os.rename, os.path.join(self._dir(QUEUE_DIR), held), os.path.join(self._dir(QUEUE_DIR), filename))
+                    with self._lock:
+                        heapq.heappush(self._waiting, (int(parsed.group('t')), filename))
+                except OSError as e:
+                    logger.error(f"Queued notification {item_id} could not be put back after it could not be deleted: {e}")
+                return False
+            return True
+        removed = self._remove_item(which, filename)
         self._recount_failed()
-        return True
+        return removed
