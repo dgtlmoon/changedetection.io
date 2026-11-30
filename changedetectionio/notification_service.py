@@ -477,14 +477,18 @@ class NotificationService:
     previously embedded in the update_worker class
     """
     
-    def __init__(self, datastore, notification_q):
+    def __init__(self, datastore, notification_q, job_id=None):
         self.datastore = datastore
         self.notification_q = notification_q
+        # The ID of the check that makes these notifications, kept with each of them
+        self.job_id = job_id
 
     def _enqueue(self, n_object):
         """For sending: through the application's notification queue handler (the file queue by default, see
         notification_delivery/), or straight onto a queue that is not the application's own."""
         from changedetectionio import notification_delivery
+        if self.job_id:
+            n_object['job_id'] = self.job_id
         handler = notification_delivery.handler_for(self.notification_q)
         if handler:
             return handler.put(n_object)
@@ -671,8 +675,8 @@ Thanks - Your omniscient changedetection.io installation.
 
 
 # Convenience functions for creating notification service instances
-def create_notification_service(datastore, notification_q):
+def create_notification_service(datastore, notification_q, job_id=None):
     """
     Factory function to create a NotificationService instance
     """
-    return NotificationService(datastore, notification_q)
+    return NotificationService(datastore, notification_q, job_id=job_id)

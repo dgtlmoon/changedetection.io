@@ -72,7 +72,9 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             attempt['number'] = number
             attempt['status_code'] = _attempt_status(attempt.get('error'))
             attempt['headline'] = _attempt_headline(attempt.get('error'))
-            attempt['has_log'] = len((attempt.get('error') or '').strip().splitlines()) > 1
+            # A send that worked keeps the sender's debug log in 'log', one that failed has it as its 'error'
+            error = attempt.get('error') or ''
+            attempt['full_log'] = attempt.get('log') or (error if len(error.strip().splitlines()) > 1 else '')
             attempt['time_label'] = datetime.datetime.fromtimestamp(attempt.get('at') or 0).strftime('%H:%M:%S')
         return attempts or []
 

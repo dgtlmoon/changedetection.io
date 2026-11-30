@@ -51,7 +51,7 @@ class NotificationQuery(NamedTuple):
     offset: int = 0
     # None for no limit
     limit: Optional[int] = 50
-    # Each item of the page also gets its 'attempts_log' ([{'at', 'ok', 'error'}]): every try that was made, for
+    # Each item of the page also gets its 'attempts_log' ([{'at', 'ok', 'error', 'log'}]): every try that was made, for
     # a list that shows them. Costs a handler more than the list alone (the file queue opens those files).
     with_attempts: bool = False
 
@@ -145,7 +145,7 @@ class NotificationQueueHandler(ABC):
     def get_item(self, item_id):
         """Everything about one notification for its detail page, None when there is no such thing:
         {'id', 'state' ('queued'|'failed'|'sent'), ...the list fields..., 'title', 'body', 'format',
-         'url_masked', 'attempts_log': [{'at', 'ok', 'error'}]}"""
+         'url_masked', 'attempts_log': [{'at', 'ok', 'error', 'log'}]}"""
         return None
 
     def retry(self, item_id):

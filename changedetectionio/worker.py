@@ -92,6 +92,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
             # CRITICAL: Claim UUID immediately after getting from queue to prevent race condition
             # in wait_for_all_checks() which checks qsize() and running_uuids separately
             uuid = queued_item_data.item.get('uuid')
+            job_id = queued_item_data.item.get('job_id')
             if not worker_pool.claim_uuid_for_processing(uuid, worker_id):
                 # Already being processed - re-queue and continue
                 logger.trace(f"Worker {worker_id} detected UUID {uuid} already processing during claim - deferring")
@@ -169,7 +170,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
 
                 watch = datastore.data['watching'].get(uuid)
 
-                logger.info(f"Worker {worker_id} processing watch UUID {uuid} Priority {queued_item_data.priority} URL {watch['url']}")
+                logger.info(f"Worker {worker_id} processing watch UUID {uuid} Job {job_id} Priority {queued_item_data.priority} URL {watch['url']}")
 
                 try:
                     # Retrieve signal by name to ensure thread-safe access across worker threads
@@ -321,7 +322,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         if c >= threshold:
                             if not watch.get('notification_muted'):
                                 logger.debug(f"FilterNotFoundInResponse - Sending filter failed notification for {uuid}")
-                                await send_filter_failure_notification(uuid, notification_q, datastore)
+                                await send_filter_failure_notification(uuid, notification_q, datastore, job_id=job_id)
                             c = 0
                             logger.debug(f"FilterNotFoundInResponse - Reset filter failure count back to zero")
                         else:
@@ -385,7 +386,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         logger.error(f"Step for {uuid} not found, consecutive_filter_failures: {c}")
                         if threshold > 0 and c >= threshold:
                             if not watch.get('notification_muted'):
-                                await send_step_failure_notification(watch_uuid=uuid, step_n=e.step_n, notification_q=notification_q, datastore=datastore)
+                                await send_step_failure_notification(watch_uuid=uuid, step_n=e.step_n, notification_q=notification_q, datastore=datastore, job_id=job_id)
                             c = 0
 
                         datastore.update_watch(uuid=uuid, update_obj={'consecutive_filter_failures': c})
@@ -636,7 +637,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                             if watch.history_n >= 2:
                                 logger.info(f"Change detected in UUID {uuid} - {watch['url']}")
                                 if not watch.get('notification_muted'):
-                                    await send_content_changed_notification(uuid, notification_q, datastore)
+                                    await send_content_changed_notification(uuid, notification_q, datastore, job_id=job_id)
 
                     except Exception as e:
 
@@ -822,39 +823,39 @@ def cleanup_error_artifacts(uuid, datastore):
 
 
 
-async def send_content_changed_notification(watch_uuid, notification_q, datastore):
+async def send_content_changed_notification(watch_uuid, notification_q, datastore, job_id=None):
     """Helper function to queue notifications using the new notification service"""
     try:
         from changedetectionio.notification_service import create_notification_service
         
         # Create notification service instance
-        notification_service = create_notification_service(datastore, notification_q)
+        notification_service = create_notification_service(datastore, notification_q, job_id=job_id)
         
         notification_service.send_content_changed_notification(watch_uuid)
     except Exception as e:
         logger.error(f"Error sending notification for {watch_uuid}: {e}")
 
 
-async def send_filter_failure_notification(watch_uuid, notification_q, datastore):
+async def send_filter_failure_notification(watch_uuid, notification_q, datastore, job_id=None):
     """Helper function to send filter failure notifications using the new notification service"""
     try:
         from changedetectionio.notification_service import create_notification_service
         
         # Create notification service instance
-        notification_service = create_notification_service(datastore, notification_q)
+        notification_service = create_notification_service(datastore, notification_q, job_id=job_id)
         
         notification_service.send_filter_failure_notification(watch_uuid)
     except Exception as e:
         logger.error(f"Error sending filter failure notification for {watch_uuid}: {e}")
 
 
-async def send_step_failure_notification(watch_uuid, step_n, notification_q, datastore):
+async def send_step_failure_notification(watch_uuid, step_n, notification_q, datastore, job_id=None):
     """Helper function to send step failure notifications using the new notification service"""
     try:
         from changedetectionio.notification_service import create_notification_service
         
         # Create notification service instance
-        notification_service = create_notification_service(datastore, notification_q)
+        notification_service = create_notification_service(datastore, notification_q, job_id=job_id)
         
         notification_service.send_step_failure_notification(watch_uuid, step_n)
     except Exception as e:

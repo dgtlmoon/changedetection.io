@@ -312,6 +312,9 @@
                         <dt>{{ _('Screenshot') }}</dt>
                         <dd>{{ _('Attached') if selected.has_screenshot else '-' }}</dd>
                         <dt>{{ _('ID') }}</dt><dd><code class="nq-id">{{ selected.id }}</code></dd>
+                        {%- if selected.job_id %}
+                        <dt>{{ _('Job ID') }}</dt><dd><code class="nq-id" id="nq-job-id">{{ selected.job_id }}</code></dd>
+                        {%- endif %}
                         {%- if selected.edited %}
                         <dt>{{ _('Edited') }}</dt>
                         <dd>{{ _('Changed by hand before sending') }}</dd>
@@ -357,9 +360,9 @@
                             {{ attempt_pill(attempt) }} <span class="nq-muted">{{ attempt.at|format_timestamp_timeago }}</span>
                             {%- if attempt.error %}
                             <div class="nq-attempt-headline">{{ attempt.headline }}</div>
-                            {%- if attempt.has_log %}
-                            <details class="nq-attempt-log"><summary>{{ _('Full log') }}</summary><pre class="notification-queue-error">{{ attempt.error }}</pre></details>
                             {%- endif %}
+                            {%- if attempt.full_log %}
+                            <details class="nq-attempt-log"><summary>{{ _('Full log') }}</summary><pre class="notification-queue-error">{{ attempt.full_log }}</pre></details>
                             {%- endif %}
                         </li>
                         {%- endfor %}
