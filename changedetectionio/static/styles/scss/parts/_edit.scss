@@ -373,6 +373,46 @@ hr.settings-divider {
       white-space: nowrap;
     }
   }
+  // The list is for one watch only: said in green (the colours of "Delivered"), with an x to see everything again
+  .nq-watch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.25em 0.45em 0.25em 0.8em;
+    border-radius: 999px;
+    color: #1b6e36;
+    background: #dff3e4;
+    font-size: 0.8rem;
+    font-weight: 600;
+    .nq-watch-pill-text {
+      max-width: 26em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    a {
+      display: inline-flex;
+      padding: 0.15em;
+      border-radius: 50%;
+      color: inherit;
+      &:hover,
+      &:focus-visible {
+        background: rgba(27, 110, 54, 0.18);
+      }
+    }
+    svg {
+      width: 1.05em;
+      height: 1.05em;
+    }
+    @include dark-mode {
+      color: #9be3b0;
+      background: rgba(46, 160, 87, 0.22);
+      a:hover,
+      a:focus-visible {
+        background: rgba(155, 227, 176, 0.2);
+      }
+    }
+  }
   .nq-filter-clear,
   .nq-updated {
     font-size: 0.8rem;

@@ -521,10 +521,6 @@ msgstr "設定"
 msgid "API Key was regenerated."
 msgstr "APIキーが再生成されました。"
 
-#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/templates/notification-log.html
-msgid "Notification debug log"
-msgstr "通知デバッグログ"
-
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
 msgstr "自動スケジューリングが一時停止されました。チェックはキューに追加されません。"
@@ -1661,6 +1657,15 @@ msgid "Service"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "Filtering for watch: %(watch)s"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Remove this filter"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Clear filters"
 msgstr ""
 
@@ -1898,10 +1903,6 @@ msgstr ""
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Choose a notification on the left to see where it went and every attempt made."
 msgstr ""
-
-#: changedetectionio/blueprint/settings/templates/notification-log.html
-msgid "For security this log is emptied on restart."
-msgstr "セキュリティのため、このログは再起動時に消去されます。"
 
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
@@ -5711,8 +5712,8 @@ msgid "Configured list of notifications - Use the \"Add a notification service\"
 msgstr "設定済みの通知一覧 - 「通知サービスを追加」から追加できます。"
 
 #: changedetectionio/templates/_common_fields.html
-msgid "Notification debug logs"
-msgstr "通知デバッグログ"
+msgid "Notification activity"
+msgstr ""
 
 #: changedetectionio/templates/_common_fields.html changedetectionio/templates/edit/include_subtract.html
 msgid "Show advanced help and tips"

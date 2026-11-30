@@ -230,8 +230,6 @@ _configure_plugin_templates()
 csrf = CSRFProtect()
 csrf.init_app(app)
 
-notification_debug_log = []
-
 # Locale for correct presentation of prices etc.
 #
 # Deliberately NOT locale.LC_ALL - LC_COLLATE must stay in the "C" locale.
@@ -1785,10 +1783,6 @@ def check_for_new_version():
 
 
 def notification_runner(worker_id=0):
-    global notification_debug_log
-    import json
-    from datetime import datetime
-
     with app.app_context():
         while not app.config.exit.is_set():
             from changedetectionio import notification_delivery
@@ -1823,7 +1817,6 @@ def notification_runner(worker_id=0):
                 if n_object is None:
                     continue
 
-                now = datetime.now()
                 sent_obj = None
                 send_error = None
 
@@ -1865,12 +1858,9 @@ def notification_runner(worker_id=0):
                         datastore.update_watch(
                             uuid=n_object['uuid'],
                             update_obj={
-                                'last_notification_error': "Notification error detected, goto notification log."
+                                'last_notification_error': "Notification error detected, see the notification activity."
                             },
                         )
-
-                    log_lines = str(e).splitlines()
-                    notification_debug_log += log_lines
 
                     with app.app_context():
                         app.config['watch_check_update_SIGNAL'].send(
@@ -1886,15 +1876,6 @@ def notification_runner(worker_id=0):
                             queue_handler.failed(queued_item, send_error)
                     except Exception as e:
                         logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
-
-                # Process notifications
-                # Shown on the notification log page, without the passwords and tokens of the notification URLs
-                from changedetectionio.notification.masking import mask_sent_notifications
-                notification_debug_log += [
-                    "{} - SENDING - {}".format(now.strftime("%c"), json.dumps(mask_sent_notifications(sent_obj)))
-                ]
-                # Trim the log length
-                notification_debug_log = notification_debug_log[-100:]
 
 
 # Threaded runner, look for new watches to feed into the Queue.

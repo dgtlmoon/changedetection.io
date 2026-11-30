@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""A notification URL's password must not turn up in the log output or on the notification log page."""
+"""A notification URL's password must not turn up in the log output or on the notification activity page."""
 
 import os
 import time
@@ -40,12 +40,18 @@ def test_notification_url_password_is_not_logged(client, live_server, measure_me
         wait_for_all_checks(client)
         assert wait_for_notification_endpoint_output(datastore_path=datastore_path), "The notification was never sent"
 
-        # The worker writes its line to the notification log after the send
+        # The worker moves it to "sent" after the send: then it is on the notification activity page as delivered
+        from changedetectionio import notification_delivery
+        from changedetectionio.notification_delivery import NotificationQuery
+        handler = notification_delivery.get_handler()
+        sent = []
         for _ in range(10):
-            res = client.get(url_for("settings.notification_logs"))
-            if b'SENDING' in res.data:
+            sent = handler.query(NotificationQuery(states=('sent',), watch_uuid=uuid)).items
+            if sent:
                 break
             time.sleep(0.5)
+        assert sent, "Expected the sent notification on the notification activity page"
+        res = client.get(url_for("settings.notifications.queue", watch=uuid, id=sent[0]['id']))
     finally:
         logger.remove(sink)
 
@@ -55,10 +61,9 @@ def test_notification_url_password_is_not_logged(client, live_server, measure_me
     with open(os.path.join(datastore_path, "notification-headers.txt")) as f:
         assert 'Authorization: Basic' in f.read()
 
-    assert b'SENDING' in res.data, "Expected the sent notification on the notification log page"
-    # The rest of what was sent is still there to read
+    # What was sent is there to read
     assert b'ChangeDetection.io Notification - ' in res.data and b'someuser' in res.data
-    assert SECRET.encode() not in res.data, "The notification log page shows the notification URL's password"
+    assert SECRET.encode() not in res.data, "The notification activity page shows the notification URL's password"
 
     assert any('start notifying' in line for line in log_lines), "Expected the send to be logged"
     leaked = [line for line in log_lines if SECRET in line]
