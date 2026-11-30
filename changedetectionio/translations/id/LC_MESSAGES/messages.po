@@ -34,11 +34,6 @@ msgstr ""
 msgid "System settings default (%(browser)s)"
 msgstr "Default pengaturan sistem (%(browser)s)"
 
-#: changedetectionio/blueprint/add_watch_ui/browser_config.py
-#, python-format
-msgid "System settings default (%(browser)s - no live preview)"
-msgstr "Default pengaturan sistem (%(browser)s - tanpa pratinjau langsung)"
-
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 msgid "Add a new web page change detection watch"
 msgstr "Tambahkan monitor perubahan halaman web baru"
@@ -71,11 +66,6 @@ msgstr ""
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 msgid "Select a browser"
 msgstr ""
-
-#: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-#, python-format
-msgid "%(browser)s cannot render a live preview, choose a browser below"
-msgstr "%(browser)s tidak dapat menampilkan pratinjau langsung, pilih browser di bawah"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Select by element"

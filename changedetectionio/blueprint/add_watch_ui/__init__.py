@@ -48,9 +48,6 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             form=form,
             llm_configured=llm_configured,
             llm_intent_watch_placeholder=LLM_INTENT_WATCH_PLACEHOLDER,
-            # Listed but not selectable (the system default when it can't render a preview)
-            unusable_browsers=browser_config.unusable_values(datastore),
-            system_default_browser=browser_config.system_default_description(datastore),
         )
 
     @add_watch_ui_blueprint.route("/snapshot", methods=['POST'])
