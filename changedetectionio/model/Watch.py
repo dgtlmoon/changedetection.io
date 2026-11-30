@@ -1714,7 +1714,8 @@ class model(EntityPersistenceMixin, watch_base):
 
             if self.get('last_notification_error'):
                 txt = safe_jinja.render_fully_escaped(self.get('last_notification_error'))
-                result = f'<div class="notification-error"><a href="{url_for("settings.notification_logs")}">{txt}</a></div>'
+                # To what was sent, tried and failed for this watch only
+                result = f'<div class="notification-error"><a href="{url_for("settings.notifications.queue", watch=self.get("uuid"))}">{txt}</a></div>'
                 output.append(result)
 
         else:

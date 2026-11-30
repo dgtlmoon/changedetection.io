@@ -367,7 +367,6 @@ def test_pages_say_what_they_are_in_the_browser_title(client, live_server, measu
             (url_for("ui.ui_edit.edit_page", uuid=uuid), ' - Edit - My shop'),
             (url_for("imports.import_page"), ' - Import'),
             (url_for("settings.settings_page"), ' - Settings'),
-            (url_for("settings.notification_logs"), ' - Notification debug log'),
             (url_for("settings.notifications.apprise"), ' - Settings - Notifications'),
             (url_for("settings.llm.llm_settings_page"), ' - Settings - AI / LLM / MCP'),
             (url_for("settings.llm.mcp_settings_page"), ' - Settings - AI / LLM / MCP'),

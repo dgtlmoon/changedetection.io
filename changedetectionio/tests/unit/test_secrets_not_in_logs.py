@@ -63,22 +63,6 @@ def test_naming_a_notification_url_in_the_logs_does_not_ask_apprise(monkeypatch)
     assert notification_url_for_logs('null://just-sending-a-null-test-for-the-render-in-RSS')
 
 
-def test_sent_notifications_are_masked_as_a_copy():
-    from changedetectionio.notification.masking import mask_sent_notifications
-
-    url = f'post://someuser:{SECRET}@example.com/notify'
-    sent = [{'title': 'Changed', 'body': 'A change', 'url': url,
-             'original_context': {'watch_url': 'https://example.com', 'notification_urls': [url]}}]
-
-    masked = mask_sent_notifications(sent)
-
-    assert SECRET not in str(masked)
-    assert masked[0]['title'] == 'Changed' and masked[0]['original_context']['watch_url'] == 'https://example.com'
-    # What was sent is still what it was
-    assert sent[0]['url'] == url and sent[0]['original_context']['notification_urls'] == [url]
-    assert mask_sent_notifications(None) == []
-
-
 def test_browser_address_for_logs_drops_the_token_and_proxy():
     from changedetectionio.content_fetchers.base import browser_address_for_logs
 

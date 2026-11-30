@@ -115,7 +115,9 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         """The filters of the address, as arguments for url_for() to come back to the same list"""
         from changedetectionio.notification_delivery import STATES
         states = [state for state in request.args.getlist('state') if state in STATES]
-        return {'state': states or None, 'type': request.args.get('type') or None, 'watch': request.args.get('watch') or None}
+        # (?uuid= is the same as ?watch=)
+        return {'state': states or None, 'type': request.args.get('type') or None,
+                'watch': request.args.get('watch') or request.args.get('uuid') or None}
 
     @notifications_blueprint.route("/queue", methods=['GET'])
     @login_optionally_required
