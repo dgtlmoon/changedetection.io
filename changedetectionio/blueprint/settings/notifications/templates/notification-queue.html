@@ -9,6 +9,12 @@
     {{- url_for('settings.notifications.queue', state=kwargs.get('state', filters.state), type=kwargs.get('type', filters.type),
                 watch=kwargs.get('watch', filters.watch), page=kwargs.get('page'), id=kwargs.get('id'), per_page=kwargs.get('per_page')) -}}
 {%- endmacro -%}
+{#- A long text is cut off (faded out) at 200px by notification-queue.js, which then shows this to open it up.
+    Without JavaScript the text is in the page whole and this stays hidden. #}
+{%- macro show_all_button(target_id) -%}
+    <button type="button" class="nq-copy-inline nq-show-all" data-nq-show-all="{{ target_id }}" data-less="{{ _('Show less') }}" aria-expanded="false" hidden><i data-feather="chevrons-down"></i><span>{{ _('Show all') }}</span></button>
+{%- endmacro -%}
+
 {%- macro state_pill(state, item=None) -%}
     {%- if state == 'sent' -%}
     <span class="nq-pill nq-pill--sent"><i data-feather="check"></i>{{ _('Delivered') }}</span>
@@ -322,7 +328,8 @@
                     <pre class="notification-queue-error" id="nq-rendered-error">{{ rendered.error }}</pre>
                     {%- elif rendered %}
                     <pre class="notification-queue-body nq-rendered" id="nq-rendered-title">{{ rendered.title }}</pre>
-                    <pre class="notification-queue-body nq-rendered" id="nq-rendered-body">{{ rendered.body }}</pre>
+                    <pre class="notification-queue-body nq-rendered" id="nq-rendered-body" data-nq-collapsible>{{ rendered.body }}</pre>
+                    {{ show_all_button('nq-rendered-body') }}
                     {%- if rendered.coloured_by_service %}
                     <p class="nq-muted">{{ _('This service shows the changes in colour: what is marked (removed), (added), (changed), (into) here is a coloured block there.') }}</p>
                     {%- endif %}
@@ -336,7 +343,8 @@
                     {%- if not selected.tokens_rendered %}
                     <h4>{{ _('Template') }}</h4>
                     <pre class="notification-queue-body">{{ selected.title or '' }}</pre>
-                    <pre class="notification-queue-body">{{ selected.body or '' }}</pre>
+                    <pre class="notification-queue-body" id="nq-template-body" data-nq-collapsible>{{ selected.body or '' }}</pre>
+                    {{ show_all_button('nq-template-body') }}
                     {%- endif %}
 
                     <h4>{{ _('Attempts') }}</h4>

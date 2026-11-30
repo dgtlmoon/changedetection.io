@@ -1,6 +1,6 @@
 // The notification activity page (blueprint/settings/notifications/templates/notification-queue.html). Everything there is a
 // link or a form and works without this, here is only: the filters as a dialog, the row menus closing again,
-// "Copy ID", and the "Items per page" choice applying itself.
+// "Copy ID", the "Items per page" choice applying itself, and a long notification body cut off until "Show all".
 $(function () {
     const dialog = document.getElementById('nq-filters');
     if (dialog && dialog.showModal) {
@@ -46,6 +46,27 @@ $(function () {
         } else {
             done();
         }
+    });
+
+    // A long body would push everything under it off the page: cut off (and faded out) at this height until
+    // "Show all". A little slack, so that what is shown by "Show all" is never just a line or two.
+    const COLLAPSED_HEIGHT = 200;
+    $('[data-nq-show-all]').each(function () {
+        const button = this;
+        const label = button.querySelector('span');
+        const text = document.getElementById(button.dataset.nqShowAll);
+        if (!text) return;
+        text.classList.add('nq-collapsible');
+        if (text.scrollHeight <= COLLAPSED_HEIGHT + 40) return;
+        const more = label.textContent;
+        text.classList.add('nq-collapsed');
+        button.hidden = false;
+        $(button).on('click', function () {
+            const collapsed = text.classList.toggle('nq-collapsed');
+            button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            button.classList.toggle('nq-show-all--open', !collapsed);
+            label.textContent = collapsed ? more : button.dataset.less;
+        });
     });
 
     $('[data-nq-autosubmit]').on('change', function () {

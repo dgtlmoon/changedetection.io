@@ -1619,6 +1619,14 @@ msgid "Back to settings"
 msgstr "設定に戻る"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Show less"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Show all"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Delivered"
 msgstr ""
 
