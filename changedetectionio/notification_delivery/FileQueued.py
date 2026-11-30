@@ -57,6 +57,8 @@ from urllib.parse import quote
 
 from loguru import logger
 
+from changedetectionio.notification.masking import trim_sender_log
+
 from . import (HANDLER_FILE, STATE_FAILED, STATE_QUEUED, STATE_SENT, STATES, NotificationHardFail, NotificationPage,
                NotificationQuery, NotificationQueueHandler)
 
@@ -110,6 +112,8 @@ _PASSING_ERRNOS = (errno.EBUSY, errno.ESTALE, errno.EAGAIN, errno.ETIMEDOUT)
 _PATIENCE = (0.02, 0.05, 0.1, 0.2, 0.4)
 # A queued notification that could not be taken for sending is tried again after this many seconds
 CLAIM_RETRY_SECONDS = 60
+# The most that is kept of one attempt's error or sender log
+ATTEMPT_LOG_MAX_CHARS = 2000
 
 
 def _patiently(operation, *args):
@@ -499,7 +503,12 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if not parsed:
             return
         now = int(time.time())
-        url = self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), {'at': now, 'ok': True})
+        attempt = {'at': now, 'ok': True}
+        # The sender's own debug log of this send, the same for every one of sent_objs
+        sender_log = next((s.get('sender_log') for s in sent_objs or [] if isinstance(s, dict) and s.get('sender_log')), None)
+        if sender_log:
+            attempt['log'] = trim_sender_log(sender_log, ATTEMPT_LOG_MAX_CHARS)
+        url = self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), attempt)
         self._log('SENT', parsed, int(parsed.group('attempts')) + 1, url=url)
         self._move(QUEUE_DIR, filename, SENT_DIR, f"{parsed.group('id')}.a{int(parsed.group('attempts')) + 1}.t{now}.json")
         self._prune_sent()
@@ -513,7 +522,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         attempts = int(parsed.group('attempts')) + 1
         # What to do about it, where the error says (a check that refused the notification), else the error itself
         url = self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename),
-                                   {'at': now, 'ok': False, 'error': str(getattr(error, 'user_message', None) or error)[:4000]})
+                                   {'at': now, 'ok': False,
+                                    'error': trim_sender_log(getattr(error, 'user_message', None) or error, ATTEMPT_LOG_MAX_CHARS,
+                                                             keep_last_problem=True)})
         self._log('FAILED', parsed, attempts, error, url=url)
         delays = retry_delays()
         if isinstance(error, NotificationHardFail):
@@ -862,6 +873,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             # From a "Send test notification" button
             'is_test': bool(data.get('is_test')),
             'watch_url': data.get('watch_url'),
+            # The check that made it: every notification of that one check has the same
+            'job_id': data.get('job_id'),
             'url_masked': mask_notification_url(urls[0]) if urls else None,
             'attempts_log': data.get('attempts_log') or [],
             'has_screenshot': bool(self._screenshot_path(which, FILENAME_RE.match(filename))),

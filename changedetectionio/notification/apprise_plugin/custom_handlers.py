@@ -61,6 +61,7 @@ from loguru import logger
 from requests.structures import CaseInsensitiveDict
 
 from changedetectionio.validate_url import is_private_hostname, is_url_private_or_parser_confused
+from changedetectionio.notification.masking import notification_url_for_logs
 
 SUPPORTED_HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head"}
 
@@ -214,7 +215,7 @@ def apprise_http_custom_handler(
     if not os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', '').lower() in ('true', '1', 'yes'):
         if is_url_private_or_parser_confused(url):
             raise ValueError(
-                f"Notification target '{url}' is a private/reserved address "
+                f"Notification target '{notification_url_for_logs(url)}' is a private/reserved address "
                 f"or contains a parser-differential payload. "
                 f"Set ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
             )
@@ -230,5 +231,5 @@ def apprise_http_custom_handler(
 
     response.raise_for_status()
 
-    logger.info(f"Successfully sent custom notification to {url}")
+    logger.info(f"Successfully sent custom notification to {notification_url_for_logs(url)}")
     return True

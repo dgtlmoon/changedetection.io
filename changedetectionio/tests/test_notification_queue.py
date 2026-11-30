@@ -1052,3 +1052,65 @@ def test_notification_looked_at_while_the_runner_moves_it(client, live_server, m
     monkeypatch.setattr(handler, '_find', real_find)
     assert handler.delete(item_id)
     assert handler.get_item(item_id) is None
+
+
+def test_sent_notification_keeps_the_senders_debug_log(client, live_server, measure_memory_usage, datastore_path, handler):
+    """What the sender logged while it delivered a notification is kept with that attempt and shown as its
+    "Full log", for one that worked as well as one that failed."""
+    from changedetectionio.notification.handler import process_notification
+
+    datastore = live_server.app.config['DATASTORE']
+    target = (url_for('test_notification_endpoint', _external=True).replace('http://', 'post://someuser:PASSs3cret@')
+              + '?token=QRYs3cret&+X-Api-Key=HDRs3cret')
+    handler.put(_n_object(None, [target]))
+    item = handler.notification_q.get()
+    n_object = handler.load(item)
+
+    handler.sent(item, process_notification(n_object, datastore))
+
+    sent = handler.list_sent()
+    assert len(sent) == 1
+    with open(os.path.join(handler._dir('sent'), [n for n in _names(handler, 'sent') if n.endswith('.json')][0])) as f:
+        attempt = json.load(f)['attempts_log'][0]
+    assert attempt['ok'] is True and ' - DEBUG - ' in attempt['log'], "The sender's debug lines are in the file"
+
+    page = client.get(url_for('settings.notifications.queue', state='sent', id=sent[0]['id'])).get_data(as_text=True)
+    assert 'nq-attempt-log' in page and ' - DEBUG - ' in page
+
+    # ... and one that fails: the address it could not reach is in what the sender says, the secrets of it are not
+    handler.put(_n_object(None, [target.replace('?token=', 'PATHs3cret-is-not-there?token=').replace(
+        'test_notification_endpoint', 'no-such-endpoint')]))
+    item = handler.notification_q.get()
+    with pytest.raises(Exception) as failure:
+        process_notification(handler.load(item), datastore)
+    handler.failed(item, failure.value)
+
+    everything = page + client.get(url_for('settings.notifications.queue', id=item['spool_file'].split('.')[0])).get_data(as_text=True)
+    for name in _names(handler, 'queue') + _names(handler, 'sent'):
+        with open(os.path.join(handler.base_path, 'queue' if name in _names(handler, 'queue') else 'sent', name)) as f:
+            everything += json.dumps(json.load(f)['attempts_log'])
+    assert ' - WARNING - ' in everything
+    for secret in ('PASSs3cret', 'QRYs3cret', 'HDRs3cret', 'PATHs3cret'):
+        assert secret not in everything
+
+
+def test_notification_says_which_job_made_it(client, live_server, measure_memory_usage, datastore_path, handler):
+    """Every check that is queued has an ID of its own, and each notification that check makes (one for every
+    notification URL) is kept with it and shows it."""
+    from changedetectionio.notification_service import create_notification_service
+    from changedetectionio.queuedWatchMetaData import PrioritizedItem
+
+    first, second = PrioritizedItem(priority=1, item={'uuid': 'a'}), PrioritizedItem(priority=1, item={'uuid': 'a'})
+    job_id = first.item['job_id']
+    assert job_id and job_id != second.item['job_id']
+    # Put back in line, it is still the same job
+    assert PrioritizedItem(priority=1000, item=first.item).item['job_id'] == job_id
+
+    service = create_notification_service(live_server.app.config['DATASTORE'], handler.notification_q, job_id=job_id)
+    service._enqueue(_n_object(None, ['json://first.example/', 'json://second.example/']))
+
+    queued = handler.list_queued()
+    assert len(queued) == 2
+    assert [handler.get_item(item['id'])['job_id'] for item in queued] == [job_id, job_id]
+    page = client.get(url_for('settings.notifications.queue', id=queued[0]['id'])).get_data(as_text=True)
+    assert f'id="nq-job-id">{job_id}<' in page

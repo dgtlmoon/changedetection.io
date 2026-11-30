@@ -4,7 +4,7 @@ import re
 from loguru import logger
 from urllib.parse import urlparse
 from .email_helpers import as_monospaced_html_email
-from .masking import notification_url_for_logs
+from .masking import notification_url_for_logs, strip_notification_secrets
 from ..diff import HTML_REMOVED_STYLE, REMOVED_PLACEMARKER_OPEN, REMOVED_PLACEMARKER_CLOSED, ADDED_PLACEMARKER_OPEN, HTML_ADDED_STYLE, \
     ADDED_PLACEMARKER_CLOSED, CHANGED_INTO_PLACEMARKER_OPEN, CHANGED_INTO_PLACEMARKER_CLOSED, CHANGED_PLACEMARKER_OPEN, \
     CHANGED_PLACEMARKER_CLOSED, HTML_CHANGED_STYLE, HTML_CHANGED_INTO_STYLE
@@ -558,6 +558,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                 prepared.append(finished)
         return prepared
 
+    used_urls = []
     with (apprise.LogCapture(level=apprise.logging.DEBUG) as logs):
         for url in n_object['notification_urls']:
 
@@ -585,6 +586,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                                                   watch_uuid=n_object.get('uuid')), datastore)
             # Never the URL itself, its password or token would be in the logs with it
             logger.info(f">> Process Notification: AppRise start notifying '{notification_url_for_logs(url)}'")
+            used_urls.append(url)
 
 #@todo on null:// (only if its a 1 url with null) probably doesnt need to actually .add/setup/etc
             sent_objs.append({'title': n_title,
@@ -620,11 +622,18 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                     )
 
         # Returns empty string if nothing found, multi-line string otherwise
-        log_value = logs.getvalue()
+        # Without the passwords and tokens of the notification URLs: the sender hides them where it names the URL,
+        # not in the address it really posts to. This text ends in the application log, the error and the
+        # attempt's "Full log".
+        log_value = strip_notification_secrets(logs.getvalue(), used_urls)
 
         if log_value and ('WARNING' in log_value or 'ERROR' in log_value):
             logger.critical(log_value)
             raise Exception(log_value)
+
+        # What the sender said while it worked, kept with the attempt (the notification activity's "Full log")
+        for sent in sent_objs:
+            sent['sender_log'] = log_value
 
     # Return what was sent for better logging - after the for loop
     return sent_objs

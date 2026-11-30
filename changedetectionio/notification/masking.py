@@ -42,3 +42,89 @@ def notification_url_for_logs(url):
     except Exception:
         pass
     return '****'
+
+
+# Apprise's own options of a notification URL, what they are set to is never a secret
+_PLAIN_OPTIONS = frozenset(('format', 'overflow', 'retry', 'wait', 'optional', 'cto', 'rto', 'verify', 'method', 'emojis', 'tz'))
+_URL_PARTS = None
+MASKED = '****'
+
+
+def _url_words(url):
+    """Every part of a URL between its separators, as written and decoded"""
+    global _URL_PARTS
+    import re
+    from urllib.parse import unquote_plus
+    if _URL_PARTS is None:
+        _URL_PARTS = re.compile(r'[/?&=:@#,\s]+')
+    words = set()
+    for form in (url, unquote_plus(url)):
+        for word in _URL_PARTS.split(form):
+            words.add(word)
+            words.add(unquote_plus(word))
+    words.discard('')
+    return words
+
+
+def notification_url_secrets(url):
+    """The parts of a notification URL that are not to be shown: everything of it that its masked form
+    (mask_notification_url(), what Apprise marks as private) leaves out, and the value of any header it sets."""
+    from urllib.parse import urlsplit, unquote
+    url = (url or '').strip()
+    if not url:
+        return set()
+    shown = _url_words(mask_notification_url(url))
+    query = urlsplit(url).query if '://' in url else ''
+    plain = set()
+    secrets = set()
+    for pair in query.split('&'):
+        # (not parse_qsl: the + of ?+X-Api-Key= is what says that it is a header)
+        key, _, value = pair.partition('=')
+        key = unquote(key)
+        if not key or not value:
+            continue
+        if key.lower() in _PLAIN_OPTIONS:
+            plain |= _url_words(value)
+        elif key[:1] in '+-:':
+            # A header or a field that is sent along, an API key more often than not
+            secrets |= _url_words(value)
+        # (the name of an option says nothing)
+        plain |= _url_words(key) | {key, key.lstrip('+-:')}
+    secrets |= _url_words(url) - shown - plain
+    scheme = url.split('://', 1)[0] if '://' in url else ''
+    # Too short to tell from ordinary text, and would take the log apart
+    return {s for s in secrets if len(s) >= 3 and s != scheme and s != MASKED}
+
+
+def strip_notification_secrets(text, urls):
+    """A text (what the sender logged, an error) without the secrets of these notification URLs. The sender
+    hides them where it names the URL, not where it logs the address it really posts to or what came back."""
+    from urllib.parse import quote
+    if not text:
+        return text
+    secrets = set()
+    for url in urls or []:
+        try:
+            secrets |= notification_url_secrets(url)
+        except Exception:
+            # Never the unmasked text because a URL could not be read
+            return MASKED
+    for secret in sorted(secrets, key=len, reverse=True):
+        for form in {secret, quote(secret, safe='')}:
+            text = text.replace(form, MASKED)
+    return text
+
+
+def trim_sender_log(text, limit, keep_last_problem=False):
+    """At most `limit` characters of a sender's log, saying so when some of it was left out. With
+    keep_last_problem its last warning or error line is kept after that: it is what the failure is told by."""
+    text = str(text or '')
+    if len(text) <= limit:
+        return text
+    trimmed = text[:limit].rstrip() + f"\n... (trimmed at {limit} chars)"
+    if keep_last_problem:
+        problems = [line for line in text[limit:].splitlines()
+                    if ' - WARNING - ' in line or ' - ERROR - ' in line or ' - CRITICAL - ' in line]
+        if problems:
+            trimmed += "\n" + problems[-1][:limit]
+    return trimmed
