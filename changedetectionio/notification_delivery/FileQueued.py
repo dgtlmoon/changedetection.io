@@ -39,9 +39,12 @@ the plain way, it is never dropped for that.
 The screenshot is copied when the notification is queued (a watch's screenshot file is overwritten by its next
 check), so a retry hours later still attaches the one that belongs to it.
 
-notifications.log in the same directory has one line per attempt (NOTIFICATION_LOG=off for none), with where it
-went only as far as is safe to write down.
+notifications.log in the same directory has one line per attempt (NOTIFICATION_LOG=off for none): the time with
+the system's UTC offset, how it went, and where it went only as far as is safe to write down (the service and the
+host of the notification URL, nothing else of it). At ROTATE_NOTIFICATION_LOG_MB (5, 0 for never) it becomes
+notifications.log.1, the one before that .2, and so on up to .10.
 """
+import errno
 import heapq
 import json
 import os
@@ -64,10 +67,16 @@ STATE_DIRS = {STATE_QUEUED: QUEUE_DIR, STATE_FAILED: FAIL_DIR, STATE_SENT: SENT_
 # In fail/: when the failed list was last looked at, see acknowledge_failed()
 SEEN_MARKER = '.seen'
 
-_ID = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)-(?P<rand>[a-z0-9]{6,16})'
+# What a notification's name and its screenshot's name both start with
+_ID_START = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)'
+_ID = rf'{_ID_START}-(?P<rand>[a-z0-9]{{6,16}})'
 ID_RE = re.compile(rf'^{_ID}$')
 FILENAME_RE = re.compile(rf'^(?P<id>{_ID})\.a(?P<attempts>\d{{1,4}})\.(?P<state>[ts])(?P<t>\d{{1,12}})\.json$')
 SCREENSHOT_EXTENSIONS = ('.png', '.jpeg', '.jpg', '.webp')
+# A notification's copy of the screenshot: the notification's ID with "screenshot" where its random part is.
+# Made from the same parts as FILENAME_RE and from SCREENSHOT_EXTENSIONS, see _screenshot_prefix()
+_SCREENSHOT_EXTENSIONS_RE = '|'.join(re.escape(extension) for extension in SCREENSHOT_EXTENSIONS)
+SCREENSHOT_RE = re.compile(rf'^(?P<prefix>{_ID_START}-screenshot)(?P<extension>{_SCREENSHOT_EXTENSIONS_RE})$')
 # Less free space than this where the queue is kept: nothing more is written, notifications are sent the plain way
 MIN_FREE_BYTES = 50 * 1024 * 1024
 _UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
@@ -93,12 +102,54 @@ def retry_delays():
         return [60, 300, 1800, 7200]
 
 
+# Errors that pass by themselves. On Windows a file that anything else has open (someone reading it, a virus
+# scanner, an indexer) cannot be renamed or removed for that moment. On a network volume (NFS, SMB) a file can be
+# busy, or its handle stale, for a moment.
+_PASSING_WINERRORS = (5, 32, 33)
+_PASSING_ERRNOS = (errno.EBUSY, errno.ESTALE, errno.EAGAIN, errno.ETIMEDOUT)
+_PATIENCE = (0.02, 0.05, 0.1, 0.2, 0.4)
+# A queued notification that could not be taken for sending is tried again after this many seconds
+CLAIM_RETRY_SECONDS = 60
+
+
+def _patiently(operation, *args):
+    """operation(*args) (a rename, a replace, a remove), tried again for a little under a second when it fails
+    with something that passes by itself. Everything else is raised straight away."""
+    for wait in _PATIENCE + (None,):
+        try:
+            return operation(*args)
+        except OSError as e:
+            passing = getattr(e, 'winerror', None) in _PASSING_WINERRORS or e.errno in _PASSING_ERRNOS
+            if wait is None or not passing:
+                raise
+            time.sleep(wait)
+
+
+def _to_disk(f):
+    """This one file's content on the disk (an fsync of the file, not of the filesystem) before it gets its name:
+    after a power cut the name is never there with an empty file behind it."""
+    try:
+        f.flush()
+        os.fsync(f.fileno())
+    except OSError as e:
+        # Some network and FUSE volumes have no fsync: written as before
+        logger.trace(f"No fsync for {getattr(f, 'name', f)}: {e}")
+
+
 def _write_json(path, data):
     # A .tmp in the same directory, then a rename: a reader never sees half a file
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f, default=str)
-    os.replace(tmp, path)
+        _to_disk(f)
+    _patiently(os.replace, tmp, path)
+
+
+def _same_file(a, b):
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
 
 
 _time_ns_lock = threading.Lock()
@@ -118,6 +169,21 @@ def _unique_time_ns():
 
 
 _create_lock = threading.Lock()
+# notifications.log is rotated and written by one thread at a time
+_log_lock = threading.Lock()
+# How many rotated notifications.log.N are kept, the oldest is dropped
+LOG_FILES_KEPT = 10
+
+
+def _rotate_log(path):
+    """notifications.log -> .1 -> .2 ... once it is over ROTATE_NOTIFICATION_LOG_MB (0: it is never rotated)"""
+    max_bytes = max(0, _int_env('ROTATE_NOTIFICATION_LOG_MB', 5)) * 1024 * 1024
+    if not max_bytes or not os.path.isfile(path) or os.path.getsize(path) <= max_bytes:
+        return
+    for n in range(LOG_FILES_KEPT - 1, 0, -1):
+        if os.path.isfile(f"{path}.{n}"):
+            os.replace(f"{path}.{n}", f"{path}.{n + 1}")
+    os.replace(path, f"{path}.1")
 
 
 def _create_file(path, write):
@@ -125,22 +191,29 @@ def _create_file(path, write):
     already, it is never overwritten."""
     tmp = path + '.tmp'
     write(tmp)
+    # (opened for writing: Windows has no fsync for a file opened to read)
+    with open(tmp, 'rb+') as f:
+        _to_disk(f)
     try:
         try:
             # A hard link only succeeds when the name is free, and the file is complete the moment it has the name
             os.link(tmp, path)
             return
         except FileExistsError:
+            # On a network volume the answer to a link that was made can be lost, and the one sent again finds
+            # the name taken: by this very file, so it was made
+            if _same_file(tmp, path):
+                return
             raise
         except OSError:
             # No hard links here (some network and FUSE volumes): look and rename, with nobody else in between
             with _create_lock:
                 if os.path.exists(path):
                     raise FileExistsError(path)
-                os.replace(tmp, path)
+                _patiently(os.replace, tmp, path)
     finally:
         try:
-            os.remove(tmp)
+            _patiently(os.remove, tmp)
         except OSError:
             pass
 
@@ -188,6 +261,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                         self._remove(os.path.join(self._dir(which), name))
             self._prune_failed()
             self._unclaim_interrupted()
+            self._remove_orphaned_screenshots()
             now = int(time.time())
             waiting = []
             for entry in self._entries(QUEUE_DIR):
@@ -215,7 +289,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             return self.notification_q.put(n_object)
 
         try:
-            if shutil.disk_usage(self.base_path).free < MIN_FREE_BYTES:
+            usage = shutil.disk_usage(self.base_path)
+            # (a total of 0 is a volume that does not say how big it is, as some network and FUSE ones don't)
+            if usage.total and usage.free < MIN_FREE_BYTES:
                 logger.error(f"Less than {MIN_FREE_BYTES // (1024 * 1024)}MB free in {self.base_path}, notifications are sent without the file queue")
                 return self.notification_q.put(n_object)
         except OSError:
@@ -301,12 +377,15 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             parsed = FILENAME_RE.match(filename)
             stored = dict(data, notification_urls=[url], engine='apprise', attempts_log=[])
             screenshot_path = None
+            # Only once it is made: until then a file of that name is somebody else's
+            screenshot_made = False
             try:
                 if screenshot:
                     extension = os.path.splitext(screenshot_name or '')[1].lower()
                     extension = extension if extension in SCREENSHOT_EXTENSIONS else '.png'
                     screenshot_path = os.path.join(self._dir(QUEUE_DIR), _screenshot_prefix(parsed) + extension)
                     self._copy_screenshot(screenshot, first_screenshot, screenshot_path)
+                    screenshot_made = True
                     stored['screenshot_file'] = os.path.basename(screenshot_path)
                     stored['screenshot_name'] = screenshot_name
                 _write_json_new(os.path.join(self._dir(QUEUE_DIR), filename), stored)
@@ -314,9 +393,11 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             except FileExistsError:
                 # A name that is taken (a file of another run with a clock that went back): never written over,
                 # the next one is tried
+                if screenshot_made:
+                    self._remove(screenshot_path)
                 continue
             except Exception:
-                if screenshot_path:
+                if screenshot_made:
                     self._remove(screenshot_path)
                 raise
         raise OSError("No free name for the notification's file")
@@ -329,6 +410,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 os.link(first_screenshot, path)
                 return
             except FileExistsError:
+                if _same_file(first_screenshot, path):
+                    return
                 raise
             except OSError:
                 pass
@@ -367,12 +450,15 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if parsed:
             claimed = f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json"
             try:
-                os.rename(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), claimed))
+                _patiently(os.rename, os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), claimed))
             except FileNotFoundError:
                 logger.debug(f"Queued notification {filename} is gone (deleted, moved or taken by another runner), nothing to send")
                 return None
             except OSError as e:
-                logger.error(f"Queued notification {filename} could not be claimed for sending: {e}")
+                # Still there and still to be sent: back in line, not left until the next start
+                logger.error(f"Queued notification {filename} could not be claimed for sending, trying again in {CLAIM_RETRY_SECONDS}s: {e}")
+                with self._lock:
+                    heapq.heappush(self._waiting, (int(time.time()) + CLAIM_RETRY_SECONDS, filename))
                 return None
             # sent() / failed() are told about the file under the name it has now
             filename = item['spool_file'] = claimed
@@ -413,8 +499,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if not parsed:
             return
         now = int(time.time())
-        self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), {'at': now, 'ok': True})
-        self._log('SENT', parsed, int(parsed.group('attempts')) + 1)
+        url = self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), {'at': now, 'ok': True})
+        self._log('SENT', parsed, int(parsed.group('attempts')) + 1, url=url)
         self._move(QUEUE_DIR, filename, SENT_DIR, f"{parsed.group('id')}.a{int(parsed.group('attempts')) + 1}.t{now}.json")
         self._prune_sent()
 
@@ -426,9 +512,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         now = int(time.time())
         attempts = int(parsed.group('attempts')) + 1
         # What to do about it, where the error says (a check that refused the notification), else the error itself
-        self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename),
-                             {'at': now, 'ok': False, 'error': str(getattr(error, 'user_message', None) or error)[:4000]})
-        self._log('FAILED', parsed, attempts, error)
+        url = self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename),
+                                   {'at': now, 'ok': False, 'error': str(getattr(error, 'user_message', None) or error)[:4000]})
+        self._log('FAILED', parsed, attempts, error, url=url)
         delays = retry_delays()
         if isinstance(error, NotificationHardFail):
             # Nothing that waiting would fix
@@ -438,7 +524,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             not_before = now + delays[attempts - 1]
             new_name = f"{parsed.group('id')}.a{attempts}.t{not_before}.json"
             try:
-                os.replace(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), new_name))
+                _patiently(os.replace, os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), new_name))
             except OSError as e:
                 logger.error(f"Queued notification {filename} could not be kept for another attempt: {e}")
                 return
@@ -464,31 +550,42 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
     @staticmethod
     def _remove(path):
         try:
-            os.remove(path)
+            _patiently(os.remove, path)
         except OSError:
             pass
 
     @staticmethod
     def _record_attempt(path, attempt):
+        """Returns the notification URL of the file (for the log line of this attempt), None when it could not be read"""
         try:
             with open(path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             data.setdefault('attempts_log', []).append(attempt)
             _write_json(path, data)
-        except (OSError, ValueError) as e:
+            return (data.get('notification_urls') or [None])[0]
+        except (OSError, ValueError, AttributeError) as e:
             logger.debug(f"Could not record the attempt in {path}: {e}")
+        return None
 
     def _move(self, from_dir, filename, to_dir, new_name):
         parsed = FILENAME_RE.match(filename)
+        screenshot = moved_screenshot = None
         try:
             # The screenshot first: a JSON never arrives somewhere without it
             screenshot = self._screenshot_path(from_dir, parsed)
             if screenshot:
-                os.replace(screenshot, os.path.join(self._dir(to_dir), os.path.basename(screenshot)))
-            os.replace(os.path.join(self._dir(from_dir), filename), os.path.join(self._dir(to_dir), new_name))
+                moved_screenshot = os.path.join(self._dir(to_dir), os.path.basename(screenshot))
+                _patiently(os.replace, screenshot, moved_screenshot)
+            _patiently(os.replace, os.path.join(self._dir(from_dir), filename), os.path.join(self._dir(to_dir), new_name))
             return True
         except OSError as e:
             logger.error(f"Notification {filename} could not be moved to {to_dir}/: {e}")
+            if moved_screenshot and os.path.isfile(moved_screenshot):
+                # The notification stayed where it was, its screenshot goes back to it
+                try:
+                    _patiently(os.replace, moved_screenshot, screenshot)
+                except OSError as back_error:
+                    logger.error(f"The screenshot of notification {filename} could not be put back in {from_dir}/: {back_error}")
             return False
 
     def _screenshot_path(self, which, parsed):
@@ -510,32 +607,76 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             if parsed.group('state') != 's':
                 continue
             attempts = int(parsed.group('attempts')) + 1
+            sent_at = self._sent_at(os.path.join(self._dir(QUEUE_DIR), name))
+            if sent_at is not None:
+                # It did go out, only its move to sent/ did not happen: finished now, not sent a second time
+                logger.info(f"Notification {parsed.group('id')} was sent before the application stopped, moved to sent")
+                self._move(QUEUE_DIR, name, SENT_DIR, f"{parsed.group('id')}.a{attempts}.t{sent_at}.json")
+                continue
             self._record_attempt(os.path.join(self._dir(QUEUE_DIR), name),
                                  {'at': now, 'ok': False, 'error': 'The application stopped while this was being sent'})
             if attempts <= len(retry_delays()):
                 try:
-                    os.replace(os.path.join(self._dir(QUEUE_DIR), name),
+                    _patiently(os.replace, os.path.join(self._dir(QUEUE_DIR), name),
                                os.path.join(self._dir(QUEUE_DIR), f"{parsed.group('id')}.a{attempts}.t{now}.json"))
                 except OSError as e:
                     logger.error(f"Queued notification {name} could not be put back for another attempt: {e}")
             else:
                 self._to_failed(name, attempts)
 
-    def _log(self, result, parsed, attempts, error=None):
-        """One line per attempt in notifications.log. Only what a name has in it: never the notification URL."""
+    @staticmethod
+    def _sent_at(path):
+        """When the notification in this file went out, None when its last attempt is not one that worked.
+        sent() writes that attempt down before it moves the file."""
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                attempts_log = json.load(f).get('attempts_log') or []
+            last = attempts_log[-1] if attempts_log else {}
+            if last.get('ok') is True:
+                return int(last.get('at') or time.time())
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+        return None
+
+    def _remove_orphaned_screenshots(self):
+        """At startup: screenshot copies whose notification is not there (the application stopped between writing
+        the two, or between moving the two). Nothing else would ever remove them."""
+        for which in (QUEUE_DIR, FAIL_DIR, SENT_DIR):
+            try:
+                names = os.listdir(self._dir(which))
+            except OSError:
+                continue
+            wanted = {_screenshot_prefix(parsed) for parsed in map(FILENAME_RE.match, names) if parsed}
+            for name in names:
+                screenshot = SCREENSHOT_RE.match(name)
+                if screenshot and screenshot.group('prefix') not in wanted:
+                    logger.debug(f"Removing a screenshot in {which}/ that belongs to no notification: {name}")
+                    self._remove(os.path.join(self._dir(which), name))
+
+    def _log(self, result, parsed, attempts, error=None, url=None):
+        """One line per attempt in notifications.log. Of the notification URL only its service and host (as in the
+        application's own log), never its path, user, password or tokens."""
         if (os.getenv('NOTIFICATION_LOG') or 'on').strip().lower() in ('off', 'false', '0', 'no'):
             return
+        # (%z: the UTC offset of the timezone the system, or its container, runs with)
         line = (f"{time.strftime('%Y-%m-%d %H:%M:%S%z')} {result} {parsed.group('id')} "
                 f"{parsed.group('type')}#{parsed.group('index')} watch={parsed.group('watch')} attempt={attempts}")
+        if url:
+            from changedetectionio.notification.masking import notification_url_for_logs
+            line += f" to={notification_url_for_logs(str(url))}"
         if error is not None:
             line += ' ' + ' '.join(str(error).split())[:500]
         path = os.path.join(self.base_path, 'notifications.log')
         try:
-            # Kept to a few MB: the one before is kept as .1
-            if os.path.isfile(path) and os.path.getsize(path) > 5 * 1024 * 1024:
-                os.replace(path, path + '.1')
-            with open(path, 'a', encoding='utf-8') as f:
-                f.write(line + '\n')
+            # Two that rotate at once would have the second put the new, nearly empty log over the .1
+            with _log_lock:
+                try:
+                    _rotate_log(path)
+                except OSError:
+                    # Someone has it open (Windows): it grows on, the line is still written
+                    pass
+                with open(path, 'a', encoding='utf-8') as f:
+                    f.write(line + '\n')
         except OSError as e:
             logger.debug(f"notifications.log could not be written: {e}")
 
@@ -544,7 +685,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if not parsed:
             # Not one of ours by its name: kept, under a name that says so
             try:
-                os.replace(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(FAIL_DIR), filename + '.bad'))
+                _patiently(os.replace, os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(FAIL_DIR), filename + '.bad'))
             except OSError:
                 pass
             return
@@ -592,12 +733,17 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 self._remove_item(FAIL_DIR, name)
 
     def _remove_item(self, which, filename):
+        """Returns False when the notification's file is still there afterwards"""
         parsed = FILENAME_RE.match(filename)
-        self._remove(os.path.join(self._dir(which), filename))
+        path = os.path.join(self._dir(which), filename)
+        self._remove(path)
+        if os.path.exists(path):
+            return False
         if parsed:
             screenshot = self._screenshot_path(which, parsed)
             if screenshot:
                 self._remove(screenshot)
+        return True
 
     def _find(self, item_id, dirs=(QUEUE_DIR, FAIL_DIR, SENT_DIR)):
         """(directory, filename) of a notification by its ID, (None, None) when it is nowhere. The ID is matched
@@ -759,7 +905,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             # Taken out of the runners' reach while it is changed, the way a runner takes it: only one can
             held = os.path.join(self._dir(QUEUE_DIR), f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json")
             try:
-                os.rename(path, held)
+                _patiently(os.rename, path, held)
             except OSError:
                 return False
         changed = False
@@ -783,7 +929,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 # Back under the name it had, and back in line: a runner that came for it meanwhile found
                 # nothing and let it go
                 try:
-                    os.rename(held, path)
+                    _patiently(os.rename, held, path)
                     if int(parsed.group('t')) <= time.time():
                         self.notification_q.put({'spool_file': filename, 'uuid': None if parsed.group('watch') == 'none' else parsed.group('watch')})
                     else:
@@ -847,10 +993,21 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             # Taken the way a runner takes it, so that it cannot go out while it is being thrown away
             held = f"{parsed.group('id')}.a{parsed.group('attempts')}.s{int(time.time())}.json"
             try:
-                os.rename(os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), held))
+                _patiently(os.rename, os.path.join(self._dir(QUEUE_DIR), filename), os.path.join(self._dir(QUEUE_DIR), held))
             except OSError:
                 return False
-            filename = held
-        self._remove_item(which, filename)
+            if not self._remove_item(QUEUE_DIR, held):
+                # Could not be removed: back under its name and back in line, as it was. Left as "being sent"
+                # it would go out at the next start.
+                logger.error(f"Queued notification {item_id} could not be deleted")
+                try:
+                    _patiently(os.rename, os.path.join(self._dir(QUEUE_DIR), held), os.path.join(self._dir(QUEUE_DIR), filename))
+                    with self._lock:
+                        heapq.heappush(self._waiting, (int(parsed.group('t')), filename))
+                except OSError as e:
+                    logger.error(f"Queued notification {item_id} could not be put back after it could not be deleted: {e}")
+                return False
+            return True
+        removed = self._remove_item(which, filename)
         self._recount_failed()
-        return True
+        return removed

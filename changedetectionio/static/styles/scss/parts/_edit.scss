@@ -201,6 +201,30 @@ hr.settings-divider {
   .notification-queue-body + .notification-queue-body {
     margin-top: 0.4em;
   }
+  // A long body (notification-queue.js): whole, with no scrollbar of its own, once it is opened with "Show all";
+  // until then cut off at 200px and faded out towards the cut
+  .notification-queue-body.nq-collapsible {
+    max-height: none;
+    &.nq-collapsed {
+      box-sizing: border-box;
+      max-height: 200px;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+      mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    }
+  }
+  .nq-show-all {
+    margin-right: 0.4em;
+    &[hidden] {
+      display: none !important;
+    }
+    svg {
+      transition: transform 0.15s ease;
+    }
+    &.nq-show-all--open svg {
+      transform: rotate(180deg);
+    }
+  }
 
   // A waiting notification being changed before it is sent
   .nq-edit-dialog {
