@@ -700,25 +700,27 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         except OSError:
             return []
 
+    @staticmethod
+    def _entry(name, now):
+        """What a notification's file name says about it"""
+        parsed = FILENAME_RE.match(name)
+        queued_at = int(parsed.group('ns')) / 1e9
+        return {
+            'id': parsed.group('id'),
+            'filename': name,
+            'age': max(0, int(now - queued_at)),
+            'queued_at': int(queued_at),
+            'state_at': int(parsed.group('t')),
+            'type': parsed.group('type'),
+            'index': int(parsed.group('index')),
+            'watch_uuid': None if parsed.group('watch') == 'none' else parsed.group('watch'),
+            'attempts': int(parsed.group('attempts')),
+            'sending': parsed.group('state') == 's',
+        }
+
     def _entries(self, which, newest_first=False):
         now = time.time()
-        entries = []
-        for name in sorted(self._names(which), reverse=newest_first):
-            parsed = FILENAME_RE.match(name)
-            queued_at = int(parsed.group('ns')) / 1e9
-            entries.append({
-                'id': parsed.group('id'),
-                'filename': name,
-                'age': max(0, int(now - queued_at)),
-                'queued_at': int(queued_at),
-                'state_at': int(parsed.group('t')),
-                'type': parsed.group('type'),
-                'index': int(parsed.group('index')),
-                'watch_uuid': None if parsed.group('watch') == 'none' else parsed.group('watch'),
-                'attempts': int(parsed.group('attempts')),
-                'sending': parsed.group('state') == 's',
-            })
-        return entries
+        return [self._entry(name, now) for name in sorted(self._names(which), reverse=newest_first)]
 
     def _prune_sent(self):
         keep = max(0, _int_env('NOTIFICATION_SENT_KEEP', 100))
@@ -826,15 +828,25 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             self._failed_count = 0
 
     def get_item(self, item_id):
-        which, filename = self._find(item_id)
-        if not filename:
+        # The runner renames the file when it takes it, and moves it when it is sent or has failed: one that is
+        # under another name by the time it is opened is looked for again (it is never in a directory twice, and
+        # never read from the listing a second time, so there is no moment in which it is "not there")
+        for _ in range(5):
+            which, filename = self._find(item_id)
+            if not filename:
+                return None
+            try:
+                with open(os.path.join(self._dir(which), filename), 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                break
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError):
+                data = {}
+                break
+        else:
             return None
-        entry = next(e for e in self._entries(which) if e['filename'] == filename)
-        try:
-            with open(os.path.join(self._dir(which), filename), 'r', encoding='utf-8') as f:
-                data = json.load(f)
-        except (OSError, ValueError):
-            data = {}
+        entry = self._entry(filename, time.time())
         from changedetectionio.notification.masking import mask_notification_url
         urls = data.get('notification_urls') or []
         item = {key: value for key, value in entry.items() if key != 'filename'}
