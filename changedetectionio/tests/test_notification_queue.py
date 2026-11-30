@@ -334,11 +334,57 @@ def test_interrupted_send_and_hard_fail(client, live_server, measure_memory_usag
     assert handler.list_queued() == []
     assert len(handler.list_failed()) == 2
 
-    # One line per attempt, nothing of the URL in it
+    # One line per attempt, with the time and its UTC offset, and of the URL only the service and the host
     with open(os.path.join(handler.base_path, 'notifications.log')) as f:
         log = f.read()
     assert ' FAILED ' in log and 'attempt=1' in log and 'Not allowed' in log
-    assert 'blocked.example' not in log
+    assert ' to=json://blocked.example/**** ' in log
+    import re
+    assert all(re.match(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d{4} (SENT|FAILED) ', line) for line in log.splitlines())
+
+
+def test_notification_log_has_only_the_host_of_the_url_and_is_rotated(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    log_path = os.path.join(handler.base_path, 'notifications.log')
+
+    def send_one():
+        handler.put(_n_object(None, ['json://someuser:s3cretPassw0rd@first.example/hook/t0ken-in-the-path?key=another-s3cret']))
+        item = handler.notification_q.get()
+        handler.load(item)
+        handler.sent(item)
+
+    def logs():
+        return sorted(name for name in os.listdir(handler.base_path) if name.startswith('notifications.log'))
+
+    send_one()
+    with open(log_path) as f:
+        line = f.read().strip()
+    assert ' SENT ' in line and line.endswith(' to=json://first.example/****')
+    for secret in ('someuser', 's3cretPassw0rd', 't0ken-in-the-path', 'another-s3cret'):
+        assert secret not in line
+
+    # Over the size: it becomes .1 and a new one is started, the ones before move up, the oldest is dropped
+    from changedetectionio.notification_delivery import FileQueued
+    monkeypatch.setattr(FileQueued, 'LOG_FILES_KEPT', 2)
+    monkeypatch.setenv('ROTATE_NOTIFICATION_LOG_MB', '1')
+    for marker in ('first', 'second', 'third'):
+        with open(log_path, 'w') as f:
+            f.write(marker + '\n' + 'x' * (1024 * 1024))
+        send_one()
+    assert logs() == ['notifications.log', 'notifications.log.1', 'notifications.log.2']
+    with open(log_path + '.1') as f:
+        assert f.readline().strip() == 'third'
+    with open(log_path + '.2') as f:
+        assert f.readline().strip() == 'second'
+    with open(log_path) as f:
+        assert f.read().count('\n') == 1
+
+    # 0: never rotated
+    monkeypatch.setenv('ROTATE_NOTIFICATION_LOG_MB', '0')
+    with open(log_path, 'w') as f:
+        f.write('x' * (2 * 1024 * 1024) + '\n')
+    send_one()
+    assert logs() == ['notifications.log', 'notifications.log.1', 'notifications.log.2']
+    assert os.path.getsize(log_path) > 2 * 1024 * 1024
 
 
 def notification_mechanism_create(handler):

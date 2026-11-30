@@ -39,8 +39,10 @@ the plain way, it is never dropped for that.
 The screenshot is copied when the notification is queued (a watch's screenshot file is overwritten by its next
 check), so a retry hours later still attaches the one that belongs to it.
 
-notifications.log in the same directory has one line per attempt (NOTIFICATION_LOG=off for none), with where it
-went only as far as is safe to write down.
+notifications.log in the same directory has one line per attempt (NOTIFICATION_LOG=off for none): the time with
+the system's UTC offset, how it went, and where it went only as far as is safe to write down (the service and the
+host of the notification URL, nothing else of it). At ROTATE_NOTIFICATION_LOG_MB (5, 0 for never) it becomes
+notifications.log.1, the one before that .2, and so on up to .10.
 """
 import errno
 import heapq
@@ -169,6 +171,19 @@ def _unique_time_ns():
 _create_lock = threading.Lock()
 # notifications.log is rotated and written by one thread at a time
 _log_lock = threading.Lock()
+# How many rotated notifications.log.N are kept, the oldest is dropped
+LOG_FILES_KEPT = 10
+
+
+def _rotate_log(path):
+    """notifications.log -> .1 -> .2 ... once it is over ROTATE_NOTIFICATION_LOG_MB (0: it is never rotated)"""
+    max_bytes = max(0, _int_env('ROTATE_NOTIFICATION_LOG_MB', 5)) * 1024 * 1024
+    if not max_bytes or not os.path.isfile(path) or os.path.getsize(path) <= max_bytes:
+        return
+    for n in range(LOG_FILES_KEPT - 1, 0, -1):
+        if os.path.isfile(f"{path}.{n}"):
+            os.replace(f"{path}.{n}", f"{path}.{n + 1}")
+    os.replace(path, f"{path}.1")
 
 
 def _create_file(path, write):
@@ -484,8 +499,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         if not parsed:
             return
         now = int(time.time())
-        self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), {'at': now, 'ok': True})
-        self._log('SENT', parsed, int(parsed.group('attempts')) + 1)
+        url = self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename), {'at': now, 'ok': True})
+        self._log('SENT', parsed, int(parsed.group('attempts')) + 1, url=url)
         self._move(QUEUE_DIR, filename, SENT_DIR, f"{parsed.group('id')}.a{int(parsed.group('attempts')) + 1}.t{now}.json")
         self._prune_sent()
 
@@ -497,9 +512,9 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         now = int(time.time())
         attempts = int(parsed.group('attempts')) + 1
         # What to do about it, where the error says (a check that refused the notification), else the error itself
-        self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename),
-                             {'at': now, 'ok': False, 'error': str(getattr(error, 'user_message', None) or error)[:4000]})
-        self._log('FAILED', parsed, attempts, error)
+        url = self._record_attempt(os.path.join(self._dir(QUEUE_DIR), filename),
+                                   {'at': now, 'ok': False, 'error': str(getattr(error, 'user_message', None) or error)[:4000]})
+        self._log('FAILED', parsed, attempts, error, url=url)
         delays = retry_delays()
         if isinstance(error, NotificationHardFail):
             # Nothing that waiting would fix
@@ -541,13 +556,16 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
 
     @staticmethod
     def _record_attempt(path, attempt):
+        """Returns the notification URL of the file (for the log line of this attempt), None when it could not be read"""
         try:
             with open(path, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             data.setdefault('attempts_log', []).append(attempt)
             _write_json(path, data)
-        except (OSError, ValueError) as e:
+            return (data.get('notification_urls') or [None])[0]
+        except (OSError, ValueError, AttributeError) as e:
             logger.debug(f"Could not record the attempt in {path}: {e}")
+        return None
 
     def _move(self, from_dir, filename, to_dir, new_name):
         parsed = FILENAME_RE.match(filename)
@@ -635,22 +653,25 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                     logger.debug(f"Removing a screenshot in {which}/ that belongs to no notification: {name}")
                     self._remove(os.path.join(self._dir(which), name))
 
-    def _log(self, result, parsed, attempts, error=None):
-        """One line per attempt in notifications.log. Only what a name has in it: never the notification URL."""
+    def _log(self, result, parsed, attempts, error=None, url=None):
+        """One line per attempt in notifications.log. Of the notification URL only its service and host (as in the
+        application's own log), never its path, user, password or tokens."""
         if (os.getenv('NOTIFICATION_LOG') or 'on').strip().lower() in ('off', 'false', '0', 'no'):
             return
+        # (%z: the UTC offset of the timezone the system, or its container, runs with)
         line = (f"{time.strftime('%Y-%m-%d %H:%M:%S%z')} {result} {parsed.group('id')} "
                 f"{parsed.group('type')}#{parsed.group('index')} watch={parsed.group('watch')} attempt={attempts}")
+        if url:
+            from changedetectionio.notification.masking import notification_url_for_logs
+            line += f" to={notification_url_for_logs(str(url))}"
         if error is not None:
             line += ' ' + ' '.join(str(error).split())[:500]
         path = os.path.join(self.base_path, 'notifications.log')
         try:
             # Two that rotate at once would have the second put the new, nearly empty log over the .1
             with _log_lock:
-                # Kept to a few MB: the one before is kept as .1
                 try:
-                    if os.path.isfile(path) and os.path.getsize(path) > 5 * 1024 * 1024:
-                        os.replace(path, path + '.1')
+                    _rotate_log(path)
                 except OSError:
                     # Someone has it open (Windows): it grows on, the line is still written
                     pass
