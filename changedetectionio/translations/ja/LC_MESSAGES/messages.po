@@ -1699,6 +1699,11 @@ msgid "All services"
 msgstr "すべてのサービス"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+msgid "Watch"
+msgstr "ウォッチ"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Apply"
 msgstr "適用"
@@ -4251,11 +4256,10 @@ msgstr "空の値は許可されていません。"
 msgid "Invalid value."
 msgstr "無効な値です。"
 
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+msgctxt "button"
 msgid "Watch"
-msgstr "ウォッチ"
+msgstr "ウォッチする"
 
 #: changedetectionio/forms.py
 msgid "Processor"
