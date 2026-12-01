@@ -15,7 +15,7 @@ def construct_tag_routes(rss_blueprint, datastore):
 
         from . import RSS_TEMPLATE_HTML_DEFAULT, RSS_TEMPLATE_PLAINTEXT_DEFAULT
         from ._util import (validate_rss_token, generate_watch_guid, get_rss_template,
-                           get_watch_label, build_notification_context, render_notification,
+                           build_notification_context, render_notification,
                            populate_feed_entry, add_watch_categories)
         from ...notification_service import NotificationService
 
@@ -67,7 +67,7 @@ def construct_tag_routes(rss_blueprint, datastore):
                 diff_link = {'href': url_for('ui.ui_diff.diff_history_page', uuid=uuid, _external=True)}
 
                 # Get watch label
-                watch_label = get_watch_label(datastore, watch)
+                watch_label = watch.list_label
 
                 # Get template and build notification context
                 timestamp_to = dates[-1]

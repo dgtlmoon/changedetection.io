@@ -581,6 +581,14 @@ class model(EntityPersistenceMixin, watch_base):
         return bool(self._datastore['settings']['application'].get('ui', {}).get('use_page_title_in_list'))
 
     @property
+    def list_label(self):
+        """What the watch is called in the watch list and the RSS feeds. The watch's own title always wins, the
+        page's <title> only counts when shows_page_title_in_list, the link is the last resort."""
+        if self.shows_page_title_in_list:
+            return self.label
+        return self.get('title') or self.link
+
+    @property
     def last_changed(self):
         # last_changed will be the newest snapshot, but when we have just one snapshot, it should be 0
         if self.__history_n <= 1:

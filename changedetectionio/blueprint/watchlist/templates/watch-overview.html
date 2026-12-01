@@ -155,7 +155,7 @@ window.watchOverviewI18n = {
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="url"><strong>{{ _('Web page URL') }}</strong></label>
             {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, class="pure-input-1", span_wrap=false) }}
-            <button type="submit"  id="add-watch-go" class="pure-button pure-button-primary">{{ _('Watch') }}</button>
+            <button type="submit"  id="add-watch-go" class="pure-button pure-button-primary">{{ pgettext('button', 'Watch') }}</button>
         </div>
         {% if llm_configured %}
         <div class="add-watch-option-group" id="quick-watch-llm-intent">
@@ -420,7 +420,7 @@ window.watchOverviewI18n = {
 
             {%- set ns = namespace(any_in_page_had_restock=false) -%}
             {#- "Deals" comes in order already (the biggest discount first), see index() #}
-            {%- for watch in (watches if sorted_by_discount else watches|sort(attribute=sort_attribute, reverse=sort_order == 'asc'))|pagination_slice(skip=pagination.skip) -%}
+            {%- for watch in (watches if sorted_by_discount else watches|sort(attribute='list_label' if sort_attribute == 'label' else sort_attribute, reverse=sort_order == 'asc'))|pagination_slice(skip=pagination.skip) -%}
                 {%- include "watch-overview-single-row.html" -%}
 
                 {%- if watch['processor'] == 'restock_diff' -%}

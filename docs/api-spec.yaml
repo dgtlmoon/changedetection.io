@@ -4,6 +4,8 @@ info:
   description: |
     # ChangeDetection.io Web page monitoring and notifications API
     
+    New here? [changedetection.io](https://changedetection.io/?src=docs-api) is website change monitoring with alerts, see the [tutorials](https://changedetection.io/tutorials) or [start a subscription](https://changedetection.io/?src=docs-api#subscription).
+    
     REST API for managing Page watches, Group tags, and Notifications.
     
     changedetection.io can be driven by its built in simple API, in the examples below you will also find `curl` command line and `python` examples to help you get started faster.

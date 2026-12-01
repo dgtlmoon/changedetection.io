@@ -79,11 +79,7 @@
                     {%  endif %}
                         <div class="watch-text-info">
                             <span class="watch-title">
-                                {% if watch.shows_page_title_in_list %}
-                                    {{ watch.label }}
-                                {% else %}
-                                    {{ watch.get('title') or watch.link }}
-                                {% endif %}
+                                {{ watch.list_label }}
                                 <a class="external" target="_blank" rel="noopener" href="{{ open_link }}" title="{{ open_link }}"><i data-feather="external-link"></i></a>
                             </span>
 
