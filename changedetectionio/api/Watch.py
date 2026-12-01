@@ -266,7 +266,7 @@ class WatchHistoryDiff(Resource):
         self.datastore = kwargs['datastore']
 
     @auth.check_token
-    @validate_openapi_request('getWatchHistoryDiff')
+    @validate_openapi_request('getWatchHistoryDiff', validate_get=True)
     def get(self, uuid, from_timestamp, to_timestamp):
         """Generate diff between two historical snapshots."""
         from changedetectionio import diff
