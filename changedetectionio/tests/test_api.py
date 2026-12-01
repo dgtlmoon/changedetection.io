@@ -1770,6 +1770,12 @@ def test_history_diff_rejects_invalid_boolean_query(client, live_server, measure
         assert name in res.data.decode()
         assert "is not one of" in res.data.decode() and "'off'" in res.data.decode(), "The values the spec lists are in the answer"
 
+    # A parameter that is given needs a value, an empty one is not read as "false" or as the default
+    for name in ('word_diff', 'no_markup', 'changesOnly', 'ignoreWhitespace', 'removed', 'added', 'replaced', 'format', 'type'):
+        res = client.get(diff_url + f"?{name}=", headers={'x-api-key': api_key})
+        assert res.status_code == 400, f"An empty {name} must be a 400, not {res.status_code}"
+        assert name in res.data.decode()
+
     # The values it does know still work
     res = client.get(diff_url + "?changesOnly=true&word_diff=1&removed=no", headers={'x-api-key': api_key})
     assert res.status_code == 200
