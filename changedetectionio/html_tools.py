@@ -759,7 +759,10 @@ def strip_ignore_text(content, wordlist, mode="content"):
     for r in ignore_regex_multiline:
         for match in r.finditer(content):
             content_lines = content[:match.end()].splitlines(keepends=True)
-            match_lines = content[match.start():match.end()].splitlines(keepends=True)
+            match_start = match.start()
+            if match_start and content[match_start - 1] not in '\r\n' and content[match_start] in '\r\n':
+                match_start += 2 if content.startswith('\r\n', match_start) else 1
+            match_lines = content[match_start:match.end()].splitlines(keepends=True) or content[match.start():match.end()].splitlines(keepends=True)
 
             end_line = len(content_lines)
             start_line = end_line - len(match_lines)
