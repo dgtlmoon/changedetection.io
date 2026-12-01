@@ -127,9 +127,12 @@ def render_notification(n_object, notification_service, watch, datastore,
     return res[0]
 
 
-def populate_feed_entry(fe, watch, content, guid, timestamp, link=None, title_suffix=None):
-    """Populate a feed entry with content and metadata."""
-    watch_label = watch.get('url')  # Already determined by caller
+def populate_feed_entry(fe, watch, content, guid, timestamp, link=None, title_suffix=None, watch_label=None):
+    """Populate a feed entry with content and metadata.
+
+    watch_label comes from get_watch_label(), so the entry title follows the same
+    "Use page <title> in list" setting as the feed title and the watch list."""
+    watch_label = watch_label or watch.get('url')
 
     # Set link
     if link:

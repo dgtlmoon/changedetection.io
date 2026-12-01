@@ -95,8 +95,7 @@ def construct_main_feed_routes(rss_blueprint, datastore):
 
                 # Create and populate feed entry
                 fe = fg.add_entry()
-                populate_feed_entry(fe, watch, res['body'], guid, timestamp_to, link=diff_link)
-                fe.title(title=watch_label)  # Override title to not include suffix
+                populate_feed_entry(fe, watch, res['body'], guid, timestamp_to, link=diff_link, watch_label=watch_label)
                 add_watch_categories(fe, watch, datastore)
 
         response = make_response(fg.rss_str())

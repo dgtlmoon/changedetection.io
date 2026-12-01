@@ -87,7 +87,8 @@ def construct_tag_routes(rss_blueprint, datastore):
                 # Create and populate feed entry
                 fe = fg.add_entry()
                 title_suffix = f"Change @ {res['original_context']['change_datetime']}"
-                populate_feed_entry(fe, watch, res['body'], guid, timestamp_to, link=diff_link, title_suffix=title_suffix)
+                populate_feed_entry(fe, watch, res['body'], guid, timestamp_to, link=diff_link, title_suffix=title_suffix,
+                                    watch_label=watch_label)
                 add_watch_categories(fe, watch, datastore)
 
         response = make_response(fg.rss_str())

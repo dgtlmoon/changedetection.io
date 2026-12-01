@@ -370,3 +370,39 @@ def test_rss_single_watch_follow_notification_body(client, live_server, measure_
     item_description = ET.fromstring(res.data).findall('.//item')[0].findtext('description')
     assert 'RSS body description set from watch level at notification body - modified head title' in item_description
     delete_all_watches(client)
+
+def test_rss_single_watch_item_title_uses_watch_label(client, live_server, measure_memory_usage, datastore_path):
+    """Item titles used the watch URL even when the watch is shown by its title,
+    while the feed's own <title> already used the label."""
+    def set_response(version):
+        with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as f:
+            f.write(f"<html><body><p>Version {version} content</p></body></html>")
+
+    set_response(1)
+    test_url = url_for('test_endpoint', _external=True) + "?label_test=1"
+    datastore = client.application.config.get('DATASTORE')
+    watch_uuid = datastore.add_watch(url=test_url, extras={'title': 'My release notes'})
+    wait_for_all_checks(client)
+    set_response(2)
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    rss_token = extract_rss_token_from_UI(client)
+
+    def item_titles():
+        res = client.get(url_for("rss.rss_single_watch", uuid=watch_uuid, token=rss_token, _external=True))
+        assert res.status_code == 200
+        return [i.findtext('title') for i in ET.fromstring(res.data).findall('.//item')]
+
+    watch = datastore.data['watching'][watch_uuid]
+
+    watch['use_page_title_in_list'] = True
+    titles = item_titles()
+    assert titles, "Expected at least one item"
+    assert all(t.startswith('My release notes - Change @ ') for t in titles), titles
+
+    # Not shown by its title: the URL, as before
+    watch['use_page_title_in_list'] = False
+    assert all(t.startswith(f'{test_url} - Change @ ') for t in item_titles())
+
+    delete_all_watches(client)
