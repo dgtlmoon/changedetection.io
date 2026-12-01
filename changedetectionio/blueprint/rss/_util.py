@@ -82,14 +82,6 @@ def get_rss_template(datastore, watch, rss_content_format, default_html, default
         return default_html
 
 
-def get_watch_label(datastore, watch):
-    """Get the label for a watch based on settings."""
-    if watch.shows_page_title_in_list:
-        return watch.label
-    else:
-        return watch.get('url')
-
-
 def add_watch_categories(fe, watch, datastore):
     """Add category tags to a feed entry based on watch tags."""
     for tag_uuid in watch.get('tags', []):
@@ -127,12 +119,9 @@ def render_notification(n_object, notification_service, watch, datastore,
     return res[0]
 
 
-def populate_feed_entry(fe, watch, content, guid, timestamp, link=None, title_suffix=None, watch_label=None):
-    """Populate a feed entry with content and metadata.
-
-    watch_label comes from get_watch_label(), so the entry title follows the same
-    "Use page <title> in list" setting as the feed title and the watch list."""
-    watch_label = watch_label or watch.get('url')
+def populate_feed_entry(fe, watch, content, guid, timestamp, link=None, title_suffix=None):
+    """Populate a feed entry with content and metadata."""
+    watch_label = watch.list_label
 
     # Set link
     if link:

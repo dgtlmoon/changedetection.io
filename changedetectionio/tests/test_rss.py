@@ -375,8 +375,11 @@ def test_rss_pubdate_is_utc_regardless_of_local_timezone(tz_name):
     import xml.etree.ElementTree as ET
     from feedgen.feed import FeedGenerator
     from ..blueprint.rss._util import populate_feed_entry
+    from ..model import Watch
 
     timestamp = 1700000000  # Tue, 14 Nov 2023 22:13:20 UTC
+    watch = Watch.model(datastore_path='/tmp', __datastore={'settings': {'application': {}}},
+                        default={'uuid': 'fake-uuid', 'url': 'https://example.com'})
 
     original_tz = os.environ.get('TZ')
     try:
@@ -390,7 +393,7 @@ def test_rss_pubdate_is_utc_regardless_of_local_timezone(tz_name):
         fe = fg.add_entry()
 
         populate_feed_entry(fe=fe,
-                            watch={'uuid': 'fake-uuid', 'url': 'https://example.com'},
+                            watch=watch,
                             content='some content',
                             guid=f'fake-uuid/{timestamp}',
                             timestamp=timestamp)

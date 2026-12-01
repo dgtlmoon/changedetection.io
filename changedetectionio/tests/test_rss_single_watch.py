@@ -375,8 +375,7 @@ def test_rss_single_watch_follow_notification_body(client, live_server, measure_
     delete_all_watches(client)
 
 def test_rss_single_watch_item_title_uses_watch_label(client, live_server, measure_memory_usage, datastore_path):
-    """Item titles used the watch URL even when the watch is shown by its title,
-    while the feed's own <title> already used the label."""
+    """Item titles are what the watch is called in the watch list (Watch.list_label), same as the feed's own <title>"""
     def set_response(version):
         with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as f:
             f.write(f"<html><body><p>Version {version} content</p></body></html>")
@@ -384,7 +383,7 @@ def test_rss_single_watch_item_title_uses_watch_label(client, live_server, measu
     set_response(1)
     test_url = url_for('test_endpoint', _external=True) + "?label_test=1"
     datastore = client.application.config.get('DATASTORE')
-    watch_uuid = datastore.add_watch(url=test_url, extras={'title': 'My release notes'})
+    watch_uuid = datastore.add_watch(url=test_url)
     wait_for_all_checks(client)
     set_response(2)
     client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
@@ -398,14 +397,22 @@ def test_rss_single_watch_item_title_uses_watch_label(client, live_server, measu
         return [i.findtext('title') for i in ET.fromstring(res.data).findall('.//item')]
 
     watch = datastore.data['watching'][watch_uuid]
+    watch['page_title'] = 'Release notes page'
 
     watch['use_page_title_in_list'] = True
     titles = item_titles()
     assert titles, "Expected at least one item"
-    assert all(t.startswith('My release notes - Change @ ') for t in titles), titles
+    assert all(t.startswith('Release notes page - Change @ ') for t in titles), titles
 
-    # Not shown by its title: the URL, as before
+    # Not shown by its page title: the URL, as before
     watch['use_page_title_in_list'] = False
     assert all(t.startswith(f'{test_url} - Change @ ') for t in item_titles())
+
+    # A title the user gave the watch is used either way, same as the watch list
+    watch['title'] = 'My release notes'
+    for use_page_title in (True, False):
+        watch['use_page_title_in_list'] = use_page_title
+        titles = item_titles()
+        assert titles and all(t.startswith('My release notes - Change @ ') for t in titles), titles
 
     delete_all_watches(client)

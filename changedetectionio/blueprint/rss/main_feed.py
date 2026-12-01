@@ -27,7 +27,7 @@ def construct_main_feed_routes(rss_blueprint, datastore):
 
         from . import RSS_TEMPLATE_HTML_DEFAULT, RSS_TEMPLATE_PLAINTEXT_DEFAULT
         from ._util import (validate_rss_token, generate_watch_guid, get_rss_template,
-                           get_watch_label, build_notification_context, render_notification,
+                           build_notification_context, render_notification,
                            populate_feed_entry, add_watch_categories)
         from ...notification_service import NotificationService
 
@@ -76,7 +76,7 @@ def construct_main_feed_routes(rss_blueprint, datastore):
             if not watch.viewed:
                 # Re #239 - GUID needs to be individual for each event
                 # @todo In the future make this a configurable link back (see work on BASE_URL https://github.com/dgtlmoon/changedetection.io/pull/228)
-                watch_label = get_watch_label(datastore, watch)
+                watch_label = watch.list_label
                 timestamp_to = dates[-1]
                 timestamp_from = dates[-2]
                 guid = generate_watch_guid(watch, timestamp_to)
@@ -95,7 +95,7 @@ def construct_main_feed_routes(rss_blueprint, datastore):
 
                 # Create and populate feed entry
                 fe = fg.add_entry()
-                populate_feed_entry(fe, watch, res['body'], guid, timestamp_to, link=diff_link, watch_label=watch_label)
+                populate_feed_entry(fe, watch, res['body'], guid, timestamp_to, link=diff_link)
                 add_watch_categories(fe, watch, datastore)
 
         response = make_response(fg.rss_str())
