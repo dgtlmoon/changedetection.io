@@ -26,7 +26,7 @@
                         {{ render_field(form.requests.form.time_between_check, class="time-check-widget") }}
 
                         {# TRANSLATORS: FIXME: fragment msgids (#4074) #}
-                        <span class="pure-form-message-inline">{{ _('Default recheck time for all watches, current system minimum is') }} <i>{{min_system_recheck_seconds}}</i> {{ _('seconds') }} (<a href="https://github.com/dgtlmoon/changedetection.io/wiki/Misc-system-settings#enviroment-variables">{{ _('more info') }}</a>).</span>
+                        <span class="pure-form-message-inline">{{ _('Default recheck time for all watches, current system minimum is') }} <i>{{min_system_recheck_seconds}}</i> {{ ngettext('second', 'seconds', min_system_recheck_seconds) }} (<a href="https://github.com/dgtlmoon/changedetection.io/wiki/Misc-system-settings#enviroment-variables">{{ _('more info') }}</a>).</span>
                             <div id="time-between-check-schedule">
                                 <!-- Start Time and End Time {{ timezone_default_config }} -->
                                 <div id="limit-between-time">
@@ -52,7 +52,14 @@
                     <div class="pure-control-group">
                         {% if not hide_remove_pass %}
                             {% if current_user.is_authenticated %}
-                                {{ render_button(form.application.form.removepassword_button) }}
+                                {#- Sent by its own form (below): as the first submit button of this form it
+                                    was what Enter in any field pressed, removing the password instead of saving #}
+                                {{ form.application.form.removepassword_button(form="remove-password-form", **{
+                                    'data-requires-confirm': '',
+                                    'data-confirm-type': 'danger',
+                                    'data-confirm-title': _('Remove password?'),
+                                    'data-confirm-message': '<p>' ~ _('Anyone who can reach this page will be able to see and change everything, without signing in.') ~ '</p>',
+                                    'data-confirm-button': _('Remove password')}) }}
                             {% else %}
                             {{ render_field(form.application.form.password) }}
                             <span class="pure-form-message-inline">{{ _('Password protection for your changedetection.io application.') }}</span>
@@ -354,16 +361,13 @@ nav
                 <div id="recommended-proxy">
                     <div>
                         <img style="height: 2em;" src="{{url_for('static_content', group='images', filename='brightdata.svg')}}" alt="BrightData Proxy Provider">
-                        <p>BrightData offer world-class proxy services, "Data Center" proxies are a very affordable way to proxy your requests, whilst <strong><a href="https://brightdata.grsm.io/n0r16zf7eivq">WebUnlocker</a></strong> can help solve most CAPTCHAs.</p>
+                        <p>BrightData offer world-class proxy services, "Data Center" proxies are a very affordable way to proxy your requests, whilst <strong><a href="https://brightdata.grsm.io/n0r16zf7eivq">WebUnlocker</a></strong> can help <a href="https://brightdata.grsm.io/n0r16zf7eivq">solve most CAPTCHAs and <code>403 Access denied</code></a></p>
                         <p>
                             BrightData offer many <a href="https://brightdata.com/proxy-types" target="new">many different types of proxies</a>, it is worth reading about what is best for your use-case.
                         </p>
 
                         <p>
-                            When you have <a href="https://brightdata.grsm.io/n0r16zf7eivq">registered</a>, enabled the required services, visit the <A href="https://brightdata.com/cp/api_example?">API example page</A>, then select <strong>Python</strong>, set the country you wish to use, then copy+paste the access Proxy URL into the "Extra Proxies" boxes below.<br>
-                        </p>
-                        <p>
-                            The Proxy URL with BrightData should start with <code>http://brd-customer...</code>
+                            When you have <a href="https://brightdata.grsm.io/n0r16zf7eivq">registered</a>, visit the WebUnlocker tab in BrightData and copy+paste the access Proxy URL into the "Extra Proxies" boxes below, then you can assign a <a href="{{ url_for('tags.tags_overview_page') }}">new watch group</a> to use that proxy.<br>
                         </p>
                         <p>When you sign up using <a href="https://brightdata.grsm.io/n0r16zf7eivq">https://brightdata.grsm.io/n0r16zf7eivq</a> BrightData will match any first deposit up to $150</p>
                     </div>
@@ -460,6 +464,9 @@ nav
                     {{ render_button(form.save_button) }}
                 </div>
             </div>
+        </form>
+        <form id="remove-password-form" action="{{url_for('settings.settings_page')}}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" >
         </form>
     </div>
 </div>

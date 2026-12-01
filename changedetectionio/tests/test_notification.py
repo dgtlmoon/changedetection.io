@@ -235,9 +235,16 @@ def test_check_notification(client, live_server, measure_memory_usage, datastore
     wait_for_all_checks(client)
     assert os.path.exists(os.path.join(datastore_path, "notification.txt")) == False
 
-    res = client.get(url_for("settings.notification_logs"))
-    # be sure we see it in the output log
-    assert b'New ChangeDetection.io Notification - ' + test_url.encode('utf-8') in res.data
+    # What was sent is on the notification activity page, for this watch (the old notification log's address goes there)
+    assert client.get(url_for("settings.notification_logs")).status_code == 302
+    from changedetectionio import notification_delivery
+    from changedetectionio.notification_delivery import NotificationQuery
+    handler = notification_delivery.get_handler()
+    sent = handler.query(NotificationQuery(states=('sent',), watch_uuid=uuid)).items
+    assert sent, "Expected the notifications that were sent in the notification activity"
+    assert any((handler.get_item(item['id']) or {}).get('title', '').startswith('New ChangeDetection.io Notification - ' + test_url) for item in sent)
+    res = client.get(url_for("settings.notifications.queue", watch=uuid, id=sent[0]['id']))
+    assert b'id="nq-watch-filter"' in res.data
 
     set_original_response(datastore_path=datastore_path)
     res = client.post(

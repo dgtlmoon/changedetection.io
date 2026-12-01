@@ -143,6 +143,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                     datastore.commit()
                     flash(gettext("Password protection enabled."), 'notice')
                     flask_login.logout_user()
+                    # Realtime connections opened before this password must log in too
+                    from flask import current_app
+                    from changedetectionio.realtime.socket_server import disconnect_all_clients
+                    disconnect_all_clients(current_app)
                     return redirect(url_for('watchlist.index'))
 
                 # Also save plugin settings from the same form submission
@@ -190,6 +194,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             plugin_forms[plugin_id] = form_class(data=settings)
 
         output = render_template("settings.html",
+                                extra_title=f" - {gettext('Settings')}",
                                 active_plugins=active_plugins,
                                 api_key=datastore.data['settings']['application'].get('api_access_token'),
                                 python_version=python_version,
@@ -220,13 +225,11 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         flash(gettext("API Key was regenerated."))
         return redirect(url_for('settings.settings_page')+'#api')
         
+    # The address the notification debug log had: what it showed is on the notification activity page
     @settings_blueprint.route("/notification-logs", methods=['GET'])
     @login_optionally_required
     def notification_logs():
-        from changedetectionio.flask_app import notification_debug_log
-        output = render_template("notification-log.html",
-                               logs=notification_debug_log if len(notification_debug_log) else ["Notification logs are empty - no notifications sent yet."])
-        return output
+        return redirect(url_for('settings.notifications.queue'))
 
     @settings_blueprint.route("/toggle-all-paused", methods=['POST'])
     @login_optionally_required

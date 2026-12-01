@@ -55,7 +55,7 @@ def test_shown_when_a_live_preview_browser_exists(client, live_server, measure_m
 
 
 def test_browser_picker_lists_only_live_preview_capable(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
-    """Capable browsers are offered; the plain HTTP client never is."""
+    """Capable browsers are offered; non-visual system defaults and HTTP clients are omitted."""
     from changedetectionio.blueprint.add_watch_ui import browser_config
 
     # html_webdriver is only preview-capable when it resolves to playwright/puppeteer, so
@@ -69,9 +69,18 @@ def test_browser_picker_lists_only_live_preview_capable(client, live_server, mea
     assert b'value="html_webdriver"' in res.data
     # The plain HTTP client can't render a preview, so it is not an option
     assert b'value="html_requests"' not in res.data
-    # The system default resolves to html_requests here, so it is listed but disabled
+    # The system default resolves to html_requests here, so it is omitted from the list
+    assert b'value="system"' not in res.data
+
+    # When the system default itself is preview-capable, 'system' is offered and preselected
+    monkeypatch.setattr(browser_config, 'is_visual_capable',
+                        lambda name, datastore: name in ('html_webdriver', browser_config.SYSTEM_DEFAULT))
+    res = client.get(url_for('add_watch_ui.add_watch_ui_index'))
+    assert res.status_code == 200
     assert b'value="system"' in res.data
-    assert b'disabled' in res.data
+    import re
+    system_radio = re.search(rb'<input[^>]*value="system"[^>]*>', res.data).group(0)
+    assert b'checked' in system_radio, "The system default is the one the page starts on"
 
 
 def test_snapshot_refuses_browser_that_cannot_preview(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
@@ -198,6 +207,8 @@ def test_watchlist_quick_add_is_unaffected(client, live_server, measure_memory_u
     """The watch-list quick-add posts no browser at all - that still means 'system'."""
     datastore = _datastore(client)
     test_url = url_for('test_endpoint', _external=True)
+    # Whatever was left by a test before this one is not the watch that is added here
+    before = set(datastore.data['watching'])
 
     res = client.post(
         url_for("ui.ui_views.form_quick_watch_add"),
@@ -206,5 +217,7 @@ def test_watchlist_quick_add_is_unaffected(client, live_server, measure_memory_u
     )
     assert b"Watch added" in res.data
 
-    uuid = next(iter(datastore.data['watching']))
+    added = set(datastore.data['watching']) - before
+    assert len(added) == 1
+    uuid = added.pop()
     assert datastore.data['watching'][uuid].get('fetch_backend') in (None, '', 'system')

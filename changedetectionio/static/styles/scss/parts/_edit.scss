@@ -1,3 +1,5 @@
+@use "../settings" as *;
+
 // LLM intent/summary textareas are prose, not code — override the
 // .monospaced-textarea rules so they wrap vertically, not scroll horizontally.
 #llm-intent-section textarea {
@@ -16,5 +18,791 @@ ul#conditions_match_logic {
   }
   li {
     padding-right: 1em;
+  }
+}
+
+// Says what is being edited, sits on the page background above the tabs
+.edit-form-heading {
+  margin: 0 0 0.7em 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-text-tab);
+  overflow-wrap: anywhere;
+}
+
+// A heading kept to one line: what does not fit is cut at the edge and fades out over its last part, it never
+// wraps and never makes the page wider. A name that fits is nowhere near the fade.
+.edit-form-heading-oneline {
+  --heading-fade: 3.5em;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--heading-fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--heading-fade)), transparent);
+}
+
+// A group (or plugin) decides this setting, so the watch's own choice has no effect. Still submitted with the
+// form, the watch keeps it for when the group stops deciding.
+.decided-elsewhere {
+  ul, input, label, select {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+}
+
+// A thin line between two sets of settings on a form
+hr.settings-divider {
+  height: 0;
+  margin: 0 0 1em 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-table-cell);
+}
+
+// Group edit, Proxy tab: a proxy provider's logo and a line about it, first thing on the tab
+.proxy-provider-tip {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin: 0 0 1.25em 0;
+  padding: 0.7em 0.9em;
+  border: 1px solid var(--color-border-table-cell);
+  border-radius: var(--common-round-border);
+  line-height: 1.3;
+
+  // A wordmark: its letters are about half its height, so twice the height of the text to read as the same size
+  img {
+    flex-shrink: 0;
+    height: 2em;
+    width: auto;
+  }
+
+  // monospace reads larger than the text it is in at the same size, as in the form hints
+  // (and no line height of its own: the taller line of the monospace font pushed the text up off the middle of
+  // the box)
+  code {
+    font-size: 0.875em;
+    line-height: 1;
+    padding: 0.2em 0.35em 0.1em;
+    border-radius: 3px;
+  }
+}
+
+// Group edit: the settings of something that is switched off ("Don't use", or muted), they can still be filled in
+.group-setting-off {
+  opacity: var(--opacity-setting-not-in-use);
+}
+
+.decided-elsewhere-note {
+  margin: 0 0 0.5em 0;
+  padding: 0.5em 0.8em;
+  border-left: 3px solid var(--color-link);
+  background: var(--color-background-code);
+  border-radius: 0 3px 3px 0;
+}
+
+// Notification activity (blueprint/settings/notifications/templates/notification-queue.html): one list of everything that is
+// waiting, failed or was delivered on the left, the selected notification on the right. See notification_delivery/
+.notification-queue {
+  .tab-count {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 0 0.4em;
+    border-radius: 999px;
+    font-size: 0.75em;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--color-white);
+    background: var(--color-background-button-tag);
+    &--failed {
+      background: var(--color-background-button-error);
+    }
+  }
+  .notification-queue-message {
+    margin: 0 0 1em 0;
+    padding: 0.7em 1em;
+    border-left: 4px solid var(--color-background-button-error);
+    background: var(--color-background-table-thead);
+    border-radius: var(--common-round-border);
+  }
+  .nq-muted,
+  .notification-queue-index,
+  .notification-queue-empty {
+    color: var(--color-text-input-description);
+  }
+  .notification-queue-type {
+    font-weight: 600;
+    font-family: var(--font-monospace, monospace);
+  }
+
+  // "Pause all sending [On | Off]" above the list
+  .nq-pause {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem 0;
+    padding: 0.5rem 0.8rem;
+    border: 1px solid var(--color-border-table-cell);
+    border-radius: var(--common-round-border);
+    font-size: 0.85rem;
+    > svg {
+      width: 1.1em;
+      height: 1.1em;
+      color: var(--color-text-input-description);
+    }
+    .nq-pause-label {
+      font-weight: 600;
+    }
+    .nq-pause-note {
+      color: var(--color-text-input-description);
+    }
+    &.is-paused {
+      border-color: #e0b64a;
+      background: rgba(240, 190, 60, 0.14);
+      > svg {
+        color: #b07a00;
+      }
+      .seg button.active {
+        background: #e7a917;
+        color: #2b2000;
+      }
+    }
+  }
+
+  // What is sent: set apart from the template it was made from
+  .nq-rendered {
+    border-left: 3px solid var(--color-link);
+  }
+  .nq-render-error {
+    margin: 0;
+    color: var(--color-background-button-error);
+  }
+  .nq-detail .nq-copy-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    margin-top: 0.4em;
+    padding: 0.05em 0.5em;
+    border: 1px solid var(--color-border-table-cell);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-input-description);
+    font: inherit;
+    font-size: 0.9em;
+    cursor: pointer;
+    svg { width: 0.95em; height: 0.95em; }
+    &:hover { color: var(--color-text); }
+  }
+  .notification-queue-body + .notification-queue-body {
+    margin-top: 0.4em;
+  }
+  // A long body (notification-queue.js): whole, with no scrollbar of its own, once it is opened with "Show all";
+  // until then cut off at 200px and faded out towards the cut
+  .notification-queue-body.nq-collapsible {
+    max-height: none;
+    &.nq-collapsed {
+      box-sizing: border-box;
+      max-height: 200px;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+      mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    }
+  }
+  .nq-show-all {
+    margin-right: 0.4em;
+    &[hidden] {
+      display: none !important;
+    }
+    svg {
+      transition: transform 0.15s ease;
+    }
+    &.nq-show-all--open svg {
+      transform: rotate(180deg);
+    }
+  }
+
+  // A waiting notification being changed before it is sent
+  .nq-edit-dialog {
+    width: min(46rem, 94vw);
+    max-width: none;
+    .nq-edit-summary {
+      margin-bottom: 1em;
+      padding: 0.7em 0.9em;
+      border-radius: var(--common-round-border);
+      background: var(--color-background-table-thead);
+      font-size: 0.82rem;
+    }
+    label {
+      display: block;
+      margin: 0.8em 0 0.3em 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-text-input-description);
+    }
+    .nq-edit-field {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.6em 0.8em;
+      border: 1px solid var(--color-border-input);
+      border-radius: var(--common-round-border);
+      background: var(--color-background-input);
+      color: var(--color-text-input);
+      font-family: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      box-shadow: none;
+      &:focus-visible {
+        outline: 2px solid var(--color-link);
+        outline-offset: 1px;
+      }
+    }
+    .nq-edit-body {
+      min-height: 14em;
+      resize: vertical;
+      white-space: pre-wrap;
+      tab-size: 4;
+    }
+    // The shared token list (_common_fields.html), fitted into the dialog
+    .nq-edit-tokens {
+      margin-top: 0.8em;
+      font-size: 0.82rem;
+      .pure-controls {
+        margin: 0;
+      }
+      details[open] {
+        max-height: 16em;
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+      }
+    }
+    .modal-footer svg {
+      width: 1em;
+      height: 1em;
+      margin-right: 0.3em;
+      vertical-align: -0.12em;
+    }
+    // The status first, then what was said
+    .nq-edit-last-error {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6em;
+      .nq-pill {
+        margin: 0.45em 0 0 0;
+        flex: none;
+      }
+      pre {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        max-height: 8em;
+      }
+    }
+    .nq-edit-hint {
+      margin: 0.6em 0 0 0;
+      font-size: 0.8rem;
+    }
+    .nq-copy-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+      margin-left: 0.4em;
+      padding: 0.05em 0.5em;
+      border: 1px solid var(--color-border-table-cell);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-input-description);
+      font: inherit;
+      font-size: 0.9em;
+      cursor: pointer;
+      svg { width: 0.95em; height: 0.95em; }
+      &:hover { color: var(--color-text); }
+    }
+  }
+
+  // The filters along the top: dashed until one is set
+  .nq-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+  }
+  .nq-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.25em 0.75em 0.25em 0.55em;
+    border: 1px dashed var(--color-border-table-cell);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-input-description);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    svg {
+      width: 1.05em;
+      height: 1.05em;
+    }
+    &:hover {
+      color: var(--color-text);
+      border-color: var(--color-text-input-description);
+    }
+    &.active {
+      border-style: solid;
+      color: var(--color-text);
+    }
+    .nq-filter-value {
+      margin-left: 0.3em;
+      padding-left: 0.6em;
+      border-left: 1px solid var(--color-border-table-cell);
+      color: var(--color-link);
+      max-width: 16em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  // The list is for one watch only: said in green (the colours of "Delivered"), with an x to see everything again
+  .nq-watch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.25em 0.45em 0.25em 0.8em;
+    border-radius: 999px;
+    color: #1b6e36;
+    background: #dff3e4;
+    font-size: 0.8rem;
+    font-weight: 600;
+    .nq-watch-pill-text {
+      max-width: 26em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    a {
+      display: inline-flex;
+      padding: 0.15em;
+      border-radius: 50%;
+      color: inherit;
+      &:hover,
+      &:focus-visible {
+        background: rgba(27, 110, 54, 0.18);
+      }
+    }
+    svg {
+      width: 1.05em;
+      height: 1.05em;
+    }
+    @include dark-mode {
+      color: #9be3b0;
+      background: rgba(46, 160, 87, 0.22);
+      a:hover,
+      a:focus-visible {
+        background: rgba(155, 227, 176, 0.2);
+      }
+    }
+  }
+  .nq-filter-clear,
+  .nq-updated {
+    font-size: 0.8rem;
+  }
+  .nq-updated {
+    margin-left: auto;
+    color: var(--color-text-input-description);
+  }
+
+  .nq-filters-dialog {
+    .nq-filters-group {
+      margin: 0 0 1em 0;
+      padding: 0;
+      border: 0;
+      legend {
+        padding: 0;
+        margin-bottom: 0.4em;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--color-text-input-description);
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 0.4em;
+        margin: 0.3em 0;
+        cursor: pointer;
+      }
+      select {
+        width: 100%;
+      }
+      .nq-pill {
+        margin-left: 0;
+      }
+    }
+    .nq-filters-count {
+      margin-left: auto;
+      font-size: 0.8rem;
+      color: var(--color-text-input-description);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // The list, and next to it the selected notification
+  .nq-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+    .nq-detail {
+      display: none;
+    }
+    &.has-selection {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      .nq-detail {
+        display: block;
+      }
+    }
+    @media (max-width: 900px) {
+      &.has-selection {
+        grid-template-columns: minmax(0, 1fr);
+        .nq-list {
+          display: none;
+        }
+      }
+    }
+  }
+  .nq-day {
+    margin: 1.1em 0 0.3em 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-text-input-description);
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+  .nq-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  // No box and no lines between the columns: a light line under each row is all
+  .nq-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid var(--color-border-table-cell);
+    border-radius: 6px;
+    &:hover {
+      background: var(--color-background-table-thead);
+    }
+    &.selected {
+      border-bottom-color: transparent;
+      box-shadow: inset 0 0 0 1.5px var(--color-link);
+    }
+  }
+  .nq-row-link {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 7.2em minmax(6em, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.55em 0.3em 0.55em 0.6em;
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  // The tries of a notification, under it: smaller, set in from its row
+  .nq-tries {
+    flex-basis: 100%;
+    margin: 0 0 0.5em 0;
+    padding: 0 2.6em 0 1.6em;
+    list-style: none;
+    border-left: 2px solid var(--color-border-table-cell);
+    margin-left: 1.4em;
+    li {
+      display: grid;
+      grid-template-columns: 6.4em 5.6em minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.7em;
+      padding: 0.2em 0;
+      font-size: 0.8rem;
+      color: var(--color-text-input-description);
+    }
+    .nq-pill {
+      justify-self: start;
+      font-size: 0.68rem;
+    }
+    .nq-try-headline {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  .nq-attempt-headline {
+    margin: 0.3em 0 0.2em 0;
+    overflow-wrap: anywhere;
+  }
+  .nq-attempt-log {
+    summary {
+      cursor: pointer;
+      font-size: 0.9em;
+      color: var(--color-link);
+    }
+  }
+  .nq-menu .nq-delete,
+  .nq-menu .nq-delete svg {
+    color: var(--color-background-button-error);
+  }
+  .nq-row-watch {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-input-description);
+  }
+  .nq-row-time {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.82rem;
+    color: var(--color-text-input-description);
+  }
+
+  // What became of it: a green "Delivered", a red "Failed" ...
+  .nq-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.15em 0.6em 0.15em 0.45em;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--color-text);
+    background: var(--color-background-table-thead);
+    svg {
+      width: 1em;
+      height: 1em;
+      stroke-width: 3;
+    }
+    &--sent { color: #1b6e36; background: #dff3e4; }
+    &--failed { color: #a12727; background: #fbe1e1; }
+    &--retrying { color: #8a5a00; background: #fdf0d2; }
+    &--sending { color: #1f5f8b; background: #dcedf8; }
+    @include dark-mode {
+      &--sent { color: #9be3b0; background: rgba(46, 160, 87, 0.22); }
+      &--failed { color: #ffb0b0; background: rgba(214, 69, 69, 0.25); }
+      &--retrying { color: #ffd98a; background: rgba(214, 150, 20, 0.25); }
+      &--sending { color: #a8d6f5; background: rgba(62, 149, 187, 0.25); }
+    }
+  }
+
+  // A row's "..." menu
+  .nq-menu {
+    position: relative;
+    flex: none;
+    summary {
+      display: flex;
+      align-items: center;
+      padding: 0.35em 0.5em;
+      list-style: none;
+      cursor: pointer;
+      border-radius: 6px;
+      // In the link colour: grey dots at the end of a row were all but invisible
+      color: var(--color-link);
+      &::-webkit-details-marker { display: none; }
+      &:hover { background: var(--color-background-table-thead); box-shadow: inset 0 0 0 1px var(--color-border-table-cell); }
+      svg { width: 1.35em; height: 1.35em; stroke-width: 2.6; }
+    }
+    ul {
+      position: absolute;
+      z-index: 20;
+      top: 100%;
+      right: 0;
+      min-width: 11em;
+      margin: 2px 0 0 0;
+      padding: 4px;
+      list-style: none;
+      border: 1px solid var(--color-border-table-cell);
+      border-radius: var(--common-round-border);
+      background: var(--color-background);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    }
+    form { margin: 0; }
+    a, button {
+      display: flex;
+      align-items: center;
+      gap: 0.55em;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.4em 0.6em;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--color-text);
+      font: inherit;
+      font-size: 0.85rem;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      &:hover { background: var(--color-background-table-thead); }
+      svg { width: 1em; height: 1em; color: var(--color-text-input-description); }
+    }
+  }
+
+  .nq-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.2rem;
+    margin-top: 1rem;
+    font-size: 0.82rem;
+    color: var(--color-text-input-description);
+    .nq-pager-pages {
+      display: inline-flex;
+      gap: 0.8em;
+    }
+    .nq-per-page {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      margin: 0 0 0 auto;
+      label { margin: 0; }
+    }
+  }
+  // The selects of this page (items per page, the service filter): the app's input colours, its own chevron
+  // instead of the browser's control
+  .nq-per-page select,
+  .nq-filters-dialog select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: auto;
+    padding: 0.3em 1.9em 0.3em 0.7em;
+    border: 1px solid var(--color-border-input);
+    border-radius: var(--common-round-border);
+    background-color: var(--color-background-input);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65em center;
+    color: var(--color-text-input);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    box-shadow: none;
+    &:hover {
+      border-color: var(--color-text-input-description);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--color-link);
+      outline-offset: 1px;
+    }
+  }
+  .nq-filters-dialog select {
+    padding-top: 0.5em;
+    padding-bottom: 0.5em;
+    font-weight: normal;
+  }
+
+  // The selected notification: a tidy summary in smaller text
+  .nq-detail {
+    position: sticky;
+    top: 1rem;
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--color-border-table-cell);
+    font-size: 0.85rem;
+    min-width: 0;
+    h3 {
+      margin: 0.1em 0 0.8em 0;
+      font-size: 1.05rem;
+    }
+    h4 {
+      margin: 1.3em 0 0.4em 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-text-input-description);
+    }
+    .nq-pill { margin-left: 0.4em; }
+  }
+  .nq-detail-head {
+    position: relative;
+    padding-right: 2em;
+  }
+  .nq-detail-kind {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text-input-description);
+  }
+  .nq-detail-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    color: var(--color-text-input-description);
+    svg { width: 1.1em; height: 1.1em; }
+  }
+  .nq-detail-hint {
+    margin: 0;
+  }
+  .nq-summary {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr);
+    gap: 0.35em 1em;
+    margin: 0;
+    dt { color: var(--color-text-input-description); }
+    dd {
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    code { font-size: 0.95em; }
+  }
+  .notification-queue-item-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1em;
+    form { margin: 0; }
+    align-items: center;
+    flex-wrap: wrap;
+    svg { width: 1em; height: 1em; vertical-align: -0.12em; }
+  }
+  .notification-queue-attempts {
+    margin: 0;
+    padding-left: 1.4em;
+    li {
+      margin-bottom: 0.5em;
+    }
+    .nq-attempt-pill {
+      margin-left: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .notification-queue-error,
+  .notification-queue-body {
+    margin: 0.3em 0 0 0;
+    padding: 0.6em 0.8em;
+    max-height: 18em;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.95em;
+    border-radius: var(--common-round-border);
+    background: var(--color-background-table-thead);
   }
 }

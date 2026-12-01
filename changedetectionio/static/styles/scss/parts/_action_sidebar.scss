@@ -278,6 +278,10 @@ ul.action-sidebar-list {
       color: var(--color-white);
       font-variant-numeric: tabular-nums;
     }
+    // Notifications that could not be sent: this one IS an alert
+    &.action-badge--failed {
+      background: var(--color-background-button-error);
+    }
   }
 }
 

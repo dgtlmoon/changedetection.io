@@ -1,5 +1,6 @@
 import pluggy
 import os
+import re
 import importlib
 import inspect
 import sys
@@ -28,7 +29,8 @@ PLUGIN_ASYNC_HOOK_TIMEOUT = float(os.getenv('PLUGIN_ASYNC_HOOK_TIMEOUT', 120))
 
 # Hooks whose exceptions must reach the caller (after being logged and counted), for example a
 # future fetch hook that raises EmptyReply on purpose. Every other hook swallows plugin exceptions.
-HOOKS_THAT_PROPAGATE_EXCEPTIONS = set()
+# fetch_request_alter: a check must fail rather than go out without the header a plugin meant to add.
+HOOKS_THAT_PROPAGATE_EXCEPTIONS = {'fetch_request_alter'}
 
 
 class ChangeDetectionSpec:
@@ -85,6 +87,116 @@ class ChangeDetectionSpec:
             None, a registered fetcher name (starting with 'html_'), or {'backend': name, 'priority': int}.
             A plain name has priority 0. Unknown names, fetchers already tried, and fetchers that can't
             fetch a PDF watch are skipped.
+        """
+        pass
+
+    @hookspec
+    def fetch_route_alter(watch, datastore, route):
+        """Change which fetcher (browser) and which proxy a watch uses. Plugin API 0.8.0+.
+
+        Asked when a check is about to fetch, and also by pages that show what a watch uses (the edit page,
+        the watch list), so it must give the same answer every time for the same settings: stay in memory, no
+        disk, network or other slow work, and not `async def`. To swap the fetcher for one check only, or
+        after a failed fetch, use select_fetch_backend.
+
+        Core's own implementation applies the browser and proxy chosen by the watch's groups. Every
+        implementation runs, the last one to change a value wins.
+
+        Args:
+            watch: The watch
+            datastore: The application datastore
+            route: dict, change it in place:
+                'fetch_backend' - the fetcher name, e.g. 'html_requests', or 'system' for the system default.
+                                  Starts as the watch's own choice.
+                'proxy'         - a key of the configured proxy list, 'no-proxy' for a direct connection, or
+                                  None for the system default. Starts as the watch's own choice. Anything
+                                  else is ignored.
+                'changed_by'    - dict, say who decided so the edit page can tell the user:
+                                  route['changed_by']['fetch_backend'] = {'label': 'My plugin'}
+                                  (and the same under 'proxy')
+
+        Returns:
+            None, the route is changed in place
+        """
+        pass
+
+    @hookspec
+    def fetch_request_alter(watch, datastore, request):
+        """Change the request just before it is sent, for example to add an Authorization header. Plugin API 0.7.0+.
+
+        Called once per check, after the watch's own headers, the headers.txt files and their Jinja2 are applied,
+        so what you set here wins. If a fetch fails and another fetcher retries it (select_fetch_backend), the
+        retry sends the same request. May be `async def`; do blocking work (network, disk) with
+        `await asyncio.to_thread(...)` so the other checks keep running.
+
+        An exception raised here fails the check with your message as the watch's error, rather than sending
+        the request without what you meant to add. To react to the answer, for example forget a token on a
+        401, use update_finalize: update_handler.fetcher.status_code, or processing_exception.status_code
+        when the fetch raised.
+
+        Args:
+            watch: The watch being checked
+            datastore: The application datastore
+            request: dict, change it in place:
+                'headers'   - requests.structures.CaseInsensitiveDict, add, change or remove headers
+                'method'    - e.g. 'GET', 'POST'
+                'body'      - the request body or None
+                'url'       - read only, the URL being fetched (changing it is ignored, the URL was already
+                              checked against the fetch rules)
+                'proxy_url' - read only, the proxy this check goes through or None. Send your own requests
+                              (for example to a token endpoint) through it too
+                'fetcher'   - read only, the fetcher name, e.g. 'html_requests'
+
+        Returns:
+            None, the request is changed in place
+        """
+        pass
+
+    @hookspec
+    def ui_edit_request_settings(watch, datastore):
+        """Add a section of per-watch settings to the edit page's Request tab, under "Show advanced options".
+        Plugin API 0.7.0+.
+
+        Your WTForms Form is nested into the edit form, so its fields are validated with the rest of the page and
+        errors show next to them. Its data is never stored in the watch itself: it is saved as JSON to
+        {watch data dir}/{plugin_id}.json, read it with plugin_api.load_watch_plugin_settings(watch, plugin_id).
+        Also return that filename from watch_settings_files, so "Clear history" keeps it.
+
+        Args:
+            watch: The watch being edited
+            datastore: The application datastore
+
+        Returns:
+            None, or a dict:
+                {
+                    'plugin_id': str,      # letters, digits, _ and -; also the JSON file's name, so it must not
+                                           # be a processor's name (those files are taken)
+                    'form_class': Form,    # a wtforms.Form (not FlaskForm, the page already has CSRF). The
+                                           # Request tab isn't shown for every fetcher, and the page must still
+                                           # save then, so its validators must pass on an empty form (Optional())
+                    'template': str,       # in your plugin's templates/ dir, rendered with `plugin_form` (your
+                                           # bound form), `watch` and `form` (the whole page's form). Import
+                                           # render_field etc from "_helpers.html" like the core templates do
+                    'on_save': callable,   # optional, on_save(watch, data, stored) -> dict to save, where data
+                                           # is your form's data and stored what is saved now. For example keep
+                                           # a stored password when its field was left empty. Default: data
+                }
+        """
+        pass
+
+    @hookspec
+    def watch_settings_files(watch):
+        """Files in the watch's data dir that are settings, not history, so "Clear history" keeps them.
+        Plugin API 0.7.0+.
+
+        Processors' {processor}.json files are always kept. Return the filenames your plugin stores there,
+        for example your ui_edit_request_settings '{plugin_id}.json'.
+
+        Args:
+            watch: The watch whose history is being cleared
+
+        Returns:
+            None, a filename, or a list of filenames (bare names, no directories)
         """
         pass
 
@@ -436,6 +548,27 @@ class ChangeDetectionSpec:
         pass
 
     @hookspec
+    def watch_last_viewed_updated(watch, datastore, timestamp, source):
+        """A watch's "last viewed" time was just saved, which is what decides whether its row shows
+        as unviewed. Called after the save, so watch['last_viewed'] already holds the new value.
+        Core always saves it, a plugin can't stop or replace that. Return values are ignored.
+
+        Args:
+            watch: The Watch model instance
+            datastore: The ChangeDetectionStore
+            timestamp: int epoch seconds to save. Usually now, but 'mark_unviewed' winds it back
+                       to the second-newest snapshot
+            source: what triggered it:
+                'history'         - the watch's history / diff page was opened
+                'watchlist_chart' - a processor's chart rolled down under the watch list row
+                'llm_summary'     - the AI summary rolled down under the watch list row
+                'mark_viewed'     - the "Mark viewed" action on selected watches
+                'mark_unviewed'   - the "Mark unviewed" action on selected watches
+                'mark_all_viewed' - the "Mark all viewed" button, once per watch in view
+        """
+        pass
+
+    @hookspec
     def register_mcp_tools():
         """Add tools to the MCP server (/mcp/v1), typically ones only a processor can answer.
 
@@ -462,6 +595,12 @@ class ChangeDetectionSpec:
                           arguments are refused.
             required:     optional list of required argument names
             processor:    optional processor name its `watch` argument must use, e.g. 'restock_diff'
+            area:         optional row of the None / Read / Write permission grid the tool belongs to:
+                          one of core's ('monitors', the default, 'tags', 'notifications', 'browser',
+                          'system') or one a plugin adds with register_mcp_permission_rows. An access
+                          token only gets the tool with Read (for 'read' tools) or Write on that row.
+            open_world:   optional, True when it reaches outside this instance (another service, a
+                          payment provider...), so clients may ask the user first (MCP openWorldHint)
             handler:      handler(ctx, args, watch) -> (text, structured_dict). ctx.datastore and
                           ctx.update_q, args as validated, watch the resolved Watch or None.
                           An access token can be limited to some tags (groups): list monitors with
@@ -477,6 +616,26 @@ class ChangeDetectionSpec:
                 return [{'name': 'restock_status', 'title': 'Stock and prices', 'kind': 'read',
                          'description': 'Which product monitors are in stock, and their prices.',
                          'input_schema': {'tag': {'type': 'string'}}, 'handler': restock_status}]
+
+        Returns:
+            list of dict, or None
+        """
+        pass
+
+    @hookspec
+    def register_mcp_permission_rows():
+        """Add rows to the MCP None / Read / Write permission grid (access tokens and the OAuth consent screen),
+        for plugin tools that aren't about monitors, e.g. an 'account' row for a sign-up tool. A tool joins a row
+        with its `area` (see register_mcp_tools).
+
+        A row is None for every existing token until the owner changes it, and only offers the levels its
+        tools need: Read when one of them is 'read', Write when one changes something. A row no tool uses is
+        left out.
+
+        Each dict:
+            name:        a-z, 0-9 and _, at most 32 characters, starting with a letter; not one of core's rows
+            label:       shown in the grid, e.g. 'Account & billing'
+            description: optional, one line under the label: what Read / Write let an assistant do
 
         Returns:
             list of dict, or None
@@ -725,7 +884,7 @@ def register_builtin_restock_plugins():
 
 
 def register_builtin_api_plugins():
-    """Register the built-in get_api_watch_processor_state and register_mcp_tools implementations.
+    """Register the built-in get_api_watch_processor_state, register_mcp_tools and fetch_route_alter implementations.
 
     Called from flask_app.changedetection_app() where the API resources are set up, so it runs
     however the app is started. Can't happen at module load for the same circular import reason
@@ -738,6 +897,10 @@ def register_builtin_api_plugins():
     # The restock MCP tools (register_mcp_tools). Light to import: what they need is imported when they run
     if not plugin_manager.is_registered(mcp_tools):
         plugin_manager.register(mcp_tools, 'builtin_restock_mcp_tools')
+    # A group's browser and proxy for its watches (fetch_route_alter)
+    from changedetectionio.model import group_settings
+    if not plugin_manager.is_registered(group_settings):
+        plugin_manager.register(group_settings, 'builtin_group_fetch_route')
 
 def _require_login_before_request():
     from changedetectionio.auth_decorator import login_optionally_required
@@ -878,6 +1041,19 @@ def collect_fetcher_status_icons(fetcher_name):
 
     return None
 
+def set_watch_last_viewed(datastore, uuid, timestamp, source, send_signal=True):
+    """Save a watch's last viewed time, then tell plugins (watch_last_viewed_updated).
+    Every "this watch was viewed" path goes through here, not datastore.set_last_viewed() directly.
+    send_signal is passed on to datastore.set_last_viewed(), bulk callers turn it off."""
+    watch = datastore.data['watching'].get(uuid)
+    if not watch:
+        return
+    timestamp = int(timestamp)
+    datastore.set_last_viewed(uuid, timestamp, send_signal=send_signal)
+    plugin_manager.hook.watch_last_viewed_updated(watch=watch, datastore=datastore, timestamp=timestamp,
+                                                  source=source)
+
+
 def get_itemprop_availability_from_plugin(content, fetcher_name, fetcher_instance, url, llm_intent=None):
     """Get itemprop availability data from plugins as a fallback.
 
@@ -976,8 +1152,8 @@ def get_fetcher_capabilities(watch, datastore):
                 'supports_xpath_element_data': bool
             }
     """
-    # Get the fetcher name from watch
-    fetcher_name = watch.get('fetch_backend', 'system')
+    # The watch's own fetcher, or the one its groups / a plugin decide for it
+    fetcher_name = resolve_fetch_route(watch, datastore)['fetch_backend']
 
     # Resolve 'system' to actual fetcher
     if fetcher_name == 'system':
@@ -1080,6 +1256,78 @@ def save_plugin_settings(datastore_path, plugin_id, settings):
         return False
 
 
+# Plugin IDs become filenames in the watch's data dir
+_WATCH_PLUGIN_ID_RE = re.compile(r'^[A-Za-z0-9_-]+$')
+
+
+def _watch_plugin_settings_path(watch, plugin_id):
+    if not watch or not watch.data_dir or not isinstance(plugin_id, str) or not _WATCH_PLUGIN_ID_RE.match(plugin_id):
+        return None
+    return os.path.join(watch.data_dir, f"{plugin_id}.json")
+
+
+def load_watch_plugin_settings(watch, plugin_id):
+    """A plugin's settings for one watch, saved from its ui_edit_request_settings form, or {} when there are none."""
+    import json
+    path = _watch_plugin_settings_path(watch, plugin_id)
+    if not path or not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception as e:
+        logger.error(f"Failed to load '{plugin_id}' settings for watch {watch.get('uuid')}: {e}")
+        return {}
+
+
+def save_watch_plugin_settings(watch, plugin_id, settings):
+    """Save a plugin's settings for one watch to {watch data dir}/{plugin_id}.json, atomically."""
+    from changedetectionio.store.file_saving_datastore import save_json_atomic
+    path = _watch_plugin_settings_path(watch, plugin_id)
+    if not path:
+        raise ValueError(f"Invalid plugin_id {plugin_id!r} or watch without a data dir")
+    save_json_atomic(path, settings, label=f"{plugin_id} settings", max_size_mb=1)
+
+
+def get_ui_edit_request_settings(watch, datastore):
+    """The valid ui_edit_request_settings sections plugins offer for this watch, one per plugin_id."""
+    from changedetectionio.processors import find_processors
+    taken = {name for _, name in find_processors()}
+    sections = []
+    for result in plugin_manager.hook.ui_edit_request_settings(watch=watch, datastore=datastore) or []:
+        if not result:
+            continue
+        plugin_id = result.get('plugin_id') if isinstance(result, dict) else None
+        if not (plugin_id and isinstance(plugin_id, str) and _WATCH_PLUGIN_ID_RE.match(plugin_id)
+                and result.get('form_class') and result.get('template')):
+            logger.warning(f"Invalid ui_edit_request_settings section, needs plugin_id, form_class and template: {result!r}")
+            continue
+        if plugin_id in taken:
+            logger.warning(f"ui_edit_request_settings plugin_id '{plugin_id}' is already in use, skipped")
+            continue
+        taken.add(plugin_id)
+        sections.append(dict(result, field_name=f"plugin_settings_{plugin_id.replace('-', '_')}"))
+    return sections
+
+
+def collect_watch_settings_files(watch):
+    """Filenames plugins keep in this watch's data dir as settings (watch_settings_files hook)."""
+    files = set()
+    for result in plugin_manager.hook.watch_settings_files(watch=watch) or []:
+        for name in ([result] if isinstance(result, str) else (result or [])):
+            if isinstance(name, str) and name and name == os.path.basename(name):
+                files.add(name)
+    return files
+
+
+async def apply_fetch_request_alter(watch, datastore, request):
+    """Run the fetch_request_alter hooks, sync or async, one after the other. Their exceptions fail the check."""
+    from changedetectionio.plugin_api import await_me_maybe
+    for result in plugin_manager.hook.fetch_request_alter(watch=watch, datastore=datastore, request=request) or []:
+        await await_me_maybe(result)
+
+
 def get_plugin_template_paths():
     """Get list of plugin template directories for Jinja2 loader.
 
@@ -1162,6 +1410,41 @@ async def select_fetch_backends(watch, datastore, backend_name, failed_fetch=Non
         if name not in names:
             names.append(name)
     return names
+
+
+def resolve_fetch_route(watch, datastore):
+    """Which fetcher and proxy this watch uses before the system defaults are applied: the watch's own choice,
+    then whatever the fetch_route_alter hook changed (core's own implementation there is the watch's groups, see
+    model/group_settings.py).
+
+    Used by the check and by the pages alike, so they always agree.
+
+    Returns:
+        dict: 'fetch_backend' (a fetcher name or 'system'), 'proxy' (a proxy key, 'no-proxy' or None for the
+        system default) and 'changed_by' (who decided each, empty when it is the watch's own)
+    """
+    from changedetectionio.model.group_settings import is_proxy_set
+
+    proxy_list = getattr(datastore, 'proxy_list', None)
+    own_fetch_backend = watch.get('fetch_backend') or 'system'
+    own_proxy = watch.get('proxy') if is_proxy_set(watch.get('proxy'), proxy_list) else None
+    route = {'fetch_backend': own_fetch_backend, 'proxy': own_proxy, 'changed_by': {}}
+
+    plugin_manager.hook.fetch_route_alter(watch=watch, datastore=datastore, route=route)
+
+    # Never trust what came back further than the watch's own settings are trusted
+    changed_by = route.get('changed_by') if isinstance(route.get('changed_by'), dict) else {}
+    fetch_backend = route.get('fetch_backend')
+    if not fetch_backend or not isinstance(fetch_backend, str):
+        fetch_backend = own_fetch_backend
+        changed_by.pop('fetch_backend', None)
+    proxy = route.get('proxy')
+    if proxy is not None and not is_proxy_set(proxy, proxy_list):
+        logger.warning(f"fetch_route_alter set proxy {proxy!r} for watch {watch.get('uuid')}, it is not a configured proxy, ignored")
+        proxy = own_proxy
+        changed_by.pop('proxy', None)
+
+    return {'fetch_backend': fetch_backend, 'proxy': proxy, 'changed_by': changed_by}
 
 
 def apply_recheck_seconds_override(watch, datastore, seconds):

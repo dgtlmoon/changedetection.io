@@ -2,8 +2,9 @@
 
 # Read more https://github.com/dgtlmoon/changedetection.io/wiki
 # Semver means never use .01, or 00. Should be .1.
-__version__ = '0.70.1'
+__version__ = '0.71.1'
 
+from changedetectionio.stdlib_log_level import apply_stdlib_logger_level
 from changedetectionio.strtobool import strtobool
 from json.decoder import JSONDecodeError
 
@@ -378,6 +379,10 @@ def main():
     logging.getLogger('pyppeteer.connection').setLevel(logging.WARNING)
     logging.getLogger('pyppeteer.connection.Connection').setLevel(logging.WARNING)
 
+    # Werkzeug access lines go through logging.getLogger('werkzeug') at INFO.
+    # LOGGER_LEVEL / -l only configured loguru, so ERROR still printed every GET (#4263).
+    apply_stdlib_logger_level(logger_level)
+
     # isnt there some @thingy to attach to each route to tell it, that this route needs a datastore
     app_config = {
         'datastore_path': datastore_path,
@@ -679,14 +684,24 @@ def main():
     if os.getenv('USE_X_SETTINGS'):
         logger.info("USE_X_SETTINGS is ENABLED")
         from werkzeug.middleware.proxy_fix import ProxyFix
+        # How many proxies in front of this one add to X-Forwarded-For, so the client's address is the right one
+        # (e.g. 2 for another site -> a hosting proxy -> here). Too high lets a client pick its own address.
+        try:
+            proxy_count = max(1, int(os.getenv('USE_X_SETTINGS_PROXY_COUNT', '1')))
+        except ValueError:
+            proxy_count = 1
         app.wsgi_app = ProxyFix(
             app.wsgi_app,
-            x_for=1,      # X-Forwarded-For (client IP)
+            x_for=proxy_count,  # X-Forwarded-For (client IP)
             x_proto=1,    # X-Forwarded-Proto (http/https)
             x_host=1,     # X-Forwarded-Host (original host)
             x_port=1,     # X-Forwarded-Port (original port)
             x_prefix=1    # X-Forwarded-Prefix (URL prefix)
         )
+        # Only trusted proxies may set X-Forwarded-* (ProxyFix alone trusts any peer)
+        from changedetectionio.forwarded_headers import restrict_proxy_fix_trust
+        from changedetectionio.guard import guard_enabled
+        app.wsgi_app = restrict_proxy_fix_trust(app.wsgi_app, guard_enabled())
 
 
     # In batch mode, skip starting the HTTP server - just keep workers running

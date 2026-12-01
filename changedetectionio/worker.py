@@ -92,6 +92,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
             # CRITICAL: Claim UUID immediately after getting from queue to prevent race condition
             # in wait_for_all_checks() which checks qsize() and running_uuids separately
             uuid = queued_item_data.item.get('uuid')
+            job_id = queued_item_data.item.get('job_id')
             if not worker_pool.claim_uuid_for_processing(uuid, worker_id):
                 # Already being processed - re-queue and continue
                 logger.trace(f"Worker {worker_id} detected UUID {uuid} already processing during claim - deferring")
@@ -99,6 +100,16 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                 deferred_priority = max(1000, queued_item_data.priority * 10)
                 deferred_item = PrioritizedItem(priority=deferred_priority, item=queued_item_data.item)
                 worker_pool.queue_item_async_safe(q, deferred_item, silent=True)
+                continue
+
+            # A scheduled check (the ticker stamps scheduled_at) for a monitor that was checked since it was scheduled:
+            # the ticker can queue it again while a worker has taken it off the queue but not claimed it yet, and that
+            # second copy is also re-queued above until the first check is done. One check is enough.
+            scheduled_at = queued_item_data.item.get('scheduled_at')
+            checked_watch = datastore.data['watching'].get(uuid)
+            if scheduled_at and checked_watch is not None and checked_watch.get('last_checked', 0) >= int(scheduled_at):
+                logger.debug(f"Worker {worker_id} skipping scheduled check of {uuid}, already checked since it was queued")
+                worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id)
                 continue
 
         except asyncio.TimeoutError:
@@ -143,7 +154,8 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
         # UUID already claimed above immediately after getting from queue
         # to prevent race condition with wait_for_all_checks()
 
-        fetch_start_time = round(time.time())
+        # int(), not round(): rounding up would stamp last_checked and the snapshot up to half a second in the future
+        fetch_start_time = int(time.time())
 
         try:
             if uuid in list(datastore.data['watching'].keys()) and datastore.data['watching'][uuid].get('url'):
@@ -158,7 +170,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
 
                 watch = datastore.data['watching'].get(uuid)
 
-                logger.info(f"Worker {worker_id} processing watch UUID {uuid} Priority {queued_item_data.priority} URL {watch['url']}")
+                logger.info(f"Worker {worker_id} processing watch UUID {uuid} Job {job_id} Priority {queued_item_data.priority} URL {watch['url']}")
 
                 try:
                     # Retrieve signal by name to ensure thread-safe access across worker threads
@@ -182,6 +194,9 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                                                                          watch_uuid=uuid,
                                                                          worker_id=worker_id)
 
+                    # Whatever this check was queued with, so one-shot options reach the processor and the fetcher
+                    update_handler.queued_metadata = queued_item_data.item
+
                     # Allow plugins to modify/wrap the update_handler
                     update_handler = apply_update_handler_alter(update_handler, watch, datastore)
                     # Kept for the update_finalize hook: on success update_handler is deleted before the
@@ -192,6 +207,11 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
 
                     # All fetchers are now async, so call directly
                     await update_handler.call_browser()
+
+                    # The fetch is the long part of a check, the watch can be deleted while it runs
+                    if uuid not in datastore.data['watching']:
+                        logger.debug(f"Worker {worker_id} watch {uuid} was deleted during its fetch, skipping")
+                        continue
 
                     # Run change detection in executor to avoid blocking event loop
                     # This includes CPU-intensive operations like HTML parsing (lxml/inscriptis)
@@ -302,7 +322,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         if c >= threshold:
                             if not watch.get('notification_muted'):
                                 logger.debug(f"FilterNotFoundInResponse - Sending filter failed notification for {uuid}")
-                                await send_filter_failure_notification(uuid, notification_q, datastore)
+                                await send_filter_failure_notification(uuid, notification_q, datastore, job_id=job_id)
                             c = 0
                             logger.debug(f"FilterNotFoundInResponse - Reset filter failure count back to zero")
                         else:
@@ -366,7 +386,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         logger.error(f"Step for {uuid} not found, consecutive_filter_failures: {c}")
                         if threshold > 0 and c >= threshold:
                             if not watch.get('notification_muted'):
-                                await send_step_failure_notification(watch_uuid=uuid, step_n=e.step_n, notification_q=notification_q, datastore=datastore)
+                                await send_step_failure_notification(watch_uuid=uuid, step_n=e.step_n, notification_q=notification_q, datastore=datastore, job_id=job_id)
                             c = 0
 
                         datastore.update_watch(uuid=uuid, update_obj={'consecutive_filter_failures': c})
@@ -416,10 +436,13 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     logger.error(f"Exception (BrowserStepsInUnsupportedFetcher) reached processing watch UUID: {uuid}")
 
                 except Exception as e:
-                    import traceback
-                    logger.error(f"Worker {worker_id} exception processing watch UUID: {uuid}")
-                    logger.exception(f"Worker {worker_id} full exception details:")
-                    datastore.update_watch(uuid=uuid, update_obj={'last_error': "Exception: " + str(e)})
+                    if uuid not in datastore.data['watching']:
+                        # Whatever went wrong, it went wrong because the watch was deleted under its check
+                        logger.debug(f"Worker {worker_id} watch {uuid} was deleted during its check, ignoring: {e}")
+                    else:
+                        logger.error(f"Worker {worker_id} exception processing watch UUID: {uuid}")
+                        logger.exception(f"Worker {worker_id} full exception details:")
+                        datastore.update_watch(uuid=uuid, update_obj={'last_error': "Exception: " + str(e)})
                     process_changedetection_results = False
 
                 else:
@@ -614,7 +637,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                             if watch.history_n >= 2:
                                 logger.info(f"Change detected in UUID {uuid} - {watch['url']}")
                                 if not watch.get('notification_muted'):
-                                    await send_content_changed_notification(uuid, notification_q, datastore)
+                                    await send_content_changed_notification(uuid, notification_q, datastore, job_id=job_id)
 
                     except Exception as e:
 
@@ -800,39 +823,39 @@ def cleanup_error_artifacts(uuid, datastore):
 
 
 
-async def send_content_changed_notification(watch_uuid, notification_q, datastore):
+async def send_content_changed_notification(watch_uuid, notification_q, datastore, job_id=None):
     """Helper function to queue notifications using the new notification service"""
     try:
         from changedetectionio.notification_service import create_notification_service
         
         # Create notification service instance
-        notification_service = create_notification_service(datastore, notification_q)
+        notification_service = create_notification_service(datastore, notification_q, job_id=job_id)
         
         notification_service.send_content_changed_notification(watch_uuid)
     except Exception as e:
         logger.error(f"Error sending notification for {watch_uuid}: {e}")
 
 
-async def send_filter_failure_notification(watch_uuid, notification_q, datastore):
+async def send_filter_failure_notification(watch_uuid, notification_q, datastore, job_id=None):
     """Helper function to send filter failure notifications using the new notification service"""
     try:
         from changedetectionio.notification_service import create_notification_service
         
         # Create notification service instance
-        notification_service = create_notification_service(datastore, notification_q)
+        notification_service = create_notification_service(datastore, notification_q, job_id=job_id)
         
         notification_service.send_filter_failure_notification(watch_uuid)
     except Exception as e:
         logger.error(f"Error sending filter failure notification for {watch_uuid}: {e}")
 
 
-async def send_step_failure_notification(watch_uuid, step_n, notification_q, datastore):
+async def send_step_failure_notification(watch_uuid, step_n, notification_q, datastore, job_id=None):
     """Helper function to send step failure notifications using the new notification service"""
     try:
         from changedetectionio.notification_service import create_notification_service
         
         # Create notification service instance
-        notification_service = create_notification_service(datastore, notification_q)
+        notification_service = create_notification_service(datastore, notification_q, job_id=job_id)
         
         notification_service.send_step_failure_notification(watch_uuid, step_n)
     except Exception as e:

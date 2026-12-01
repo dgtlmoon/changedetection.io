@@ -34,15 +34,20 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         # Start on the browser the live preview would actually use
         form.fetch_backend.data = browser_config.default_visual_browser(datastore)
 
+        # Opened from inside a group on the watch list (?tag=<uuid>, or the groups remembered from it),
+        # start with those groups filled in
+        from changedetectionio.blueprint.watchlist import filters as wl_filters
+        all_tags = datastore.data['settings']['application'].get('tags', {})
+        active_tag_title = ', '.join(all_tags[uuid].get('title', '') for uuid in wl_filters.selected_groups(datastore, request.args)[0])
+
         return render_template(
             "add-watch-ui.html",
+            extra_title=f" - {gettext('Add watch')}",
             browser_backend_disabled=strtobool(os.getenv('ADD_WATCH_UI_BROWSER_BACKEND_DISABLED', 'False')),
+            active_tag_title=active_tag_title,
             form=form,
             llm_configured=llm_configured,
             llm_intent_watch_placeholder=LLM_INTENT_WATCH_PLACEHOLDER,
-            # Listed but not selectable (the system default when it can't render a preview)
-            unusable_browsers=browser_config.unusable_values(datastore),
-            system_default_browser=browser_config.system_default_description(datastore),
         )
 
     @add_watch_ui_blueprint.route("/snapshot", methods=['POST'])

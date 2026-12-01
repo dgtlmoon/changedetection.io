@@ -72,7 +72,7 @@ jobs:
               --fail-on="GPL-2.0;GPL-3.0;AGPL;GNU General Public License;GNU Affero General Public License"
           '
 
-      - name: License compliance - docs/THIRD-PARTY-LICENSES.md is up to date
+      - name: License compliance - docs/THIRD-PARTY-LICENSES.md is up to date (warning only)
         run: |
           # Only the image built with the Dockerfile's default Python is the one that ships;
           # other matrix versions pull in different backports and would always differ.
@@ -101,14 +101,13 @@ jobs:
 
           if ! diff -u <(normalise /tmp/THIRD-PARTY-LICENSES.committed.md) <(normalise docs/THIRD-PARTY-LICENSES.md); then
             echo ""
-            echo "::error file=docs/THIRD-PARTY-LICENSES.md::docs/THIRD-PARTY-LICENSES.md is out of date - a bundled package was added, removed, or changed its licence (see the diff above, '-' is committed, '+' is what the image actually ships)."
+            # A warning, not a failure: requirements are unpinned, so an upstream release (not this PR) is the usual
+            # cause, and a local rebuild can resolve differently from this one. third-party-licenses.yml regenerates the
+            # file weekly and on every release, and opens a PR. The copyleft gate above is what fails a build.
+            echo "::warning file=docs/THIRD-PARTY-LICENSES.md::docs/THIRD-PARTY-LICENSES.md has drifted - a bundled package was added, removed, or changed its licence (see the diff above, '-' is committed, '+' is what the image actually ships). The weekly and release runs of third-party-licenses.yml open a PR to update it."
             echo ""
-            echo "To fix, rebuild the image and regenerate the file, then commit it:"
-            echo "    docker build . -t test-changedetectionio"
-            echo "    ./.github/scripts/generate-third-party-licenses.sh"
-            echo ""
-            echo "If a new package is multi-licensed, also record which licence we elect in NOTICE."
-            exit 1
+            echo "If a new package is multi-licensed, record which licence we elect in NOTICE."
+            exit 0
           fi
           echo "docs/THIRD-PARTY-LICENSES.md matches the packages and licences in the shipped image"
 
@@ -228,12 +227,60 @@ jobs:
           path: cli-opts-output.txt
 
   # Playwright tests
+  # The basic test suite again with flaskapi-guard installed and enabled, in its own job so each run keeps its own time budget
+  basic-tests-guard:
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 35
+    env:
+      PYTHON_VERSION: ${{ inputs.python-version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: test-changedetectionio-${{ env.PYTHON_VERSION }}
+          path: /tmp
+
+      - name: Load Docker image
+        run: |
+          docker load -i /tmp/test-changedetectionio.tar
+
+      - name: Test built container with Pytest, flaskapi-guard installed and enabled
+        # The MCP tests send more than 300 MCP calls a minute when they land on the same pytest worker, so the MCP
+        # budget gets the same margin as the general one (the default stays 300, test_guard.py covers the limit itself).
+        # tests/test_mcp_oauth.py calls /oauth/authorize 34 times and /oauth/token 23 times from 127.0.0.1 on one worker,
+        # past the sign-in budget of 30 per 5 minutes, so that gets a margin too (the default stays 30)
+        run: |
+          docker network inspect changedet-network >/dev/null 2>&1 || docker network create changedet-network
+          docker run --name test-cdio-basic-tests-guard --network changedet-network -e EXTRA_PACKAGES=flaskapi-guard==4.4.0 -e FLASKAPI_GUARD_ENABLED=true -e FLASKAPI_GUARD_RATE_LIMIT=600 -e FLASKAPI_GUARD_MCP_RATE_LIMIT=600 -e FLASKAPI_GUARD_LOGIN_RATE_LIMIT=100 -e FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1 test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh'
+
+      - name: Extract memory report and logs
+        if: always()
+        uses: ./.github/actions/extract-memory-report
+        with:
+          container-name: test-cdio-basic-tests-guard
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Store test artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-cdio-basic-tests-guard-output-py${{ env.PYTHON_VERSION }}
+          path: output-logs
+
   playwright-tests:
     runs-on: ubuntu-latest
     needs: build
     timeout-minutes: 10
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
+      # For the test containers: where a failed test leaves the screenshots and error text of its watches
+      # (tests/conftest.py keep_failure_artifacts), kept as an artifact by the last step
+      FAILURE_ARTIFACTS: -e TEST_FAILURE_ARTIFACTS_DIR=/test-failure-artifacts -v ${{ github.workspace }}/test-failure-artifacts:/test-failure-artifacts
     steps:
       - uses: actions/checkout@v7
         with:
@@ -261,9 +308,9 @@ jobs:
           # keeps the run short. Each file is wrapped in its own log group and the failing one is
           # named explicitly, because everything after it is SKIPPED rather than run, and that is
           # otherwise easy to misread as "the whole browser suite broke".
-          for t in tests/fetchers/test_content.py tests/test_errorhandling.py tests/visualselector/test_fetch_data.py tests/fetchers/test_custom_js_before_content.py tests/fetchers/test_renavigation.py tests/fetchers/test_pdf_browser.py; do
+          for t in tests/fetchers/test_content.py tests/test_errorhandling.py tests/visualselector/test_fetch_data.py tests/fetchers/test_custom_js_before_content.py tests/fetchers/test_renavigation.py tests/fetchers/test_pdf_browser.py tests/fetchers/test_screenshot_animated_page.py tests/fetchers/test_busy_page.py; do
             echo "::group::pytest $t"
-            if ! docker run --rm -e "FLASK_SERVER_NAME=cdio" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network --hostname=cdio test-changedetectionio \
+            if ! docker run $FAILURE_ARTIFACTS --rm -e "FLASK_SERVER_NAME=cdio" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network --hostname=cdio test-changedetectionio \
                  bash -c "cd changedetectionio;pytest -vv --capture=tee-sys --showlocals --tb=long --live-server-host=0.0.0.0 --live-server-port=5004 $t"; then
               echo "::endgroup::"
               echo "::error::$t FAILED - stopping here. Any later test file and the remaining steps of this job were SKIPPED, not failed."
@@ -272,22 +319,49 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Playwright - HAR TEST OUTPUT
+        run: |
+          # HAR_UUID_RECORD network recording - print what the browser recorded rather than only pass/fail.
+          # The rest of the -s output is noise, so only the block the test prints is shown unless it fails.
+          if ! docker run $FAILURE_ARTIFACTS --rm -e "FLASK_SERVER_NAME=cdio" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network --hostname=cdio test-changedetectionio \
+               bash -c "cd changedetectionio;pytest -s --live-server-host=0.0.0.0 --live-server-port=5004 tests/fetchers/test_renavigation.py -k test_har_record_env_writes_har_zip" > /tmp/har-test.log 2>&1; then
+            cat /tmp/har-test.log
+            echo "::error::HAR recording test FAILED"
+            exit 1
+          fi
+          if ! sed -n '/^=== HAR TEST OUTPUT ===/,/^=== END HAR TEST OUTPUT ===/p' /tmp/har-test.log | grep .; then
+            echo "::error::HAR recording test passed but printed no HAR TEST OUTPUT block (was it skipped?)"
+            exit 1
+          fi
+
       - name: Playwright - Headers and requests
         run: |
-          docker run --name "changedet" --hostname changedet --rm -e "FLASK_SERVER_NAME=changedet" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000?dumpio=true" --network changedet-network test-changedetectionio bash -c 'find .; cd changedetectionio; pytest --live-server-host=0.0.0.0 --live-server-port=5004 tests/test_request.py; pwd;find .'
+          docker run $FAILURE_ARTIFACTS --name "changedet" --hostname changedet --rm -e "FLASK_SERVER_NAME=changedet" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000?dumpio=true" --network changedet-network test-changedetectionio bash -c 'find .; cd changedetectionio; pytest --live-server-host=0.0.0.0 --live-server-port=5004 tests/test_request.py; pwd;find .'
 
       - name: Playwright - Restock detection
         run: |
-          docker run --rm --name "changedet" -e "FLASK_SERVER_NAME=changedet" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network test-changedetectionio bash -c 'cd changedetectionio;pytest --live-server-port=5004 --live-server-host=0.0.0.0 tests/restock/test_restock.py'
+          docker run $FAILURE_ARTIFACTS --rm --name "changedet" -e "FLASK_SERVER_NAME=changedet" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network test-changedetectionio bash -c 'cd changedetectionio;pytest --live-server-port=5004 --live-server-host=0.0.0.0 tests/restock/test_restock.py'
 
   # Pyppeteer tests
+
+      - name: Store screenshots and errors of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-tests-failure-artifacts-py${{ env.PYTHON_VERSION }}
+          path: test-failure-artifacts
+          if-no-files-found: ignore
+
   pyppeteer-tests:
     runs-on: ubuntu-latest
     needs: build
     if: ${{ inputs.skip-pypuppeteer == false }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
+      # For the test containers: where a failed test leaves the screenshots and error text of its watches
+      # (tests/conftest.py keep_failure_artifacts), kept as an artifact by the last step
+      FAILURE_ARTIFACTS: -e TEST_FAILURE_ARTIFACTS_DIR=/test-failure-artifacts -v ${{ github.workspace }}/test-failure-artifacts:/test-failure-artifacts
     steps:
       - uses: actions/checkout@v7
         with:
@@ -311,9 +385,9 @@ jobs:
       - name: Pyppeteer - Specific tests in built container
         run: |
           # Fail fast, but name the file that failed - see the note in the playwright job above
-          for t in tests/fetchers/test_content.py tests/test_errorhandling.py tests/visualselector/test_fetch_data.py tests/fetchers/test_custom_js_before_content.py tests/fetchers/test_renavigation.py tests/fetchers/test_pdf_browser.py; do
+          for t in tests/fetchers/test_content.py tests/test_errorhandling.py tests/visualselector/test_fetch_data.py tests/fetchers/test_custom_js_before_content.py tests/fetchers/test_renavigation.py tests/fetchers/test_pdf_browser.py tests/fetchers/test_screenshot_animated_page.py tests/fetchers/test_busy_page.py; do
             echo "::group::pytest $t"
-            if ! docker run --rm -e "FLASK_SERVER_NAME=cdio" -e "FAST_PUPPETEER_CHROME_FETCHER=True" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network --hostname=cdio test-changedetectionio \
+            if ! docker run $FAILURE_ARTIFACTS --rm -e "FLASK_SERVER_NAME=cdio" -e "FAST_PUPPETEER_CHROME_FETCHER=True" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network --hostname=cdio test-changedetectionio \
                  bash -c "cd changedetectionio;pytest --live-server-host=0.0.0.0 --live-server-port=5004 $t"; then
               echo "::endgroup::"
               echo "::error::$t FAILED - stopping here. Any later test file and the remaining steps of this job were SKIPPED, not failed."
@@ -322,13 +396,36 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Pyppeteer - HAR TEST OUTPUT
+        run: |
+          # HAR_UUID_RECORD network recording - print what the browser recorded rather than only pass/fail.
+          # The rest of the -s output is noise, so only the block the test prints is shown unless it fails.
+          if ! docker run $FAILURE_ARTIFACTS --rm -e "FLASK_SERVER_NAME=cdio" -e "FAST_PUPPETEER_CHROME_FETCHER=True" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network --hostname=cdio test-changedetectionio \
+               bash -c "cd changedetectionio;pytest -s --live-server-host=0.0.0.0 --live-server-port=5004 tests/fetchers/test_renavigation.py -k test_har_record_env_writes_har_zip" > /tmp/har-test.log 2>&1; then
+            cat /tmp/har-test.log
+            echo "::error::HAR recording test FAILED"
+            exit 1
+          fi
+          if ! sed -n '/^=== HAR TEST OUTPUT ===/,/^=== END HAR TEST OUTPUT ===/p' /tmp/har-test.log | grep .; then
+            echo "::error::HAR recording test passed but printed no HAR TEST OUTPUT block (was it skipped?)"
+            exit 1
+          fi
+
       - name: Pyppeteer - Headers and requests checks
         run: |
-          docker run --name "changedet" --hostname changedet --rm -e "FAST_PUPPETEER_CHROME_FETCHER=True" -e "FLASK_SERVER_NAME=changedet" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000?dumpio=true" --network changedet-network test-changedetectionio bash -c 'cd changedetectionio; pytest --live-server-host=0.0.0.0 --live-server-port=5004 tests/test_request.py'
+          docker run $FAILURE_ARTIFACTS --name "changedet" --hostname changedet --rm -e "FAST_PUPPETEER_CHROME_FETCHER=True" -e "FLASK_SERVER_NAME=changedet" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000?dumpio=true" --network changedet-network test-changedetectionio bash -c 'cd changedetectionio; pytest --live-server-host=0.0.0.0 --live-server-port=5004 tests/test_request.py'
 
       - name: Pyppeteer - Restock detection
         run: |
-          docker run --rm --name "changedet" -e "FLASK_SERVER_NAME=changedet" -e "FAST_PUPPETEER_CHROME_FETCHER=True" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network test-changedetectionio bash -c 'cd changedetectionio;pytest --live-server-port=5004 --live-server-host=0.0.0.0 tests/restock/test_restock.py'
+          docker run $FAILURE_ARTIFACTS --rm --name "changedet" -e "FLASK_SERVER_NAME=changedet" -e "FAST_PUPPETEER_CHROME_FETCHER=True" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" --network changedet-network test-changedetectionio bash -c 'cd changedetectionio;pytest --live-server-port=5004 --live-server-host=0.0.0.0 tests/restock/test_restock.py'
+
+      - name: Store screenshots and errors of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pyppeteer-tests-failure-artifacts-py${{ env.PYTHON_VERSION }}
+          path: test-failure-artifacts
+          if-no-files-found: ignore
 
   # Selenium tests
   selenium-tests:
@@ -398,6 +495,51 @@ jobs:
       - name: Test SMTP notification mime types
         run: |
           docker run --rm --network changedet-network test-changedetectionio bash -c 'cd changedetectionio;pytest tests/smtp/test_notification_smtp.py'
+
+  # The web UI used in a real browser: pyppeteer clicks and types its way through the pages (tests/UI/puppeteer)
+  puppeteer-UI-tests:
+    runs-on: ubuntu-latest
+    needs: build
+    if: ${{ inputs.skip-pypuppeteer == false }}
+    timeout-minutes: 10
+    env:
+      PYTHON_VERSION: ${{ inputs.python-version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: test-changedetectionio-${{ env.PYTHON_VERSION }}
+          path: /tmp
+
+      - name: Load Docker image
+        run: |
+          docker load -i /tmp/test-changedetectionio.tar
+
+      - name: Spin up the browser
+        run: |
+          docker network create changedet-network
+          docker run --network changedet-network -d --cap-add=SYS_ADMIN --name sockpuppetbrowser --hostname sockpuppetbrowser --rm dgtlmoon/sockpuppetbrowser:latest
+
+      - name: Puppeteer - UI tests in built container
+        run: |
+          # The browser reaches the test server as 'cdio'. Screenshots (those the tests take, and one of the page
+          # a failed test was on) are kept as an artifact below.
+          mkdir -p ui-test-screenshots
+          docker run --rm -e "FLASK_SERVER_NAME=cdio" -e "PLAYWRIGHT_DRIVER_URL=ws://sockpuppetbrowser:3000" -e "UI_TEST_SCREENSHOT_DIR=/ui-test-screenshots" \
+            -v "${{ github.workspace }}/ui-test-screenshots:/ui-test-screenshots" --network changedet-network --hostname=cdio test-changedetectionio \
+            bash -c "cd changedetectionio;pytest --live-server-host=0.0.0.0 --live-server-port=5004 tests/UI/puppeteer/"
+
+      - name: Store UI test screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: puppeteer-UI-tests-screenshots-py${{ env.PYTHON_VERSION }}
+          path: ui-test-screenshots
+          if-no-files-found: ignore
 
   nginx-reverse-proxy:
     runs-on: ubuntu-latest
@@ -730,6 +872,10 @@ jobs:
         run: |
           docker run  -e EXTRA_PACKAGES=changedetection.io-osint-processor test-changedetectionio bash -c 'cd changedetectionio;pytest -vvv -s  tests/plugins/test_processor.py::test_check_plugin_processor'
 
+      - name: Optional flaskapi-guard integration (installed through EXTRA_PACKAGES, not in requirements.txt)
+        run: |
+          docker run -e EXTRA_PACKAGES=flaskapi-guard==4.4.0 -e FLASKAPI_GUARD_ENABLED=true -e FLASKAPI_GUARD_RATE_LIMIT=600 -e FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1 test-changedetectionio bash -c 'cd changedetectionio;pytest -vvv -s tests/test_guard.py'
+
       - name: Plugin get_html_head_extras hook injects into base.html
         run: |
           docker run test-changedetectionio bash -c 'cd changedetectionio;pytest -vvv -s tests/plugins/test_html_head_extras.py'
@@ -847,7 +993,8 @@ jobs:
 
   # Upgrade path test
   upgrade-path-test:
-    runs-on: ubuntu-latest
+    # Pinned: 0.49.1 needs lxml<6, which has no Python 3.14 wheel and its source build fails on ubuntu-26.04 (libxml2 2.15)
+    runs-on: ubuntu-24.04
     needs: build
     timeout-minutes: 25
     env:

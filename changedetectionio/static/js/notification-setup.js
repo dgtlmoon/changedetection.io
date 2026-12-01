@@ -2,12 +2,16 @@
 // fields, and the server builds the URL (blueprint/settings/notifications, notification/apprise_form.py).
 // "Add to list" appends it to the notification URLs textarea via appendNotificationUrl() from
 // notifications.js, the textarea stays the source of truth.
+//
+// A page can have several (.notification-setup), each with its own state. One with data-target="selector"
+// adds to that textarea instead of the main notification URL list.
 $(function () {
-    var $w = $('#notification-setup');
-    if (!$w.length) return;
+    $('.notification-setup').each(function () { setupNotificationWidget($(this)); });
+});
 
+function setupNotificationWidget($w) {
     var t = $w.data('i18n') || {};
-    var $search = $('#ns-search'), $results = $('#ns-results'), $card = $w.find('.ns-card');
+    var $search = $w.find('.ns-search-input'), $results = $w.find('.ns-results'), $card = $w.find('.ns-card');
     var $url = $card.find('.ns-url'), $add = $card.find('.ns-add'), $test = $card.find('.ns-test');
     var $msg = $card.find('.ns-message');
     var services = null, current = null, builtUrl = null, buildTimer = null, buildSeq = 0, active = -1;
@@ -131,7 +135,8 @@ $(function () {
     function fieldInput(f) {
         var $wrap = $('<div class="ns-field"></div>').attr('data-key', f.key).attr('data-type', f.type)
             .toggleClass('ns-new-row', !!f.new_row);
-        var id = 'ns-f-' + f.key;
+        // Unique on a page with several widgets
+        var id = ($w.attr('id') || 'notification-setup') + '-f-' + f.key;
 
         if (f.type === 'checkbox') {
             var $cb = $('<input type="checkbox">').attr('id', id).prop('checked', !!f.default);
@@ -155,7 +160,26 @@ $(function () {
             if (f.min !== undefined) $input.attr('min', f.min);
             if (f.max !== undefined) $input.attr('max', f.max);
         }
-        return $wrap.append($label, $input.attr('id', id));
+        $wrap.append($label, $input.attr('id', id));
+        // A list that takes several kinds of item (Slack: channel, user, e-mail...) says which
+        if (f.accepts && f.accepts.length) {
+            $wrap.append($('<span class="pure-form-message-inline ns-accepts"></span>').text(f.accepts.join(', ')));
+        }
+        return $wrap;
+    }
+
+    // "OAuth Access Token / Token A + Token B + Token C": the ways a service can be set up.
+    // Symbols rather than words between them, so nothing has to be translated in fragments.
+    function oneOfText(groups) {
+        return $.map(groups, function (g) { return g.join(' + '); }).join(' / ');
+    }
+
+    function fillInText(form) {
+        if (!form.one_of) return t.fillIn || 'Fill in the fields to build the URL';
+        var labels = {};
+        $.each(form.fields, function (i, f) { labels[f.key] = f.label; });
+        var groups = $.map(form.one_of, function (g) { return [$.map(g, function (k) { return labels[k] || k; })]; });
+        return (t.fillInOneOf || 'Fill in one of: __CHOICES__').replace('__CHOICES__', oneOfText(groups));
     }
 
     function renderCard(form) {
@@ -181,7 +205,7 @@ $(function () {
 
         $url.text('').attr('title', '');
         $add.add($test).prop('disabled', true);
-        $msg.removeClass('error ok').text(t.fillIn || 'Fill in the fields to build the URL');
+        $msg.removeClass('error ok').text(fillInText(form));
         $card.prop('hidden', false);
         $fields.find('input, select, textarea').first().trigger('focus');
     }
@@ -226,7 +250,9 @@ $(function () {
             } else {
                 builtUrl = null;
                 $url.text('').attr('title', '');
-                var text = res.missing ? (t.required || 'Required') + ': ' + res.missing.join(', ') : (res.error || '');
+                var text = res.missing ? (t.required || 'Required') + ': ' + res.missing.join(', ')
+                    : res.one_of ? (t.required || 'Required') + ': ' + oneOfText(res.one_of)
+                    : (res.error || '');
                 $msg.removeClass('ok').addClass('error').text(text);
             }
             $add.add($test).prop('disabled', !builtUrl);
@@ -256,7 +282,7 @@ $(function () {
 
     $add.on('click', function () {
         if (!builtUrl) return;
-        appendNotificationUrl(builtUrl);
+        appendNotificationUrl(builtUrl, $w.data('target'));
         $card.prop('hidden', true);
         $search.val('');
         current = builtUrl = null;
@@ -283,4 +309,4 @@ $(function () {
         });
     }
     $quick.on('click', function () { pick($(this).data('schema')); });
-});
+}

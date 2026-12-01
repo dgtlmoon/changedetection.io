@@ -42,6 +42,7 @@
 @use "parts/pwa_install";
 @use "parts/tabs";
 @use "parts/sub_tabs";
+@use "parts/tag-chips";
 
 // Smooth transitions for theme switching
 // Disabled - people complained
@@ -73,7 +74,30 @@ a,
 body {
   color: var(--color-text);
   background: var(--color-background-page);
-  font-family: Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif;
+}
+
+// Fonts, from the variables in parts/_variables.scss. These take the place of the font rules of pure-min.css
+// selector for selector (it is loaded before this file, so the same selector here wins without !important):
+//   html {font-family: sans-serif}                      .pure-g [class*=pure-u] {font-family: sans-serif}
+//   pre, code, kbd, samp {font-family: monospace, monospace; font-size: 1em}
+// Form controls and buttons keep "inherit", as pure-min.css has them: they take the font of what they are in.
+html,
+body,
+.pure-g [class*=pure-u] {
+  font-family: var(--font-family-base);
+}
+
+pre,
+code,
+kbd,
+samp {
+  font-family: var(--font-family-mono);
+}
+
+code,
+kbd,
+samp {
+  font-size: var(--font-size-code);
 }
 
 // Page-level layout primitive: holds the fixed left rail and the main content
@@ -146,6 +170,37 @@ body {
   display: inline-block;
   height: 1rem;
   vertical-align: middle;
+}
+
+// The icon at the start of a 'Fetch Method' option (fetcher_option_icon macro), an option without an icon has no
+// slot at all. Centred on the text by the flex row, not by a baseline.
+label:has(> .fetcher-option-icon) {
+  display: inline-flex;
+  align-items: center;
+}
+
+// Every option of such a list is as tall as one with an icon, so the rows are evenly spaced
+ul:has(.fetcher-option-icon) > li > label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--status-icon-size);
+}
+
+.fetcher-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--status-icon-size);
+  width: var(--status-icon-size);
+  height: var(--status-icon-size);
+  margin-right: 0.45em;
+
+  .status-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 }
 
 /*.pure-table-even {
@@ -486,30 +541,40 @@ label {
   }
 
 
+  // The form to add a group (groups list): "Tag name", the field and Save on one line, level with each other.
+  // The two <div>s around them are left out of the layout, so their three parts line up in one grid.
   #watch-add-wrapper-zone {
+    display: grid;
+    grid-template-columns: auto minmax(0, 30em) auto;
+    justify-content: start;
+    align-items: center;
+    gap: 0.4rem 0.5rem;
+
+    > div {
+      display: contents;
+    }
+
+    label,
+    input {
+      margin: 0;
+    }
+
+    input[type=text] {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    // As wide as the page was with the form that was here before, the box around it takes its width from this
     @media only screen and (min-width: 760px) {
-      display: flex;
-      gap: 0.3rem;
-      flex-direction: row;
       min-width: 70vw;
     }
-    /* URL field grows always, other stay static in width */
-    > span {
-      flex-grow: 0;
 
-      input {
-        width: 100%;
-        padding-right: 1em;
-      }
-
-      &:first-child {
-        flex-grow: 1;
-      }
-    }
-
+    // Small screens: "Tag name" on a line of its own, the field and Save share the line under it
     @media only screen and (max-width: 760px) {
-      #url {
-        width: 100%;
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      .label {
+        grid-column: 1 / -1;
       }
     }
   }
@@ -608,7 +673,8 @@ footer {
 .monospaced-textarea {
   textarea {
     width: 100%;
-    font-family: monospace;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-mono-input);
     white-space: pre;
     overflow-wrap: normal;
     // No scrollbars until needed.
@@ -853,9 +919,6 @@ textarea::placeholder {
   .pure-form-message-inline {
     padding-left: 0;
     color: var(--color-text-input-description);
-    code {
-      font-size: .875em;
-    }
   }
 }
 

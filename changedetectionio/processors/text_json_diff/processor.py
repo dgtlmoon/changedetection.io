@@ -270,6 +270,10 @@ class RuleEngine:
         return not conditions_result.get('result')
 
 
+PDF_TO_HTML_TIMEOUT_SECONDS = int(os.environ.get('PDF_TO_HTML_TIMEOUT_SECONDS', 60))
+
+
+
 class ContentProcessor:
     """Handles content preprocessing, filtering, and extraction."""
 
@@ -306,15 +310,15 @@ class ContentProcessor:
             )
 
         import subprocess
-        proc = subprocess.Popen(
+        # run() feeds stdin and drains stdout together. Writing stdin then reading stdout
+        # through Popen deadlocks once either pipe fills, and wait() only bounds the exit.
+        completed = subprocess.run(
             [tool, '-stdout', '-', '-s', 'out.pdf', '-i'],
+            input=raw_content,
             stdout=subprocess.PIPE,
-            stdin=subprocess.PIPE
+            timeout=PDF_TO_HTML_TIMEOUT_SECONDS
         )
-        proc.stdin.write(raw_content)
-        proc.stdin.close()
-        html_content = proc.stdout.read().decode('utf-8')
-        proc.wait(timeout=60)
+        html_content = completed.stdout.decode('utf-8')
 
         # Add metadata for change detection
         metadata = (

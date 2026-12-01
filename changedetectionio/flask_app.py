@@ -38,11 +38,12 @@ from changedetectionio.strtobool import strtobool
 # Create specific signals for application events
 # Make this a global singleton to avoid multiple signal objects
 watch_check_update = signal('watch_check_update', doc='Signal sent when a watch check is completed')
-from flask_babel import Babel, get_locale, gettext
+from flask_babel import get_locale, gettext, ngettext
 from flask_wtf import CSRFProtect
 from loguru import logger
 
 from changedetectionio import __version__, queuedWatchMetaData
+from changedetectionio.flask_babel_backport import BabelWithPluralBackport
 from changedetectionio.api import (
     CreateWatch,
     Import,
@@ -58,9 +59,15 @@ from changedetectionio.api import (
     WatchSingleHistory,
 )
 from changedetectionio.api.Search import Search
+from changedetectionio.api.NotificationQueue import NotificationFailedList, NotificationQueueList
 from changedetectionio.api.Changes import Changes
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES, MENU_SIDEBAR_ACTIONMODES_DEFAULT
 from changedetectionio.favicon_utils import get_favicon_mime_type
+from changedetectionio.model.group_settings import (
+    group_time_schedule_limit,
+    groups_with_recheck_time,
+    recheck_time_group_choice,
+)
 from changedetectionio.languages import (
     get_available_languages,
     get_flag_for_locale,
@@ -185,6 +192,10 @@ app.config['BABEL_DEFAULT_LOCALE'] = 'en_GB'
 from datetime import timedelta
 
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=3650)  # ~10 years (effectively unlimited)
+# Say it rather than rely on each browser's default: the login cookies are not sent on requests made by other sites
+# (a link someone follows to here still carries them).
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
 
 # app.config["EXPLAIN_TEMPLATE_LOADING"] = True
 
@@ -218,8 +229,6 @@ def _configure_plugin_templates():
 _configure_plugin_templates()
 csrf = CSRFProtect()
 csrf.init_app(app)
-
-notification_debug_log = []
 
 # Locale for correct presentation of prices etc.
 #
@@ -399,16 +408,39 @@ class PublicStaticAssetSessionInterface(SecureCookieSessionInterface):
 app.session_interface = PublicStaticAssetSessionInterface()
 
 
+@app.template_global()
+def notification_queued_count():
+    """How many notifications are waiting to be sent: "Activity (n)" on the notification pages' tabs. A function
+    the two templates that show it call, not a value worked out for every page."""
+    from changedetectionio import notification_delivery
+    handler = notification_delivery.get_handler()
+    return handler.queued_count() if handler else 0
+
+
 @app.template_global('filtered_action_url')
 def _filtered_action_url(endpoint, **overrides):
     """Build a URL to `endpoint` carrying the CURRENT watch-list filters (query args)
     with `overrides` merged in. Used so filter links compose AND so list actions
     (mark-all-viewed, recheck-all) act on exactly the filtered view, not everything.
-    Keys set to None/''/0 are dropped, and pagination always resets."""
+    Keys set to None/''/0 are dropped, and pagination always resets.
+
+    The selected groups are spelled out in it, also when they are only remembered (no ?tag in this page's
+    address), and tag=None is an explicit `tag=`: "All", which also forgets the remembered ones."""
+    from changedetectionio.blueprint.watchlist import filters as wl_filters
     args = request.args.to_dict()
-    args.pop('page', None)
+    for key in ('page', 'tag', 'tag_match'):
+        args.pop(key, None)
+    selected = wl_filters.group_query_args(datastore, request.args)
+    no_groups = 'tag' in overrides and not overrides['tag']
+    tags = overrides.pop('tag') if 'tag' in overrides else selected['tag']
+    tags = [tags] if isinstance(tags, str) else list(tags or [])
+    tag_match = overrides.pop('tag_match') if 'tag_match' in overrides else selected['tag_match']
     args.update(overrides)
     args = {k: v for k, v in args.items() if v not in (None, '', 0, '0')}
+    if tags or no_groups:
+        args['tag'] = tags or ''
+    if tag_match and len(tags) > 1:
+        args['tag_match'] = tag_match
     return url_for(endpoint, **args)
 
 
@@ -620,19 +652,19 @@ def _jinja2_filter_format_duration(seconds):
     # Build parts list
     parts = []
     if years > 0:
-        parts.append(f"{years} {gettext('year') if years == 1 else gettext('years')}")
+        parts.append(f"{years} {ngettext('year', 'years', years)}")
     if months > 0:
-        parts.append(f"{months} {gettext('month') if months == 1 else gettext('months')}")
+        parts.append(f"{months} {ngettext('month', 'months', months)}")
     if weeks > 0:
-        parts.append(f"{weeks} {gettext('week') if weeks == 1 else gettext('weeks')}")
+        parts.append(f"{weeks} {ngettext('week', 'weeks', weeks)}")
     if days > 0:
-        parts.append(f"{days} {gettext('day') if days == 1 else gettext('days')}")
+        parts.append(f"{days} {ngettext('day', 'days', days)}")
     if hours > 0:
-        parts.append(f"{hours} {gettext('hour') if hours == 1 else gettext('hours')}")
+        parts.append(f"{hours} {ngettext('hour', 'hours', hours)}")
     if minutes > 0:
-        parts.append(f"{minutes} {gettext('minute') if minutes == 1 else gettext('minutes')}")
+        parts.append(f"{minutes} {ngettext('minute', 'minutes', minutes)}")
     if secs > 0 or not parts:
-        parts.append(f"{secs} {gettext('second') if secs == 1 else gettext('seconds')}")
+        parts.append(f"{secs} {ngettext('second', 'seconds', secs)}")
 
     return ", ".join(parts)
 
@@ -663,6 +695,10 @@ def _jinja2_filter_fetcher_status_icons(fetcher_name):
     from changedetectionio.pluggy_interface import collect_fetcher_status_icons
 
     icon_data = None
+
+    # A custom browser endpoint is the webdriver fetcher with its own connection URL
+    if fetcher_name and fetcher_name.startswith('extra_browser_'):
+        fetcher_name = 'html_webdriver'
 
     # First check if it's a plugin fetcher (plugins have priority)
     plugin_icon_data = collect_fetcher_status_icons(fetcher_name)
@@ -716,6 +752,18 @@ from changedetectionio.auth_decorator import (
 )
 
 
+USER_ID_FINGERPRINT_SEPARATOR = '|'
+
+
+def password_fingerprint():
+    """Identifies the password that is set right now, without revealing anything about it (cookies are
+    signed, not encrypted). Changes whenever the password is changed, removed or set again."""
+    import hmac
+
+    current_password = os.getenv("SALTED_PASS") or datastore.data['settings']['application'].get('password') or ''
+    return hmac.new(str(app.secret_key).encode('utf-8'), str(current_password).encode('utf-8'), hashlib.sha256).hexdigest()
+
+
 # When nobody is logged in Flask-Login's current_user is set to an AnonymousUser object.
 class User(flask_login.UserMixin):
     id = None
@@ -736,7 +784,9 @@ class User(flask_login.UserMixin):
         return False
 
     def get_id(self):
-        return str(self.id)
+        # Stored in the session and "remember me" cookies. Carrying the password's fingerprint means
+        # every cookie issued for an earlier password stops working when the password changes.
+        return f"{self.id}{USER_ID_FINGERPRINT_SEPARATOR}{password_fingerprint()}"
 
     # Compare given password against JSON store or Env var
     def check_password(self, password):
@@ -761,7 +811,9 @@ class User(flask_login.UserMixin):
         )
         new_key = salt_from_storage + new_key
 
-        return new_key == raw_salt_pass
+        # Constant-time, so how long the comparison takes says nothing about how much of it matched
+        import hmac
+        return hmac.compare_digest(new_key, raw_salt_pass)
 
     pass
 
@@ -801,6 +853,9 @@ def changedetection_app(config=None, datastore_o=None):
 
     # Set datastore reference in notification queue for all_muted checking
     notification_q.set_datastore(datastore)
+    # How notifications are kept until they are sent (the file queue, or NOTIFICATION_QUEUE_HANDLER=minimum)
+    from changedetectionio import notification_delivery
+    notification_delivery.init_handler(datastore, notification_q)
 
     # One-shot validation/repair of persisted settings that may have gone stale between runs.
     clean_startup_state(datastore)
@@ -849,7 +904,9 @@ def changedetection_app(config=None, datastore_o=None):
         return _locale_aliases.get(browser_locale, browser_locale) or app.config['BABEL_DEFAULT_LOCALE']
 
     # Initialize Babel with locale selector
-    babel = Babel(app, locale_selector=get_locale)
+    # NOTE: uses the backported Flask-Babel plural fix; see
+    # changedetectionio/flask_babel_backport.py.
+    babel = BabelWithPluralBackport(app, locale_selector=get_locale)
 
     # Make i18n functions available to templates
     app.jinja_env.globals.update(
@@ -873,6 +930,13 @@ def changedetection_app(config=None, datastore_o=None):
         return dict(plugin_sidebar_items=collect_sidebar_items(datastore))
 
     @app.context_processor
+    def inject_notification_failed_count():
+        # The red count on the menu's "Notifications" link. A number the queue handler keeps, no directory is read
+        from changedetectionio import notification_delivery
+        handler = notification_delivery.get_handler()
+        return dict(notification_failed_count=handler.failed_count() if handler else 0)
+
+    @app.context_processor
     def inject_has_visual_browser():
         # Whether any installed content fetcher can render the Add-Watch live preview -
         # sidebar-nav.html hides the Add-Watch link without one. Same capability lookup the
@@ -880,6 +944,12 @@ def changedetection_app(config=None, datastore_o=None):
         from changedetectionio.blueprint.add_watch_ui import browser_config
 
         return dict(has_visual_browser=browser_config.has_visual_browser(datastore))
+
+    # Registered before check_authentication so rate limiting/filtering also covers /login and the API
+    from changedetectionio.guard import guard_enabled
+    if guard_enabled():
+        from changedetectionio.guard import init_guard
+        init_guard(app)
 
     # Set up a request hook to check authentication for all routes
     @app.before_request
@@ -1023,6 +1093,10 @@ def changedetection_app(config=None, datastore_o=None):
 
     watch_api.add_resource(Search, '/api/v1/search', resource_class_kwargs={'datastore': datastore})
 
+    # For monitoring: what is waiting to be sent, and what failed
+    watch_api.add_resource(NotificationQueueList, '/api/v1/notifications/queue', resource_class_kwargs={'datastore': datastore})
+    watch_api.add_resource(NotificationFailedList, '/api/v1/notifications/failed', resource_class_kwargs={'datastore': datastore})
+
     watch_api.add_resource(Changes, '/api/v1/changes', resource_class_kwargs={'datastore': datastore})
 
     watch_api.add_resource(
@@ -1040,9 +1114,41 @@ def changedetection_app(config=None, datastore_o=None):
     register_processor_plugin_hooks()
 
     @login_manager.user_loader
-    def user_loader(email):
+    def user_loader(user_id):
+        import hmac
+
+        # Only a cookie issued for the password that is set right now is a login, see User.get_id()
+        email, _, fingerprint = str(user_id).rpartition(USER_ID_FINGERPRINT_SEPARATOR)
+        if not email and strtobool(os.getenv('KEEP_OLD_SESSIONS', 'no')):
+            return load_user_from_cookie_without_fingerprint(user_id)
+
+        if not email or not hmac.compare_digest(fingerprint, password_fingerprint()):
+            return None
+
         user = User()
-        user.get_user(email)
+        user.id = email
+        return user
+
+    def load_user_from_cookie_without_fingerprint(user_id):
+        """KEEP_OLD_SESSIONS: cookies issued before logins carried the password's fingerprint hold only the
+        user id. Keep those logged in, but only while the password is still the one that was set when this
+        installation was upgraded (recorded by update_35) - the first password change or removal ends them."""
+        import hmac
+        from changedetectionio.store.updates import password_marker
+
+        application = datastore.data['settings']['application']
+        marker_at_upgrade = application.get('password_marker_at_login_fingerprint_upgrade')
+        current_password = os.getenv("SALTED_PASS") or application.get('password')
+        if not marker_at_upgrade or not current_password:
+            return None
+        if not hmac.compare_digest(str(marker_at_upgrade), password_marker(current_password)):
+            return None
+
+        user = User()
+        user.id = str(user_id)
+        # Swap the browser over to cookies that carry the fingerprint
+        session['_user_id'] = user.get_id()
+        session['_remember'] = 'set'
         return user
 
     @login_manager.unauthorized_handler
@@ -1122,7 +1228,7 @@ def changedetection_app(config=None, datastore_o=None):
                 flash(gettext("Already logged in"))
                 return redirect(validated_redirect)
             flash(gettext("You must be logged in, please log in."), 'error')
-            output = render_template("login.html", redirect_url=validated_redirect)
+            output = render_template("login.html", extra_title=f" - {gettext('Login')}", redirect_url=validated_redirect)
             return output
 
         user = User()
@@ -1200,10 +1306,14 @@ def changedetection_app(config=None, datastore_o=None):
         if not group or not filename:
             abort(404)
 
+        # The password can be kept in the settings or given in the environment, a watch's own files
+        # (screenshot, favicon, selector data) need a login either way
+        password_is_set = datastore.data['settings']['application'].get('password') or os.getenv("SALTED_PASS", False)
+
         if group == 'screenshot':
             # Could be sensitive, follow password requirements
             if (
-                datastore.data['settings']['application']['password']
+                password_is_set
                 and not flask_login.current_user.is_authenticated
             ):
                 if not datastore.data['settings']['application'].get('shared_diff_access'):
@@ -1235,7 +1345,7 @@ def changedetection_app(config=None, datastore_o=None):
         if group == 'favicon':
             # Could be sensitive, follow password requirements
             if (
-                datastore.data['settings']['application']['password']
+                password_is_set
                 and not flask_login.current_user.is_authenticated
             ):
                 abort(403)
@@ -1266,7 +1376,7 @@ def changedetection_app(config=None, datastore_o=None):
         if group == 'visual_selector_data':
             # Could be sensitive, follow password requirements
             if (
-                datastore.data['settings']['application']['password']
+                password_is_set
                 and not flask_login.current_user.is_authenticated
             ):
                 abort(403)
@@ -1584,6 +1694,14 @@ def changedetection_app(config=None, datastore_o=None):
     logger.info(f"Starting {n_workers} workers during app initialization")
     worker_pool.start_workers(n_workers, update_q, notification_q, app, datastore)
 
+    # Deleting a watch that is being checked stops that check, the worker is replaced
+    def stop_check_of_deleted_watch(sender=None, watch_uuid=None, **kwargs):
+        if watch_uuid and worker_pool.is_watch_running(watch_uuid):
+            worker_pool.cancel_running_uuid(watch_uuid, update_q=update_q, notification_q=notification_q,
+                                            app=app, datastore=datastore)
+
+    signal('watch_deleted').connect(stop_check_of_deleted_watch, weak=False)
+
     # Skip background threads in batch mode (just process queue and exit)
     batch_mode = app.config.get('batch_mode', False)
     if not batch_mode:
@@ -1601,6 +1719,9 @@ def changedetection_app(config=None, datastore_o=None):
             # can never race an in-progress shutdown.
             is_shutting_down=lambda: bool(getattr(datastore, 'stop_thread', False)),
         )
+
+        # What the notification queue handler kept from the last run is picked up before anything is sent
+        notification_delivery.get_handler().start()
 
         # Start configurable number of notification workers (default 1)
         notification_workers = int(os.getenv("NOTIFICATION_WORKERS", "1"))
@@ -1662,21 +1783,42 @@ def check_for_new_version():
 
 
 def notification_runner(worker_id=0):
-    global notification_debug_log
-    import json
-    from datetime import datetime
-
     with app.app_context():
         while not app.config.exit.is_set():
+            from changedetectionio import notification_delivery
+            queue_handler = notification_delivery.get_handler()
+            # "Pause all sending" on the notification activity page: everything waits where it is, but for the
+            # ones that were let out one by one ("Send now")
+            released = None
+            if queue_handler and queue_handler.is_paused():
+                released = queue_handler.pop_released()
+                if released is None:
+                    app.config.exit.wait(1)
+                    continue
             try:
                 # Multiple workers can run concurrently (configurable via NOTIFICATION_WORKERS)
-                n_object = notification_q.get(block=False)
+                queued_item = released if released is not None else notification_q.get(block=False)
             except queue.Empty:
+                # Whatever is due for another attempt goes back on the queue
+                if queue_handler:
+                    try:
+                        queue_handler.requeue_due()
+                    except Exception as e:
+                        logger.error(f"Notification worker {worker_id} - looking for notifications due again: {e}")
                 app.config.exit.wait(1)
 
             else:
-                now = datetime.now()
+                # What is on the queue is the notification itself, or where the queue handler keeps it
+                try:
+                    n_object = queue_handler.load(queued_item) if queue_handler else queued_item
+                except Exception as e:
+                    logger.error(f"Notification worker {worker_id} - could not load a queued notification: {e}")
+                    n_object = None
+                if n_object is None:
+                    continue
+
                 sent_obj = None
+                send_error = None
 
                 try:
                     from changedetectionio.notification.handler import process_notification
@@ -1706,6 +1848,7 @@ def notification_runner(worker_id=0):
                         sent_obj = process_notification(n_object, datastore)
 
                 except Exception as e:
+                    send_error = e
                     logger.error(
                         f"Notification worker {worker_id} - Watch URL: {n_object['watch_url']}  Error {str(e)}"
                     )
@@ -1715,24 +1858,24 @@ def notification_runner(worker_id=0):
                         datastore.update_watch(
                             uuid=n_object['uuid'],
                             update_obj={
-                                'last_notification_error': "Notification error detected, goto notification log."
+                                'last_notification_error': "Notification error detected, see the notification activity."
                             },
                         )
-
-                    log_lines = str(e).splitlines()
-                    notification_debug_log += log_lines
 
                     with app.app_context():
                         app.config['watch_check_update_SIGNAL'].send(
                             app_context=app, watch_uuid=n_object.get('uuid')
                         )
 
-                # Process notifications
-                notification_debug_log += [
-                    "{} - SENDING - {}".format(now.strftime("%c"), json.dumps(sent_obj))
-                ]
-                # Trim the log length
-                notification_debug_log = notification_debug_log[-100:]
+                # Tell the queue handler how it went: sent, or to be tried again / kept as failed
+                if queue_handler:
+                    try:
+                        if send_error is None:
+                            queue_handler.sent(queued_item, sent_obj)
+                        else:
+                            queue_handler.failed(queued_item, send_error)
+                    except Exception as e:
+                        logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
 
 
 # Threaded runner, look for new watches to feed into the Queue.
@@ -1800,6 +1943,8 @@ def ticker_thread_check_time_launch_checks():
                 break
 
         recheck_time_system_seconds = int(datastore.threshold_seconds)
+        # Usually empty. Worked out once per pass, not per watch, see model/group_settings.py
+        recheck_time_groups = groups_with_recheck_time(datastore)
 
         # Check for watches outside of the time threshold to put in the thread queue.
         for watch_index, uuid in enumerate(watch_uuid_list):
@@ -1827,10 +1972,19 @@ def ticker_thread_check_time_launch_checks():
             if watch['paused']:
                 continue
 
+            # A group that is switched on for recheck time decides both the interval and the schedule
+            group_recheck_time = (
+                recheck_time_group_choice(watch, recheck_time_groups) if recheck_time_groups else None
+            )
+
             # @todo - Maybe make this a hook?
-            # Time schedule limit - Decide between watch or global settings
+            # Time schedule limit - Decide between group, watch or global settings
             scheduler_source = None
-            if watch.get('time_between_check_use_default'):
+            if group_recheck_time:
+                time_schedule_limit = group_time_schedule_limit(group_recheck_time.group)
+                scheduler_source = f"group '{group_recheck_time.group.get('title')}'"
+
+            elif watch.get('time_between_check_use_default'):
                 time_schedule_limit = datastore.data['settings']['requests'].get(
                     'time_schedule_limit', {}
                 )
@@ -1869,11 +2023,15 @@ def ticker_thread_check_time_launch_checks():
             # A watch that opted out of the defaults but has no interval of its own (all None/0, e.g. from
             # an import, restore or hand-edited watch.json) must fall back to the system default,
             # otherwise threshold is 0 and it is rechecked on every scheduler pass.
-            threshold = (
-                recheck_time_system_seconds
-                if watch.get('time_between_check_use_default')
-                else watch.threshold_seconds() or recheck_time_system_seconds
-            )
+            if group_recheck_time:
+                # A group with only a time schedule leaves the interval to the system default
+                threshold = group_recheck_time.value or recheck_time_system_seconds
+            else:
+                threshold = (
+                    recheck_time_system_seconds
+                    if watch.get('time_between_check_use_default')
+                    else watch.threshold_seconds() or recheck_time_system_seconds
+                )
             # A plugin that has the watch under its control has the last word
             threshold = apply_recheck_seconds_override(watch, datastore, threshold)
 
@@ -1913,13 +2071,18 @@ def ticker_thread_check_time_launch_checks():
                                 # Record the last used time
                                 proxy_last_called_time[watch_proxy] = int(time.time())
 
+                    # running_uuids / queued_uuids are from the start of this pass: a worker may have taken it since
+                    if worker_pool.is_watch_running(uuid) or uuid in update_q.get_queued_uuids():
+                        continue
+
                     # Use Epoch time as priority, so we get a "sorted" PriorityQueue, but we can still push a priority 1 into it.
                     priority = int(time.time())
 
-                    # Into the queue with you
+                    # Into the queue with you. scheduled_at lets a worker drop it when the watch was checked since
+                    # (a worker between taking it off the queue and claiming it is in neither list above)
                     queued_successfully = worker_pool.queue_item_async_safe(
                         update_q,
-                        queuedWatchMetaData.PrioritizedItem(priority=priority, item={'uuid': uuid}),
+                        queuedWatchMetaData.PrioritizedItem(priority=priority, item={'uuid': uuid, 'scheduled_at': now}),
                     )
                     if queued_successfully:
                         logger.debug(
