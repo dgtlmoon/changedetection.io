@@ -1699,6 +1699,11 @@ msgid "All services"
 msgstr "모든 서비스"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+msgid "Watch"
+msgstr "모니터링"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Apply"
 msgstr "적용"
@@ -4241,9 +4246,8 @@ msgstr "빈 값은 허용되지 않습니다."
 msgid "Invalid value."
 msgstr "값이 잘못되었습니다."
 
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+msgctxt "button"
 msgid "Watch"
 msgstr "모니터링"
 

@@ -924,7 +924,8 @@ def visual_browser_choices():
 class quickWatchForm(Form):
     url = StringField('URL', validators=[validateURL()])
     tags = StringTagUUIDAutocompleteChip(_l('Group tag'), validators=[validators.Optional()])
-    watch_submit_button = SubmitField(_l('Watch'), render_kw={"class": "pure-button pure-button-primary"})
+    # 'button' context: the action ("watch this page"), not the noun ("a watch") that other screens translate
+    watch_submit_button = SubmitField(lazy_pgettext('button', 'Watch'), render_kw={"class": "pure-button pure-button-primary"})
     processor = RadioField(_l('Processor'), choices=lambda: processors.available_processors(), default=processors.get_default_processor)
     # Only the Add-Watch page renders this; the watch-list quick-add posts nothing, which
     # leaves the new watch on 'system' exactly as before.

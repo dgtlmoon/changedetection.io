@@ -1797,6 +1797,11 @@ msgid "All services"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+msgid "Watch"
+msgstr "Obserwacja"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Apply"
 msgstr "Zastosuj"
@@ -4435,11 +4440,10 @@ msgstr "Nie wolno podawać pustej wartości."
 msgid "Invalid value."
 msgstr "Nieprawidłowa wartość."
 
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+msgctxt "button"
 msgid "Watch"
-msgstr "Obserwacja"
+msgstr "Obserwuj"
 
 #: changedetectionio/forms.py
 msgid "Processor"
