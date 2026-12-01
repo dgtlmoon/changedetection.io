@@ -1774,7 +1774,7 @@ paths:
           schema:
             type: string
             enum: ["true", "false", "1", "0", "yes", "no", "on", "off"]
-            default: "false"
+            default: "true"
         - name: ignoreWhitespace
           in: query
           description: |
