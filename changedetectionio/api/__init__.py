@@ -92,7 +92,24 @@ def build_merged_spec_dict():
 def get_openapi_spec():
     """Lazy load OpenAPI spec and dependencies only when validation is needed."""
     from openapi_core import OpenAPI  # Lazy import - saves ~10.7 MB on startup
-    return OpenAPI.from_dict(build_merged_spec_dict())
+    # The API key is checked by auth.check_token, which also knows when the key is switched off in the settings.
+    # Left in, a request without the key fails here first and its parameters and body are never looked at.
+    spec_dict = dict(build_merged_spec_dict())
+    spec_dict.pop('security', None)
+    return OpenAPI.from_dict(spec_dict)
+
+@functools.cache
+def get_openapi_request_class():
+    """The request handed to the spec validator, with the app's own path (lazy, like get_openapi_spec())."""
+    from openapi_core.contrib.flask import FlaskOpenAPIRequest
+
+    class AppPathOpenAPIRequest(FlaskOpenAPIRequest):
+        # The spec describes the app's own paths. Served under a sub-path (X-Forwarded-Prefix) the
+        # library puts that prefix in front, no server in the spec matches, and nothing is validated.
+        def get_path(self, path):
+            return path
+
+    return AppPathOpenAPIRequest
 
 @functools.cache
 def get_openapi_schema_dict():
@@ -248,21 +265,26 @@ def strip_readonly_processor_fields(data):
     }
 
 
-def validate_openapi_request(operation_id):
-    """Decorator to validate incoming requests against OpenAPI spec."""
+def validate_openapi_request(operation_id, validate_get=False):
+    """Decorator to validate incoming requests against OpenAPI spec.
+
+    GET requests are skipped unless validate_get is set: they have no body, and the query
+    parameters of most GET operations are read more loosely by the view than the spec describes.
+    Set validate_get on an operation whose spec lists exactly what its query parameters accept,
+    a value outside of that is then a 400 that names the parameter.
+    """
     def decorator(f):
         @functools.wraps(f)
         def wrapper(*args, **kwargs):
             from werkzeug.exceptions import BadRequest
             try:
-                # Skip OpenAPI validation for GET requests since they don't have request bodies
-                if request.method.upper() != 'GET':
+                if validate_get or request.method.upper() != 'GET':
                     # Lazy import - only loaded when actually validating a request
-                    from openapi_core.contrib.flask import FlaskOpenAPIRequest
                     from openapi_core.templating.paths.exceptions import ServerNotFound, PathNotFound, PathError
+                    from openapi_core.validation.request.exceptions import ParameterValidationError
 
                     spec = get_openapi_spec()
-                    openapi_request = FlaskOpenAPIRequest(request)
+                    openapi_request = get_openapi_request_class()(request)
                     result = spec.unmarshal_request(openapi_request)
                     if result.errors:
                         error_details = []
@@ -280,7 +302,10 @@ def validate_openapi_request(operation_id):
                             # Extract detailed schema errors from __cause__
                             if hasattr(error, '__cause__') and hasattr(error.__cause__, 'schema_errors'):
                                 for schema_error in error.__cause__.schema_errors:
-                                    field = '.'.join(str(p) for p in schema_error.path) if schema_error.path else 'body'
+                                    if isinstance(error, ParameterValidationError):
+                                        field = error.name
+                                    else:
+                                        field = '.'.join(str(p) for p in schema_error.path) if schema_error.path else 'body'
                                     msg = schema_error.message if hasattr(schema_error, 'message') else str(schema_error)
                                     error_details.append(f"{field}: {msg}")
                             else:

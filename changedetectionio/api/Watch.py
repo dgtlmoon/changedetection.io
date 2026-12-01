@@ -17,19 +17,6 @@ from ..notification import valid_notification_formats
 from ..notification.handler import newline_re
 
 
-def bool_arg(name, default='false'):
-    """A true/false query parameter, or a 400 naming it.
-
-    strtobool() raises ValueError on anything it does not know, which reached the caller as a
-    500 - the same request with an unknown `format` is answered with a 400 that lists the values
-    that are accepted, so a typo in a boolean is answered the same way.
-    """
-    try:
-        return strtobool(request.args.get(name, default))
-    except ValueError:
-        abort(400, message=f"Invalid {name}. Must be one of: true, false, yes, no, on, off, 1, 0")
-
-
 def validate_time_schedule_limit(json_data):
     """
     Validate the optional timezone inside time_schedule_limit.
@@ -279,7 +266,7 @@ class WatchHistoryDiff(Resource):
         self.datastore = kwargs['datastore']
 
     @auth.check_token
-    @validate_openapi_request('getWatchHistoryDiff')
+    @validate_openapi_request('getWatchHistoryDiff', validate_get=True)
     def get(self, uuid, from_timestamp, to_timestamp):
         """Generate diff between two historical snapshots."""
         from changedetectionio import diff
@@ -318,10 +305,10 @@ class WatchHistoryDiff(Resource):
             abort(400, message=f"Invalid format. Must be one of: {', '.join(valid_notification_formats.keys())}")
 
         # Get the word_diff parameter (default to False - line-level mode)
-        word_diff = bool_arg('word_diff')
+        word_diff = strtobool(request.args.get('word_diff', 'false'))
 
         # Get the no_markup parameter (default to False)
-        no_markup = bool_arg('no_markup')
+        no_markup = strtobool(request.args.get('no_markup', 'false'))
 
         # Retrieve snapshot contents
         from_version_file_contents = watch.get_history_snapshot(from_timestamp)
@@ -334,11 +321,11 @@ class WatchHistoryDiff(Resource):
             word_diff = True
 
         # Get boolean diff preferences with defaults from DIFF_PREFERENCES_CONFIG
-        changes_only = bool_arg('changesOnly')
-        ignore_whitespace = bool_arg('ignoreWhitespace')
-        include_removed = bool_arg('removed', 'true')
-        include_added = bool_arg('added', 'true')
-        include_replaced = bool_arg('replaced', 'true')
+        changes_only = strtobool(request.args.get('changesOnly', 'false'))
+        ignore_whitespace = strtobool(request.args.get('ignoreWhitespace', 'false'))
+        include_removed = strtobool(request.args.get('removed', 'true'))
+        include_added = strtobool(request.args.get('added', 'true'))
+        include_replaced = strtobool(request.args.get('replaced', 'true'))
 
         # Generate the diff with all preferences
         content = diff.render_diff(
