@@ -403,12 +403,32 @@ def test_page_title_in_list_is_the_watch_s_own_choice_then_the_system_s(client, 
     assert shown(system=True) == {None: True, True: True, False: False}, "A watch on No is not shown with its page title"
     assert shown(system=False) == {None: False, True: True, False: False}
 
-    # The same answer for the RSS feeds' label
-    from changedetectionio.blueprint.rss._util import get_watch_label
+    # The same answer for the RSS feeds, both take it from Watch.list_label
     ui_settings['use_page_title_in_list'] = True
     watch = datastore.data['watching'][uuids[False]]
-    assert get_watch_label(datastore, watch) == watch.get('url')
-    assert get_watch_label(datastore, datastore.data['watching'][uuids[None]]) == "Page title of None"
+    assert watch.list_label == watch.get('url')
+    assert datastore.data['watching'][uuids[None]].list_label == "Page title of None"
+
+    # A title the user gave the watch is used either way, it is not the page's <title>
+    watch['title'] = "My own title"
+    assert watch.list_label == "My own title"
+    assert "My own title" in client.get(url_for("watchlist.index")).data.decode()
+    watch['title'] = None
+
+    # The "Web page" column is sorted by what it shows, not by a page title that is not shown
+    import re
+    def order():
+        html = client.get(url_for("watchlist.index", sort='label', order='desc')).data.decode()
+        rows = re.findall(r'<tr[^>]*data-watch-uuid="([^"]+)"', html)
+        return [own for uuid in rows for own, u in uuids.items() if u == uuid]
+
+    ui_settings['use_page_title_in_list'] = False
+    datastore.data['watching'][uuids[True]]['page_title'] = "A page title"
+    datastore.data['watching'][uuids[False]]['page_title'] = "Zzz page title, not shown"
+    # Shown as "A page title", "..?own=False", "..?own=None" - by the page titles it would be True, None, False
+    assert order() == [True, False, None]
+    for own in (True, False):
+        datastore.data['watching'][uuids[own]]['page_title'] = f"Page title of {own}"
 
     # Chosen on the watch's edit page
     res = client.post(url_for("ui.ui_edit.edit_page", uuid=uuids[None]),
