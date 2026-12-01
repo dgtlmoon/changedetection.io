@@ -81,6 +81,10 @@ def test_strip_regex_text_func():
     stripped_content = html_tools.strip_ignore_text("\n\ntext\n\ntext\n\n", ['/^$/ms'], mode="line numbers")
     assert stripped_content == [1, 2, 4, 6]
 
+    content = "keep me\nSponsored\nad\nEnd\nalso keep\n"
+    stripped_content = html_tools.strip_ignore_text(content, ['/\\s*Sponsored.*?End/s'])
+    assert stripped_content == "keep me\nalso keep\n"
+
     # Check that linefeeds are preserved when there are is no matching ignores
     content = "some text\n\nand other text\n"
     stripped_content = html_tools.strip_ignore_text(content, ignore_lines)
