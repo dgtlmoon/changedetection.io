@@ -5153,7 +5153,7 @@ msgstr "픽셀의 몇 퍼센트가 바뀌어야 변경으로 감지할까요?"
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 #, python-format
 msgid "For example, <strong>0.1%</strong> means if 0.1% or more of the pixels change, it counts as a change."
-msgstr "예를 들어 <strong>0.1%</strong>는 픽셀의 0.1% 이상이 바뀌면 변경으로 간주한다는 뜻입니다."
+msgstr ""
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "Lower values = more sensitive (detect smaller changes)."
