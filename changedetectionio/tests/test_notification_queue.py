@@ -6,6 +6,7 @@ empty lists. The lists are pages under /settings/notifications/queue and two API
 import json
 import os
 import queue
+import threading
 import time
 
 import pytest
@@ -54,7 +55,13 @@ def handler(client, live_server, datastore_path, monkeypatch, tmp_path):
     h.base_path = str(tmp_path / 'notifications')
     h.start()
     # The pages and the API ask the application for its handler
+    app_handler = notification_delivery.get_handler()
     monkeypatch.setattr(notification_delivery, '_handler', h)
+    # The application's notification runner asks for it too, every second: while sending is paused it took what
+    # "Send now" let out before the test could look at it (pop_released() was None), and sent it. The runner keeps
+    # the application's own handler, the test is the only runner of this one.
+    monkeypatch.setattr(notification_delivery, 'get_handler',
+                        lambda: app_handler if threading.current_thread().name.startswith('NotificationRunner-') else h)
     return h
 
 
