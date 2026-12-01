@@ -1734,3 +1734,43 @@ def test_api_watch_value_validation(client, live_server, measure_memory_usage, d
         assert e.message == "paused: must be of type boolean; title: longer than 5000 characters"
 
     delete_all_watches(client)
+
+
+def test_history_diff_rejects_invalid_boolean_query(client, live_server, measure_memory_usage, datastore_path):
+    """The true/false query parameters of the history diff come straight from the caller: a value that is not one of
+    them is answered with a 400 that names it, the same way `format` already is, and not with the 500 that
+    strtobool()'s ValueError turns into."""
+    api_key = live_server.app.config['DATASTORE'].data['settings']['application'].get('api_access_token')
+
+    res = client.post(
+        url_for("createwatch"),
+        data=json.dumps({"url": url_for('test_endpoint', _external=True), "paused": True}),
+        headers={'content-type': 'application/json', 'x-api-key': api_key},
+        follow_redirects=True
+    )
+    assert res.status_code == 201
+    watch_uuid = res.json.get('uuid')
+
+    # Two snapshots, written straight in: no fetch, and the same history the page would have
+    watch = live_server.app.config['DATASTORE'].data['watching'][watch_uuid]
+    now = int(time.time())
+    watch.save_history_blob(contents='Some text\n', timestamp=now - 10, snapshot_id=1)
+    watch.save_history_blob(contents='Some text that changed\n', timestamp=now, snapshot_id=2)
+    assert len(watch.history) == 2
+
+    diff_url = url_for("watchhistorydiff", uuid=watch_uuid, from_timestamp='previous', to_timestamp='latest')
+
+    # `format` already answers a value it does not know with a 400 that lists the ones it does
+    res = client.get(diff_url + "?format=nope", headers={'x-api-key': api_key})
+    assert res.status_code == 400
+
+    for name in ('word_diff', 'no_markup', 'changesOnly', 'ignoreWhitespace', 'removed', 'added', 'replaced'):
+        res = client.get(diff_url + f"?{name}=maybe", headers={'x-api-key': api_key})
+        assert res.status_code == 400, f"{name}=maybe must be a 400, not {res.status_code}"
+        assert name in res.data.decode()
+
+    # The values it does know still work
+    res = client.get(diff_url + "?changesOnly=true&word_diff=1&removed=no", headers={'x-api-key': api_key})
+    assert res.status_code == 200
+
+    delete_all_watches(client)
