@@ -34,6 +34,9 @@ class Restock(dict):
         elif re.fullmatch(r'\D*\d{1,3}(,\d{3})+\D*', standardized_value):
             # Only thousands separators ie "1,299"
             standardized_value = standardized_value.replace(',', '')
+        elif re.fullmatch(r'\D*\d{1,3}(\.\d{3}){2,}\D*', standardized_value):
+            # Only dot thousands separators ie "1.299.000"
+            standardized_value = standardized_value.replace('.', '')
         else:
             standardized_value = standardized_value.replace(',', '.')
 

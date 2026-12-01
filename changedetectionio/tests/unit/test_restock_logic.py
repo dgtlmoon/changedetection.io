@@ -64,5 +64,11 @@ class TestDiffBuilder(unittest.TestCase):
             assert query_price_availability(extract_metadata_pure_python(ld_json)).get('price') == expected, f"pure python JSON-LD {raw!r}"
             assert query_price_availability(extract_metadata_pure_python(microdata_text)).get('price') == expected, f"pure python microdata text {raw!r}"
 
+    def test_price_dot_thousands_separators(self):
+        from changedetectionio.processors.restock_diff import Restock
+
+        for raw, expected in [("1.299.000", 1299000.0), ("Rp 1.299.000", 1299000.0), ("12.500.000 ₫", 12500000.0)]:
+            assert Restock().parse_currency(raw) == expected, f"parse_currency({raw!r})"
+
 if __name__ == '__main__':
     unittest.main()
