@@ -96,6 +96,9 @@ services:
   #        Off by default - Private lan, local-only, testing/documentation, multicast, protocol infrastructure, and ranges intentionally not usable as normal public unicast IPs
   #      - ALLOW_IANA_RESTRICTED_ADDRESSES=true
   #
+  #        ..or allow them only for where notifications are sent (a ntfy, Gotify or mail server on your own network)
+  #      - ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true
+  #
   #        For complete privacy if you don't want to use the 'check version' / telemetry service
   #      - DISABLE_VERSION_CHECK=true
   #
