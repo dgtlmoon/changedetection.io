@@ -120,7 +120,8 @@ class TestFetchUrlGate(unittest.TestCase):
                    '127.0.0.1', '10.0.0.1', '169.254.169.254', '192.168.1.1', '::1',
                    '0.0.0.0', '255.255.255.255', '198.18.0.1', 'fc00::1', 'fe80::1',
                    '::ffff:100.64.0.1',   # CGNAT wrapped as an IPv4-mapped IPv6 address
-                   '2002:6440:1::'):      # CGNAT wrapped as a 6to4 address
+                   '2002:6440:1::',       # CGNAT wrapped as a 6to4 address
+                   'fec0::1', 'feff::1'): # deprecated IPv6 site-local (RFC 3879), first and last /16
             with self.subTest(ip=ip):
                 blocked, why = is_special_purpose_ip(ip)
                 self.assertTrue(blocked, f"{ip} should be refused")
