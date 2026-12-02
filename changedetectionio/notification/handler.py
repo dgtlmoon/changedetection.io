@@ -5,6 +5,8 @@ from loguru import logger
 from urllib.parse import urlparse
 from .email_helpers import as_monospaced_html_email
 from .masking import notification_url_for_logs, strip_notification_secrets
+from ..restricted_address_guard import RestrictedAddressScope, refuse_restricted_addresses
+from ..validate_url import notification_private_destinations_allowed
 from ..diff import HTML_REMOVED_STYLE, REMOVED_PLACEMARKER_OPEN, REMOVED_PLACEMARKER_CLOSED, ADDED_PLACEMARKER_OPEN, HTML_ADDED_STYLE, \
     ADDED_PLACEMARKER_CLOSED, CHANGED_INTO_PLACEMARKER_OPEN, CHANGED_INTO_PLACEMARKER_CLOSED, CHANGED_PLACEMARKER_OPEN, \
     CHANGED_PLACEMARKER_CLOSED, HTML_CHANGED_STYLE, HTML_CHANGED_INTO_STYLE
@@ -611,15 +613,27 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                 # calling notify() on the empty instance would only add a misleading
                 # "There are no service(s) to notify" warning.
                 if url_apobj.add(url):
-                    url_apobj.notify(
-                        title=n_title,
-                        body=notify_body,
-                        # `body_format` Tell apprise what format the INPUT is in, specify a wrong/bad type and it will force skip conversion in apprise
-                        # &format= in URL Tell apprise what format the OUTPUT should be in (it can convert between)
-                        body_format=apprise_input_format,
-                        # False is not an option for AppRise, must be type None
-                        attach=n_object.get('screenshot', None)
-                    )
+                    # Whatever the service, and whatever it connects to on the way (a redirect, a hostname whose DNS
+                    # changed since it was looked at): a private or reserved address is refused where the connection
+                    # is made. The sender only logs that it could not connect, the scope knows why.
+                    # ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true allows them for notifications only.
+                    with (RestrictedAddressScope() if notification_private_destinations_allowed()
+                          else refuse_restricted_addresses()) as address_guard:
+                        url_apobj.notify(
+                            title=n_title,
+                            body=notify_body,
+                            # `body_format` Tell apprise what format the INPUT is in, specify a wrong/bad type and it will force skip conversion in apprise
+                            # &format= in URL Tell apprise what format the OUTPUT should be in (it can convert between)
+                            body_format=apprise_input_format,
+                            # False is not an option for AppRise, must be type None
+                            attach=n_object.get('screenshot', None)
+                        )
+                    if address_guard.refused:
+                        # Waiting does not fix this one: not retried, kept as failed with what to change
+                        from changedetectionio.notification_delivery import IANARestrictedHardFail
+                        logger.warning(f"Notification to '{notification_url_for_logs(url)}' refused: "
+                                       f"{', '.join(sorted({str(r.address) + ' is ' + r.why for r in address_guard.refused}))}")
+                        raise IANARestrictedHardFail()
 
         # Returns empty string if nothing found, multi-line string otherwise
         # Without the passwords and tokens of the notification URLs: the sender hides them where it names the URL,

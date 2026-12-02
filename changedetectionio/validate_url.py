@@ -301,6 +301,16 @@ def is_url_private_or_parser_confused(url):
     return False
 
 
+def notification_private_destinations_allowed():
+    """May a notification go to a private/reserved address? ALLOW_IANA_RESTRICTED_ADDRESSES=true allows them
+    for everything, ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true for notifications only (a ntfy, Gotify or
+    mail server on the local network, while watches still may not fetch from it)."""
+    import os
+    from changedetectionio.strtobool import strtobool
+    return bool(strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
+                or strtobool(os.getenv('ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE', 'false')))
+
+
 def _private_addresses_allowed_by(override_env):
     import os
     from changedetectionio.strtobool import strtobool

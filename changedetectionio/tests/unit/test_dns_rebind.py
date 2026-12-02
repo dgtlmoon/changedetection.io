@@ -386,6 +386,26 @@ class TestRestrictedAddressGuard(unittest.TestCase):
             self.assertTrue(is_url_private_or_parser_confused('http://169.254.169.254/latest/meta-data/'))
             self.assertFalse(is_private_hostname('93.184.216.34'))
 
+    def test_scope_keeps_what_it_refused(self):
+        """A client library usually swallows the error and logs "could not connect", the caller asks the scope why."""
+        from changedetectionio.restricted_address_guard import refuse_restricted_addresses
+        with patch.dict('os.environ', LOCKED_DOWN):
+            with refuse_restricted_addresses() as guard:
+                socket.getaddrinfo('93.184.216.34', 80)
+                self.assertEqual(guard.refused, [])
+                # A scope inside it (our own notification handlers have one) reports to the outer one too
+                with refuse_restricted_addresses() as inner:
+                    try:
+                        socket.getaddrinfo('169.254.169.254', 80)
+                    except OSError:
+                        pass
+                self.assertEqual(len(inner.refused), 1)
+            self.assertEqual([(str(r.address), r.why) for r in guard.refused], [('169.254.169.254', 'private')])
+
+        with patch.dict('os.environ', {'ALLOW_IANA_RESTRICTED_ADDRESSES': 'true'}), refuse_restricted_addresses() as guard:
+            socket.getaddrinfo('127.0.0.1', 80)
+            self.assertEqual(guard.refused, [])
+
     def test_operator_opt_in_turns_it_off(self):
         from changedetectionio.restricted_address_guard import refuse_restricted_addresses
         with patch.dict('os.environ', {'ALLOW_IANA_RESTRICTED_ADDRESSES': 'true'}), refuse_restricted_addresses():
