@@ -162,6 +162,91 @@ class TestDNSRebind(unittest.TestCase):
         self.assertInternalServiceNeverReached()
         self.assertNotEqual(fetched, INTERNAL_SECRET, "the internal reply became the fetched content")
 
+    def _fetch_through_proxy(self, added_in_settings, proxy_host=REBIND_HOSTNAME):
+        from changedetectionio.content_fetchers.requests import fetcher
+
+        f = fetcher(proxy_override=f"http://{proxy_host}:{self.port}")
+        f.proxy_may_be_private = not added_in_settings
+        try:
+            f._run_sync(url=f"http://{PUBLIC_HOSTNAME}/admin/config", timeout=5, request_headers={},
+                        request_body=None, request_method='GET')
+            return f.content
+        except Exception as e:
+            self.fetch_error = str(e)
+            return None
+
+    def test_proxy_added_in_settings_is_not_followed_to_a_rebound_hostname(self):
+        from changedetectionio.validate_url import is_settings_proxy_url_allowed
+
+        # Public when it is saved and when the check starts..
+        self.assertTrue(is_settings_proxy_url_allowed(f"http://{REBIND_HOSTNAME}:{self.port}")[0])
+        # ..and the internal web server when it is connected to, which would answer the "proxy" request itself
+        fetched = self._fetch_through_proxy(added_in_settings=True)
+
+        self.assertInternalServiceNeverReached()
+        self.assertNotEqual(fetched, INTERNAL_SECRET, "the internal reply became the fetched content")
+        # What the watch then says is what to do about it, nothing else (no address, no connection error text)
+        self.assertEqual(self.fetch_error,
+                         "This proxy is at a private or reserved address, which is not allowed. "
+                         "Set ALLOW_PROXIES_IANA_PRIVATE=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, "
+                         "which allows it for everything) and restart.")
+
+    def test_proxy_added_in_settings_may_be_private_when_that_is_allowed(self):
+        from changedetectionio.processors.base import difference_detection_processor
+        from changedetectionio.validate_url import settings_proxies_may_be_private
+
+        self.assertFalse(settings_proxies_may_be_private())
+        for allowed_by in ('ALLOW_PROXIES_IANA_PRIVATE', 'ALLOW_IANA_RESTRICTED_ADDRESSES'):
+            with patch.dict('os.environ', {allowed_by: 'true'}):
+                self.assertTrue(settings_proxies_may_be_private(), allowed_by)
+        # Only the proxies: the browsers and the watches keep the limit
+        with patch.dict('os.environ', {'ALLOW_PROXIES_IANA_PRIVATE': 'true'}):
+            from changedetectionio.validate_url import is_fetch_url_allowed, is_settings_browser_url_allowed
+            self.assertFalse(is_settings_browser_url_allowed('ws://127.0.0.1:3000')[0])
+            self.assertFalse(is_fetch_url_allowed('http://127.0.0.1/')[0])
+
+    def test_operators_own_proxy_may_be_private(self):
+        # proxies.json: not "added in settings", so it is used wherever it is
+        self.assertEqual(self._fetch_through_proxy(added_in_settings=False, proxy_host='127.0.0.1'), INTERNAL_SECRET)
+
+    def test_what_a_browser_connects_to_is_given_as_the_checked_address(self):
+        """A browser looks its proxy up itself, and a browser driver the browser it connects to: they get the
+        address that was checked instead of a hostname that can answer differently the next time."""
+        from types import SimpleNamespace
+        from changedetectionio.processors.base import difference_detection_processor
+        from changedetectionio.restricted_address_guard import RestrictedAddressRefused, pin_to_checked_address
+
+        checked = difference_detection_processor.settings_endpoints_checked
+        proxy_url = f"http://customer-x:p%40ss:word@{PUBLIC_HOSTNAME}:7777"
+        browser_url = f"ws://{PUBLIC_HOSTNAME}:3000/?token=abc&stealth=1"
+        datastore = SimpleNamespace(proxy_list={
+            'ui-0mine': {'label': 'mine', 'url': proxy_url, 'from_settings': True},
+            'operators-own': {'label': 'own', 'url': proxy_url},
+            'ui-1tls': {'label': 'tls', 'url': f"https://u:p@{PUBLIC_HOSTNAME}:8443", 'from_settings': True},
+            'ui-2rebind': {'label': 'rebind', 'url': f"socks5://u:p@{REBIND_HOSTNAME}:1080", 'from_settings': True},
+        })
+
+        # Only the hostname changes, the username and password are as they were written
+        self.assertEqual(checked(datastore, 'ui-0mine', browser_url),
+                         (None, f"http://customer-x:p%40ss:word@{PUBLIC_ADDRESS}:7777",
+                          f"ws://{PUBLIC_ADDRESS}:3000/?token=abc&stealth=1"))
+        # The operator's own (proxies.json) is left as it is
+        self.assertEqual(checked(datastore, 'operators-own', None), (None, proxy_url, None))
+        # TLS to the proxy / browser: its certificate is for the hostname, that is what protects these
+        self.assertEqual(checked(datastore, 'ui-1tls', f"wss://{PUBLIC_HOSTNAME}/x"),
+                         (None, f"https://u:p@{PUBLIC_HOSTNAME}:8443", f"wss://{PUBLIC_HOSTNAME}/x"))
+        # Allowed to be private: nothing to pin
+        with patch.dict('os.environ', {'ALLOW_PROXIES_IANA_PRIVATE': 'true'}):
+            self.assertEqual(checked(datastore, 'ui-0mine', None), (None, proxy_url, None))
+
+        # Public for the check, the internal address right after: refused, never handed to the browser
+        refusal, handed_proxy, _ = checked(datastore, 'ui-2rebind', None)
+        self.assertIn('This proxy is at a private or reserved address', refusal)
+        self.assertIsNone(handed_proxy)
+        self.assertGreaterEqual(self.dns.lookups, 2)
+        with self.assertRaises(RestrictedAddressRefused):
+            pin_to_checked_address(f"ws://{REBIND_HOSTNAME}:3000")
+
     def test_notification_does_not_follow_a_rebound_hostname(self):
         from apprise.utils.parse import parse_url as apprise_parse_url
         from changedetectionio.notification.apprise_plugin.custom_handlers import apprise_http_custom_handler
@@ -300,6 +385,26 @@ class TestRestrictedAddressGuard(unittest.TestCase):
             self.assertTrue(is_private_hostname('127.0.0.1'))
             self.assertTrue(is_url_private_or_parser_confused('http://169.254.169.254/latest/meta-data/'))
             self.assertFalse(is_private_hostname('93.184.216.34'))
+
+    def test_scope_keeps_what_it_refused(self):
+        """A client library usually swallows the error and logs "could not connect", the caller asks the scope why."""
+        from changedetectionio.restricted_address_guard import refuse_restricted_addresses
+        with patch.dict('os.environ', LOCKED_DOWN):
+            with refuse_restricted_addresses() as guard:
+                socket.getaddrinfo('93.184.216.34', 80)
+                self.assertEqual(guard.refused, [])
+                # A scope inside it (our own notification handlers have one) reports to the outer one too
+                with refuse_restricted_addresses() as inner:
+                    try:
+                        socket.getaddrinfo('169.254.169.254', 80)
+                    except OSError:
+                        pass
+                self.assertEqual(len(inner.refused), 1)
+            self.assertEqual([(str(r.address), r.why) for r in guard.refused], [('169.254.169.254', 'private')])
+
+        with patch.dict('os.environ', {'ALLOW_IANA_RESTRICTED_ADDRESSES': 'true'}), refuse_restricted_addresses() as guard:
+            socket.getaddrinfo('127.0.0.1', 80)
+            self.assertEqual(guard.refused, [])
 
     def test_operator_opt_in_turns_it_off(self):
         from changedetectionio.restricted_address_guard import refuse_restricted_addresses

@@ -117,7 +117,9 @@ class fetcher(Fetcher):
             # Those checks do their own DNS lookup, the connection does another (DNS rebinding). Inside this
             # the address each connection really uses is the one checked. The proxy does the resolving when
             # there is one, and may itself be on the private network.
-            with refuse_restricted_addresses(exempt_urls=proxies.values()):
+            # A proxy is the operator's own and may be private, apart from one added in Settings
+            proxy_may_be_private = not self.proxy_override or getattr(self, 'proxy_may_be_private', True)
+            with refuse_restricted_addresses(exempt_urls=proxies.values() if proxy_may_be_private else ()):
                 r = session.request(method=request_method,
                                     data=request_body.encode('utf-8') if type(request_body) is str else request_body,
                                     url=url,
@@ -151,6 +153,13 @@ class fetcher(Fetcher):
 
         except Exception as e:
             msg = str(e)
+            # The proxy itself (one added in Settings) turned out to be at a private address when connected to:
+            # say what to do about it, not the HTTP client's connection error
+            from changedetectionio.restricted_address_guard import refusal_in
+            refused = refusal_in(e)
+            if refused and self.proxy_override and refused.hostname.lower() == (urlparse(self.proxy_override).hostname or '').lower():
+                from changedetectionio.validate_url import settings_proxy_refusal_message
+                raise Exception(settings_proxy_refusal_message()) from e
             if proxies and 'SOCKSHTTPSConnectionPool' in msg:
                 msg = f"Proxy connection failed? {msg}"
             raise Exception(msg) from e

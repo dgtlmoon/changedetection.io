@@ -301,6 +301,66 @@ def is_url_private_or_parser_confused(url):
     return False
 
 
+def notification_private_destinations_allowed():
+    """May a notification go to a private/reserved address? ALLOW_IANA_RESTRICTED_ADDRESSES=true allows them
+    for everything, ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true for notifications only (a ntfy, Gotify or
+    mail server on the local network, while watches still may not fetch from it)."""
+    import os
+    from changedetectionio.strtobool import strtobool
+    return bool(strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
+                or strtobool(os.getenv('ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE', 'false')))
+
+
+def _private_addresses_allowed_by(override_env):
+    import os
+    from changedetectionio.strtobool import strtobool
+    return bool(strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
+                or strtobool(os.getenv(override_env, 'false')))
+
+
+def _settings_endpoint_allowed(url, override_env, what):
+    """(ok, reason) for an address that was typed into the settings page and that the server (or its browser)
+    then connects to. Never with the URL in the reason, a proxy URL has its password in it."""
+    if _private_addresses_allowed_by(override_env) or not url or not url.strip():
+        return True, ''
+    if is_url_private_or_parser_confused(url.strip()):
+        return False, _settings_endpoint_refusal_message(override_env, what)
+    return True, ''
+
+
+def _settings_endpoint_refusal_message(override_env, what):
+    return (f"This {what} is at a private or reserved address, which is not allowed. "
+            f"Set {override_env}=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which allows "
+            f"it for everything) and restart.")
+
+
+def settings_proxy_refusal_message():
+    """What a watch says (last_error) when its proxy from Settings turned out to be at a private address."""
+    return _settings_endpoint_refusal_message('ALLOW_PROXIES_IANA_PRIVATE', 'proxy')
+
+
+def settings_browser_refusal_message():
+    return _settings_endpoint_refusal_message('ALLOW_BROWSERS_IANA_PRIVATE', 'browser')
+
+
+def settings_proxies_may_be_private():
+    """ALLOW_PROXIES_IANA_PRIVATE=true: a proxy added in Settings may be at a private address
+    (ALLOW_IANA_RESTRICTED_ADDRESSES=true allows it for everything)."""
+    return _private_addresses_allowed_by('ALLOW_PROXIES_IANA_PRIVATE')
+
+
+def is_settings_proxy_url_allowed(url):
+    """A proxy added in Settings ("Extra Proxies"). The ones in proxies.json are the operator's own and are not
+    asked about here."""
+    return _settings_endpoint_allowed(url, 'ALLOW_PROXIES_IANA_PRIVATE', 'proxy')
+
+
+def is_settings_browser_url_allowed(url):
+    """A browser added in Settings ("Extra Browsers"). ALLOW_BROWSERS_IANA_PRIVATE=true allows private
+    addresses for these only."""
+    return _settings_endpoint_allowed(url, 'ALLOW_BROWSERS_IANA_PRIVATE', 'browser')
+
+
 def is_fetch_url_allowed(url):
     """THE single gate for "is the server allowed to fetch this URL?".
 

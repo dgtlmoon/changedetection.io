@@ -1226,6 +1226,31 @@ class globalSettingsRequestForm(Form):
                 if not e.get('proxy_name','').strip() or not e.get('proxy_url','').strip():
                     self.extra_proxies.errors.append(gettext('Both a name, and a Proxy URL is required.'))
                     return False
+        self._refuse_new_private_addresses('extra_proxies', 'proxy_url', 'is_settings_proxy_url_allowed')
+
+    def validate_extra_browsers(self, extra_validators=None):
+        self._refuse_new_private_addresses('extra_browsers', 'browser_connection_url', 'is_settings_browser_url_allowed')
+
+    def _refuse_new_private_addresses(self, fieldname, url_key, check_name):
+        """A proxy/browser that is added or changed may not be at a private address (unless that is allowed).
+        One that was already saved is left alone here so the rest of the settings can still be saved, it is
+        refused when a check tries to use it."""
+        from flask import current_app
+        from changedetectionio import validate_url
+
+        datastore = current_app.config.get('DATASTORE')
+        saved = datastore.data['settings']['requests'].get(fieldname) or [] if datastore else []
+        already_saved = {(e.get(url_key) or '').strip() for e in saved}
+        for entry in getattr(self, fieldname).entries:
+            url_field = getattr(entry.form, url_key)
+            url = (url_field.data or '').strip()
+            if not url or url in already_saved:
+                continue
+            ok, reason = getattr(validate_url, check_name)(url)
+            if not ok:
+                # On the URL's own field, that is where the page shows the errors of these lists
+                url_field.errors = list(url_field.errors) + [reason]
+                raise ValidationError(reason)
 
 class globalSettingsApplicationUIForm(Form):
     open_diff_in_new_tab = BooleanField(_l("Open 'History' page in a new tab"), default=True, validators=[validators.Optional()])

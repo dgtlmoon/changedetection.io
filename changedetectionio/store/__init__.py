@@ -1017,7 +1017,9 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
                 i += 0
                 if proxy.get('proxy_name') and proxy.get('proxy_url'):
                     k = "ui-" + str(i) + proxy.get('proxy_name')
-                    proxy_list[k] = {'label': proxy.get('proxy_name'), 'url': proxy.get('proxy_url')}
+                    # from_settings: typed in by a user of the app, unlike the operator's proxies.json above,
+                    # so the private address limit is for these (validate_url.is_settings_proxy_url_allowed())
+                    proxy_list[k] = {'label': proxy.get('proxy_name'), 'url': proxy.get('proxy_url'), 'from_settings': True}
 
         if proxy_list and strtobool(os.getenv('ENABLE_NO_PROXY_OPTION', 'True')):
             proxy_list["no-proxy"] = {'label': gettext("No proxy"), 'url': ''}

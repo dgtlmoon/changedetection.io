@@ -254,7 +254,12 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         proxy_id = datastore.get_preferred_proxy_for_watch(uuid=watch_uuid)
         proxy = None
         if proxy_id:
-            proxy_url = datastore.proxy_list.get(proxy_id, {}).get('url')
+            # The same limit as a check has for a proxy that was added in Settings
+            from changedetectionio.processors.base import difference_detection_processor
+            refused, proxy_url, _ = await asyncio.get_running_loop().run_in_executor(
+                None, difference_detection_processor.settings_endpoints_checked, datastore, proxy_id, None)
+            if refused:
+                raise Exception(refused)
             if proxy_url:
                 from changedetectionio.proxy_url import proxy_credentials, redact_proxy_url
                 username, password = proxy_credentials(proxy_url)
