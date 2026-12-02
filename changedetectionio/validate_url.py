@@ -301,6 +301,43 @@ def is_url_private_or_parser_confused(url):
     return False
 
 
+def _private_addresses_allowed_by(override_env):
+    import os
+    from changedetectionio.strtobool import strtobool
+    return bool(strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
+                or strtobool(os.getenv(override_env, 'false')))
+
+
+def _settings_endpoint_allowed(url, override_env, what):
+    """(ok, reason) for an address that was typed into the settings page and that the server (or its browser)
+    then connects to. Never with the URL in the reason, a proxy URL has its password in it."""
+    if _private_addresses_allowed_by(override_env) or not url or not url.strip():
+        return True, ''
+    if is_url_private_or_parser_confused(url.strip()):
+        return False, (f"This {what} is at a private or reserved address, which is not allowed. "
+                       f"Set {override_env}=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which allows "
+                       f"it for everything) and restart.")
+    return True, ''
+
+
+def settings_proxies_may_be_private():
+    """ALLOW_PROXIES_IANA_PRIVATE=true: a proxy added in Settings may be at a private address
+    (ALLOW_IANA_RESTRICTED_ADDRESSES=true allows it for everything)."""
+    return _private_addresses_allowed_by('ALLOW_PROXIES_IANA_PRIVATE')
+
+
+def is_settings_proxy_url_allowed(url):
+    """A proxy added in Settings ("Extra Proxies"). The ones in proxies.json are the operator's own and are not
+    asked about here."""
+    return _settings_endpoint_allowed(url, 'ALLOW_PROXIES_IANA_PRIVATE', 'proxy')
+
+
+def is_settings_browser_url_allowed(url):
+    """A browser added in Settings ("Extra Browsers"). ALLOW_BROWSERS_IANA_PRIVATE=true allows private
+    addresses for these only."""
+    return _settings_endpoint_allowed(url, 'ALLOW_BROWSERS_IANA_PRIVATE', 'browser')
+
+
 def is_fetch_url_allowed(url):
     """THE single gate for "is the server allowed to fetch this URL?".
 

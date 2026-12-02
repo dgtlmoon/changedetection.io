@@ -162,6 +162,47 @@ class TestDNSRebind(unittest.TestCase):
         self.assertInternalServiceNeverReached()
         self.assertNotEqual(fetched, INTERNAL_SECRET, "the internal reply became the fetched content")
 
+    def _fetch_through_proxy(self, added_in_settings, proxy_host=REBIND_HOSTNAME):
+        from changedetectionio.content_fetchers.requests import fetcher
+
+        f = fetcher(proxy_override=f"http://{proxy_host}:{self.port}")
+        f.proxy_may_be_private = not added_in_settings
+        try:
+            f._run_sync(url=f"http://{PUBLIC_HOSTNAME}/admin/config", timeout=5, request_headers={},
+                        request_body=None, request_method='GET')
+            return f.content
+        except Exception:
+            return None
+
+    def test_proxy_added_in_settings_is_not_followed_to_a_rebound_hostname(self):
+        from changedetectionio.validate_url import is_settings_proxy_url_allowed
+
+        # Public when it is saved and when the check starts..
+        self.assertTrue(is_settings_proxy_url_allowed(f"http://{REBIND_HOSTNAME}:{self.port}")[0])
+        # ..and the internal web server when it is connected to, which would answer the "proxy" request itself
+        fetched = self._fetch_through_proxy(added_in_settings=True)
+
+        self.assertInternalServiceNeverReached()
+        self.assertNotEqual(fetched, INTERNAL_SECRET, "the internal reply became the fetched content")
+
+    def test_proxy_added_in_settings_may_be_private_when_that_is_allowed(self):
+        from changedetectionio.processors.base import difference_detection_processor
+        from changedetectionio.validate_url import settings_proxies_may_be_private
+
+        self.assertFalse(settings_proxies_may_be_private())
+        for allowed_by in ('ALLOW_PROXIES_IANA_PRIVATE', 'ALLOW_IANA_RESTRICTED_ADDRESSES'):
+            with patch.dict('os.environ', {allowed_by: 'true'}):
+                self.assertTrue(settings_proxies_may_be_private(), allowed_by)
+        # Only the proxies: the browsers and the watches keep the limit
+        with patch.dict('os.environ', {'ALLOW_PROXIES_IANA_PRIVATE': 'true'}):
+            from changedetectionio.validate_url import is_fetch_url_allowed, is_settings_browser_url_allowed
+            self.assertFalse(is_settings_browser_url_allowed('ws://127.0.0.1:3000')[0])
+            self.assertFalse(is_fetch_url_allowed('http://127.0.0.1/')[0])
+
+    def test_operators_own_proxy_may_be_private(self):
+        # proxies.json: not "added in settings", so it is used wherever it is
+        self.assertEqual(self._fetch_through_proxy(added_in_settings=False, proxy_host='127.0.0.1'), INTERNAL_SECRET)
+
     def test_notification_does_not_follow_a_rebound_hostname(self):
         from apprise.utils.parse import parse_url as apprise_parse_url
         from changedetectionio.notification.apprise_plugin.custom_handlers import apprise_http_custom_handler

@@ -117,7 +117,9 @@ class fetcher(Fetcher):
             # Those checks do their own DNS lookup, the connection does another (DNS rebinding). Inside this
             # the address each connection really uses is the one checked. The proxy does the resolving when
             # there is one, and may itself be on the private network.
-            with refuse_restricted_addresses(exempt_urls=proxies.values()):
+            # A proxy is the operator's own and may be private, apart from one added in Settings
+            proxy_may_be_private = not self.proxy_override or getattr(self, 'proxy_may_be_private', True)
+            with refuse_restricted_addresses(exempt_urls=proxies.values() if proxy_may_be_private else ()):
                 r = session.request(method=request_method,
                                     data=request_body.encode('utf-8') if type(request_body) is str else request_body,
                                     url=url,

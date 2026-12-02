@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 
 from changedetectionio.browser_steps.browser_steps import browser_steps_get_valid_steps
@@ -247,6 +248,14 @@ class difference_detection_processor():
         if plugin_choice:
             fetcher_obj, prefer_fetch_backend, custom_browser_connection_url = plugin_choice
 
+        # A proxy or browser that was added in Settings is somebody's input like the watch URL is: not at a
+        # private address, unless that is allowed. (Looks the hostname up, so not on the event loop.)
+        refused = await asyncio.get_running_loop().run_in_executor(
+            None, self.settings_endpoints_refusal, self.datastore, preferred_proxy_id,
+            custom_browser_connection_url if not plugin_choice else None)
+        if refused:
+            raise Exception(refused)
+
         self.fetcher = self._new_fetcher(fetcher_obj, prefer_fetch_backend, custom_browser_connection_url,
                                          preferred_proxy_id)
 
@@ -394,13 +403,37 @@ class difference_detection_processor():
                 failed_fetch, failed_backend = e, backend_name
         raise failed_fetch
 
+    @staticmethod
+    def settings_endpoints_refusal(datastore, preferred_proxy_id, extra_browser_connection_url):
+        """Why this check may not use its proxy or its browser, or None when it may.
+
+        Only for the ones added in Settings ("Extra Proxies", "Extra Browsers"). A proxy from proxies.json and a
+        browser from the environment are the operator's own, and are very often on the private network."""
+        from changedetectionio.validate_url import is_settings_browser_url_allowed, is_settings_proxy_url_allowed
+
+        proxy = (datastore.proxy_list or {}).get(preferred_proxy_id) if preferred_proxy_id else None
+        if proxy and proxy.get('from_settings'):
+            ok, reason = is_settings_proxy_url_allowed(proxy.get('url'))
+            if not ok:
+                return reason
+        if extra_browser_connection_url:
+            ok, reason = is_settings_browser_url_allowed(extra_browser_connection_url)
+            if not ok:
+                return reason
+        return None
+
     def _new_fetcher(self, fetcher_obj, backend_name, custom_browser_connection_url, preferred_proxy_id):
         """An instance of fetcher_obj set up for this watch: proxy, browser steps, render delay, JS to run."""
         proxy_url = None
+        proxy_may_be_private = True
         if preferred_proxy_id:
             # Custom browser endpoints should NOT have a proxy added
             if not backend_name.startswith('extra_browser_'):
-                proxy_url = self.datastore.proxy_list.get(preferred_proxy_id).get('url')
+                proxy = self.datastore.proxy_list.get(preferred_proxy_id)
+                proxy_url = proxy.get('url')
+                if proxy.get('from_settings'):
+                    from changedetectionio.validate_url import settings_proxies_may_be_private
+                    proxy_may_be_private = settings_proxies_may_be_private()
                 logger.debug(f"Selected proxy key '{preferred_proxy_id}' as proxy URL '{redact_proxy_url(proxy_url)}' for {self.watch.link}")
             else:
                 logger.debug("Skipping adding proxy data when custom Browser endpoint is specified. ")
@@ -420,6 +453,9 @@ class difference_detection_processor():
         fetcher.backend_name = backend_name
         # and the proxy, for plugins that send their own requests for this check (fetch_request_alter hook)
         fetcher.selected_proxy_url = proxy_url
+        # False: the address its proxy really connects to is checked too (a hostname can answer with a public
+        # address when it is checked and a private one when it is connected to)
+        fetcher.proxy_may_be_private = proxy_may_be_private
         fetcher.watch_data_dir = self.watch.data_dir
         fetcher.queued_metadata = self.queued_metadata
 
