@@ -902,13 +902,14 @@ def test_private_address_is_refused_for_every_service_and_kept_as_failed(client,
             failed = handler.list_failed()
             assert len(failed) == count and failed[0]['attempts'] == 1
             reason = handler.get_item(failed[0]['id'])['attempts_log'][0]['error']
-            assert 'private or reserved address' in reason and 'ALLOW_IANA_RESTRICTED_ADDRESSES=true' in reason
+            assert 'private or reserved address' in reason
+            assert 'ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true' in reason and 'ALLOW_IANA_RESTRICTED_ADDRESSES=true' in reason
             # Nothing of where it goes is in the reason, a notification URL has passwords and tokens in it
             assert '127.0.0.1' not in reason and 'localhost' not in reason and str(port) not in reason and 'somepass' not in reason
         assert hits == [], "Refused, yet the private address was contacted"
 
         page = client.get(url_for('settings.notifications.queue', id=handler.list_failed()[0]['id'])).get_data(as_text=True)
-        assert 'private or reserved address' in page and 'ALLOW_IANA_RESTRICTED_ADDRESSES=true' in page
+        assert 'private or reserved address' in page and 'ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true' in page
 
         # One that fails for another reason is still an ordinary failure, tried again later
         error = send_as_the_runner_does('json://this-does-not-resolve.invalid/hook')
@@ -916,15 +917,26 @@ def test_private_address_is_refused_for_every_service_and_kept_as_failed(client,
         assert len(handler.list_queued()) == 1 and len(handler.list_failed()) == len(urls)
         handler.delete(handler.list_queued()[0]['id'])
 
-        # The operator allows private addresses: "Send again" on the failed one now delivers it
+        # The operator allows private addresses for notifications only: "Send again" on a failed one now delivers
+        # it, a service of the notification library and one of our own
+        monkeypatch.setenv('ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE', 'true')
+        for service in ('json', 'post'):
+            failed_one = [e for e in handler.list_failed() if e['type'] == service][0]
+            assert handler.replay(failed_one['id'])
+            item = handler.notification_q.get()
+            process_notification(handler.load(item), datastore)
+            handler.sent(item)
+        assert [hit.split('?')[0] for hit in hits] == ['POST /hook', 'POST /hook']
+        assert len(handler.list_failed()) == len(urls) - 2
+        # ..and it is for notifications only, a watch still may not fetch from there
+        from changedetectionio.validate_url import is_fetch_url_allowed
+        assert not is_fetch_url_allowed(f"http://127.0.0.1:{port}/")[0]
+
+        # Allowed for everything allows it too
+        monkeypatch.delenv('ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE')
         monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'true')
-        json_failed = [e for e in handler.list_failed() if e['type'] == 'json'][0]
-        assert handler.replay(json_failed['id'])
-        item = handler.notification_q.get()
-        process_notification(handler.load(item), datastore)
-        handler.sent(item)
-        assert hits == ['POST /hook']
-        assert len(handler.list_failed()) == len(urls) - 1
+        assert send_as_the_runner_does(f"json://127.0.0.1:{port}/hook") is None
+        assert [hit.split('?')[0] for hit in hits] == ['POST /hook'] * 3
     finally:
         server.shutdown()
         server.server_close()

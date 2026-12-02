@@ -5,7 +5,8 @@ from loguru import logger
 from urllib.parse import urlparse
 from .email_helpers import as_monospaced_html_email
 from .masking import notification_url_for_logs, strip_notification_secrets
-from ..restricted_address_guard import refuse_restricted_addresses
+from ..restricted_address_guard import RestrictedAddressScope, refuse_restricted_addresses
+from ..validate_url import notification_private_destinations_allowed
 from ..diff import HTML_REMOVED_STYLE, REMOVED_PLACEMARKER_OPEN, REMOVED_PLACEMARKER_CLOSED, ADDED_PLACEMARKER_OPEN, HTML_ADDED_STYLE, \
     ADDED_PLACEMARKER_CLOSED, CHANGED_INTO_PLACEMARKER_OPEN, CHANGED_INTO_PLACEMARKER_CLOSED, CHANGED_PLACEMARKER_OPEN, \
     CHANGED_PLACEMARKER_CLOSED, HTML_CHANGED_STYLE, HTML_CHANGED_INTO_STYLE
@@ -615,7 +616,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                     # Whatever the service, and whatever it connects to on the way (a redirect, a hostname whose DNS
                     # changed since it was looked at): a private or reserved address is refused where the connection
                     # is made. The sender only logs that it could not connect, the scope knows why.
-                    with refuse_restricted_addresses() as address_guard:
+                    # ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true allows them for notifications only.
+                    with (RestrictedAddressScope() if notification_private_destinations_allowed()
+                          else refuse_restricted_addresses()) as address_guard:
                         url_apobj.notify(
                             title=n_title,
                             body=notify_body,

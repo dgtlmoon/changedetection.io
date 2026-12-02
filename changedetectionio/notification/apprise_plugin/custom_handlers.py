@@ -48,6 +48,7 @@ To verify this works:
 """
 
 import json
+import contextlib
 import os
 import re
 from urllib.parse import unquote_plus, urlparse
@@ -61,7 +62,7 @@ from loguru import logger
 from requests.structures import CaseInsensitiveDict
 
 from changedetectionio.restricted_address_guard import refuse_restricted_addresses
-from changedetectionio.validate_url import is_private_hostname, is_url_private_or_parser_confused
+from changedetectionio.validate_url import is_private_hostname, is_url_private_or_parser_confused, notification_private_destinations_allowed
 from changedetectionio.notification.masking import notification_url_for_logs
 
 SUPPORTED_HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head"}
@@ -213,17 +214,18 @@ def apprise_http_custom_handler(
     # SSRF protection — block private/loopback addresses unless explicitly allowed.
     # Uses parser-agnostic check so urlparse/urllib3 differentials (GHSA-rph4-96w6-q594)
     # can't smuggle an internal target past the gate.
-    if not os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', '').lower() in ('true', '1', 'yes'):
+    private_allowed = notification_private_destinations_allowed()
+    if not private_allowed:
         if is_url_private_or_parser_confused(url):
             raise ValueError(
                 f"Notification target '{notification_url_for_logs(url)}' is a private/reserved address "
                 f"or contains a parser-differential payload. "
-                f"Set ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
+                f"Set ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true or ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
             )
 
     # The check above is the friendly early error. This is what holds: the address the connection really uses
     # (and each redirect's) is the one that's checked, so a second DNS answer can't point it somewhere else.
-    with refuse_restricted_addresses():
+    with (contextlib.nullcontext() if private_allowed else refuse_restricted_addresses()):
         response = requests.request(
             method=method,
             url=url,

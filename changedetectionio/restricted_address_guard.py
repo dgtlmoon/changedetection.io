@@ -45,6 +45,13 @@ class RestrictedAddressScope:
         # Every RestrictedAddressRefused raised inside the scope, also from a thread that was handed its context
         self.refused = [] if refused is None else refused
 
+    # On its own it is a scope that refuses nothing, for "with (this or refuse_restricted_addresses()) as guard"
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
 
 # None: no scope active
 _scope = contextvars.ContextVar('restricted_address_guard_scope', default=None)

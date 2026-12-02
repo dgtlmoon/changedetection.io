@@ -85,10 +85,12 @@ class IANARestrictedHardFail(NotificationHardFail):
 
     def __init__(self):
         super().__init__(
-            "The notification's address is a private or reserved one and ALLOW_IANA_RESTRICTED_ADDRESSES is not set",
+            "The notification's address is a private or reserved one, and neither "
+            "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE nor ALLOW_IANA_RESTRICTED_ADDRESSES is set",
             user_message="This notification goes to a private or reserved address, so it was not sent. "
-                         "To allow it set the environment variable ALLOW_IANA_RESTRICTED_ADDRESSES=true and restart, "
-                         "then send it again.")
+                         "To allow that for notifications set the environment variable "
+                         "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true and restart, then send it again. "
+                         "(ALLOW_IANA_RESTRICTED_ADDRESSES=true allows it for everything, watches included.)")
 
 
 class NotificationQueueHandler(ABC):
