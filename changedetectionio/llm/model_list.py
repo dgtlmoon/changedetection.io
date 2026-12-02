@@ -103,6 +103,17 @@ def list_models(provider, api_key=None, api_base=None, timeout=DEFAULT_TIMEOUT):
 
     Raises ModelListError with a user-presentable message on any failure.
     """
+    import contextlib
+    from changedetectionio.restricted_address_guard import refuse_restricted_addresses
+
+    # A custom api_base has passed the private address check, DNS can answer differently for the connection
+    # (DNS rebinding), so the address it connects to is checked as well. Not for the provider defaults,
+    # a local model server on its default address is the operator's own.
+    with (refuse_restricted_addresses() if api_base else contextlib.nullcontext()):
+        return _list_models(provider, api_key=api_key, api_base=api_base, timeout=timeout)
+
+
+def _list_models(provider, api_key=None, api_base=None, timeout=DEFAULT_TIMEOUT):
     api_key = api_key or None
     api_base = api_base or None
 

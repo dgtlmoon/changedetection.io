@@ -9,6 +9,7 @@ import asyncio
 from changedetectionio import strtobool
 from changedetectionio.content_fetchers.exceptions import BrowserStepsInUnsupportedFetcher, EmptyReply, Non200ErrorCodeReceived
 from changedetectionio.content_fetchers.base import Fetcher
+from changedetectionio.restricted_address_guard import refuse_restricted_addresses
 from changedetectionio.validate_url import is_fetch_url_allowed, is_private_hostname, is_url_private_or_parser_confused
 
 
@@ -105,7 +106,7 @@ class fetcher(Fetcher):
         allow_iana_restricted = strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
 
         try:
-            # Fresh DNS check at fetch time — catches DNS rebinding regardless of add-time cache.
+            # Fresh check at fetch time, the add-time one may be long out of date.
             # Shared with every other fetch entry point, so the scheme allowlist and the
             # parser-differential rejection (GHSA-rph4-96w6-q594) stay in step here too.
             # Per-redirect-hop re-validation is done separately in the loop below.
@@ -113,36 +114,40 @@ class fetcher(Fetcher):
             if not ok:
                 raise Exception(reason)
 
-            r = session.request(method=request_method,
-                                data=request_body.encode('utf-8') if type(request_body) is str else request_body,
-                                url=url,
-                                headers=request_headers,
-                                timeout=timeout,
-                                proxies=proxies,
-                                verify=False,
-                                allow_redirects=False)
-
-            # Manually follow redirects so each hop's resolved IP can be validated,
-            # preventing SSRF via an open redirect on a public host.
-            current_url = url
-            for _ in range(10):
-                if not r.is_redirect:
-                    break
-                location = r.headers.get('Location', '')
-                redirect_url = urljoin(current_url, location)
-                if not allow_iana_restricted:
-                    if is_url_private_or_parser_confused(redirect_url):
-                        raise Exception(f"Redirect blocked: '{redirect_url}' resolves to a private/reserved IP address "
-                                        f"or contains a parser-differential payload.")
-                current_url = redirect_url
-                r = session.request('GET', redirect_url,
+            # Those checks do their own DNS lookup, the connection does another (DNS rebinding). Inside this
+            # the address each connection really uses is the one checked. The proxy does the resolving when
+            # there is one, and may itself be on the private network.
+            with refuse_restricted_addresses(exempt_urls=proxies.values()):
+                r = session.request(method=request_method,
+                                    data=request_body.encode('utf-8') if type(request_body) is str else request_body,
+                                    url=url,
                                     headers=request_headers,
                                     timeout=timeout,
                                     proxies=proxies,
                                     verify=False,
                                     allow_redirects=False)
-            else:
-                raise Exception("Too many redirects")
+
+                # Manually follow redirects so each hop's resolved IP can be validated,
+                # preventing SSRF via an open redirect on a public host.
+                current_url = url
+                for _ in range(10):
+                    if not r.is_redirect:
+                        break
+                    location = r.headers.get('Location', '')
+                    redirect_url = urljoin(current_url, location)
+                    if not allow_iana_restricted:
+                        if is_url_private_or_parser_confused(redirect_url):
+                            raise Exception(f"Redirect blocked: '{redirect_url}' resolves to a private/reserved IP address "
+                                            f"or contains a parser-differential payload.")
+                    current_url = redirect_url
+                    r = session.request('GET', redirect_url,
+                                        headers=request_headers,
+                                        timeout=timeout,
+                                        proxies=proxies,
+                                        verify=False,
+                                        allow_redirects=False)
+                else:
+                    raise Exception("Too many redirects")
 
         except Exception as e:
             msg = str(e)

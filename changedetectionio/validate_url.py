@@ -219,6 +219,11 @@ def is_private_hostname(hostname, classify_only=False):
                 logger.warning(f"Hostname '{hostname}' resolves to {ip} which is {why} — refused.")
             return True
     except socket.gaierror as e:
+        # Asked from inside refuse_restricted_addresses() (a redirect hop), the resolver itself already refused it.
+        # Imported here, that module imports this one.
+        from changedetectionio.restricted_address_guard import RestrictedAddressRefused
+        if isinstance(e, RestrictedAddressRefused):
+            return True
         (logger.debug if classify_only else logger.warning)(f"{hostname} error checking {str(e)}")
         return False
     except ValueError as e:

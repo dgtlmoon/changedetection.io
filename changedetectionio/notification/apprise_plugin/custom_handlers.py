@@ -60,6 +60,7 @@ from apprise.utils.logic import dict_full_update
 from loguru import logger
 from requests.structures import CaseInsensitiveDict
 
+from changedetectionio.restricted_address_guard import refuse_restricted_addresses
 from changedetectionio.validate_url import is_private_hostname, is_url_private_or_parser_confused
 from changedetectionio.notification.masking import notification_url_for_logs
 
@@ -220,14 +221,17 @@ def apprise_http_custom_handler(
                 f"Set ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
             )
 
-    response = requests.request(
-        method=method,
-        url=url,
-        auth=auth,
-        headers=headers,
-        params=params,
-        data=body.encode("utf-8") if isinstance(body, str) else body,
-    )
+    # The check above is the friendly early error. This is what holds: the address the connection really uses
+    # (and each redirect's) is the one that's checked, so a second DNS answer can't point it somewhere else.
+    with refuse_restricted_addresses():
+        response = requests.request(
+            method=method,
+            url=url,
+            auth=auth,
+            headers=headers,
+            params=params,
+            data=body.encode("utf-8") if isinstance(body, str) else body,
+        )
 
     response.raise_for_status()
 
