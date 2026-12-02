@@ -23,7 +23,8 @@ class Restock(dict):
     #   plugins/llm_restock.py get_itemprop_availability_override() (price the LLM returns as a string)
     def parse_currency(self, raw_value: str) -> Union[float, None]:
         # Clean and standardize the value (ie 1,400.00 should be 1400.00), even better would be store the whole thing as an integer.
-        standardized_value = raw_value
+        # A dot that ends a currency abbreviation ("Rs. 1299", "Rs.499", "1299 kr.") is not a decimal point
+        standardized_value = re.sub(r'(?<=[^\W\d_])\.', '', raw_value)
 
         if ',' in standardized_value and '.' in standardized_value:
             # Identify the correct decimal separator
@@ -31,9 +32,12 @@ class Restock(dict):
                 standardized_value = standardized_value.replace(',', '')
             else:
                 standardized_value = standardized_value.replace('.', '').replace(',', '.')
-        elif re.fullmatch(r'\D*\d{1,3}(,\d{3})+\D*', standardized_value):
-            # Only thousands separators ie "1,299"
+        elif re.fullmatch(r'\D*(\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3})\D*', standardized_value):
+            # Only thousands separators ie "1,299", or Indian lakh/crore grouping ie "1,29,900"
             standardized_value = standardized_value.replace(',', '')
+        elif re.fullmatch(r'\D*\d{1,3}(\.\d{3}){2,}\D*', standardized_value):
+            # Only thousands separators, dotted ie "1.299.000" (IDR, VND, CLP..), a single group ("1.299") could be a decimal so is left alone
+            standardized_value = standardized_value.replace('.', '')
         else:
             standardized_value = standardized_value.replace(',', '.')
 
