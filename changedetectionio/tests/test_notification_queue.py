@@ -842,6 +842,94 @@ def test_check_filters_refuse_a_notification_before_it_is_sent(client, live_serv
         process_notification(direct, datastore)
 
 
+def test_private_address_is_refused_for_every_service_and_kept_as_failed(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """ALLOW_IANA_RESTRICTED_ADDRESSES=false is for every notification service, not only our own get:// post:// ones:
+    whatever a service would connect to, a private or reserved address is refused where the connection is made.
+    Such a notification is not lost and not retried, it is kept as failed with what to change."""
+    import http.server
+    from changedetectionio.notification.handler import process_notification
+    from changedetectionio.notification_delivery import IANARestrictedHardFail, NotificationHardFail
+    datastore = live_server.app.config['DATASTORE']
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '60,300')
+    for name in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy', 'ALL_PROXY', 'all_proxy'):
+        monkeypatch.delenv(name, raising=False)
+
+    # Something on the private network that a notification must not be able to reach
+    hits = []
+
+    class InternalService(http.server.BaseHTTPRequestHandler):
+        def _reply(self):
+            hits.append(f"{self.command} {self.path}")
+            self.rfile.read(int(self.headers.get('Content-Length') or 0))
+            self.send_response(200)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+        do_GET = do_POST = _reply
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), InternalService)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def send_as_the_runner_does(url):
+        handler.put(_n_object(None, [url]))
+        item = handler.notification_q.get()
+        try:
+            process_notification(handler.load(item), datastore)
+        except Exception as e:
+            handler.failed(item, e)
+            return e
+        handler.sent(item)
+        return None
+
+    try:
+        # tests/conftest.py allows private addresses for the other tests, this is the locked-down default
+        monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false')
+        urls = [f"json://127.0.0.1:{port}/hook",           # services of the notification library, not ours
+                f"form://localhost:{port}/hook",           # ..by a name for it
+                f"xml://127.0.0.1:{port}/hook",
+                f"ntfy://127.0.0.1:{port}/a-topic",
+                f"gotify://127.0.0.1:{port}/a-token",
+                f"mailto://someuser:somepass@127.0.0.1:{port}?from=cdio@example.com&to=someone@example.com",
+                f"post://127.0.0.1:{port}/hook"]           # ..and our own
+        for count, url in enumerate(urls, start=1):
+            error = send_as_the_runner_does(url)
+            assert isinstance(error, IANARestrictedHardFail), f"{url.split(':')[0]} was not refused as a private address: {error!r}"
+            assert isinstance(error, NotificationHardFail)
+            assert handler.list_queued() == [], "Not kept for another attempt, waiting does not fix it"
+            failed = handler.list_failed()
+            assert len(failed) == count and failed[0]['attempts'] == 1
+            reason = handler.get_item(failed[0]['id'])['attempts_log'][0]['error']
+            assert 'private or reserved address' in reason and 'ALLOW_IANA_RESTRICTED_ADDRESSES=true' in reason
+            # Nothing of where it goes is in the reason, a notification URL has passwords and tokens in it
+            assert '127.0.0.1' not in reason and 'localhost' not in reason and str(port) not in reason and 'somepass' not in reason
+        assert hits == [], "Refused, yet the private address was contacted"
+
+        page = client.get(url_for('settings.notifications.queue', id=handler.list_failed()[0]['id'])).get_data(as_text=True)
+        assert 'private or reserved address' in page and 'ALLOW_IANA_RESTRICTED_ADDRESSES=true' in page
+
+        # One that fails for another reason is still an ordinary failure, tried again later
+        error = send_as_the_runner_does('json://this-does-not-resolve.invalid/hook')
+        assert error is not None and not isinstance(error, NotificationHardFail)
+        assert len(handler.list_queued()) == 1 and len(handler.list_failed()) == len(urls)
+        handler.delete(handler.list_queued()[0]['id'])
+
+        # The operator allows private addresses: "Send again" on the failed one now delivers it
+        monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'true')
+        json_failed = [e for e in handler.list_failed() if e['type'] == 'json'][0]
+        assert handler.replay(json_failed['id'])
+        item = handler.notification_q.get()
+        process_notification(handler.load(item), datastore)
+        handler.sent(item)
+        assert hits == ['POST /hook']
+        assert len(handler.list_failed()) == len(urls) - 1
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_every_try_is_in_the_list_and_anything_can_be_deleted(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
     """The list shows each attempt of a notification as a line of its own under it, with what went wrong in one
     line and not the sender's whole log. And every notification can be deleted from its menu, whatever became of
