@@ -78,6 +78,8 @@ def normalize_url_encoding(url):
 #   224.0.0.0/4     IPv4 multicast (includes 224.0.0.1 all-hosts).
 #   ff00::/8        IPv6 multicast (includes ff02::1 link-local all-nodes).
 #   3fff::/20       RFC 9637 documentation range; unknown to older Python releases.
+#   fec0::/10       RFC 3879 deprecated IPv6 site-local. Out of the IANA special-purpose registry, so
+#                   is_global says True, but networks that still use it use it as private space.
 #
 # Kept as an explicit, documented list rather than leaning only on `not ip.is_global`
 # because the meaning of is_global has shifted between Python releases; the is_global
@@ -89,6 +91,7 @@ _NON_GLOBAL_EXTRA_NETWORKS = tuple(
         '224.0.0.0/4',
         'ff00::/8',
         '3fff::/20',
+        'fec0::/10',
     )
 )
 
