@@ -239,6 +239,29 @@ class TestDNSRebind(unittest.TestCase):
 
         self.assertInternalServiceNeverReached()
 
+    def test_llm_endpoint_from_the_environment_may_be_private(self):
+        """LLM_API_BASE is the operator's own setting, a local model server there has to keep working
+        without ALLOW_IANA_RESTRICTED_ADDRESSES (it was never checked, it must not start being refused)."""
+        from changedetectionio.llm import client
+        from changedetectionio.llm.model_list import list_models
+
+        api_base = f"http://127.0.0.1:{self.port}/v1"
+        with patch.dict('os.environ', {'LLM_API_BASE': api_base}):
+            try:
+                list_models('openai_compatible', api_key='not-a-real-key', api_base=api_base, timeout=5)
+            except Exception:
+                pass
+            self.assertEqual(_InternalService.hits, ['GET /v1/models'], "the model list request did not reach the operator's own server")
+
+            _InternalService.hits = []
+            try:
+                with patch.object(client, 'DEFAULT_RETRIES', 1):
+                    client.completion(model='openai/some-model', messages=[{'role': 'user', 'content': 'hello'}],
+                                      api_key='not-a-real-key', api_base=api_base, timeout=5)
+            except Exception:
+                pass
+            self.assertTrue(_InternalService.hits, "the completion request did not reach the operator's own server")
+
 
 class TestRestrictedAddressGuard(unittest.TestCase):
     """The scope itself. IP literals only, so no DNS is involved."""

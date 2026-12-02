@@ -155,8 +155,8 @@ def completion(  # noqa: C901
         try:
             # A custom api_base passed the private address check when it was saved, DNS can answer differently now
             # (DNS rebinding), so the address this connects to is checked as well. Not for the provider defaults,
-            # a local model server on its default address is the operator's own.
-            with (refuse_restricted_addresses() if api_base else contextlib.nullcontext()):
+            # a local model server on its default address is the operator's own, and so is one named in LLM_API_BASE.
+            with (refuse_restricted_addresses(exempt_urls=[os.getenv('LLM_API_BASE', '')]) if api_base else contextlib.nullcontext()):
                 response = litellm.completion(**kwargs)
             choice = response.choices[0]
             message = choice.message
