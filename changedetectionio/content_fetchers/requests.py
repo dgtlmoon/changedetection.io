@@ -153,6 +153,13 @@ class fetcher(Fetcher):
 
         except Exception as e:
             msg = str(e)
+            # The proxy itself (one added in Settings) turned out to be at a private address when connected to:
+            # say what to do about it, not the HTTP client's connection error
+            from changedetectionio.restricted_address_guard import refusal_in
+            refused = refusal_in(e)
+            if refused and self.proxy_override and refused.hostname.lower() == (urlparse(self.proxy_override).hostname or '').lower():
+                from changedetectionio.validate_url import settings_proxy_refusal_message
+                raise Exception(settings_proxy_refusal_message()) from e
             if proxies and 'SOCKSHTTPSConnectionPool' in msg:
                 msg = f"Proxy connection failed? {msg}"
             raise Exception(msg) from e

@@ -314,10 +314,23 @@ def _settings_endpoint_allowed(url, override_env, what):
     if _private_addresses_allowed_by(override_env) or not url or not url.strip():
         return True, ''
     if is_url_private_or_parser_confused(url.strip()):
-        return False, (f"This {what} is at a private or reserved address, which is not allowed. "
-                       f"Set {override_env}=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which allows "
-                       f"it for everything) and restart.")
+        return False, _settings_endpoint_refusal_message(override_env, what)
     return True, ''
+
+
+def _settings_endpoint_refusal_message(override_env, what):
+    return (f"This {what} is at a private or reserved address, which is not allowed. "
+            f"Set {override_env}=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which allows "
+            f"it for everything) and restart.")
+
+
+def settings_proxy_refusal_message():
+    """What a watch says (last_error) when its proxy from Settings turned out to be at a private address."""
+    return _settings_endpoint_refusal_message('ALLOW_PROXIES_IANA_PRIVATE', 'proxy')
+
+
+def settings_browser_refusal_message():
+    return _settings_endpoint_refusal_message('ALLOW_BROWSERS_IANA_PRIVATE', 'browser')
 
 
 def settings_proxies_may_be_private():

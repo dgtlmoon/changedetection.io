@@ -171,7 +171,8 @@ class TestDNSRebind(unittest.TestCase):
             f._run_sync(url=f"http://{PUBLIC_HOSTNAME}/admin/config", timeout=5, request_headers={},
                         request_body=None, request_method='GET')
             return f.content
-        except Exception:
+        except Exception as e:
+            self.fetch_error = str(e)
             return None
 
     def test_proxy_added_in_settings_is_not_followed_to_a_rebound_hostname(self):
@@ -184,6 +185,11 @@ class TestDNSRebind(unittest.TestCase):
 
         self.assertInternalServiceNeverReached()
         self.assertNotEqual(fetched, INTERNAL_SECRET, "the internal reply became the fetched content")
+        # What the watch then says is what to do about it, nothing else (no address, no connection error text)
+        self.assertEqual(self.fetch_error,
+                         "This proxy is at a private or reserved address, which is not allowed. "
+                         "Set ALLOW_PROXIES_IANA_PRIVATE=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, "
+                         "which allows it for everything) and restart.")
 
     def test_proxy_added_in_settings_may_be_private_when_that_is_allowed(self):
         from changedetectionio.processors.base import difference_detection_processor
@@ -202,6 +208,44 @@ class TestDNSRebind(unittest.TestCase):
     def test_operators_own_proxy_may_be_private(self):
         # proxies.json: not "added in settings", so it is used wherever it is
         self.assertEqual(self._fetch_through_proxy(added_in_settings=False, proxy_host='127.0.0.1'), INTERNAL_SECRET)
+
+    def test_what_a_browser_connects_to_is_given_as_the_checked_address(self):
+        """A browser looks its proxy up itself, and a browser driver the browser it connects to: they get the
+        address that was checked instead of a hostname that can answer differently the next time."""
+        from types import SimpleNamespace
+        from changedetectionio.processors.base import difference_detection_processor
+        from changedetectionio.restricted_address_guard import RestrictedAddressRefused, pin_to_checked_address
+
+        checked = difference_detection_processor.settings_endpoints_checked
+        proxy_url = f"http://customer-x:p%40ss:word@{PUBLIC_HOSTNAME}:7777"
+        browser_url = f"ws://{PUBLIC_HOSTNAME}:3000/?token=abc&stealth=1"
+        datastore = SimpleNamespace(proxy_list={
+            'ui-0mine': {'label': 'mine', 'url': proxy_url, 'from_settings': True},
+            'operators-own': {'label': 'own', 'url': proxy_url},
+            'ui-1tls': {'label': 'tls', 'url': f"https://u:p@{PUBLIC_HOSTNAME}:8443", 'from_settings': True},
+            'ui-2rebind': {'label': 'rebind', 'url': f"socks5://u:p@{REBIND_HOSTNAME}:1080", 'from_settings': True},
+        })
+
+        # Only the hostname changes, the username and password are as they were written
+        self.assertEqual(checked(datastore, 'ui-0mine', browser_url),
+                         (None, f"http://customer-x:p%40ss:word@{PUBLIC_ADDRESS}:7777",
+                          f"ws://{PUBLIC_ADDRESS}:3000/?token=abc&stealth=1"))
+        # The operator's own (proxies.json) is left as it is
+        self.assertEqual(checked(datastore, 'operators-own', None), (None, proxy_url, None))
+        # TLS to the proxy / browser: its certificate is for the hostname, that is what protects these
+        self.assertEqual(checked(datastore, 'ui-1tls', f"wss://{PUBLIC_HOSTNAME}/x"),
+                         (None, f"https://u:p@{PUBLIC_HOSTNAME}:8443", f"wss://{PUBLIC_HOSTNAME}/x"))
+        # Allowed to be private: nothing to pin
+        with patch.dict('os.environ', {'ALLOW_PROXIES_IANA_PRIVATE': 'true'}):
+            self.assertEqual(checked(datastore, 'ui-0mine', None), (None, proxy_url, None))
+
+        # Public for the check, the internal address right after: refused, never handed to the browser
+        refusal, handed_proxy, _ = checked(datastore, 'ui-2rebind', None)
+        self.assertIn('This proxy is at a private or reserved address', refusal)
+        self.assertIsNone(handed_proxy)
+        self.assertGreaterEqual(self.dns.lookups, 2)
+        with self.assertRaises(RestrictedAddressRefused):
+            pin_to_checked_address(f"ws://{REBIND_HOSTNAME}:3000")
 
     def test_notification_does_not_follow_a_rebound_hostname(self):
         from apprise.utils.parse import parse_url as apprise_parse_url
