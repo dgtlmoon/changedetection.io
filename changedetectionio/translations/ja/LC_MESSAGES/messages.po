@@ -3728,6 +3728,11 @@ msgid "All"
 msgstr "すべて"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgctxt "group filter"
+msgid "No group"
+msgstr "グループなし"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Also show this group"
 msgstr "このグループも表示"
 

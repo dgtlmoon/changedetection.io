@@ -51,11 +51,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         # The groups the list is filtered by: from ?tag=, or the ones remembered from last time
         active_tag_uuids, tag_match_all = wl_filters.selected_groups(datastore, request.args)
         all_tags = datastore.data['settings']['application'].get('tags', {})
-        active_tags = [all_tags[uuid] for uuid in active_tag_uuids]
+        active_tags = [all_tags[uuid] for uuid in active_tag_uuids if uuid in all_tags]
         # What takes one group (a row's links, the RSS feed, searching in a group) has it when one is selected.
         # With several the links carry none and come back to the remembered groups.
-        active_tag_uuid = active_tag_uuids[0] if len(active_tag_uuids) == 1 else None
         active_tag = active_tags[0] if len(active_tags) == 1 else None
+        active_tag_uuid = active_tag_uuids[0] if active_tag else None
 
         # Sort by last_changed and add the uuid which is usually the key..
         sorted_watches = []
@@ -163,6 +163,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             # A new watch starts in the groups that are open
             active_tag_titles=', '.join(t.get('title', '') for t in active_tags),
             tag_match_all=tag_match_all,
+            no_group=wl_filters.NO_GROUP,
             checking_now_size=len(worker_pool.get_running_uuids()),
             app_rss_token=datastore.data['settings']['application'].get('rss_access_token'),
             errored_count=errored_count,

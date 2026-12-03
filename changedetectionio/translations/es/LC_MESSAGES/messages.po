@@ -3831,6 +3831,11 @@ msgid "All"
 msgstr "Todo"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgctxt "group filter"
+msgid "No group"
+msgstr "Sin grupo"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Also show this group"
 msgstr "Mostrar también este grupo"
 
