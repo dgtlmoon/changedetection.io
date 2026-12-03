@@ -3786,6 +3786,11 @@ msgid "All"
 msgstr "Tümü"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgctxt "group filter"
+msgid "None"
+msgstr ""
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Also show this group"
 msgstr "Bu grubu da göster"
 

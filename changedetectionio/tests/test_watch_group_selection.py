@@ -186,3 +186,34 @@ def test_new_watch_starts_in_the_open_groups(client, live_server, measure_memory
     blue = _add_group(live_server, 'Blue')
     soup = _page(client, tag=[red, blue])
     assert sorted(t.strip() for t in soup.select_one('#new-watch-form [name=tags]')['value'].split(',')) == ['Blue', 'Red']
+
+
+def test_no_group_filter(client, live_server, measure_memory_usage, datastore_path):
+    red = _add_group(live_server, 'Red')
+    by_pattern = _add_group(live_server, 'By pattern')
+    live_server.app.config['DATASTORE'].data['settings']['application']['tags'][by_pattern]['url_match_pattern'] = 'matched-by-url'
+    in_red = _add_watch(live_server, 'in-red', [red])
+    matched = _add_watch(live_server, 'matched-by-url', [])
+    outside = _add_watch(live_server, 'outside', [])
+    only_a_deleted_group = _add_watch(live_server, 'orphan', ['no-longer-there'])
+
+    # "None" is right after "All"
+    soup = _page(client)
+    assert [a['id'] for a in soup.select('#tag-lister > a')] == ['tag-all', 'tag-none']
+
+    soup = BeautifulSoup(client.get(soup.select_one('#tag-none')['href']).data, 'html.parser')
+    assert _open_groups(soup) == ['None']
+    assert _listed(soup) == {outside, only_a_deleted_group}
+    assert not soup.select('#tag-lister a.tag-add'), "A group can't be added to \"None\""
+
+    # Remembered like a group, also for the bulk actions and the page to add a watch
+    assert _open_groups(_page(client)) == ['None']
+    assert set(client.get(url_for('watchlist.uuids')).json['uuids']) == {outside, only_a_deleted_group}
+    assert client.get(url_for('add_watch_ui.add_watch_ui_index'), follow_redirects=True).status_code == 200
+
+    # A group replaces it, "All" forgets it
+    assert _listed(_page(client, tag=red)) == {in_red}
+    _page(client, tag='_none')
+    assert _listed(_page(client, tag='')) == {in_red, matched, outside, only_a_deleted_group}
+    assert _open_groups(_page(client)) == ['All']
+    delete_all_watches(client)

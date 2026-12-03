@@ -427,3 +427,18 @@ def test_watch_list_row_is_sent_with_the_sub_path_of_the_page(client, live_serve
 
     for page in (under_sub_path, at_the_root, not_a_path, elsewhere, page_says_it, page_says_markup, not_trusted):
         page.disconnect()
+
+
+def test_watch_list_filtered_by_no_group_is_sent_rows(client, live_server, measure_memory_usage, datastore_path):
+    from changedetectionio.flask_app import app
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+
+    no_group_list = _list_page(app, client, [uuid], tag='_none')
+    client.post(url_for("ui.form_watch_list_checkbox_operations"), data={"op": "mute", "uuids": [uuid]}, follow_redirects=True)
+
+    row = _latest_row(no_group_list, uuid, seconds=2)
+    assert row and 'notification_muted' in row
+
+    no_group_list.disconnect()
+    delete_all_watches(client)

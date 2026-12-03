@@ -233,6 +233,8 @@ window.watchOverviewI18n = {
             data-groups: for the scripts, the address does not say it when the groups are only remembered #}
         <div id="tag-lister" class="{% if active_tag_uuids %}active-tag{% endif %}" data-groups="{{ active_tag_uuids|join(',') }}">
             <a id="tag-all" href="{{ filter_url(tag=None) }}" class="pure-button button-tag {{'active' if not active_tag_uuids }}">{{ _('All') }}</a>
+            {%- set no_group_open = no_group in active_tag_uuids %}
+            <a id="tag-none" href="{{ filter_url(tag=no_group) }}" class="pure-button button-tag {{'active' if no_group_open }}">{{ pgettext('group filter', 'None') }}</a>
             <!-- tag list -->
             {%- for uuid, tag in tags -%}
                 {%- if tag != "" -%}
@@ -240,7 +242,7 @@ window.watchOverviewI18n = {
                     {%- set others = active_tag_uuids|reject('equalto', uuid)|list -%}
                     <span class="tag-tab">
                         <a href="{{ filter_url(tag=(others if is_open and others else uuid)) }}" class="pure-button button-tag tag-{{ tag.title|sanitize_tag_class }} {{'active' if is_open }}">{{ tag.title }}</a>
-                        {%- if active_tag_uuids and not is_open -%}
+                        {%- if active_tag_uuids and not is_open and not no_group_open -%}
                             <a href="{{ filter_url(tag=active_tag_uuids + [uuid]) }}" class="pure-button button-tag tag-add" title="{{ _('Also show this group') }}" aria-label="{{ _('Also show this group') }}: {{ tag.title }}">+</a>
                         {%- endif -%}
                     </span>

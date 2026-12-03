@@ -22,6 +22,8 @@ def resolve_active_tag_uuid(datastore, active_tag_req):
 GROUPS_SESSION_KEY = 'watchlist_groups'
 # ?tag_match=all - only the watches that are in every one of the selected groups
 MATCH_ALL = 'all'
+# ?tag=_none - the watches that are in no group, it takes the place of the groups and can't be combined with them
+NO_GROUP = '_none'
 
 
 def selected_groups(datastore, args):
@@ -30,7 +32,7 @@ def selected_groups(datastore, args):
     `?tag=` in the address decides, and is remembered (once per group, ?tag=a&tag=b for several, with
     ?tag_match=all for "in every one of them" instead of "in any of them"). An empty ?tag= is "All" and forgets
     it. Without ?tag the remembered groups apply, so the logo, a saved watch or a bulk action all come back to
-    the groups that were open.
+    the groups that were open. ?tag=_none ("None") is [NO_GROUP], remembered the same way.
 
     For the pages of the UI only: the API, RSS and MCP take what they are given and remember nothing.
     """
@@ -45,6 +47,8 @@ def selected_groups(datastore, args):
             uuid = t if t in known else resolve_active_tag_uuid(datastore, t)
             if uuid and uuid not in uuids:
                 uuids.append(uuid)
+        if NO_GROUP in asked:
+            uuids = [NO_GROUP]
         if asked and not uuids:
             # A group that is not there (an old bookmark): nothing to show by, nothing to forget either
             return [], False
@@ -53,7 +57,7 @@ def selected_groups(datastore, args):
     else:
         stored = session.get(GROUPS_SESSION_KEY) or {}
         # A group deleted since is dropped
-        uuids = [u for u in stored.get('uuids', []) if u in known]
+        uuids = [u for u in stored.get('uuids', []) if u in known or u == NO_GROUP]
         match_all = len(uuids) > 1 and bool(stored.get('all'))
         remember = {'uuids': uuids, 'all': match_all} if uuids else None
 
@@ -117,6 +121,8 @@ def watch_matches_tag(datastore, watch, f):
     if not f['tag_uuids']:
         return True
     watch_tags = datastore.get_all_tags_for_watch(watch['uuid'])
+    if f['tag_uuids'] == [NO_GROUP]:
+        return not watch_tags
     # Several groups selected: in any of them, or (tag_match=all) in every one
     return (all if f['tag_match_all'] else any)(uuid in watch_tags for uuid in f['tag_uuids'])
 

@@ -610,6 +610,7 @@ def init_socketio(app, datastore):
     def event_watch_subscribe(data):
         """The page lists the watches it is showing, from then on it gets the per-watch events for those only."""
         from flask_socketio import join_room
+        from changedetectionio.blueprint.watchlist.filters import NO_GROUP
 
         uuids = (data or {}).get('uuids')
         if not isinstance(uuids, list):
@@ -617,6 +618,9 @@ def init_socketio(app, datastore):
         watching = socketio.datastore.data['watching']
         # A watch list says which group it is filtered by and gets the rendered rows for that, see watch_row_room()
         rows_for = (data or {}).get('rows_for_tag')
+        # "None" has no group for the rows to link back to, they are the same as the whole list's
+        if rows_for == NO_GROUP:
+            rows_for = ''
         if rows_for is not None and not (isinstance(rows_for, str) and (rows_for == '' or rows_for in socketio.datastore.data['settings']['application']['tags'])):
             rows_for = None
         url_prefix = connection_url_prefix((data or {}).get('rows_url_prefix')) if rows_for is not None else ''
