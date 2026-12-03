@@ -119,3 +119,53 @@ def test_skin_is_saved_from_settings_and_served_on_login_page(client, live_serve
     finally:
         datastore.data['settings']['application']['password'] = False
         datastore.data['settings']['application']['ui']['skin'] = ''
+
+
+def test_skin_font_file_is_served_and_nothing_else(client, live_server, my_skin, measure_memory_usage):
+    """The @font-face URL of the stylesheet leads to the font, with or without a login; other names do not."""
+    from urllib.parse import urljoin
+    import re
+
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    os.makedirs(os.path.join(skins_dir, 'mine'), exist_ok=True)
+    font_path = os.path.join(skins_dir, 'mine', 'reading.woff2')
+    other_path = os.path.join(skins_dir, 'mine', 'other.woff2')
+    try:
+        for path in (font_path, other_path):
+            with open(path, 'wb') as f:
+                f.write(b'wOF2 pretend font')
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'fonts:\n  - family: Reading\n    file: reading.woff2\ntokens:\n  font-family-heading: "Reading, serif"\n')
+
+        css_url = url_for('skin_css', skin_id='mine')
+        css = client.get(css_url).data.decode()
+        assert '--font-family-heading:Reading, serif' in css
+        font_url = urljoin(css_url, re.search(r'src:url\("([^"]+)"\)', css).group(1))
+        assert font_url == url_for('skin_asset', skin_id='mine', filename='reading.woff2')
+
+        res = client.get(font_url)
+        assert res.status_code == 200
+        assert res.data == b'wOF2 pretend font'
+        assert res.headers['Content-Type'] == 'font/woff2'
+        assert res.headers['X-Content-Type-Options'] == 'nosniff'
+        assert client.get(font_url, headers={'If-None-Match': res.headers['ETag']}).status_code == 304
+
+        # There, but not declared by the skin
+        assert client.get(url_for('skin_asset', skin_id='mine', filename='other.woff2')).status_code == 404
+        for bad in ('/static/skinasset/mine/..%2Fmine.yml', '/static/skinasset/mine/mine.yml', '/static/skinasset/../mine/reading.woff2',
+                    '/static/skinasset/mine/%2e%2e/%2e%2e/secret.txt', '/static/skinasset/nosuch/reading.woff2',
+                    '/static/skinasset/mine/reading.woff2%00.png'):
+            assert client.get(bad).status_code in (404, 308), bad
+
+        # The login page wears the skin, so its font is given out before login
+        datastore.data['settings']['application']['password'] = 'x'
+        try:
+            assert client.get(font_url).status_code == 200
+        finally:
+            datastore.data['settings']['application']['password'] = False
+    finally:
+        for path in (font_path, other_path):
+            if os.path.exists(path):
+                os.unlink(path)
+        os.rmdir(os.path.join(skins_dir, 'mine'))

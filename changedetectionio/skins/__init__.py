@@ -16,6 +16,20 @@ refused (and the whole skin with it) rather than passed through to the browser.
     dark:                  # dark mode only
       color-background-page: "#14130e"
 
+A skin can bring its own fonts. The font files (.woff2 or .woff, nothing else) sit in a folder
+named after the skin, beside its file: `my-skin.yml` and `my-skin/reading.woff2`. The skin
+declares them, and then names them in the font variables like any other font:
+
+    fonts:
+      - family: Reading
+        file: reading.woff2
+        weight: "200 800"  # one weight (400) or the range of a variable font
+        style: normal      # or italic
+    tokens:
+      font-family-base: "Reading, Georgia, serif"
+
+Only a declared file is ever served (skin_asset_path), see the checks there.
+
 Every skin comes from a plugin that points at a directory of them with the `register_skins`
 hook. The app is the first such plugin: register_skins() at the end of this file offers
 `<datastore>/skins/`, exactly as a package from PyPI offers its own directory. It goes first, so a
@@ -26,10 +40,10 @@ PyYAML is imported inside load_skin(): with no skin selected (the default) it is
 
 import os
 import re
-from typing import Annotated, Dict, Optional, Union
+from typing import Annotated, Dict, List, Literal, Optional, Union
 
 # Already loaded by the app (content_fetchers, LLMSettings), so it costs a skin nothing
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from changedetectionio.plugin_api import hookimpl
 
@@ -49,16 +63,49 @@ _COLOR = (
     r'|(?:rgb|rgba|hsl|hsla)\(\s*' + _NUMBER + r'(?:deg|%)?(?:\s*[,/\s]\s*' + _NUMBER + r'%?){2,3}\s*\)'
     r'|transparent|currentcolor)'
 )
+# A skin's own files: fonts only. One lower-case name and one of two extensions, so no path, no "..",
+# no hidden file and nothing a browser would run can be asked for
+ASSET_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{0,59}\.(?P<ext>woff2|woff)$')
+ASSET_MIMETYPES = {'woff2': 'font/woff2', 'woff': 'font/woff'}
+# A variable font with a wide character set is a few MB
+MAX_ASSET_BYTES = 8 * 1024 * 1024
+# The stylesheet is served at /skin/<id>/skin.css and the fonts at /static/skinasset/<id>/<file>:
+# relative, so it holds behind a reverse proxy's path prefix too
+_ASSET_URL = '../../static/skinasset/{skin_id}/{filename}'
+
 # A colour, a size/number, a box-shadow ("6px 0 28px rgba(0, 0, 0, 0.18)") or another of our variables.
-# Anything else - url(), a semicolon, a brace, a font name - does not match, which is the point.
+# Anything else - url(), a semicolon, a brace - does not match, which is the point.
 _VALUE_RE = re.compile(
     rf'^(?:{_COLOR}|{_LENGTH}|(?:{_LENGTH}\s+){{2,4}}{_COLOR}|var\(--(?P<var>[a-z0-9-]+)\))$',
     re.IGNORECASE,
 )
 
+# What a font-family-* variable may say: a list of font names, quoted or not. No url(), no semicolon
+_FONT_NAME = r'''(?:[A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*|"[A-Za-z0-9][A-Za-z0-9 _-]*"|'[A-Za-z0-9][A-Za-z0-9 _-]*')'''
+_FONT_LIST_RE = re.compile(rf'^{_FONT_NAME}(?:\s*,\s*{_FONT_NAME}){{0,11}}$')
+_FONT_TOKEN_PREFIX = 'font-family-'
+
 # A variable's name without its leading "--". A value is a string or a number here, what it may say is
 # for _VALUE_RE. None is an unquoted "#fff" (a YAML comment), load_skin() says so in words.
 _Tokens = Dict[Annotated[str, Field(pattern=r'^[a-z0-9-]{1,80}$')], Optional[Union[str, int, float]]]
+
+
+class SkinFont(BaseModel):
+    """One font file of the skin, written out by skin_css() as an @font-face rule."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+
+    family: str = Field(pattern=r'^[A-Za-z0-9][A-Za-z0-9 _-]{0,49}$')
+    file: str = Field(pattern=ASSET_RE.pattern)
+    # 400, or "200 800" for the range of a variable font
+    weight: Union[int, str] = 400
+    style: Literal['normal', 'italic'] = 'normal'
+
+    @field_validator('weight')
+    @classmethod
+    def _weight(cls, value):
+        if not re.match(r'^(?:[1-9]\d{0,2}|1000)(?: (?:[1-9]\d{0,2}|1000))?$', str(value)):
+            raise ValueError('a weight from 1 to 1000, or two of them for a range ("200 800")')
+        return value
 
 
 class SkinFile(BaseModel):
@@ -75,6 +122,7 @@ class SkinFile(BaseModel):
     tokens: _Tokens = Field(default_factory=dict, max_length=500)
     light: _Tokens = Field(default_factory=dict, max_length=500)
     dark: _Tokens = Field(default_factory=dict, max_length=500)
+    fonts: List[SkinFont] = Field(default_factory=list, max_length=24)
 
 
 class SkinError(ValueError):
@@ -149,6 +197,10 @@ def load_skin(skin_id):
                 raise SkinError(f"{where}: not a variable of the app's stylesheet")
             if value is None:
                 raise SkinError(f"{where}: empty, a colour needs quotes (\"#fff\") or YAML reads it as a comment")
+            if name.startswith(_FONT_TOKEN_PREFIX):
+                if len(str(value)) > 300 or not _FONT_LIST_RE.match(str(value).strip()):
+                    raise SkinError(f"{where}: '{value}' is not a list of font names")
+                continue
             match = _VALUE_RE.match(str(value).strip()) if len(str(value)) <= 120 else None
             if not match:
                 raise SkinError(f"{where}: '{value}' is not a colour, a size, a shadow or var(--another-variable)")
@@ -169,7 +221,16 @@ def skin_css(skin):
 
     # Same three states as the dark-mode mixin of static/styles/scss/_settings.scss: picked dark,
     # picked light, or "auto" which follows the device
-    return '\n'.join(filter(None, [
+    faces = [
+        '@font-face{'
+        f'font-family:"{font["family"]}";'
+        f'src:url("{_ASSET_URL.format(skin_id=skin["id"], filename=font["file"])}") '
+        f'format("{ASSET_RE.match(font["file"]).group("ext")}");'
+        f'font-weight:{font["weight"]};font-style:{font["style"]};font-display:swap'
+        '}'
+        for font in skin.get('fonts') or []
+    ]
+    return '\n'.join(filter(None, faces + [
         block(root, 'tokens'),
         block(f'{root}[data-darkmode="false"]', 'light'),
         '@media not all and (prefers-color-scheme:dark){' + block(f'{root}[data-darkmode="auto"]', 'light') + '}'
@@ -178,6 +239,48 @@ def skin_css(skin):
         '@media (prefers-color-scheme:dark){' + block(f'{root}[data-darkmode="auto"]', 'dark') + '}'
         if skin.get('dark') else '',
     ])) + '\n'
+
+
+def _asset_file(skin_id, filename):
+    # The path of a skin's own file, from the names alone: nothing is opened or parsed here
+    if not isinstance(filename, str) or not ASSET_RE.match(filename):
+        return None
+    skin_file = skin_path(skin_id)
+    if not skin_file:
+        return None
+    # The folder named after the skin, beside its file (so in the same directory that won for this id)
+    directory = os.path.realpath(skin_file[:-len('.yml')])
+    path = os.path.realpath(os.path.join(directory, filename))
+    # realpath on both: a link that leads out of the skin's own folder is not followed
+    if os.path.dirname(path) != directory or not os.path.isfile(path):
+        return None
+    return path
+
+
+def skin_asset_etag(skin_id, filename):
+    """Changes when the file changes, from stat() alone. None: nothing by that name could be a skin's file."""
+    path = _asset_file(skin_id, filename)
+    if not path:
+        return None
+    st = os.stat(path)
+    return f'{skin_id}-{st.st_mtime_ns:x}-{st.st_size:x}'
+
+
+def skin_asset_path(skin_id, filename):
+    """(directory, filename, mimetype) of a font file the skin declares, or raises SkinError.
+
+    Everything has to hold: the id and the file name are of the plain shapes above (no separators,
+    no dots but the extension's), the file is one that the checked skin lists under `fonts`, it
+    really is inside the skin's own folder once links are resolved, and it is not oversized.
+    """
+    path = _asset_file(skin_id, filename)
+    if not path:
+        raise SkinError(f"{skin_id}: no file '{filename}'")
+    if filename not in {font['file'] for font in load_skin(skin_id).get('fonts') or []}:
+        raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts")
+    if os.path.getsize(path) > MAX_ASSET_BYTES:
+        raise SkinError(f"{skin_id}: '{filename}' is larger than {MAX_ASSET_BYTES} bytes")
+    return os.path.dirname(path), os.path.basename(path), ASSET_MIMETYPES[ASSET_RE.match(filename).group('ext')]
 
 
 def skin_etag(skin_id):

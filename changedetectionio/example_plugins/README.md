@@ -209,6 +209,11 @@ and refuses a file with anything else in it. The format is described at the top 
 **Hooks**
 - `register_skins` - the directory with the skin's `.yml` file (plugin API 0.9.0+)
 
+**Fonts**: a skin can pack its own `.woff2`/`.woff` files in a folder named after it, beside its file
+(`my-skin.yml` and `my-skin/reading.woff2`), list them under `fonts:` and name them in the
+`font-family-base`, `font-family-heading` and `font-family-mono` variables. Check the font's licence
+lets you redistribute it.
+
 **Also shows** that a package is only one way to hand a skin out: the same `example-high-contrast.yml`
 copied into the `skins` folder of your data directory works without installing anything.
 

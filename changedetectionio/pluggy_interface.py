@@ -416,7 +416,8 @@ class ChangeDetectionSpec:
 
         A skin is a YAML file of colours and sizes for the app's own CSS variables, see
         changedetectionio/skins for the format. Each file is checked when it is used, one that
-        does not pass is logged and left out of Settings.
+        does not pass is logged and left out of Settings. A skin's font files go in a folder
+        named after it in the same directory (`<id>/<name>.woff2`).
 
         Called on page renders while a skin is selected, keep it in memory: no disk or network.
 

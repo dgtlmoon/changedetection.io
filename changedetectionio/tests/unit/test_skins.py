@@ -152,3 +152,123 @@ def test_etag_changes_with_the_file(tmp_path):
     before = skins.skin_etag('mine')
     write_skin(tmp_path, 'mine', MINIMAL + 'description: changed\n')
     assert skins.skin_etag('mine') != before
+
+
+FONT_SKIN = MINIMAL + (
+    'fonts:\n'
+    '  - family: Reading\n    file: reading.woff2\n    weight: "200 800"\n'
+    '  - family: Reading\n    file: reading-italic.woff\n    style: italic\n'
+    'tokens:\n  font-family-base: "Reading, \'Old Style\', Georgia, serif"\n'
+)
+
+
+def write_font(tmp_path, name, data=b'wOF2 not really a font'):
+    os.makedirs(tmp_path / 'skins' / 'mine', exist_ok=True)
+    (tmp_path / 'skins' / 'mine' / name).write_bytes(data)
+
+
+def test_a_skin_brings_its_own_fonts(tmp_path):
+    write_skin(str(tmp_path), 'mine', FONT_SKIN)
+    write_font(tmp_path, 'reading.woff2')
+    css = skins.skin_css(skins.load_skin('mine'))
+
+    assert ('@font-face{font-family:"Reading";src:url("../../static/skinasset/mine/reading.woff2") format("woff2");'
+            'font-weight:200 800;font-style:normal;font-display:swap}') in css
+    assert 'url("../../static/skinasset/mine/reading-italic.woff") format("woff");font-weight:400;font-style:italic' in css
+    assert """--font-family-base:Reading, 'Old Style', Georgia, serif""" in css
+
+    directory, name, mimetype = skins.skin_asset_path('mine', 'reading.woff2')
+    assert (directory, name, mimetype) == (os.path.realpath(tmp_path / 'skins' / 'mine'), 'reading.woff2', 'font/woff2')
+    assert skins.skin_asset_etag('mine', 'reading.woff2')
+
+
+@pytest.mark.parametrize("value", [
+    'url(https://elsewhere/x.woff2)',
+    'Reading; background: url(x)',
+    'Reading}html{display:none',
+    '"Reading\\", x',
+    'expression(alert(1))',
+    '#ffffff',
+    'var(--font-family-mono)',
+    ', '.join(['Reading'] * 13),
+])
+def test_font_variables_take_font_names_only(tmp_path, value):
+    import json
+    write_skin(str(tmp_path), 'mine', MINIMAL + 'tokens:\n  font-family-base: ' + json.dumps(value) + '\n')
+    with pytest.raises(skins.SkinError, match="not a list of font names"):
+        skins.load_skin('mine')
+
+
+def test_font_names_are_not_taken_by_other_variables(tmp_path):
+    write_skin(str(tmp_path), 'mine', MINIMAL + 'tokens:\n  color-text: "Georgia, serif"\n')
+    with pytest.raises(skins.SkinError, match="is not a colour"):
+        skins.load_skin('mine')
+
+
+@pytest.mark.parametrize("font", [
+    'family: Reading\n    file: ../reading.woff2',
+    'family: Reading\n    file: sub/reading.woff2',
+    'family: Reading\n    file: reading.svg',
+    'family: Reading\n    file: reading.woff2.js',
+    'family: Reading\n    file: .reading.woff2',
+    'family: Reading\n    file: Reading.WOFF2',
+    'family: Reading\n    file: "https://elsewhere/reading.woff2"',
+    'family: "Reading\\";}"\n    file: reading.woff2',
+    'family: Reading\n    file: reading.woff2\n    weight: "400;color:red"',
+    'family: Reading\n    file: reading.woff2\n    weight: 0',
+    'family: Reading\n    file: reading.woff2\n    weight: true',
+    'family: Reading\n    file: reading.woff2\n    style: oblique',
+    'family: Reading\n    file: reading.woff2\n    src: "url(x)"',
+    'file: reading.woff2',
+])
+def test_font_declarations_that_are_refused(tmp_path, font):
+    write_skin(str(tmp_path), 'mine', MINIMAL + 'fonts:\n  - ' + font + '\n')
+    with pytest.raises(skins.SkinError, match="fonts"):
+        skins.load_skin('mine')
+
+
+@pytest.mark.parametrize("filename", [
+    '../mine.yml', '..', '.', '', 'reading.woff2/', '/etc/passwd', '..%2fmine.yml', 'mine.yml', 'secret.woff2',
+    'reading.woff2\x00.png', 'READING.woff2', 'reading.woff2 ', 'sub/reading.woff2', '..\\reading.woff2', None,
+])
+def test_only_a_declared_font_file_is_given_out(tmp_path, filename):
+    """secret.woff2 is there and looks like a font, but the skin does not list it."""
+    write_skin(str(tmp_path), 'mine', FONT_SKIN)
+    write_font(tmp_path, 'reading.woff2')
+    write_font(tmp_path, 'secret.woff2')
+    (tmp_path / 'skins' / 'mine' / 'sub').mkdir()
+    with pytest.raises(skins.SkinError):
+        skins.skin_asset_path('mine', filename)
+
+
+@pytest.mark.parametrize("skin_id", ['..', '../mine', 'mine/..', 'Mine', '', 'nosuch', None])
+def test_font_file_of_a_bad_skin_id(tmp_path, skin_id):
+    write_skin(str(tmp_path), 'mine', FONT_SKIN)
+    write_font(tmp_path, 'reading.woff2')
+    assert skins.skin_asset_etag(skin_id, 'reading.woff2') is None
+    with pytest.raises(skins.SkinError):
+        skins.skin_asset_path(skin_id, 'reading.woff2')
+
+
+def test_font_file_that_links_out_of_the_skin_folder(tmp_path):
+    """A declared name that is a link to a file elsewhere, and a skin folder that is itself a link."""
+    write_skin(str(tmp_path), 'mine', FONT_SKIN)
+    os.makedirs(tmp_path / 'skins' / 'mine')
+    (tmp_path / 'outside.woff2').write_bytes(b'not for you')
+    os.symlink(tmp_path / 'outside.woff2', tmp_path / 'skins' / 'mine' / 'reading.woff2')
+    assert skins.skin_asset_etag('mine', 'reading.woff2') is None
+    with pytest.raises(skins.SkinError):
+        skins.skin_asset_path('mine', 'reading.woff2')
+
+
+def test_font_file_that_is_too_large_or_broken_skin(tmp_path, monkeypatch):
+    write_skin(str(tmp_path), 'mine', FONT_SKIN)
+    write_font(tmp_path, 'reading.woff2')
+    monkeypatch.setattr(skins, 'MAX_ASSET_BYTES', 4)
+    with pytest.raises(skins.SkinError, match="larger than"):
+        skins.skin_asset_path('mine', 'reading.woff2')
+
+    monkeypatch.setattr(skins, 'MAX_ASSET_BYTES', 1024)
+    write_skin(str(tmp_path), 'mine', FONT_SKIN + 'templates: nope\n')
+    with pytest.raises(skins.SkinError):
+        skins.skin_asset_path('mine', 'reading.woff2')

@@ -983,8 +983,8 @@ def changedetection_app(config=None, datastore_o=None):
             if request.endpoint and request.endpoint == 'static_content' and request.view_args:
                 # Handled by static_content handler
                 return None
-            # Permitted - the login page wears the skin too, and a skin is only colours and sizes
-            elif request.endpoint == 'skin_css':
+            # Permitted - the login page wears the skin too, and a skin is only colours, sizes and fonts
+            elif request.endpoint in ('skin_css', 'skin_asset'):
                 return None
             # Permitted - static flag icons need to load on login page
             elif request.endpoint and request.endpoint == 'static_flags':
@@ -1340,6 +1340,31 @@ def changedetection_app(config=None, datastore_o=None):
         except skins.SkinError as e:
             logger.warning(f"Skin not served - {e}")
             abort(404)
+        return response
+
+    @app.route("/static/skinasset/<string:skin_id>/<string:filename>", methods=['GET'])
+    def skin_asset(skin_id, filename):
+        """A font file that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
+        from flask import make_response
+
+        from changedetectionio import skins
+
+        etag = skins.skin_asset_etag(skin_id, filename)
+        if not etag:
+            abort(404)
+        if request.if_none_match.contains(etag):
+            response = make_response('', 304)
+        else:
+            try:
+                directory, name, mimetype = skins.skin_asset_path(skin_id, filename)
+            except skins.SkinError as e:
+                logger.warning(f"Skin file not served - {e}")
+                abort(404)
+            # Our own ETag below, not one more stat() for Flask's
+            response = make_response(send_from_directory(directory, name, mimetype=mimetype, conditional=False))
+            response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.set_etag(etag)
+        response.headers['Cache-Control'] = 'no-cache'
         return response
 
     @app.route("/static/<string:group>/<string:filename>", methods=['GET'])
