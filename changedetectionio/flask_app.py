@@ -483,7 +483,7 @@ def _filter_url(**overrides):
 
 @app.template_global()
 def get_active_skin():
-    """The selected skin as {'id', 'etag', 'brand'}, or None for the built-in look.
+    """The selected skin as {'id', 'etag', 'brand', 'layout', 'stylesheet'}, or None for the built-in look.
 
     None too when the setting names a skin whose file is gone (or was never a skin id), so a
     stale setting leaves the page exactly as it is without a skin.
@@ -507,7 +507,9 @@ def get_active_skin():
     except skins.SkinError:
         pass
     # The switches it sets (see skins.LAYOUT_SWITCHES), for the ones the page's stylesheet acts on
-    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id)}
+    # stylesheet: its etag when a package's skin brings one, for the <link> in base.html
+    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id),
+            'stylesheet': skins.skin_stylesheet_etag(skin_id)}
 
 
 @app.template_global()
@@ -1038,7 +1040,7 @@ def changedetection_app(config=None, datastore_o=None):
                 # Handled by static_content handler
                 return None
             # Permitted - the login page wears the skin too, and a skin is only colours, sizes and fonts
-            elif request.endpoint in ('skin_css', 'skin_asset'):
+            elif request.endpoint in ('skin_css', 'skin_asset', 'skin_stylesheet'):
                 return None
             # Permitted - static flag icons need to load on login page
             elif request.endpoint and request.endpoint == 'static_flags':
@@ -1394,6 +1396,37 @@ def changedetection_app(config=None, datastore_o=None):
         except skins.SkinError as e:
             logger.warning(f"Skin not served - {e}")
             abort(404)
+        return response
+
+    @app.route("/static/skin-css/<string:skin_id>.css", methods=['GET'])
+    def skin_stylesheet(skin_id):
+        """The stylesheet an installed package's skin brings. What may be in it is decided in changedetectionio/skins."""
+        from flask import make_response
+
+        from changedetectionio import skins
+
+        etag = skins.skin_stylesheet_etag(skin_id)
+        if not etag:
+            abort(404)
+        # Checked before a 304 too: a file that no longer passes is not kept alive by a browser's copy.
+        # The check is cached on the file's stat(), so this reads nothing when the file has not changed
+        try:
+            text = skins.skin_stylesheet(skin_id)
+        except skins.SkinError as e:
+            logger.warning(f"Skin stylesheet not served - {e}")
+            abort(404)
+
+        response = make_response()
+        response.mimetype = 'text/css'
+        response.set_etag(etag)
+        response.headers['Cache-Control'] = 'no-cache'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        # Opened by its address it is text and nothing else
+        response.headers['Content-Security-Policy'] = skins.ASSET_CSP
+        if etag in request.if_none_match:
+            response.status_code = 304
+            return response
+        response.set_data(text)
         return response
 
     @app.route("/static/skinasset/<string:skin_id>/<string:filename>", methods=['GET'])
