@@ -51,7 +51,7 @@
     }
   }
 
-  // Watch-table-ish aesthetic but text stays white in both light and dark modes
+  // Watch-table-ish aesthetic, text and lines follow --color-text-on-page (white in both light and dark modes)
   // (table sits over the colorful gradient page bg).
   table.pure-table {
     width: 100%;
@@ -62,14 +62,14 @@
     thead th {
       background: transparent;
       color: var(--color-text-on-page);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+      border-bottom: 1px solid color-mix(in srgb, var(--color-text-on-page) 18%, transparent);
       font-weight: 700;
       white-space: nowrap;
     }
 
     td {
       color: var(--color-text-on-page);
-      border-color: rgba(255, 255, 255, 0.08);
+      border-color: color-mix(in srgb, var(--color-text-on-page) 8%, transparent);
       white-space: nowrap;
     }
 
@@ -81,7 +81,7 @@
 
     td.time-cell {
       font-variant-numeric: tabular-nums;
-      color: rgba(255, 255, 255, 0.75);
+      color: color-mix(in srgb, var(--color-text-on-page) 75%, transparent);
       font-size: 0.95em;
     }
 
@@ -102,7 +102,7 @@
   }
 
   table.pure-table-striped tr:nth-child(2n-1) td {
-    background: rgba(255, 255, 255, 0.04);
+    background: color-mix(in srgb, var(--color-text-on-page) 4%, transparent);
   }
 
   // Rows that just completed — kept visible for a short grace period so the
@@ -114,37 +114,37 @@
 
   // Visually separate the worker-slot section from the queue section.
   tbody[data-section="workers"] {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-text-on-page) 18%, transparent);
   }
   tr.worker-slot td {
-    border-color: rgba(255, 255, 255, 0.05);
+    border-color: color-mix(in srgb, var(--color-text-on-page) 5%, transparent);
   }
   tr.worker-idle td {
-    background: rgba(255, 255, 255, 0.02);
+    background: color-mix(in srgb, var(--color-text-on-page) 2%, transparent);
   }
 
   // Status pills inside cells
   .inline-tag {
-    background: rgba(255, 255, 255, 0.14);
+    background: color-mix(in srgb, var(--color-text-on-page) 14%, transparent);
     color: var(--color-text-on-page);
   }
   .inline-tag--running {
     background: rgba(28, 184, 65, 0.45);
   }
   .inline-tag--idle {
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.6);
+    background: color-mix(in srgb, var(--color-text-on-page) 8%, transparent);
+    color: color-mix(in srgb, var(--color-text-on-page) 60%, transparent);
   }
   .inline-tag--done {
-    background: rgba(255, 255, 255, 0.10);
-    color: rgba(255, 255, 255, 0.7);
+    background: color-mix(in srgb, var(--color-text-on-page) 10%, transparent);
+    color: color-mix(in srgb, var(--color-text-on-page) 70%, transparent);
   }
 
   a.queue-cancel {
     display: inline-block;
     margin-left: 8px;
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.65);
+    color: color-mix(in srgb, var(--color-text-on-page) 65%, transparent);
     text-decoration: underline;
     text-decoration-style: dotted;
     text-underline-offset: 2px;
@@ -175,7 +175,7 @@
     gap: 0.5rem;
     margin-top: 1rem;
     padding: 0.5rem 0;
-    color: rgba(255, 255, 255, 0.7);
+    color: color-mix(in srgb, var(--color-text-on-page) 70%, transparent);
     font-size: 0.85rem;
 
     &[data-show="true"] {
@@ -188,9 +188,9 @@
       margin: 0;
       flex: 0 0 auto;
       // Shared spinner's dark borders don't read on the colourful gradient bg.
-      border-top-color: rgba(255, 255, 255, 0.18);
-      border-right-color: rgba(255, 255, 255, 0.18);
-      border-bottom-color: rgba(255, 255, 255, 0.18);
+      border-top-color: color-mix(in srgb, var(--color-text-on-page) 18%, transparent);
+      border-right-color: color-mix(in srgb, var(--color-text-on-page) 18%, transparent);
+      border-bottom-color: color-mix(in srgb, var(--color-text-on-page) 18%, transparent);
       border-left-color: var(--color-text-on-page);
     }
   }

@@ -157,6 +157,8 @@ ul.action-sidebar-list {
 .action-sidebar-li--spark {
   .queue-spark {
     display: block;
+    // The line is drawn in this colour
+    color: var(--color-text-on-page);
     width: 100%;
     height: 15px;
     // border-box + zero padding so width:100% fills the rail exactly (no

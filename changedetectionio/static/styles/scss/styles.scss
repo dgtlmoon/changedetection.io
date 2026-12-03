@@ -408,6 +408,8 @@ a.pure-button-primary,
 .pure-button-selected,
 a.pure-button-selected {
   background-color: var(--color-background-button-primary);
+  // pure-min.css says #fff here
+  color: var(--color-text-button);
 }
 
 .button-secondary {
