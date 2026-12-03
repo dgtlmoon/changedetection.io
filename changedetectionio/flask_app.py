@@ -289,7 +289,7 @@ def watchlist_status_column():
     """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
 
     Left at its default ('') the selected skin says (`layout.watchlist_status_column`), and without
-    a skin the default look's own file, where it is off. Asked by the list's header and by each row, which is
+    a skin the default look's own file, where it is on. Asked by the list's header and by each row, which is
     also rendered on its own for the realtime updates, so both always agree.
     """
     ui = datastore.data['settings']['application'].get('ui', {})

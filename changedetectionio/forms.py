@@ -1261,7 +1261,7 @@ class globalSettingsApplicationUIForm(Form):
     timeago_format = SelectField(_l('Relative time format'),
                                  choices=[('long', _l('Long (1 minute ago)')), ('short', _l('Short (1m ago)'))],
                                  default='long', validators=[validators.Optional()])
-    # Not a checkbox: "Default" leaves the choice to whatever sets the look of the page, and is off on its own
+    # Not a checkbox: "Default" leaves the choice to whatever sets the look of the page, and is on without a skin
     watchlist_status_column = SelectField(_l('Status column'),
                                           choices=[('', _l('Default')), ('on', _l('On')), ('off', _l('Off'))],
                                           default='', validators=[validators.Optional()])

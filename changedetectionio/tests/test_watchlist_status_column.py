@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The watch list's Status column (`watchlist_status_column` UI setting): off unless switched on."""
+"""The watch list's Status column (`watchlist_status_column` UI setting): there unless switched off."""
 
 import re
 
@@ -16,19 +16,25 @@ def _add_watch(client):
     return datastore, uuid
 
 
-def test_status_column_is_off_by_default(client, live_server, measure_memory_usage):
-    """An install that never touched the setting gets the list it always got."""
+def test_status_column_is_on_by_default_and_off_takes_it_away(client, live_server, measure_memory_usage):
+    """An install that never touched the setting has the column (the default look's own file says so), and
+    "Off" in Settings takes it away: from the page and from the rows sent to open pages."""
     datastore, uuid = _add_watch(client)
-    assert datastore.data['settings']['application']['ui'].get('watchlist_status_column', '') == ''
+    ui = datastore.data['settings']['application']['ui']
+    assert ui.get('watchlist_status_column', '') == ''
+    try:
+        res = client.get(url_for("watchlist.index"))
+        assert b'<th class="col-watch-state">' in res.data
+        assert b'watch-state--' in res.data
+        assert 'col-watch-state' in render_watch_list_row(datastore.data['watching'][uuid], datastore)
 
-    res = client.get(url_for("watchlist.index"))
-    assert b'col-watch-state' not in res.data
-    assert b'watch-state--' not in res.data
-    assert 'col-watch-state' not in render_watch_list_row(datastore.data['watching'][uuid], datastore)
-
-    # "Off" said out loud is the same
-    datastore.data['settings']['application']['ui']['watchlist_status_column'] = 'off'
-    assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+        ui['watchlist_status_column'] = 'off'
+        res = client.get(url_for("watchlist.index"))
+        assert b'col-watch-state' not in res.data
+        assert b'watch-state--' not in res.data
+        assert 'col-watch-state' not in render_watch_list_row(datastore.data['watching'][uuid], datastore)
+    finally:
+        ui['watchlist_status_column'] = ''
 
 
 def test_status_column_on(client, live_server, measure_memory_usage):
@@ -60,10 +66,10 @@ def test_status_column_on(client, live_server, measure_memory_usage):
 def test_status_column_with_no_watches_spans_the_table(client, live_server, measure_memory_usage):
     """The 'nothing configured yet' row is as wide as the table with the extra column."""
     datastore = client.application.config.get('DATASTORE')
-    without = client.get(url_for("watchlist.index")).data.decode()
-    datastore.data['settings']['application']['ui']['watchlist_status_column'] = 'on'
+    with_column = client.get(url_for("watchlist.index")).data.decode()
+    datastore.data['settings']['application']['ui']['watchlist_status_column'] = 'off'
     try:
-        with_column = client.get(url_for("watchlist.index")).data.decode()
+        without = client.get(url_for("watchlist.index")).data.decode()
     finally:
         datastore.data['settings']['application']['ui']['watchlist_status_column'] = ''
     assert '<td colspan="7"' in without
