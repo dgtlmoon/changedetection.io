@@ -310,7 +310,9 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         watch_uuid = request.args.get('uuid')
 
         if not watch_uuid:
-            return make_response('No Watch UUID specified', 500)
+            return plaintext_response('No Watch UUID specified', 500)
+        if watch_uuid not in datastore.data['watching']:
+            return plaintext_response('No watch with that UUID', 404)
 
         # Cleanup any existing session for this watch
         cleanup_session_for_watch(watch_uuid)
@@ -329,10 +331,11 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         except Exception as e:
             if 'ECONNREFUSED' in str(e):
-                return make_response('Unable to start the Playwright Browser session, is sockpuppetbrowser running? Network configuration is OK?', 401)
+                return plaintext_response('Unable to start the Playwright Browser session, is sockpuppetbrowser running? Network configuration is OK?', 401)
             else:
-                # Other errors, bad URL syntax, bad reply etc
-                return make_response(str(e), 401)
+                # Other errors, bad URL syntax, bad reply etc. As text: the error can hold what was asked for (the
+                # uuid of a watch that is not there), which as text/html would be markup in this page's origin
+                return plaintext_response(str(e), 401)
 
         logger.debug("Starting connection with playwright - done")
         return {'browsersteps_session_id': browsersteps_session_id}
@@ -360,7 +363,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return response
 
         else:
-            return make_response('Unable to fetch image, is the URL correct? does the watch exist? does the step_type-n.jpeg exist?', 401)
+            return plaintext_response('Unable to fetch image, is the URL correct? does the watch exist? does the step_type-n.jpeg exist?', 401)
 
     # A request for an action was received
     @browser_steps_blueprint.route("/browsersteps_update", methods=['POST'])
@@ -375,10 +378,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         browsersteps_session_id = request.args.get('browsersteps_session_id')
 
         if not browsersteps_session_id:
-            return make_response('No browsersteps_session_id specified', 500)
+            return plaintext_response('No browsersteps_session_id specified', 500)
 
         if not browsersteps_sessions.get(browsersteps_session_id):
-            return make_response('No session exists under that ID', 500)
+            return plaintext_response('No session exists under that ID', 500)
 
         is_last_step = False
 
