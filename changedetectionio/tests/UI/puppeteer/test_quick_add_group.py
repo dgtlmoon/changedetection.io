@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The form above the watch list ("Web page ... Watch") has a group field, the same chips field as a watch's
-"Group tag". It shows with the other options once a URL is typed, and starts with the open group in it when the
-list is filtered by one."""
+"Group tag". On a screen wider than a phone it is beside the address from the start, its label over it, and it
+starts with the open group in it when the list is filtered by one."""
 
 from .browser import click_and_wait_for_new_page, run_in_browser, screenshot, site_url, wait_until
 from .test_group_chips import _add_groups, _chips, _open_edit_page
@@ -35,8 +35,8 @@ def test_quick_add_form_has_a_group_field(client, live_server, measure_memory_us
         await _add_groups(page, ['Quick existing'])
         known = await _edit_links(page)
 
-        # With the other options: there once a URL is typed
-        assert await page.evaluate(f"""() => document.querySelector('#quick-watch-group').offsetParent === null"""), "Not shown before a URL is typed"
+        # Beside the address from the start, at this width: nothing has to be typed first
+        await page.waitForSelector(BOX, visible=True)
         await page.type(f'{FORM} input[name="url"]', 'https://example.com/?quick-add-groups')
         await page.waitForSelector(BOX, visible=True)
 
@@ -49,14 +49,19 @@ def test_quick_add_form_has_a_group_field(client, live_server, measure_memory_us
         await page.keyboard.press('Enter')
         assert await _form_chips(page) == ['Quick existing', 'Quick new']
         assert await page.evaluate("""() => window.location.pathname""") in ('/', ''), "Enter on a group name does not send the form"
-        # In line with its label, inside the form
+        # Under its label and starting where it starts, on the address field's line, inside the form
         layout = await page.evaluate(f"""() => {{
             const label = document.querySelector('#quick-watch-group label').getBoundingClientRect();
             const field = document.querySelector('{FIELD}').getBoundingClientRect();
+            const address = document.querySelector('{FORM} input[name="url"]').getBoundingClientRect();
             const form = document.querySelector('{FORM}').getBoundingClientRect();
-            return {{sameLine: Math.abs((label.top + label.height / 2) - (field.top + field.height / 2)) < 8, inside: field.right <= form.right + 1 && field.left > label.right}};
+            return {{
+                underItsLabel: label.bottom <= field.top + 1 && Math.abs(label.left - field.left) < 2,
+                besideTheAddress: field.left > address.right && Math.abs(field.bottom - address.bottom) < 3,
+                inside: field.right <= form.right + 1 && field.left >= form.left,
+            }};
         }}""")
-        assert layout == {'sameLine': True, 'inside': True}
+        assert layout == {'underItsLabel': True, 'besideTheAddress': True, 'inside': True}
         await screenshot(page, 'quick-add-group', '#add-watch-ui')
 
         # A third name still in the box when "Watch" is clicked counts too
