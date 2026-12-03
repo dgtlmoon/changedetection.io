@@ -273,6 +273,34 @@ body.spinner-active {
 #cdio-logo {
   color: var(--color-text-on-page);
   text-transform: uppercase;
+
+  // A skin's own name and logo (brand: in its file) in place of ours
+  &.is-branded {
+    text-transform: none;
+    font-weight: bold;
+  }
+
+  .brand-logo {
+    display: block;
+    max-width: 100%;
+    max-height: 3rem;
+    width: auto;
+    height: auto;
+  }
+
+  .brand-logo--dark {
+    display: none;
+  }
+
+  @include dark-mode {
+    .brand-logo--light {
+      display: none;
+    }
+
+    .brand-logo--dark {
+      display: block;
+    }
+  }
 }
 
 .pure-menu-link {

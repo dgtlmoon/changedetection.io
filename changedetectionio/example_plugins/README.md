@@ -214,6 +214,9 @@ and refuses a file with anything else in it. The format is described at the top 
 `font-family-base`, `font-family-heading` and `font-family-mono` variables. Check the font's licence
 lets you redistribute it.
 
+**Branding**: the same folder takes a logo and a favicon (`.svg`, `.png`, `.webp`), declared under
+`brand:` with an optional `name` that replaces ours in the page title and the sidebar.
+
 **Also shows** that a package is only one way to hand a skin out: the same `example-high-contrast.yml`
 copied into the `skins` folder of your data directory works without installing anything.
 

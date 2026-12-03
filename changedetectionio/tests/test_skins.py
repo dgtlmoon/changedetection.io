@@ -169,3 +169,61 @@ def test_skin_font_file_is_served_and_nothing_else(client, live_server, my_skin,
             if os.path.exists(path):
                 os.unlink(path)
         os.rmdir(os.path.join(skins_dir, 'mine'))
+
+
+def test_skin_brand_replaces_name_logo_and_favicon(client, live_server, my_skin, measure_memory_usage):
+    """With a `brand:` in the selected skin the page carries its name, logo and favicon; without one, ours."""
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    os.makedirs(os.path.join(skins_dir, 'mine'), exist_ok=True)
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+    files = [os.path.join(skins_dir, 'mine', n) for n in ('logo.svg', 'logo-dark.svg', 'favicon.png')]
+    try:
+        for path in files:
+            with open(path, 'wb') as f:
+                f.write(svg)
+
+        # Selected, but the skin has no brand: still our name, logo text and favicons
+        datastore.data['settings']['application']['ui']['skin'] = 'mine'
+        res = client.get(url_for("watchlist.index"))
+        assert b'<title>Change Detection' in res.data
+        assert b'favicon-32x32.png' in res.data
+        assert b'is-branded' not in res.data
+
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'brand:\n  name: Acme Monitor\n  logo: logo.svg\n  logo_dark: logo-dark.svg\n  favicon: favicon.png\n')
+        res = client.get(url_for("watchlist.index"))
+        page = res.data.decode()
+        logo_url = url_for('skin_asset', skin_id='mine', filename='logo.svg')
+        assert '<title>Acme Monitor' in page
+        assert f'<link rel="icon" href="{url_for("skin_asset", skin_id="mine", filename="favicon.png")}">' in page
+        assert 'favicon-32x32.png' not in page
+        assert 'is-branded' in page
+        assert f'src="{logo_url}" alt="Acme Monitor"' in page
+        assert url_for('skin_asset', skin_id='mine', filename='logo-dark.svg') in page
+        assert 'ChangeDetection.io intelligent' not in page
+
+        # The image itself: an SVG can carry script, so it is sent in a way that never runs it
+        res = client.get(logo_url)
+        assert res.status_code == 200
+        assert res.headers['Content-Type'].startswith('image/svg+xml')
+        assert res.headers['Content-Security-Policy'].startswith('sandbox;')
+        assert "default-src 'none'" in res.headers['Content-Security-Policy']
+        assert res.headers['X-Content-Type-Options'] == 'nosniff'
+
+        # A name alone: text in the sidebar, our favicons stay
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'brand:\n  name: Acme Monitor\n')
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert '<span id="logo-expanded">Acme Monitor</span>' in page
+        assert 'favicon-32x32.png' in page
+
+        # Not selected: nothing of it
+        datastore.data['settings']['application']['ui']['skin'] = ''
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert 'Acme Monitor' not in page and '<title>Change Detection' in page
+    finally:
+        for path in files:
+            if os.path.exists(path):
+                os.unlink(path)
+        os.rmdir(os.path.join(skins_dir, 'mine'))

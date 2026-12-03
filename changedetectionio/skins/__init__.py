@@ -28,7 +28,19 @@ declares them, and then names them in the font variables like any other font:
     tokens:
       font-family-base: "Reading, Georgia, serif"
 
-Only a declared file is ever served (skin_asset_path), see the checks there.
+And its own branding, for an install that goes by another name. The images (.svg, .png or
+.webp) sit in the same folder as the fonts:
+
+    brand:
+      name: Acme Monitor        # the page title, and the sidebar when there is no logo
+      logo: logo.svg            # top of the sidebar
+      logo_dark: logo-dark.svg  # the same in dark mode, optional
+      logo_small: mark.svg      # for the narrow sidebar, optional
+      favicon: favicon.png      # the browser tab
+
+Only a declared file is ever served (skin_asset_path), see the checks there. Images are only
+ever shown with <img>, and are sent with a sandboxing Content-Security-Policy: an SVG is a
+document that can carry script, this way it never runs, not even when its address is opened.
 
 Every skin comes from a plugin that points at a directory of them with the `register_skins`
 hook. The app is the first such plugin: register_skins() at the end of this file offers
@@ -63,12 +75,19 @@ _COLOR = (
     r'|(?:rgb|rgba|hsl|hsla)\(\s*' + _NUMBER + r'(?:deg|%)?(?:\s*[,/\s]\s*' + _NUMBER + r'%?){2,3}\s*\)'
     r'|transparent|currentcolor)'
 )
-# A skin's own files: fonts only. One lower-case name and one of two extensions, so no path, no "..",
-# no hidden file and nothing a browser would run can be asked for
-ASSET_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{0,59}\.(?P<ext>woff2|woff)$')
-ASSET_MIMETYPES = {'woff2': 'font/woff2', 'woff': 'font/woff'}
+# A skin's own files: fonts and images only. One lower-case name and one of a few extensions, so no
+# path, no "..", no hidden file and nothing a browser would run can be asked for
+_ASSET_NAME = r'[a-z0-9][a-z0-9_-]{0,59}'
+FONT_FILE_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>woff2|woff)$')
+IMAGE_FILE_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>svg|png|webp)$')
+ASSET_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>woff2|woff|svg|png|webp)$')
+ASSET_MIMETYPES = {'woff2': 'font/woff2', 'woff': 'font/woff', 'svg': 'image/svg+xml', 'png': 'image/png', 'webp': 'image/webp'}
 # A variable font with a wide character set is a few MB
 MAX_ASSET_BYTES = 8 * 1024 * 1024
+# A logo is not
+MAX_IMAGE_BYTES = 512 * 1024
+# Sent with every file of a skin. For an SVG opened by its address: no script, no requests, no access to our origin
+ASSET_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'"
 # The stylesheet is served at /skin/<id>/skin.css and the fonts at /static/skinasset/<id>/<file>:
 # relative, so it holds behind a reverse proxy's path prefix too
 _ASSET_URL = '../../static/skinasset/{skin_id}/{filename}'
@@ -95,7 +114,7 @@ class SkinFont(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
 
     family: str = Field(pattern=r'^[A-Za-z0-9][A-Za-z0-9 _-]{0,49}$')
-    file: str = Field(pattern=ASSET_RE.pattern)
+    file: str = Field(pattern=FONT_FILE_RE.pattern)
     # 400, or "200 800" for the range of a variable font
     weight: Union[int, str] = 400
     style: Literal['normal', 'italic'] = 'normal'
@@ -106,6 +125,21 @@ class SkinFont(BaseModel):
         if not re.match(r'^(?:[1-9]\d{0,2}|1000)(?: (?:[1-9]\d{0,2}|1000))?$', str(value)):
             raise ValueError('a weight from 1 to 1000, or two of them for a range ("200 800")')
         return value
+
+
+_Image = Optional[Annotated[str, Field(pattern=IMAGE_FILE_RE.pattern)]]
+
+
+class SkinBrand(BaseModel):
+    """The install's own name and images, in place of ours."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+
+    # Shown as text (escaped by the templates), so no markup and nothing unprintable in it either
+    name: Optional[str] = Field(default=None, pattern=r'^[^<>&"\x00-\x1f\x7f]{1,40}$')
+    logo: _Image = None
+    logo_dark: _Image = None
+    logo_small: _Image = None
+    favicon: _Image = None
 
 
 class SkinFile(BaseModel):
@@ -123,6 +157,7 @@ class SkinFile(BaseModel):
     light: _Tokens = Field(default_factory=dict, max_length=500)
     dark: _Tokens = Field(default_factory=dict, max_length=500)
     fonts: List[SkinFont] = Field(default_factory=list, max_length=24)
+    brand: Optional[SkinBrand] = None
 
 
 class SkinError(ValueError):
@@ -225,7 +260,7 @@ def skin_css(skin):
         '@font-face{'
         f'font-family:"{font["family"]}";'
         f'src:url("{_ASSET_URL.format(skin_id=skin["id"], filename=font["file"])}") '
-        f'format("{ASSET_RE.match(font["file"]).group("ext")}");'
+        f'format("{FONT_FILE_RE.match(font["file"]).group("ext")}");'
         f'font-weight:{font["weight"]};font-style:{font["style"]};font-display:swap'
         '}'
         for font in skin.get('fonts') or []
@@ -267,19 +302,23 @@ def skin_asset_etag(skin_id, filename):
 
 
 def skin_asset_path(skin_id, filename):
-    """(directory, filename, mimetype) of a font file the skin declares, or raises SkinError.
+    """(directory, filename, mimetype) of a font or image the skin declares, or raises SkinError.
 
     Everything has to hold: the id and the file name are of the plain shapes above (no separators,
-    no dots but the extension's), the file is one that the checked skin lists under `fonts`, it
-    really is inside the skin's own folder once links are resolved, and it is not oversized.
+    no dots but the extension's), the file is one that the checked skin lists under `fonts` or
+    `brand`, it really is inside the skin's own folder once links are resolved, and it is not oversized.
     """
     path = _asset_file(skin_id, filename)
     if not path:
         raise SkinError(f"{skin_id}: no file '{filename}'")
-    if filename not in {font['file'] for font in load_skin(skin_id).get('fonts') or []}:
-        raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts")
-    if os.path.getsize(path) > MAX_ASSET_BYTES:
-        raise SkinError(f"{skin_id}: '{filename}' is larger than {MAX_ASSET_BYTES} bytes")
+    skin = load_skin(skin_id)
+    declared = {font['file'] for font in skin.get('fonts') or []}
+    declared.update(v for k, v in (skin.get('brand') or {}).items() if k != 'name' and v)
+    if filename not in declared:
+        raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts or images")
+    limit = MAX_IMAGE_BYTES if IMAGE_FILE_RE.match(filename) else MAX_ASSET_BYTES
+    if os.path.getsize(path) > limit:
+        raise SkinError(f"{skin_id}: '{filename}' is larger than {limit} bytes")
     return os.path.dirname(path), os.path.basename(path), ASSET_MIMETYPES[ASSET_RE.match(filename).group('ext')]
 
 

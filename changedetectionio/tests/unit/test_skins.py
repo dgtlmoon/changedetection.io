@@ -272,3 +272,61 @@ def test_font_file_that_is_too_large_or_broken_skin(tmp_path, monkeypatch):
     write_skin(str(tmp_path), 'mine', FONT_SKIN + 'templates: nope\n')
     with pytest.raises(skins.SkinError):
         skins.skin_asset_path('mine', 'reading.woff2')
+
+
+BRAND_SKIN = MINIMAL + 'brand:\n  name: Acme Monitor\n  logo: logo.svg\n  logo_dark: logo-dark.svg\n  favicon: favicon.png\n'
+
+
+def test_a_skin_brings_its_own_name_and_images(tmp_path):
+    write_skin(str(tmp_path), 'mine', BRAND_SKIN)
+    for name in ('logo.svg', 'favicon.png', 'undeclared.svg'):
+        write_font(tmp_path, name, b'<svg xmlns="http://www.w3.org/2000/svg"/>')
+
+    assert skins.load_skin('mine')['brand'] == {
+        'name': 'Acme Monitor', 'logo': 'logo.svg', 'logo_dark': 'logo-dark.svg', 'logo_small': None, 'favicon': 'favicon.png'}
+    assert skins.skin_asset_path('mine', 'logo.svg')[2] == 'image/svg+xml'
+    assert skins.skin_asset_path('mine', 'favicon.png')[2] == 'image/png'
+    # In the folder, an image by its name, but not one the skin lists
+    with pytest.raises(skins.SkinError, match="not one of the skin's"):
+        skins.skin_asset_path('mine', 'undeclared.svg')
+    # The name is text, never a file
+    with pytest.raises(skins.SkinError):
+        skins.skin_asset_path('mine', 'Acme Monitor')
+    # Nothing of a brand ends up in the stylesheet
+    assert 'logo' not in skins.skin_css(skins.load_skin('mine'))
+
+
+@pytest.mark.parametrize("brand", [
+    'name: "<script>alert(1)</script>"',
+    'name: "Acme & Sons"',
+    'name: "' + 'A' * 41 + '"',
+    'name: ""',
+    'name: "Acme\\u0000"',
+    'logo: ../logo.svg',
+    'logo: logo.html',
+    'logo: logo.svg.html',
+    'logo: logo.js',
+    'logo: "https://elsewhere/logo.svg"',
+    'logo: "data:image/svg+xml,<svg/>"',
+    'logo: reading.woff2',
+    'favicon: favicon.ico',
+    'favicon: sub/favicon.png',
+    'link: "https://elsewhere/"',
+    'logo: [logo.svg]',
+])
+def test_brand_declarations_that_are_refused(tmp_path, brand):
+    write_skin(str(tmp_path), 'mine', MINIMAL + 'brand:\n  ' + brand + '\n')
+    with pytest.raises(skins.SkinError, match="brand"):
+        skins.load_skin('mine')
+
+
+def test_an_image_is_not_taken_as_a_font_and_has_its_own_size_limit(tmp_path, monkeypatch):
+    write_skin(str(tmp_path), 'mine', MINIMAL + 'fonts:\n  - family: Reading\n    file: logo.svg\n')
+    with pytest.raises(skins.SkinError, match="fonts"):
+        skins.load_skin('mine')
+
+    write_skin(str(tmp_path), 'mine', BRAND_SKIN)
+    write_font(tmp_path, 'logo.svg', b'<svg/>')
+    monkeypatch.setattr(skins, 'MAX_IMAGE_BYTES', 3)
+    with pytest.raises(skins.SkinError, match="larger than"):
+        skins.skin_asset_path('mine', 'logo.svg')

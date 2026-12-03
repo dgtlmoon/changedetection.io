@@ -452,7 +452,7 @@ def _filter_url(**overrides):
 
 @app.template_global()
 def get_active_skin():
-    """The selected skin as {'id', 'etag'}, or None for the built-in look.
+    """The selected skin as {'id', 'etag', 'brand'}, or None for the built-in look.
 
     None too when the setting names a skin whose file is gone (or was never a skin id), so a
     stale setting leaves the page exactly as it is without a skin.
@@ -463,7 +463,19 @@ def get_active_skin():
 
     from changedetectionio import skins
     etag = skins.skin_etag(skin_id)
-    return {'id': skin_id, 'etag': etag} if etag else None
+    if not etag:
+        return None
+    # Its own name and images, when it has any. A skin that does not pass its checks brands nothing
+    brand = None
+    try:
+        skin = skins.load_skin(skin_id)
+        declared = skin.get('brand') or {}
+        if any(declared.values()):
+            # title: what to call the install where there is no logo to show, and the logo's alt text
+            brand = dict(declared, title=declared.get('name') or skin['name'])
+    except skins.SkinError:
+        pass
+    return {'id': skin_id, 'etag': etag, 'brand': brand}
 
 
 @app.template_global()
@@ -1344,7 +1356,7 @@ def changedetection_app(config=None, datastore_o=None):
 
     @app.route("/static/skinasset/<string:skin_id>/<string:filename>", methods=['GET'])
     def skin_asset(skin_id, filename):
-        """A font file that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
+        """A font or image that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
         from flask import make_response
 
         from changedetectionio import skins
@@ -1363,6 +1375,8 @@ def changedetection_app(config=None, datastore_o=None):
             # Our own ETag below, not one more stat() for Flask's
             response = make_response(send_from_directory(directory, name, mimetype=mimetype, conditional=False))
             response.headers['X-Content-Type-Options'] = 'nosniff'
+            # An SVG is a document: opened by its address it gets no script, no requests and not our origin
+            response.headers['Content-Security-Policy'] = skins.ASSET_CSP
         response.set_etag(etag)
         response.headers['Cache-Control'] = 'no-cache'
         return response
