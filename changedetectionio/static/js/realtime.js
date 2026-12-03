@@ -184,7 +184,12 @@ $(document).ready(function () {
             socket.on('queue_size', function (data) {
                 console.log(`${data.event_timestamp} - Queue size update: ${data.q_length}`);
                 const formattedCount = cappedCount(parseInt(data.q_length) || 0);
-                queueSizeNodes.forEach(node => { node.textContent = formattedCount; });
+                // Hidden at 0, so a bubble on the rail always means there is something
+                const queueLength = parseInt(data.q_length) || 0;
+                queueSizeNodes.forEach(node => {
+                    node.textContent = formattedCount;
+                    node.style.display = queueLength > 0 ? '' : 'none';
+                });
                 document.body.classList.toggle('has-queue', parseInt(data.q_length) > 0);
 
                 // Update queue bubble in action sidebar

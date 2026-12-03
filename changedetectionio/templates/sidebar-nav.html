@@ -99,7 +99,9 @@
            title="{{ _('Queue') }}">
             <i data-feather="list" class="action-icon"></i>
             <span class="action-label">{{ _('Queue') }}</span>
-            <span class="action-badge action-badge--count  queue-size-int">{{ queue_size|format_count_capped }}</span>
+            {#- Hidden at 0 like the unread count, kept in step by realtime.js (queue_size) #}
+            <span class="action-badge action-badge--count  queue-size-int"
+                  {% if not queue_size %}style="display: none"{% endif %}>{{ queue_size|format_count_capped }}</span>
         </a>
     </li>
     <li class="action-sidebar-li">

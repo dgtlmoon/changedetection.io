@@ -57,4 +57,5 @@ def test_sidebar_counts_are_capped(client, live_server, measure_memory_usage):
     res = client.get("/")
     # The count badges of the rail go through the filter, and "Checking now" keeps a label that the collapsed rail can drop
     assert b'<span class="checking-now-label">' in res.data
-    assert b'queue-size-int">0</span>' in res.data
+    # Nothing queued: the count is in the page for realtime.js to fill, but not shown
+    assert b'style="display: none">0</span>' in res.data

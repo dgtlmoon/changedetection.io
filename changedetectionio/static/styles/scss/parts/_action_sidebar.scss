@@ -105,8 +105,9 @@ $action-icon-inset: ($action-sidebar-width-collapsed - $action-icon-width) * 0.5
   body.actionsidebar-minimal:not(.actionsidebar-no-expand) &:hover,
   body.actionsidebar-minimal:not(.actionsidebar-no-expand) &:focus-within {
     width: $action-sidebar-width-expanded;
-    // Enter is smoother.
-    transition: width 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+    // Enter is smoother, and waits a moment: a pointer only crossing the rail does not open it.
+    // The same wait as SIDEBAR_OPEN_DELAY_MS in static/js/sidebar.js, which reveals the labels.
+    transition: width 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) 0.13s, box-shadow 0s 0.13s;
     // Lift it off the page while it's rolled out over the content.
     box-shadow: var(--color-sidebar-shadow);
   }
@@ -226,7 +227,8 @@ ul.action-sidebar-list {
   }
 
   &.active {
-    // Active conveyed by bold label + hairline icon glow only.
+    // Where you are: the pill of a hovered row, there all the time (the collapsed rail has no label to embolden)
+    background-color: var(--color-sidebar-item-hover-bg);
     .action-icon {
       stroke-width: 2.4;
       filter: drop-shadow(0 0 0.4px currentColor);
@@ -253,7 +255,11 @@ ul.action-sidebar-list {
   // Inline label revealed when the inner block is hovered. Asymmetric timing:
   // exit (no :hover) snaps fast; enter (matching :hover rule below) is smooth.
   .action-label {
-    flex: 0 0 auto;
+    // A long label (a translation, a plugin's) is cut with an ellipsis instead of pushing the count out of the rail
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     // Close enough to its icon to read as one thing (the icons do not fill their box)
     margin-left: 10px;
     font-family: inherit;
@@ -306,6 +312,47 @@ ul.action-sidebar-list {
 // can see at a glance how many items need attention without expanding the rail.
 body.actionsidebar-minimal .action-badge--count {
   opacity: 1;
+}
+
+// 'minimal' mode never opens, so a row's label comes out beside its icon at once on hover or
+// keyboard focus (the browser's own tooltip from `title` takes about a second).
+body.actionsidebar-minimal.actionsidebar-no-expand {
+  // Nothing rolls out in this mode, so nothing needs clipping, and the label has to get out of the rail
+  .action-sidebar-inner {
+    overflow: visible;
+  }
+
+  .action-sidebar .action-sidebar-item {
+    .action-label {
+      display: block;
+      position: absolute;
+      left: calc(100% + 10px);
+      top: 50%;
+      z-index: 5;
+      margin: 0;
+      padding: 5px 9px;
+      overflow: visible;
+      border-radius: 6px;
+      background: #222;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      color: var(--color-white);
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-4px, -50%);
+    }
+
+    &:hover .action-label,
+    &:focus-visible .action-label {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(0, -50%);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+  }
 }
 
 // When the inner block expands in MINIMAL mode, reveal every label/badge
@@ -564,10 +611,9 @@ body.actionside-bar-on {
     &:not(.is-checking-now) .action-sidebar #checking-now-stats-sidebar {
       opacity: 0.45;
     }
-    .action-sidebar-item.is-disabled {
-      .action-badge {
-        display: none;
-      }
+    // A word badge ("soon", a plugin's) has no room beside a lone icon, only the counts stay
+    .action-sidebar .action-badge:not(.action-badge--count) {
+      display: none;
     }
 
   }

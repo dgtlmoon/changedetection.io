@@ -33,7 +33,8 @@
     width: 100%;
     background: var(--color-white);
     border-radius: 2px;
-    transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    // No overshoot: it settles, it does not bounce
+    transition: all 0.2s ease-out;
     transform-origin: center;
   }
 }
@@ -91,7 +92,7 @@
   opacity: 1;
   box-shadow: -2px 0 8px rgba(0, 0, 0, 0.15);
   z-index: 10000;
-  transition: right 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  transition: right 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
   overflow-y: auto;
   // One column: the navigation, then the account rows, and the small print held at the bottom
   display: flex;
@@ -269,8 +270,9 @@
   }
 }
 
-// Desktop - hide mobile menu elements
-@media only screen and (min-width: 1025px) {
+// Desktop - hide mobile menu elements. From the very width the hamburger goes away at, or a drawer
+// left open while the window is widened would stay on screen with nothing to close it
+@media only screen and (min-width: #{$desktop-wide-breakpoint + 1px}) {
   .hamburger-menu,
   .mobile-menu-drawer,
   .mobile-menu-overlay {

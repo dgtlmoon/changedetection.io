@@ -18,11 +18,23 @@
       return;
     }
 
-    const expand = () => document.body.classList.add('actionsidebar-expanded');
-    const collapse = () => document.body.classList.remove('actionsidebar-expanded');
+    // A pointer only crossing the rail does not open it. The same wait as the width's
+    // transition-delay in scss/parts/_action_sidebar.scss.
+    const SIDEBAR_OPEN_DELAY_MS = 130;
+    let openTimer = null;
 
-    inner.addEventListener('mouseenter', expand);
+    const expand = () => document.body.classList.add('actionsidebar-expanded');
+    const collapse = () => {
+      clearTimeout(openTimer);
+      document.body.classList.remove('actionsidebar-expanded');
+    };
+
+    inner.addEventListener('mouseenter', function() {
+      clearTimeout(openTimer);
+      openTimer = setTimeout(expand, SIDEBAR_OPEN_DELAY_MS);
+    });
     inner.addEventListener('mouseleave', collapse);
+    // The keyboard gets it at once
     inner.addEventListener('focusin', expand);
     inner.addEventListener('focusout', function(e) {
       // Keep expanded while focus stays inside the rail.
