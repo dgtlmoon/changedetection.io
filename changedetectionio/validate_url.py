@@ -540,6 +540,7 @@ def is_safe_valid_url(test_url):
     allow_file_access = strtobool(os.getenv('ALLOW_FILE_URI', 'false'))
     # Only what a fetcher can load. Another scheme (ftp:// with a fetcher that takes it, say) is the operator's
     # to allow, with SAFE_PROTOCOL_REGEX
+    # `requests` itself (plain fetcher) doesnt support ftp:// anyway
     safe_protocol_regex = '^(http|https|file):' if allow_file_access else '^(http|https):'
 
     # See https://github.com/dgtlmoon/changedetection.io/issues/1358
