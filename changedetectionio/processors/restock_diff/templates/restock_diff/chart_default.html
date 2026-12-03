@@ -1,7 +1,7 @@
 {# The built-in restock chart (plugins/default_charts.py). static/js/restock-price-graph.js finds
    .restock-graph-default and draws it from these attributes, see window.initRestockGraphs() #}
-{#- TRANSLATORS: FIXME: fragment msgids (#4074) -#}
-{%- set changes_label = _('Changes') -%}
+{#- TRANSLATORS: one sentence over the price graph. {price} is a formatted price, e.g. "€84.57"; {count} is how many prices were recorded -#}
+{%- set avg_summary = _('Average price {price} over {count} recorded prices') -%}
 {#- TRANSLATORS: {pct} is a percentage including the % sign, e.g. "80%" -#}
 {%- set cheaper_than = _('cheaper than {pct} of tracked prices') -%}
 {#- TRANSLATORS: {pct} is a percentage including the % sign, e.g. "80%" -#}
@@ -11,8 +11,7 @@
     'out_of_stock': _('Out of stock'),
     'no_data': _('No price data available to graph yet.'),
     'load_error': _('Could not load price history.'),
-    'changes': changes_label,
-    'avg_price': _('Average price'),
+    'avg_summary': avg_summary,
     'price_low': _('Currently low'),
     'price_typical': _('Currently typical'),
     'price_high': _('Currently high'),

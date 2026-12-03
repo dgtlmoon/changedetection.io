@@ -7,7 +7,9 @@
     <li class="action-sidebar-li" id="action-sidebar-logo">
 
         {%- set brand = active_skin.brand if active_skin is defined and active_skin else none -%}
-        {%- if brand -%}
+        {#- A name or a logo of its own makes it another product's sidebar. A favicon alone does not: a skin may
+            bring a tab icon in its own colours and still be ours by name -#}
+        {%- if brand and (brand.name or brand.short_name or brand.logo or brand.logo_small) -%}
           {#- The install's own name and images, from the selected skin (see changedetectionio/skins) -#}
           {%- macro brand_img(filename, extra_class='') -%}
               <img class="brand-logo {{ extra_class }}" src="{{ url_for('skin_asset', skin_id=active_skin.id, filename=filename) }}" alt="{{ brand.title }}">

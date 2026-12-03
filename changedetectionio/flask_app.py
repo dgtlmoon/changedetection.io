@@ -284,6 +284,60 @@ def init_app_secret(datastore_path):
     return secret
 
 
+def selected_skin_id():
+    """The id of the skin this page is drawn with: the one in Settings, unless this browser asked for another.
+
+    `?skin=<id>` on any page is for looking at the app in another skin without changing the setting
+    (`?skin=default`, or empty, is the built-in look). It is remembered in this browser's session cookie, so the
+    pages that follow keep it; a `?skin=` in the address always wins over what is remembered, and asking for
+    the skin that is the setting anyway forgets it. Only ever a choice between the skins that are installed
+    here and pass their checks: anything else is ignored. Nothing is saved to the datastore.
+    """
+    from flask import has_request_context, session
+    saved = datastore.data['settings']['application'].get('ui', {}).get('skin') or None
+    if not has_request_context():
+        return saved
+    # Asked many times for one page (every row of the watch list asks), worked out once
+    if hasattr(request, '_skin_id'):
+        return request._skin_id
+
+    from changedetectionio import skins
+
+    def checked(asked):
+        """(True, id or None for the built-in look) for something that may be shown, else (False, None)."""
+        if asked in ('', skins.DEFAULT_SKIN_ID):
+            return True, None
+        # skin_etag: a well-formed id of a file that is there. load_skin: and it passes every check.
+        try:
+            if isinstance(asked, str) and skins.skin_etag(asked) and skins.load_skin(asked):
+                return True, asked
+        except skins.SkinError:
+            pass
+        return False, None
+
+    skin_id = saved
+    if 'skin' in request.args:
+        ok, asked = checked(request.args.get('skin', ''))
+        if ok:
+            skin_id = asked
+            if asked == saved:
+                session.pop('skin', None)
+            else:
+                session['skin'] = asked or skins.DEFAULT_SKIN_ID
+        elif 'skin' in session:
+            ok, remembered = checked(session['skin'])
+            skin_id = remembered if ok else saved
+    elif 'skin' in session:
+        # Checked again each time: the skin may have been removed since
+        ok, remembered = checked(session['skin'])
+        if ok:
+            skin_id = remembered
+        else:
+            session.pop('skin', None)
+    request._skin_id = skin_id
+    return skin_id
+
+
 @app.template_global()
 def watchlist_status_column():
     """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
@@ -296,7 +350,7 @@ def watchlist_status_column():
     if ui.get('watchlist_status_column') in ('on', 'off'):
         return ui['watchlist_status_column'] == 'on'
     from changedetectionio import skins
-    return skins.skin_layout(ui.get('skin')).get('watchlist_status_column') is True
+    return skins.skin_layout(selected_skin_id()).get('watchlist_status_column') is True
 
 
 @app.template_global()
@@ -307,14 +361,14 @@ def skin_layout_on(name):
     rendered on its own for the realtime updates.
     """
     from changedetectionio import skins
-    return skins.skin_layout(datastore.data['settings']['application'].get('ui', {}).get('skin')).get(name) is True
+    return skins.skin_layout(selected_skin_id()).get(name) is True
 
 
 @app.template_global()
 def skin_layout_classes():
     """One class for each switch that is on ("layout-button-icons"), for the <html> element: what a stylesheet acts on."""
     from changedetectionio import skins
-    layout = skins.skin_layout(datastore.data['settings']['application'].get('ui', {}).get('skin'))
+    layout = skins.skin_layout(selected_skin_id())
     return ' '.join('layout-' + name.replace('_', '-') for name, on in layout.items() if on is True)
 
 
@@ -491,7 +545,7 @@ def get_active_skin():
     None too when the setting names a skin whose file is gone (or was never a skin id), so a
     stale setting leaves the page exactly as it is without a skin.
     """
-    skin_id = datastore.data['settings']['application'].get('ui', {}).get('skin')
+    skin_id = selected_skin_id()
     if not skin_id:
         return None
 
