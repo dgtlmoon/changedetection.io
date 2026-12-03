@@ -285,6 +285,16 @@ def init_app_secret(datastore_path):
 
 
 @app.template_global()
+def watchlist_status_column():
+    """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
+
+    Left at its default ('') the column is off. Asked by the list's header and by each row, which is
+    also rendered on its own for the realtime updates, so both always agree.
+    """
+    return datastore.data['settings']['application'].get('ui', {}).get('watchlist_status_column') == 'on'
+
+
+@app.template_global()
 def get_darkmode_state():
     # No cookie means the user never toggled the theme - 'auto' lets the CSS follow
     # the device's prefers-color-scheme. The cookie, once set, always wins.
