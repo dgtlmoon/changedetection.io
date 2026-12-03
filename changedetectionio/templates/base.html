@@ -65,6 +65,20 @@
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="msapplication-config" content="favicons/browserconfig.xml">
     <meta name="theme-color" content="#ffffff">
+    {#- A page of tabs (settings, a watch's edit page) shows the tab named after the # in its address. The
+        stylesheet does that with :target, which the browser only settles after its first paint: the page was
+        drawn once with every tab hidden, then again with the tab in it, and everything under the tabs jumped.
+        This shows that tab from the first paint. It steps aside at the first change of tab, :target does the rest. #}
+    <script>
+      (function () {
+        var tab = location.hash.slice(1);
+        if (!/^[A-Za-z][\w-]*$/.test(tab)) return;
+        var style = document.createElement('style');
+        style.textContent = '.tab-pane-inner#' + tab + '{display:block}';
+        document.head.appendChild(style);
+        window.addEventListener('hashchange', function () { style.remove(); }, {once: true});
+      })();
+    </script>
     <script>
         const csrftoken="{{ csrf_token() }}";
         const socketio_url="{{ get_socketio_path() }}/socket.io";

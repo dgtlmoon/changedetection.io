@@ -100,10 +100,26 @@ body.has-queue {
 }
 
 
+// The form to add a watch and the list, one column that is as wide as the list's table wants to be (and never
+// wider than the page). The form stretches to that width.
+#watchlist-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+}
+
 #checkbox-operations {
   background: var(--color-background-checkbox-operations);
   padding: 1em;
   border-radius: 10px;
+  // As wide as the list, whatever is in it: its row of buttons asks for no width of its own (it wraps), or
+  // ticking a watch would widen the whole list to fit them on one line
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
   max-width: 100%;
   position: sticky;
   top: 20px;
@@ -786,7 +802,6 @@ body.blueprint-watchlist {
   body.blueprint-watchlist {
     #add-watch-ui {
       display: block;
-      width: 100%;
       box-sizing: border-box;
     }
 

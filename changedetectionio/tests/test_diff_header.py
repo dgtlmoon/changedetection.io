@@ -201,17 +201,15 @@ def test_scrollable_title_script_is_global(client):
     assert not any('diff-overview.js' in src for src in srcs)
 
 
-def test_edit_page_names_the_watch_in_the_header_and_first_in_the_title(client):
-    """The edit page has the watch's name (linked to its address) at the top like its history page, and the
-    browser tab's title starts with the name: a narrow tab shows only the start"""
+def test_browser_tab_title_starts_with_what_the_page_is(client):
+    """The browser tab's title starts with the watch's name: a narrow tab shows only the start. The edit page
+    does not repeat the watch's address at the top, the address is the first field of its form"""
     datastore = client.application.config['DATASTORE']
     url = url_for('test_endpoint', _external=True)
     uuid = datastore.add_watch(url=url, extras={'title': 'Release notes', 'paused': True})
 
     page = BeautifulSoup(client.get(url_for('ui.ui_edit.edit_page', uuid=uuid)).data, 'html.parser')
-    heading = page.select_one('.header .current-diff-url')
-    assert heading.get_text(strip=True) == 'Release notes'
-    assert heading.get('href') == url
+    assert page.select_one('.header .current-diff-url') is None
     assert page.title.get_text() == 'Release notes - Edit - Change Detection'
 
     # A page that is not about one watch: what it is, then the app
@@ -228,3 +226,53 @@ def test_recheck_all_says_how_many_paused_watches_it_left(client):
 
     res = client.post(url_for('ui.form_watch_checknow'), follow_redirects=True)
     assert b'Queued 0 watches for rechecking. 2 paused watches were not queued.' in res.data
+
+
+def test_watch_list_times_can_be_brought_up_to_date(client):
+    """The list's "Checked" / "Changed" cells name the time they show and the page carries the server's table of
+    words, so the page's script can word them again as time passes. The sum the script does with that table is
+    done here too, and has to give what the server itself says for every age."""
+    import json
+    import re
+    import time
+    import timeago
+    from changedetectionio.languages import timeago_wording
+
+    datastore = client.application.config['DATASTORE']
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    then = int(time.time()) - 600
+    datastore.data['watching'][uuid]['last_checked'] = then
+
+    html = client.get(url_for('watchlist.index')).data.decode()
+    page = BeautifulSoup(html, 'html.parser')
+    assert page.select_one('td.last-checked .innertext').get('data-timeago') == str(then)
+    # Never changed: "Not yet" is not a time and is left alone
+    assert page.select_one('td.last-changed .innertext').get('data-timeago') is None
+    in_page = json.loads(re.search(r'const timeago_wording=(\[.*?\]);</script>', html).group(1))
+    assert in_page == timeago_wording('en') and len(in_page) == 14
+
+    def as_the_script_does(wording, diff):
+        i = 0
+        for step in (60, 60, 24, 7, 365 / 7 / 12, 12):
+            if diff < step:
+                break
+            diff /= step
+            i += 1
+        diff = int(diff)
+        i *= 2
+        if diff > (9 if i == 0 else 1):
+            i += 1
+        text = wording[i]
+        if isinstance(text, list):
+            text = text[min(diff, len(text) - 1)]
+        return text.replace('%s', str(diff))
+
+    ages = [0, 5, 10, 59, 60, 119, 120, 3599, 3600, 7200, 86399, 86400, 3 * 86400, 7 * 86400, 20 * 86400,
+            31 * 86400, 200 * 86400, 365 * 86400, 800 * 86400, 22 * 3600, 21 * 60, 5 * 365 * 86400]
+    now = 1_800_000_000
+    # A language worded by plain texts, one worded by the number, and the short wording
+    for locale in ('en', 'ru'):
+        wording = timeago_wording(locale)
+        for age in ages:
+            assert as_the_script_does(wording, age) == timeago.format(now - age, now, locale), (locale, age)
+    assert as_the_script_does(timeago_wording('en', short=True), 120) == '2m ago'

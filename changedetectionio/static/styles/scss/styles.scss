@@ -943,6 +943,13 @@ textarea::placeholder {
 
 // Login form styles moved to parts/_login_form.scss
 
+// The weekly schedule is only there when its "use time scheduler" box is ticked. A script shows and hides it,
+// this is the same answer before the script has run: without it the schedule was drawn open on every page
+// load and then closed, and everything under it jumped up.
+#time-between-check-schedule:not(:has(input[type="checkbox"][id$="time_schedule_limit-enabled"]:checked)) #schedule-day-limits-wrapper {
+  display: none;
+}
+
 .tab-pane-inner {
 
   &:not(:target) {

@@ -148,10 +148,11 @@
                     <div class="spinner-wrapper" style="display:none;" >
                         <span class="spinner"></span><span class="status-text">&nbsp;{{ watch['__check_status'] or _('Checking now') }}</span>
                     </div>
-                    <span class="innertext">{{watch|format_last_checked_time|safe}}</span>
+                    {#- data-timeago: this text is a time ago, kept up to date by watch-overview.js #}
+                    <span class="innertext"{% if watch.last_checked %} data-timeago="{{ watch.last_checked|int }}"{% endif %}>{{watch|format_last_checked_time|safe}}</span>
                 </td>
                 <td class="last-changed" data-timestamp="{{ watch.last_changed }}" data-label="{{ pgettext('timestamp', 'Changed') }}">
-                    <span class="innertext">{%- if watch.history_n >=2 and watch.last_changed >0 -%}
+                    <span class="innertext"{% if watch.history_n >=2 and watch.last_changed >0 %} data-timeago="{{ watch.last_changed|int }}"{% endif %}>{%- if watch.history_n >=2 and watch.last_changed >0 -%}
                     {{watch.last_changed|format_timestamp_timeago}}
                     {%- else -%}
                     {{ _('Not yet') }}

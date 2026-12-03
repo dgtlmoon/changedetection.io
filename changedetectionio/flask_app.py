@@ -677,6 +677,14 @@ def _jinja2_filter_datetime(watch_obj, format="%Y-%m-%d %H:%M:%S"):
         )
 
 
+@app.template_global('timeago_wording')
+def _jinja2_timeago_wording():
+    """The table of words behind the two filters around this, for the page's script (see languages.timeago_wording)"""
+    from changedetectionio.languages import timeago_wording
+    short = datastore.data['settings']['application'].get('ui', {}).get('timeago_format') == 'short'
+    return timeago_wording(str(get_locale()), short=short)
+
+
 @app.template_filter('format_timestamp_timeago')
 def _jinja2_filter_datetimestamp(timestamp, format="%Y-%m-%d %H:%M:%S"):
     if not timestamp:

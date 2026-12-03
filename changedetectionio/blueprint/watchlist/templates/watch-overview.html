@@ -13,6 +13,7 @@
 {#- For the chips field of the "Group" action's modal: inside its <template> the field's own script tag does not run #}
 <script src="{{url_for('static_content', group='js', filename='tag-chips.js')}}" defer></script>
 <script>let nowtimeserver={{ now_time_server }};</script>
+<script>const timeago_wording={{ timeago_wording()|tojson }};</script>
 <script>let favicon_baseURL="{{ url_for('static_content', group='favicon', filename="PLACEHOLDER")}}";</script>
 <script>
 // Cross-page selection: total rows matching the current filter, and the endpoint
@@ -149,6 +150,8 @@ window.watchOverviewI18n = {
 {% endif %}
 
 
+{#- The form and the list are one column: as wide as the list wants to be, and the form over it is that wide too #}
+<div id="watchlist-column">
 <div class="box" id="add-watch-ui">
     <form class="pure-form" action="{{ url_for('ui.ui_views.form_quick_watch_add', tag=active_tag_uuid) }}" method="POST" id="new-watch-form">
         <div id="add-watch-url-row">
@@ -448,5 +451,6 @@ window.watchOverviewI18n = {
         {{ pagination.links }}
     </div>
     </form>
+</div>
 </div>
 {%- endblock -%}
