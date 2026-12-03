@@ -37,6 +37,7 @@ msgstr "Přidejte nové sledování zjišťování změn webové stránky"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "Přejít"
 
@@ -4316,7 +4317,7 @@ msgstr "Prázdná hodnota není povolena."
 msgid "Invalid value."
 msgstr "Neplatná hodnota."
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Monitorovat"
@@ -6187,8 +6188,8 @@ msgid "Search"
 msgstr "Hledat"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL, název nebo text chyby"
+msgid "URL, UUID, title or error text"
+msgstr "URL, UUID, název nebo text chyby"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6198,6 +6199,10 @@ msgstr ""
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "Hledá se pouze ve skupině '%(title)s'"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "Poslední hledání"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""

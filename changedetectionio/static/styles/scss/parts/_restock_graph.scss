@@ -6,25 +6,70 @@
 
 #restock-diff { width: 100%; box-sizing: border-box; }
 
-#restock-diff-summary {
-  margin-top: 0.6rem;
+// The history page of a price watch. One text size for everything on it ($restock-text).
+$restock-text: 0.875rem;
+
+// The bar over the tabs, the same bar as the From/To one of a text watch's history: centred, on the page's
+// own background, everything in it on one line and one height.
+#restock-diff-header {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.9rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto 0.6rem;
+  padding: 0.45rem 1rem;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.05);
+  font-size: $restock-text;
+
+  #restock-diff-title {
+    margin: 0;
+    font-size: inherit;
+    font-weight: normal;
+    opacity: 0.85;
+  }
+
+  // The same size as the words beside it, told apart by its weight alone
+  .restock-latest-price {
+    font-size: inherit;
+    font-weight: 700;
+  }
+
+  // One line height for all three, so their middles are one line
+  #restock-diff-title,
+  .restock-latest-price,
+  .restock-badge {
+    line-height: 1.3;
+  }
+
+  // On the page's background a tint of the state's own colour does not read: a plate of its own, the
+  // colours of the From and To plates
+  .restock-badge {
+    &.in-stock { background: #eaf2c2; color: #406619; }
+    &.out-of-stock { background: #fadad7; color: #b30000; }
+  }
 }
 
-.restock-latest-price {
-  font-size: 1.4rem;
-  font-weight: 700;
+// The tabs under it are centred too, as on a text watch's history
+#restock-diff > .tabs {
+  // The whole width, its tabs centred in it: shrunk to its tabs, the script that looks for wrapped tabs
+  // (base.html) finds no room and stacks them
+  ul {
+    justify-content: center;
+  }
 }
 
 .restock-badge {
   display: inline-block;
-  padding: 0.15rem 0.55rem;
+  padding: 0.2rem 0.65rem;
   border-radius: 1rem;
-  font-size: 0.8rem;
+  font-size: $restock-text;
   font-weight: 600;
+  line-height: 1.3;
   white-space: nowrap;
 
   &.in-stock { background: color-mix(in srgb, var(--color-stock-in) 15%, transparent); color: var(--color-stock-in); }
@@ -38,8 +83,23 @@
 #restock-tabs {
   background: var(--color-background);
   color: var(--color-text);
-  padding: 1rem;
+  padding: 1.5rem 1rem 2rem;
   border-radius: 5px;
+  font-size: $restock-text;
+
+  // The graph and the table under it are one column, the same width and centred
+  #restock-graph,
+  #restock-history-table-wrap {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 62rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  #restock-history-table-wrap {
+    margin-top: 2rem;
+  }
 
   // Current-screenshot pane: centre the image like the text-diff page does.
   .tab-pane-inner#screenshot {
@@ -49,15 +109,7 @@
 }
 
 #restock-graph {
-  margin-top: 1rem;
   box-sizing: border-box;   // width:100% (from .js-restock-graph) + padding must fit the parent
-
-  // On wide screens, cap the chart width and centre it so it doesn't stretch too far.
-  @media (min-width: 1200px) {
-    max-width: 80%;
-    margin-left: auto;
-    margin-right: auto;
-  }
 }
 
 .js-restock-graph {
@@ -69,7 +121,7 @@
   // resize, then the redraw restores the correct width).
   svg { display: block; max-width: 100%; }
   .rg-axis { stroke: var(--color-border-notification, rgba(127, 127, 127, 0.4)); stroke-width: 1; }
-  .rg-label { fill: currentColor; opacity: 0.7; font-size: 12px; }
+  .rg-label { fill: currentColor; opacity: 0.7; font-size: 13px; }
   // Neutral single-colour price line; stock status is shown by the dot colours, not the line.
   .rg-line { stroke: currentColor; opacity: 0.55; }
   // Surface-coloured ring so the bigger stock dots sit clearly on top of the line.
@@ -82,8 +134,8 @@
     display: flex;
     justify-content: center;
     gap: 1.1rem;
-    margin-top: 0.4rem;
-    font-size: 0.78rem;
+    margin-top: 0.6rem;
+    font-size: inherit;
     opacity: 0.85;
 
     .rg-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
@@ -99,11 +151,11 @@
     justify-content: space-between;
     gap: 0.5rem;
     flex-wrap: wrap;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.75rem;
   }
 
   .rg-stats {
-    font-size: 0.8rem;
+    font-size: inherit;
     opacity: 0.7;
     text-align: right;
     margin-left: auto;   // pin to the right even when the pill is absent
@@ -120,12 +172,12 @@
   display: inline-flex;
   align-items: baseline;
   gap: 0.4rem;
-  padding: 0.2rem 0.6rem;
+  padding: 0.2rem 0.65rem;
   border-radius: 1rem;
-  font-size: 0.85rem;
+  font-size: inherit;
 
   .rg-status-label { font-weight: 700; }
-  .rg-status-sub { font-size: 0.78rem; opacity: 0.8; }
+  .rg-status-sub { font-size: inherit; opacity: 0.8; }
 
   &.rg-status-low { background: color-mix(in srgb, var(--color-stock-in) 16%, transparent); color: var(--color-stock-in); }
   &.rg-status-typical { background: var(--color-price-graph-band); color: var(--color-text, #555); }
@@ -144,24 +196,111 @@
   border: 1px solid var(--color-border-notification, rgba(127, 127, 127, 0.4));
   border-radius: 5px;
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
+// As wide as the graph over it; the price, a number, to the right
 #restock-history-table {
-  margin-left: auto;   // centre the table horizontally within its container
-  margin-right: auto;
+  width: 100%;
+  font-size: inherit;
 
-  td, th { text-align: left; }
+  td, th { text-align: left; padding: 0.55rem 0.9rem; }
+  td:last-child, th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  td { vertical-align: middle; }
 }
 
+// A heading is the button that sorts by it: the heading's own text, an arrow after it once it is the order
+#restock-history-table thead th[data-sort] {
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+
+    // Room for the arrow kept from the start, so a heading does not move when it gets one
+    &::after {
+      content: "";
+      width: 0.6em;
+      height: 0.6em;
+      background: currentColor;
+      clip-path: polygon(50% 100%, 0 20%, 100% 20%);
+      opacity: 0;
+    }
+
+    &:hover::after,
+    &:focus-visible::after {
+      opacity: 0.35;
+    }
+  }
+
+  &[aria-sort] button::after {
+    opacity: 0.8;
+  }
+
+  // The right-aligned column: its arrow before the word, so the word stays over the numbers' right edge
+  &:last-child button {
+    flex-direction: row-reverse;
+  }
+
+  &[aria-sort="ascending"] button::after {
+    clip-path: polygon(50% 0, 0 80%, 100% 80%);
+  }
+}
+
+// A small picture before a button's words, drawn in the button's own text colour
+@mixin restock-button-icon($svg) {
+  &::before {
+    content: "";
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    margin-right: 0.45em;
+    vertical-align: -0.18em;
+    background: currentColor;
+    mask: url("data:image/svg+xml,#{$svg}") center / contain no-repeat;
+  }
+}
+
+$restock-icon-open: "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E";
+
+// An open book: the whole history
+.restock-inline-history-link {
+  @include restock-button-icon("#{$restock-icon-open}%3Cpath d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/%3E%3Cpath d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/%3E%3C/svg%3E");
+}
+
+// A sheet of rows and columns: the spreadsheet
+.restock-download-xlsx {
+  @include restock-button-icon("#{$restock-icon-open}%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 9h18M3 15h18M9 3v18'/%3E%3C/svg%3E");
+}
+
+// Its heading at the left, the download at the right
 .restock-table-toolbar {
   display: flex;
   align-items: center;
-  justify-content: center;   // centre the title + download link above the centred table
+  justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .pure-button {
+    font-size: inherit;
+    padding: 0.4em 0.9em;
+  }
 }
 
 // ── Watchlist: restock rows keep the "History" button even in AI mode ──
@@ -190,15 +329,25 @@ html[data-ai-mode="true"] body.llm-configured tr.processor-restock_diff {
     min-height: 40px;
   }
 
+  // To the full history: a pill button in the text's own size, not a small faded link
   .restock-inline-history-link {
     display: inline-block;
-    margin-top: 0.5rem;
-    font-size: 0.78rem;
-    font-weight: 700;
-    opacity: 0.75;
+    margin-top: 0.75rem;
+    padding: 0.35em 1em;
+    border-radius: 999px;
+    background: var(--color-background-button-primary);
+    color: var(--color-text-button);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
     white-space: nowrap;
 
-    &:hover { opacity: 1; }
+    &:hover,
+    &:focus-visible {
+      filter: brightness(1.1);
+      text-decoration: none;
+    }
   }
 
   .restock-inline-error { color: #c0392b; }

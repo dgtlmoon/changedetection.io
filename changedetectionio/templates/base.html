@@ -378,14 +378,20 @@
            (SCRIPT_NAME), so no client-side URL building is needed. #}
         <form id="search-form" method="GET" action="{{ url_for('watchlist.index') }}">
           <div class="pure-control-group">
-            {# Matches watch_passes_search() in blueprint/watchlist/filters.py - title, URL and last error text #}
-            <label for="search-modal-input">{{ _('URL, title or error text') }}</label>
+            {# Matches watch_passes_search() in blueprint/watchlist/filters.py - URL, UUID (or part of it), title and last error text #}
+            <label for="search-modal-input">{{ _('URL, UUID, title or error text') }}</label>
             <input id="search-modal-input" class="m-d" name="q" placeholder="{{ _('Enter search term...') }}" required type="text" value="" autofocus>
             {# 'tag' (not 'tags') - that's the arg the watchlist filters on #}
             {% if active_tag_uuid %}
             <input name="tag" type="hidden" value="{{ active_tag_uuid }}">
             <span class="pure-form-message-inline">{{ _("Searching in current group '%(title)s' only", title=active_tag.title) }}</span>
             {% endif %}
+          </div>
+          {#- The last few searches, kept by search-modal.js in a cookie of this browser. Filled in (and shown) by that
+              script; one of them clicked is put in the box above, it is not searched for until "Search" is. -#}
+          <div id="search-modal-recent" hidden>
+            <span id="search-modal-recent-label">{{ _('Recent searches') }}</span>
+            <ul aria-labelledby="search-modal-recent-label"></ul>
           </div>
         </form>
       </div>
@@ -424,8 +430,9 @@
       ul.style.flexWrap = 'wrap';
       void ul.offsetHeight;
 
+      // On another line: lower by about a tab's height. A few pixels are not a line (a skin may lift the open tab)
       const top = tabs[0].offsetTop;
-      const wrapped = Array.from(tabs).some((t, i) => i > 0 && t.offsetTop !== top);
+      const wrapped = Array.from(tabs).some((t, i) => i > 0 && Math.abs(t.offsetTop - top) > t.offsetHeight / 2);
 
       // Reset display to use CSS grid
       ul.style.display = '';

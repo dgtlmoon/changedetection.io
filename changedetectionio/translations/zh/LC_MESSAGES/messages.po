@@ -37,6 +37,7 @@ msgstr "新增网页变更监控"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "前往"
 
@@ -4257,7 +4258,7 @@ msgstr "不允许为空。"
 msgid "Invalid value."
 msgstr "值无效。"
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "监控"
@@ -6130,8 +6131,8 @@ msgid "Search"
 msgstr "搜索"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL、标题或错误文本"
+msgid "URL, UUID, title or error text"
+msgstr "URL、UUID、标题或错误文本"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6141,6 +6142,10 @@ msgstr "输入搜索关键词..."
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "仅在分组「%(title)s」中搜索"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "最近搜索"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""

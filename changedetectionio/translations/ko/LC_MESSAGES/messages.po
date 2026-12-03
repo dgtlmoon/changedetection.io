@@ -37,6 +37,7 @@ msgstr "새 웹페이지 변경 감지 모니터링 추가"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "이동"
 
@@ -4273,7 +4274,7 @@ msgstr "빈 값은 허용되지 않습니다."
 msgid "Invalid value."
 msgstr "값이 잘못되었습니다."
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "모니터링"
@@ -6146,8 +6147,8 @@ msgid "Search"
 msgstr "검색"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL, 제목 또는 오류 텍스트"
+msgid "URL, UUID, title or error text"
+msgstr "URL, UUID, 제목 또는 오류 텍스트"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6157,6 +6158,10 @@ msgstr "검색어를 입력하세요..."
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "'%(title)s' 그룹 내에서만 검색"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "최근 검색"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""

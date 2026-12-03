@@ -112,3 +112,35 @@ def test_search_modal_tag_field_is_filterable(client, live_server, measure_memor
     res = client.get(url_for("watchlist.index") + f"?q=localhost&{name}={value}")
     assert urls[0].split(' ')[0].encode('utf-8') in res.data
     assert urls[1].split(' ')[0].encode('utf-8') not in res.data, f"'{name}' is not filtered on by the watchlist"
+
+
+def test_search_by_any_part_of_the_uuid(client, live_server, measure_memory_usage, datastore_path):
+    """A watch is found by its UUID or a part of it from anywhere in it, from five characters."""
+    datastore = client.application.config.get('DATASTORE')
+    first = datastore.add_watch(url=url_for('test_endpoint', _external=True) + '?uuid-search=first')
+    second = datastore.add_watch(url=url_for('test_endpoint', _external=True) + '?uuid-search=second')
+
+    def found(q):
+        page = client.get(url_for("watchlist.index", q=q)).data
+        return (b'uuid-search=first' in page, b'uuid-search=second' in page)
+
+    # A part that only the first one has, so the result cannot be the second one's by chance
+    part = next(first[i:i + 6] for i in range(3, len(first) - 6) if first[i:i + 6] not in second)
+    assert found(first) == (True, False), "The whole UUID"
+    assert found(part) == (True, False), "From the middle of it"
+    assert found(part.upper()) == (True, False), "In either case"
+    assert found(first[-8:]) == (True, False), "Its end"
+    # Too short to be meant as a UUID: it is only looked for in the title, address and error
+    assert found(first[:4]) == (False, False)
+
+    datastore.delete(first)
+    datastore.delete(second)
+
+
+def test_search_modal_says_what_it_searches_and_has_a_place_for_recent_searches(client, live_server, measure_memory_usage, datastore_path):
+    res = client.get(url_for("watchlist.index"))
+    form = re.search(rb'<form id="search-form".*?</form>', res.data, re.DOTALL).group(0)
+    assert b'URL, UUID, title or error text' in form
+    # Empty and hidden as it arrives: search-modal.js fills it from this browser's cookie
+    assert b'<div id="search-modal-recent" hidden>' in form
+    assert b'Recent searches' in form

@@ -13,8 +13,76 @@
       return;
     }
 
+    // The last searches, most recent first, in a cookie of this browser. Only ever read here: the server has
+    // no use for it. Its path is the search form's own (the watch list), which carries the sub-directory of an
+    // install behind a reverse proxy, so two installs on one host each keep their own.
+    const searchForm = document.getElementById('search-form');
+    const recent = document.getElementById('search-modal-recent');
+    const RECENT_COOKIE = 'cdio_recent_searches';
+    const RECENT_MAX = 6;          // searches kept
+    const RECENT_MAX_KEPT = 200;   // characters of one search kept (a cookie is 4KB at most)
+    const RECENT_MAX_SHOWN = 60;   // characters of one search shown, the rest is "..."
+    const recentPath = searchForm ? new URL(searchForm.action, window.location.href).pathname : '/';
+
+    function readRecent() {
+      const found = document.cookie.split('; ').find(function(c) { return c.indexOf(RECENT_COOKIE + '=') === 0; });
+      if (!found) return [];
+      try {
+        const list = JSON.parse(decodeURIComponent(found.slice(RECENT_COOKIE.length + 1)));
+        return Array.isArray(list) ? list.filter(function(s) { return typeof s === 'string' && s; }).slice(0, RECENT_MAX) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function rememberSearch(term) {
+      term = (term || '').trim().slice(0, RECENT_MAX_KEPT);
+      if (!term) return;
+      let list = [term].concat(readRecent().filter(function(s) { return s !== term; })).slice(0, RECENT_MAX);
+      // Whole, or not at all: drop the oldest until it fits a cookie
+      let value = encodeURIComponent(JSON.stringify(list));
+      while (value.length > 3800 && list.length > 1) {
+        list = list.slice(0, -1);
+        value = encodeURIComponent(JSON.stringify(list));
+      }
+      if (value.length > 3800) return;
+      document.cookie = RECENT_COOKIE + '=' + value + '; path=' + recentPath + '; max-age=31536000; SameSite=Lax' +
+        (window.location.protocol === 'https:' ? '; Secure' : '');
+    }
+
+    function showRecent() {
+      if (!recent) return;
+      const list = readRecent();
+      const ul = recent.querySelector('ul');
+      ul.textContent = '';
+      list.forEach(function(term) {
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'search-modal-recent-term';
+        // As text, never as markup: it is whatever was typed
+        button.textContent = term.length > RECENT_MAX_SHOWN ? term.slice(0, RECENT_MAX_SHOWN) + '...' : term;
+        button.title = term;
+        // Into the box, whole. Not searched for yet: that is the Search button's
+        button.addEventListener('click', function() {
+          searchInput.value = term;
+          searchInput.focus();
+        });
+        li.appendChild(button);
+        ul.appendChild(li);
+      });
+      recent.hidden = list.length === 0;
+    }
+
+    if (searchForm) {
+      searchForm.addEventListener('submit', function() {
+        rememberSearch(searchInput.value);
+      });
+    }
+
     // Open modal
     function openSearchModal() {
+      showRecent();
       searchModal.showModal();
       // Focus the input after a small delay to ensure modal is rendered
       setTimeout(function() {

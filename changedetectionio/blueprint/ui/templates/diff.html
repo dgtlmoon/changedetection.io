@@ -22,6 +22,9 @@
 
 
 <div id="diff-header">
+{#- Said before anything of the bar is drawn: with scripting the seven options are a list that drops from "Filters"
+    (diff-overview.js). Left to that script, the bar was drawn once with all of them in a row and then shrank. -#}
+<script>document.getElementById('diff-header').classList.add('diff-filters-js');</script>
 <div id="settings">
     <form class="pure-form " action="{{ url_for("ui.ui_diff.diff_history_page", uuid=uuid) }}" method="GET" id="diff-form">
         <fieldset class="diff-fieldset">

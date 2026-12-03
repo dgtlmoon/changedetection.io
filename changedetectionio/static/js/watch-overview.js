@@ -149,14 +149,8 @@ $(function () {
         // Toggle off if already open
         if ($('#' + rowId).length) {
             $('#' + rowId).remove();
-            $tbody.find('tr:not(.restock-inline-row) td').css('background-color', '');
             return;
         }
-
-        // Freeze row backgrounds so inserting a <tr> doesn't shift nth-child striping
-        var $dataRows = $tbody.find('tr:not(.restock-inline-row)');
-        var bgMap = [];
-        $dataRows.each(function () { bgMap.push($(this).find('td:first').css('background-color')); });
 
         var $r = $(
             '<tr class="restock-inline-row" id="' + rowId + '">' +
@@ -168,9 +162,6 @@ $(function () {
         $r.find('.restock-inline-graph').text(i18n.loadingPriceHistory || 'Loading price history…');
         $r.find('.restock-inline-history-link').attr('href', historyUrl).text(i18n.gotoHistory || 'Goto full history');
         $row.after($r);
-
-        // Re-apply frozen backgrounds so the nth-child parity shift is invisible
-        $dataRows.each(function (i) { $(this).find('td').css('background-color', bgMap[i]); });
 
         function showError() {
             $r.find('.restock-inline-graph').html(
@@ -517,16 +508,8 @@ $(function () {
             // Toggle: remove existing row if already open
             if ($('#' + rowId).length) {
                 $('#' + rowId).remove();
-                $tbody.find('tr:not(.ai-inline-summary-row) td').css('background-color', '');
                 return;
             }
-
-            // Snapshot row backgrounds BEFORE DOM mutation — inserting a <tr> shifts nth-child parity
-            var $dataRows = $tbody.find('tr:not(.ai-inline-summary-row)');
-            var bgMap = [];
-            $dataRows.each(function () {
-                bgMap.push($(this).find('td:first').css('background-color'));
-            });
 
             var $summaryRow = $(
                 '<tr class="ai-inline-summary-row" id="' + rowId + '">' +
@@ -540,11 +523,6 @@ $(function () {
                 '</td></tr>'
             );
             $row.after($summaryRow);
-
-            // Re-apply frozen backgrounds so the nth-child parity shift is invisible
-            $dataRows.each(function (i) {
-                $(this).find('td').css('background-color', bgMap[i]);
-            });
 
             function formatSummary(text) {
                 var sectionRe = /^(Added|Changed|Removed|Updated|New|Deleted)\s*:/i;

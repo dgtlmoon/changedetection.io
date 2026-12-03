@@ -388,7 +388,7 @@ code {
 /* Processor type badges - colors auto-generated from processor names */
 .processor-badge {
   @extend .inline-tag;
-  font-weight: 900;
+  font-weight: normal;
 
   /* Used as a link to filter the watchlist by processor */
   text-decoration: none;

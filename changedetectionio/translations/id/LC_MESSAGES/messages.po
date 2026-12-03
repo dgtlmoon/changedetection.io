@@ -40,6 +40,7 @@ msgstr "Tambahkan monitor perubahan halaman web baru"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "Mulai"
 
@@ -4411,7 +4412,7 @@ msgstr "Nilai kosong tidak diizinkan."
 msgid "Invalid value."
 msgstr "Nilai tidak valid."
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Pantau"
@@ -6290,8 +6291,8 @@ msgid "Search"
 msgstr "Cari"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL, judul atau teks kesalahan"
+msgid "URL, UUID, title or error text"
+msgstr "URL, UUID, judul atau teks kesalahan"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6301,6 +6302,10 @@ msgstr "Masukkan istilah pencarian..."
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "Mencari hanya dalam grup '%(title)s'"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "Pencarian terakhir"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""

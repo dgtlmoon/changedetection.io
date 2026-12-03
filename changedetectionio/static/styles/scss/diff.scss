@@ -49,7 +49,8 @@
   padding: 1em;
   border-radius: 10px;
   margin-bottom: 1em;
-  color: #fff;
+  // The text of whatever is on the page's own background (white unless a skin has a light page)
+  color: var(--color-text-on-page);
   font-size: 0.9rem;
   text-align: center;
 
@@ -374,6 +375,14 @@ body.difference-page {
 
       > select {
         margin: 0;
+      }
+    }
+
+    // A date starts as a number that a script turns into the reader's own date and time, which is far wider:
+    // room for that from the start, so the bar is not drawn narrow and then stretched
+    @media (min-width: 768px) {
+      select.needs-localtime {
+        min-width: 21.5em;
       }
     }
 

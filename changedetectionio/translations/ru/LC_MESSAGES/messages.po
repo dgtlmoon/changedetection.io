@@ -36,8 +36,9 @@ msgstr "Добавить новый контроль обнаружения из
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
-msgstr "Идти"
+msgstr "Вперёд"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 msgid "Enter a URL to get started!"
@@ -4428,7 +4429,7 @@ msgstr "Пустое значение не допускается."
 msgid "Invalid value."
 msgstr "Недопустимое значение."
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Следить"
@@ -6309,8 +6310,8 @@ msgid "Search"
 msgstr "Поиск"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL, заголовок или текст ошибки"
+msgid "URL, UUID, title or error text"
+msgstr "URL, UUID, заголовок или текст ошибки"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6320,6 +6321,10 @@ msgstr "Введите поисковый запрос..."
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "Поиск только в группе '%(title)s'"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "Недавние запросы"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""

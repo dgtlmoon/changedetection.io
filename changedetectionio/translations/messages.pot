@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 20:18+0100\n"
+"POT-Creation-Date: 2026-12-03 21:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -36,6 +36,7 @@ msgstr ""
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr ""
 
@@ -4252,7 +4253,7 @@ msgstr ""
 msgid "Invalid value."
 msgstr ""
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr ""
@@ -6123,7 +6124,7 @@ msgid "Search"
 msgstr ""
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
+msgid "URL, UUID, title or error text"
 msgstr ""
 
 #: changedetectionio/templates/base.html
@@ -6133,6 +6134,10 @@ msgstr ""
 #: changedetectionio/templates/base.html
 #, python-format
 msgid "Searching in current group '%(title)s' only"
+msgstr ""
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
 msgstr ""
 
 #: changedetectionio/templates/edit/include_llm_intent.html

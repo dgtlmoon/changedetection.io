@@ -39,8 +39,9 @@ msgstr "Fügen Sie eine neue Überwachung zur Erkennung von Webseitenänderungen
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
-msgstr "Gehen"
+msgstr "Los"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 msgid "Enter a URL to get started!"
@@ -4474,7 +4475,7 @@ msgstr "Leerer Wert nicht zulässig."
 msgid "Invalid value."
 msgstr "Ungültiger Wert."
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Überwachen"
@@ -6363,8 +6364,8 @@ msgid "Search"
 msgstr "Suchen"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL, Titel oder Fehlertext"
+msgid "URL, UUID, title or error text"
+msgstr "URL, UUID, Titel oder Fehlertext"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6374,6 +6375,10 @@ msgstr "Suchbegriff eingeben..."
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "Suche nur in Gruppe '%(title)s'"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "Letzte Suchen"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""

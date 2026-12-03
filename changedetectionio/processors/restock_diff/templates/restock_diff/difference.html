@@ -2,20 +2,19 @@
 {% block content %}
 
 <div class="box" id="restock-diff">
+    {#- One bar over the tabs, as the From/To bar of a text watch's history: what the page is, and where the
+        product stands now -#}
     <div id="restock-diff-header">
-        <h3 style="margin: 0 0 0.25rem;">{{ _('Price & stock history') }}</h3>
-
+        <h1 id="restock-diff-title">{{ _('Price & stock history') }}</h1>
         {% if restock_latest %}
-        <div id="restock-diff-summary">
+            {% if restock_latest.price is not none %}
+                <span class="restock-latest-price">{{ restock_latest.price|format_price(restock_currency) if restock_latest.price is number else restock_currency ~ restock_latest.price }}</span>
+            {% endif %}
             {% if restock_latest.in_stock is not none %}
                 <span class="restock-badge {{ 'in-stock' if restock_latest.in_stock else 'out-of-stock' }}">
                     {{ _('In stock') if restock_latest.in_stock else _('Out of stock') }}
                 </span>
             {% endif %}
-            {% if restock_latest.price is not none %}
-                <span class="restock-latest-price">{{ restock_latest.price|format_price(restock_currency) if restock_latest.price is number else restock_currency ~ restock_latest.price }}</span>
-            {% endif %}
-        </div>
         {% endif %}
     </div>
 
@@ -35,19 +34,20 @@
 
             {# Full data table, shown by default. Rows are filled by the graph JS from the same
                fetched data; the XLSX export is generated server-side for correct number formats. #}
-            <div id="restock-history-table-wrap" style="margin-top: 1.2rem;">
+            <div id="restock-history-table-wrap">
                 <div class="restock-table-toolbar">
-                    <strong>{{ _('Price history') }}</strong>
+                    <h2>{{ _('Price history') }}</h2>
                     <a href="{{ url_for('ui.ui_diff.diff_history_page_processor_export', uuid=uuid) }}"
-                       class="pure-button button-secondary button-xsmall">{{ _('Download as XLSX') }}</a>
+                       class="pure-button button-secondary restock-download-xlsx">{{ _('Download as XLSX') }}</a>
                 </div>
                 <table class="pure-table" id="restock-history-table">
                     <thead>
                         <tr>
                             {# TRANSLATORS: 'When' is a date/time column header, not the question word #}
-                            <th>{{ pgettext('datetime', 'When') }}</th>
-                            <th>{{ _('Stock') }}</th>
-                            <th>{{ _('Price') }}</th>
+                            {#- Each heading sorts the rows by it, in the page (restock-price-graph.js): newest first as it arrives -#}
+                            <th data-sort="when" aria-sort="descending"><button type="button">{{ pgettext('datetime', 'When') }}</button></th>
+                            <th data-sort="stock"><button type="button">{{ _('Stock') }}</button></th>
+                            <th data-sort="price"><button type="button">{{ _('Price') }}</button></th>
                         </tr>
                     </thead>
                     <tbody></tbody>

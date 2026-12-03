@@ -38,6 +38,7 @@ msgstr "新しいウェブページ変更検知ウォッチを追加"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "移動"
 
@@ -4283,7 +4284,7 @@ msgstr "空の値は許可されていません。"
 msgid "Invalid value."
 msgstr "無効な値です。"
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "ウォッチする"
@@ -6171,8 +6172,8 @@ msgid "Search"
 msgstr "検索"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL、タイトル、エラーテキスト"
+msgid "URL, UUID, title or error text"
+msgstr "URL、UUID、タイトル、エラーテキスト"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6182,6 +6183,10 @@ msgstr "検索語を入力..."
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "グループ「%(title)s」内のみを検索"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "最近の検索"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""

@@ -38,6 +38,7 @@ msgstr "Adicionar um novo monitoramento de detecção de mudança de página"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "Ir"
 
@@ -4359,7 +4360,7 @@ msgstr "Valor vazio não permitido."
 msgid "Invalid value."
 msgstr "Valor inválido."
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Monitorar"
@@ -6232,8 +6233,8 @@ msgid "Search"
 msgstr "Pesquisar"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL, título ou texto de erro"
+msgid "URL, UUID, title or error text"
+msgstr "URL, UUID, título ou texto de erro"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6243,6 +6244,10 @@ msgstr "Digite o termo de busca..."
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "Buscando apenas no grupo '%(title)s'"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "Pesquisas recentes"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""
