@@ -142,8 +142,21 @@ class fetcher(Fetcher):
                                     verify=False,
                                     allow_redirects=False)
 
-                # Manually follow redirects so each hop's resolved IP can be validated,
-                # preventing SSRF via an open redirect on a public host.
+                # Why redirects are followed here, by hand, and not by the HTTP client (allow_redirects=False above
+                # and below):
+                #
+                # 1. The HTTP client follows a redirect without anyone seeing where it goes. A public site could
+                #    answer "302 Location: http://169.254.169.254/..." (or a LAN address) and the watch would
+                #    fetch it (CVE-2026-27696). So each hop is read from the Location header, its address is
+                #    checked like the watch's own URL, and only then requested.
+                #
+                # 2. Taking this over from the HTTP client also took over what it did on the way: it dropped
+                #    Authorization when a redirect went to another host. It never dropped Cookie or a custom
+                #    header (an API key). A watch's headers are a login for the site of its URL, so when a hop
+                #    leaves that site only the headers of headers_for_another_site() go along, and they stay off
+                #    for the hops after it. A redirect within the site keeps them all.
+                #
+                # Redirects are always followed, there is no setting for it. Every hop after the first is a GET.
                 current_url = url
                 hop_headers = request_headers
                 for _ in range(10):
