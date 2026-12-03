@@ -55,6 +55,29 @@ def test_favicon(client, live_server, measure_memory_usage, datastore_path):
     res = client.get(url_for('static_content', group='js', filename='../styles/styles.css'))
     assert res.status_code != 200
 
+def test_svg_favicon_is_served_sandboxed(client, live_server, measure_memory_usage, datastore_path):
+    """A favicon is the watched site's file, served from our origin. An SVG one can hold script that would run
+    when its address is opened as a page: both the UI's and the API's answer say sandbox, and nosniff."""
+    import base64
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><script>fetch("/settings")</script></svg>'
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    datastore.data['watching'][uuid].bump_favicon(url="favicon.svg", favicon_base_64=base64.b64encode(svg).decode(),
+                                                  mime_type='image/svg+xml')
+    api_key = datastore.data['settings']['application'].get('api_access_token')
+
+    for res in (client.get(url_for('static_content', group='favicon', filename=uuid)),
+                client.get(url_for('watchfavicon', uuid=uuid), headers={'x-api-key': api_key})):
+        assert res.status_code == 200
+        assert res.data == svg
+        assert res.headers['Content-Type'].startswith('image/svg+xml')
+        csp = res.headers['Content-Security-Policy']
+        assert 'sandbox' in csp and "default-src 'none'" in csp
+        assert res.headers['X-Content-Type-Options'] == 'nosniff'
+
+    delete_all_watches(client)
+
+
 def test_favicon_inline_data_uri(client, live_server, measure_memory_usage, datastore_path):
     """
     bump_favicon() must handle a data URI as the url parameter.

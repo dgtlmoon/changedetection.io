@@ -1391,7 +1391,8 @@ def changedetection_app(config=None, datastore_o=None):
                 response.headers['Cache-Control'] = (
                     'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
                 )
-                return response
+                from changedetectionio.favicon_utils import harden_favicon_response
+                return harden_favicon_response(response)
 
         if group == 'visual_selector_data':
             # Could be sensitive, follow password requirements
