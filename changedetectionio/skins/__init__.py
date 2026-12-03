@@ -57,8 +57,14 @@ markup, which is free to change between versions - the variables are what a skin
 
 Every skin comes from a plugin that points at a directory of them with the `register_skins`
 hook. The app is the first such plugin: register_skins() at the end of this file offers
-`<datastore>/skins/`, exactly as a package from PyPI offers its own directory. It goes first, so a
-file in the datastore with the same id as a package's takes its place.
+`<datastore>/skins/`, exactly as a package from PyPI offers its own directory.
+
+A file in the datastore with the same id as a package's skin (or as default.yml, the default look's own
+switches) is laid over it, it does not replace it: what the datastore's file names wins, everything it
+leaves out stays as the package has it. So `<datastore>/skins/default.yml` or `<datastore>/skins/<that-skin>.yml`
+is where an install changes a few things of a look it did not make, starting from a copy or from three lines.
+Only its values are taken (tokens, light, dark, layout, name, description): the fonts, images and stylesheet
+stay the package's own, see _skin_files().
 
 PyYAML is imported inside load_skin(): with no skin selected (the default) it is never loaded.
 """
@@ -234,18 +240,29 @@ def _skins_dirs():
     return get_plugin_skin_directories()
 
 
+def _skin_files(skin_id):
+    """(the skin's file, the datastore's file laid over it or None). (None, None): no such skin.
+
+    The skin's file is the one a package brings (or ours, for default.yml), and its folder is where its fonts,
+    images and stylesheet are served from. A file of the same id in the datastore's skins folder is then only
+    laid over it. With no package behind it, the datastore's file is the skin itself.
+    Never builds a path from a bad id.
+    """
+    if not isinstance(skin_id, str) or not SKIN_ID_RE.match(skin_id):
+        return None, None
+    found = [path for path in (os.path.join(directory, f'{skin_id}.yml') for directory in _skins_dirs()) if os.path.isfile(path)]
+    if skin_id == DEFAULT_SKIN_ID and os.path.isfile(_DEFAULT_SKIN_FILE):
+        found.append(_DEFAULT_SKIN_FILE)
+    own = [path for path in found if _is_datastore_skin(path)]
+    brought = [path for path in found if not _is_datastore_skin(path)]
+    if brought:
+        return brought[0], (own[0] if own else None)
+    return (own[0] if own else None), None
+
+
 def skin_path(skin_id):
     """Path of the skin's file, or None when there is no such skin. Never builds a path from a bad id."""
-    if not isinstance(skin_id, str) or not SKIN_ID_RE.match(skin_id):
-        return None
-    for directory in _skins_dirs():
-        path = os.path.join(directory, f'{skin_id}.yml')
-        if os.path.isfile(path):
-            return path
-    # After everyone else's: a default.yml in the datastore takes the place of ours
-    if skin_id == DEFAULT_SKIN_ID and os.path.isfile(_DEFAULT_SKIN_FILE):
-        return _DEFAULT_SKIN_FILE
-    return None
+    return _skin_files(skin_id)[0]
 
 
 def _is_datastore_skin(path):
@@ -265,11 +282,33 @@ def known_tokens():
         return set(re.findall(r'--([a-z0-9-]+)\s*:', f.read()))
 
 
+# What a datastore's file laid over a package's skin changes. The rest (fonts, brand, stylesheet) names files,
+# and those are the package's
+_LAID_OVER_VALUES = ('tokens', 'light', 'dark', 'layout')
+_LAID_OVER_TEXTS = ('name', 'description')
+
+
 def load_skin(skin_id):
-    """Read and check a skin. Returns its dict, or raises SkinError saying what is wrong with it."""
-    path = skin_path(skin_id)
+    """Read and check a skin. Returns its dict, or raises SkinError saying what is wrong with it.
+
+    With a file of the same id in the datastore laid over it (see _skin_files()): both are checked, each
+    as a skin file of its own, and the datastore's values go on top.
+    """
+    path, laid_over = _skin_files(skin_id)
     if not path:
         raise SkinError(f"No skin '{skin_id}'")
+    skin = _load_skin_file(skin_id, path)
+    if laid_over:
+        ours = _load_skin_file(skin_id, laid_over, laid_over=True)
+        for section in _LAID_OVER_VALUES:
+            skin[section] = {**(skin.get(section) or {}), **(ours.get(section) or {})}
+        for text in _LAID_OVER_TEXTS:
+            if ours.get(text):
+                skin[text] = ours[text]
+    return skin
+
+
+def _load_skin_file(skin_id, path, laid_over=False):
     if os.path.getsize(path) > MAX_SKIN_BYTES:
         raise SkinError(f"{skin_id}: larger than {MAX_SKIN_BYTES} bytes")
 
@@ -291,7 +330,8 @@ def load_skin(skin_id):
     if skin['id'] != skin_id:
         raise SkinError(f"{skin_id}: id '{skin['id']}' does not match the file name")
 
-    if skin.get('stylesheet') and _is_datastore_skin(path):
+    # Laid over a package's skin its `stylesheet` line is not used at all (a copy of the package's file has one)
+    if skin.get('stylesheet') and _is_datastore_skin(path) and not laid_over:
         raise SkinError(f"{skin_id}: stylesheet: only a skin from an installed package can bring a stylesheet, "
                         f"one in the datastore's skins folder is colours, sizes and fonts")
 
@@ -517,12 +557,16 @@ def _stylesheet_error(path, mtime_ns, size):
 
 
 def skin_etag(skin_id):
-    """Changes when the skin's file changes. From stat() alone, so a 304 costs no parsing. None: no such skin."""
-    path = skin_path(skin_id)
+    """Changes when the skin's file changes, or the datastore's file laid over it. From stat() alone, so a
+    304 costs no parsing. None: no such skin."""
+    path, laid_over = _skin_files(skin_id)
     if not path:
         return None
-    st = os.stat(path)
-    return f'{skin_id}-{st.st_mtime_ns:x}-{st.st_size:x}'
+    etag = skin_id
+    for file in filter(None, (path, laid_over)):
+        st = os.stat(file)
+        etag += f'-{st.st_mtime_ns:x}-{st.st_size:x}'
+    return etag
 
 
 def available_skins():
@@ -552,7 +596,7 @@ def available_skins():
 def register_skins():
     """The datastore's own skins folder, offered through the same hook as everyone else's.
 
-    Registered as 'builtin_skins' (see pluggy_interface.get_plugin_skin_directories). tryfirst, so
-    a skin dropped into the datastore wins over a package's skin of the same id.
+    Registered as 'builtin_skins' (see pluggy_interface.get_plugin_skin_directories). A file here with the
+    id of a package's skin is laid over that skin, see _skin_files().
     """
     return os.path.join(_datastore_path, 'skins') if _datastore_path else None

@@ -41,14 +41,20 @@ def test_the_app_is_its_own_first_skins_plugin(tmp_path):
     assert skins.available_skins() == []
 
 
-def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
-    """A package offers skins with the register_skins hook, a datastore file of the same id replaces it."""
+def test_skins_from_a_plugin_and_the_datastore_is_laid_over_it(tmp_path, monkeypatch):
+    """A package offers skins with the register_skins hook. A datastore file of the same id is laid over it:
+    what it names wins, what it leaves out stays the package's, and the package's files stay the package's."""
     from changedetectionio import pluggy_interface
     from changedetectionio.plugin_api import hookimpl
 
     package_dir = tmp_path / 'package'
     package_dir.mkdir()
-    (package_dir / 'theirs.yml').write_text('id: theirs\nname: From a package\nskin_format: 1\n')
+    (package_dir / 'theirs.yml').write_text(
+        'id: theirs\nname: From a package\nskin_format: 1\nstylesheet: skin.css\n'
+        'tokens:\n  common-round-border: 12px\n  size-unread-dot: 5px\nlight:\n  color-background-page: "#111111"\n'
+        'layout:\n  button_icons: true\n  watchlist_url_under_title: true\n')
+    (package_dir / 'theirs').mkdir()
+    (package_dir / 'theirs' / 'skin.css').write_text('html[data-skin="theirs"] .box { margin: 0 }\n')
     datastore_path = tmp_path / 'datastore'
     datastore_path.mkdir()
     skins.use_datastore(str(datastore_path))
@@ -66,8 +72,42 @@ def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
         write_skin(str(datastore_path), 'mine', MINIMAL)
         assert skins.available_skins() == [('theirs', 'From a package'), ('mine', 'Mine')]
         os.unlink(os.path.join(datastore_path, 'skins', 'mine.yml'))
-        write_skin(str(datastore_path), 'theirs', 'id: theirs\nname: My own\nskin_format: 1\n')
+
+        package_file = str(package_dir / 'theirs.yml')
+        assert skins.skin_path('theirs') == package_file
+        before = skins.skin_etag('theirs')
+
+        # Three lines and what is changed, the rest is the package's
+        write_skin(str(datastore_path), 'theirs',
+                   'id: theirs\nname: My own\nskin_format: 1\ntokens:\n  size-unread-dot: 9px\ndark:\n  color-background-page: "#222222"\n'
+                   'layout:\n  button_icons: false\n')
         assert skins.available_skins() == [('theirs', 'My own')]
+        skin = skins.load_skin('theirs')
+        assert skin['tokens'] == {'common-round-border': '12px', 'size-unread-dot': '9px'}
+        assert skin['light'] == {'color-background-page': '#111111'}
+        assert skin['dark'] == {'color-background-page': '#222222'}
+        assert skin['layout'] == {'button_icons': False, 'watchlist_url_under_title': True}
+        assert skins.skin_layout('theirs') == dict(DEFAULT_SWITCHES, button_icons=False, watchlist_url_under_title=True)
+        # Its files are still the package's, and a change of either file is a change of the skin
+        assert skin['stylesheet'] == 'skin.css'
+        assert skins.skin_path('theirs') == package_file
+        assert skins.skin_asset_path('theirs', 'skin.css')[0] == str(package_dir / 'theirs')
+        assert skins.skin_etag('theirs') != before
+
+        # A copy of the package's whole file is fine there too: its stylesheet line is the package's business
+        write_skin(str(datastore_path), 'theirs', (package_dir / 'theirs.yml').read_text().replace('12px', '2px'))
+        assert skins.load_skin('theirs')['tokens']['common-round-border'] == '2px'
+        assert skins.skin_asset_path('theirs', 'skin.css')[0] == str(package_dir / 'theirs')
+
+        # What it says is checked like any skin's, and a mistake there is the skin's mistake
+        write_skin(str(datastore_path), 'theirs', 'id: theirs\nname: My own\nskin_format: 1\ntokens:\n  not-a-variable: 1px\n')
+        with pytest.raises(skins.SkinError):
+            skins.load_skin('theirs')
+
+        # With no package behind it a datastore file is a skin of its own, and brings no stylesheet
+        write_skin(str(datastore_path), 'mine', MINIMAL + 'stylesheet: skin.css\n')
+        with pytest.raises(skins.SkinError):
+            skins.load_skin('mine')
     finally:
         pluggy_interface.plugin_manager.unregister(plugin)
 
@@ -385,18 +425,23 @@ def test_layout_declarations_that_are_refused(tmp_path, layout):
 
 
 def test_default_looks_file_is_not_a_skin_to_pick_and_the_datastore_copy_wins(tmp_path):
-    """default.yml ships with the app, a copy in the datastore takes its place, and neither is listed."""
-    assert skins.skin_path('default') == os.path.join(os.path.dirname(skins.__file__), 'default.yml')
+    """default.yml ships with the app, one in the datastore is laid over it, and neither is listed."""
+    shipped = os.path.join(os.path.dirname(skins.__file__), 'default.yml')
+    assert skins.skin_path('default') == shipped
     assert skins.load_skin('default')['layout'] == DEFAULT_SWITCHES
     assert 'default' not in dict(skins.available_skins())
 
     write_skin(tmp_path, 'default', 'id: default\nname: Default\nskin_format: 1\nlayout:\n  button_icons: true\n')
-    assert skins.skin_path('default') == os.path.join(str(tmp_path), 'skins', 'default.yml')
-    assert skins.skin_layout() == {'button_icons': True}
+    # Only what it names changes
+    assert skins.skin_path('default') == shipped
+    assert skins.skin_layout() == dict(DEFAULT_SWITCHES, button_icons=True)
     assert 'default' not in dict(skins.available_skins())
     # A selected skin starts from it
-    write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: true\n')
-    assert skins.skin_layout('mine') == {'button_icons': True, 'watchlist_status_column': True}
+    write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: false\n')
+    assert skins.skin_layout('mine') == dict(DEFAULT_SWITCHES, button_icons=True, watchlist_status_column=False)
+    # ... and an install can take the Status column away for itself without a skin
+    write_skin(tmp_path, 'default', 'id: default\nname: Default\nskin_format: 1\nlayout:\n  watchlist_status_column: false\n')
+    assert skins.skin_layout() == dict(DEFAULT_SWITCHES, watchlist_status_column=False)
 
 
 def test_layout_follows_the_file(tmp_path):
