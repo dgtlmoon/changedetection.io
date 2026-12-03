@@ -538,7 +538,10 @@ def is_safe_valid_url(test_url):
         _cache = None  # No app context
 
     allow_file_access = strtobool(os.getenv('ALLOW_FILE_URI', 'false'))
-    safe_protocol_regex = '^(http|https|ftp|file):' if allow_file_access else '^(http|https|ftp):'
+    # Only what a fetcher can load. Another scheme (ftp:// with a fetcher that takes it, say) is the operator's
+    # to allow, with SAFE_PROTOCOL_REGEX
+    # `requests` itself (plain fetcher) doesnt support ftp:// anyway
+    safe_protocol_regex = '^(http|https|file):' if allow_file_access else '^(http|https):'
 
     # See https://github.com/dgtlmoon/changedetection.io/issues/1358
 
@@ -576,7 +579,7 @@ def is_safe_valid_url(test_url):
     # Be sure the protocol is safe (no file, etcetc)
     pattern = re.compile(os.getenv('SAFE_PROTOCOL_REGEX', safe_protocol_regex), re.IGNORECASE)
     if not pattern.match(test_url.strip()):
-        logger.warning(f'URL "{test_url}" is not safe, aborting.')
+        logger.warning(f'URL "{test_url}" is not safe, aborting. (The schemes that are allowed can be set with SAFE_PROTOCOL_REGEX)')
         return False
 
     # If hosts that only contain alphanumerics are allowed ("localhost" for example)
