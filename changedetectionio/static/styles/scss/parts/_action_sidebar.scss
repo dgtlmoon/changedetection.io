@@ -124,7 +124,8 @@ ul.action-sidebar-list {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  // Rows nearly touch: 40px of row every 44px, the hover pill of one never meets the next
+  gap: 4px;
 }
 
 // Footer list (status counters, live spark, version) sits at the bottom of the
