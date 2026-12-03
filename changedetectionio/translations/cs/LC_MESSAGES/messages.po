@@ -6137,7 +6137,7 @@ msgstr "Sdílet tento odkaz:"
 msgid "Real-time updates offline"
 msgstr "Aktualizace v reálném čase offline"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Vyberte Jazyk"
 

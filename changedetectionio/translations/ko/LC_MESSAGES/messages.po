@@ -6098,7 +6098,7 @@ msgstr "이 링크를 공유하세요:"
 msgid "Real-time updates offline"
 msgstr "실시간 업데이트 오프라인"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "언어 선택"
 

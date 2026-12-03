@@ -6169,7 +6169,7 @@ msgstr ""
 msgid "Real-time updates offline"
 msgstr "Оновлення в реальному часі вимкнено"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Обрати мову"
 

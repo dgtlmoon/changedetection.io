@@ -6123,7 +6123,7 @@ msgstr "このリンクを共有:"
 msgid "Real-time updates offline"
 msgstr "リアルタイム更新オフライン"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "言語を選択"
 

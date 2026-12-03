@@ -6075,7 +6075,7 @@ msgstr ""
 msgid "Real-time updates offline"
 msgstr ""
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr ""
 

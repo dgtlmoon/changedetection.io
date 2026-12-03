@@ -6082,7 +6082,7 @@ msgstr "分享此链接："
 msgid "Real-time updates offline"
 msgstr "实时更新离线"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "选择语言"
 

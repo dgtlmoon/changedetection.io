@@ -326,3 +326,8 @@ $current-diff-url-fade: 2.5em;
     }
   }
 }
+
+// The gap between a top menu item's icon and its words (menu.html, shared with the mobile drawer which sets its own)
+.menu-item-label {
+  margin-left: 0.28em;
+}

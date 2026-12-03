@@ -6242,7 +6242,7 @@ msgstr "Bagikan tautan ini:"
 msgid "Real-time updates offline"
 msgstr "Pembaruan realtime offline"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Pilih Bahasa"
 

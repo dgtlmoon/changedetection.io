@@ -6183,7 +6183,7 @@ msgstr ""
 msgid "Real-time updates offline"
 msgstr "Atualizações em tempo real offline"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Selecionar Idioma"
 

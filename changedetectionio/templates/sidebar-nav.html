@@ -53,7 +53,7 @@
                and kept in sync live by realtime.js (general_stats_update). #}
             <span class="action-badge action-badge--count js-unread-count"
                   title="{{ _('Unread changes') }}"
-                  {% if not unread_changes_count %}style="display: none"{% endif %}>{{ unread_changes_count|default(0)|format_int_locale }}</span>
+                  {% if not unread_changes_count %}style="display: none"{% endif %}>{{ unread_changes_count|default(0)|format_count_capped }}</span>
         </a>
     </li>
     <li class="action-sidebar-li">
@@ -99,7 +99,9 @@
            title="{{ _('Queue') }}">
             <i data-feather="list" class="action-icon"></i>
             <span class="action-label">{{ _('Queue') }}</span>
-            <span class="action-badge action-badge--count  queue-size-int">{{ queue_size }}</span>
+            {#- Hidden at 0 like the unread count, kept in step by realtime.js (queue_size) #}
+            <span class="action-badge action-badge--count  queue-size-int"
+                  {% if not queue_size %}style="display: none"{% endif %}>{{ queue_size|format_count_capped }}</span>
         </a>
     </li>
     <li class="action-sidebar-li">
@@ -110,7 +112,7 @@
             <span class="action-label">{{ _('Notifications') }}</span>
             {#- Notifications that failed since the activity list was last opened, see /settings/notifications/queue #}
             {%- if notification_failed_count %}
-            <span class="action-badge action-badge--count action-badge--failed" id="notification-failed-count" title="{{ _('Failed notifications') }}">{{ notification_failed_count|format_int_locale }}</span>
+            <span class="action-badge action-badge--count action-badge--failed" id="notification-failed-count" title="{{ _('Failed notifications') }}">{{ notification_failed_count|format_count_capped }}</span>
             {%- endif %}
         </a>
     </li>
@@ -150,7 +152,7 @@
     <li class="action-sidebar-divider" aria-hidden="true"></li>
 
     <li class="action-sidebar-li" id="checking-now-stats-sidebar">
-        <a href="{{ url_for('ui.ui_queue.queue_page') }}" class="action-sidebar-item">{{ _('Checking now') }}:&nbsp;<span class="checking-now-int">{{ checking_now_size }}</span></a>
+        <a href="{{ url_for('ui.ui_queue.queue_page') }}" class="action-sidebar-item" title="{{ _('Checking now') }}"><span class="checking-now-label">{{ _('Checking now') }}:&nbsp;</span><span class="checking-now-int">{{ checking_now_size }}</span></a>
     </li>
     {% if socket_io_enabled %}
     <li class="action-sidebar-li action-sidebar-li--spark" aria-hidden="true" id="live-queue-line">
