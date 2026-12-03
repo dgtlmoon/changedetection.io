@@ -32,7 +32,7 @@ def selected_groups(datastore, args):
     `?tag=` in the address decides, and is remembered (once per group, ?tag=a&tag=b for several, with
     ?tag_match=all for "in every one of them" instead of "in any of them"). An empty ?tag= is "All" and forgets
     it. Without ?tag the remembered groups apply, so the logo, a saved watch or a bulk action all come back to
-    the groups that were open. ?tag=_none ("None") is [NO_GROUP], remembered the same way.
+    the groups that were open. ?tag=_none ("No group") is [NO_GROUP], remembered the same way.
 
     For the pages of the UI only: the API, RSS and MCP take what they are given and remember nothing.
     """

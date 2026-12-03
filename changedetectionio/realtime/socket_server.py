@@ -618,7 +618,7 @@ def init_socketio(app, datastore):
         watching = socketio.datastore.data['watching']
         # A watch list says which group it is filtered by and gets the rendered rows for that, see watch_row_room()
         rows_for = (data or {}).get('rows_for_tag')
-        # "None" has no group for the rows to link back to, they are the same as the whole list's
+        # "No group" has no group for the rows to link back to, they are the same as the whole list's
         if rows_for == NO_GROUP:
             rows_for = ''
         if rows_for is not None and not (isinstance(rows_for, str) and (rows_for == '' or rows_for in socketio.datastore.data['settings']['application']['tags'])):

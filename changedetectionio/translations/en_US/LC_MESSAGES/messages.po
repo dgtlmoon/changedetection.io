@@ -3691,7 +3691,7 @@ msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgctxt "group filter"
-msgid "None"
+msgid "No group"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html

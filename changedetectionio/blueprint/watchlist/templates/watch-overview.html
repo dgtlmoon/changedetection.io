@@ -237,7 +237,7 @@ window.watchOverviewI18n = {
         <div id="tag-lister" class="{% if active_tag_uuids %}active-tag{% endif %}" data-groups="{{ active_tag_uuids|join(',') }}">
             <a id="tag-all" href="{{ filter_url(tag=None) }}" class="pure-button button-tag {{'active' if not active_tag_uuids }}">{{ _('All') }}</a>
             {%- set no_group_open = no_group in active_tag_uuids %}
-            <a id="tag-none" href="{{ filter_url(tag=no_group) }}" class="pure-button button-tag {{'active' if no_group_open }}">{{ pgettext('group filter', 'None') }}</a>
+            <a id="tag-none" href="{{ filter_url(tag=no_group) }}" class="pure-button button-tag {{'active' if no_group_open }}">{{ pgettext('group filter', 'No group') }}</a>
             <!-- tag list -->
             {%- for uuid, tag in tags -%}
                 {%- if tag != "" -%}

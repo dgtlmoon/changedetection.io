@@ -3705,8 +3705,8 @@ msgstr "全部"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgctxt "group filter"
-msgid "None"
-msgstr ""
+msgid "No group"
+msgstr "無群組"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Also show this group"

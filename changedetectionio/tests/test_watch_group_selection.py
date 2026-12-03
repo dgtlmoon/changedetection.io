@@ -197,17 +197,17 @@ def test_no_group_filter(client, live_server, measure_memory_usage, datastore_pa
     outside = _add_watch(live_server, 'outside', [])
     only_a_deleted_group = _add_watch(live_server, 'orphan', ['no-longer-there'])
 
-    # "None" is right after "All"
+    # "No group" is right after "All"
     soup = _page(client)
     assert [a['id'] for a in soup.select('#tag-lister > a')] == ['tag-all', 'tag-none']
 
     soup = BeautifulSoup(client.get(soup.select_one('#tag-none')['href']).data, 'html.parser')
-    assert _open_groups(soup) == ['None']
+    assert _open_groups(soup) == ['No group']
     assert _listed(soup) == {outside, only_a_deleted_group}
-    assert not soup.select('#tag-lister a.tag-add'), "A group can't be added to \"None\""
+    assert not soup.select('#tag-lister a.tag-add'), "A group can't be added to \"No group\""
 
     # Remembered like a group, also for the bulk actions and the page to add a watch
-    assert _open_groups(_page(client)) == ['None']
+    assert _open_groups(_page(client)) == ['No group']
     assert set(client.get(url_for('watchlist.uuids')).json['uuids']) == {outside, only_a_deleted_group}
     assert client.get(url_for('add_watch_ui.add_watch_ui_index'), follow_redirects=True).status_code == 200
 
