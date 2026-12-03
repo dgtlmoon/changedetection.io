@@ -2297,6 +2297,10 @@ msgid ""
 msgstr "「摺疊式圖示列」可保持左側導覽列精簡，並在滑鼠懸停時顯示標籤；「一律展開」則讓標籤保持可見。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "介面的顏色與尺寸。外觀是資料目錄中「skins」資料夾裡的 YAML 檔案。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "提示"
 
@@ -2827,10 +2831,6 @@ msgstr "無法載入「{}」處理器，可能缺少處理器外掛程式。"
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "系統設定預設值"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "預設值"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4612,6 +4612,15 @@ msgstr "精簡格式（1 分鐘前）"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "導覽側邊欄"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "外觀"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "預設值"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

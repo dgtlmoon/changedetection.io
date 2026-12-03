@@ -2450,6 +2450,10 @@ msgstr ""
 "„Immer ausgeklappt“ lässt sie sichtbar."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "Farben und Größen der Oberfläche. Ein Skin ist eine YAML-Datei im Ordner „skins“ des Datenverzeichnisses."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "Tipp"
 
@@ -3002,10 +3006,6 @@ msgstr "Prozessor „{}“ konnte nicht geladen werden, möglicherweise fehlt da
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "Systemstandard"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "Standard"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4827,6 +4827,15 @@ msgstr "Kurz (vor 1 Min.)"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Navigationsleiste"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "Skin"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "Standard"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

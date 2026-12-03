@@ -2296,6 +2296,10 @@ msgid ""
 msgstr "“折叠图标栏”让左侧导航保持窄小，鼠标悬停时显示标签；“始终展开”则让标签一直可见。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "界面的颜色和尺寸。皮肤是数据目录中“skins”文件夹里的 YAML 文件。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "提示"
 
@@ -2826,10 +2830,6 @@ msgstr "无法加载“{}”处理器，可能缺少处理器插件。"
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "系统设置默认值"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "默认"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4610,6 +4610,15 @@ msgstr "短（1 分前）"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "导航侧边栏"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "皮肤"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "默认"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

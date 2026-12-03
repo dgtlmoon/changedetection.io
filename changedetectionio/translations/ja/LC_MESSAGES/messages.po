@@ -2309,6 +2309,10 @@ msgid ""
 msgstr "「折りたたみアイコンレール」は左ナビを細く保ち、マウスオーバーでラベルを表示します。「常に展開」はラベルを常時表示します。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "インターフェースの色とサイズ。スキンはデータディレクトリの「skins」フォルダーにある YAML ファイルです。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "ヒント"
 
@@ -2842,10 +2846,6 @@ msgstr "「{}」プロセッサーを読み込めませんでした。プロセ�
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "システム設定のデフォルト"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "デフォルト"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4636,6 +4636,15 @@ msgstr "短形式（1m前）"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "ナビゲーションサイドバー"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "スキン"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "デフォルト"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

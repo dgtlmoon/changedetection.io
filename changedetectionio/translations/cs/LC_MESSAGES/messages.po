@@ -2328,6 +2328,10 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "Barvy a velikosti rozhraní. Vzhled je soubor YAML ve složce „skins“ v datovém adresáři."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "Tip"
 
@@ -2868,10 +2872,6 @@ msgstr "Nelze načíst '{}' procesor, zásuvný modul procesoru nejspíše chyb�
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "Výchozí systémová nastavení"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "Výchozí"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4667,6 +4667,15 @@ msgstr ""
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "Vzhled"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "Výchozí"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

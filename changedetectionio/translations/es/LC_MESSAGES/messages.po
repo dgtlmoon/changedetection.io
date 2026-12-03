@@ -2390,6 +2390,10 @@ msgstr ""
 "ratón por encima; “Siempre expandida” mantiene las etiquetas visibles."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "Colores y tamaños de la interfaz. Una apariencia es un archivo YAML en la carpeta «skins» del directorio de datos."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "Consejo"
 
@@ -2938,10 +2942,6 @@ msgstr "No se pudo cargar el procesador '{}'; es posible que falte el complement
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "Configuración predeterminada del sistema"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr ""
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4752,6 +4752,15 @@ msgstr "Corto (hace 1 min)"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Barra lateral de navegación"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "Apariencia"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

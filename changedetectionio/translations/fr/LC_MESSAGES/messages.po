@@ -2449,6 +2449,12 @@ msgstr ""
 " garde les libellés visibles."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr ""
+"Couleurs et tailles de l'interface. Un habillage est un fichier YAML dans le dossier « skins » du répertoire de "
+"données."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "Astuce"
 
@@ -2997,10 +3003,6 @@ msgstr "Impossible de charger le processeur '{}', le plugin est peut-être manqu
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "Défaut du système"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "Par défaut"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4819,6 +4821,15 @@ msgstr "Court (il y a 1min)"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Barre latérale"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "Habillage"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "Par défaut"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

@@ -2309,6 +2309,10 @@ msgid ""
 msgstr "\"접힌 아이콘 레일\"은 왼쪽 내비게이션을 좁게 유지하고 마우스를 올리면 레이블을 보여 줍니다. \"항상 펼침\"은 레이블을 계속 표시합니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "인터페이스의 색상과 크기입니다. 스킨은 데이터 디렉터리의 \"skins\" 폴더에 있는 YAML 파일입니다."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "팁"
 
@@ -2843,10 +2847,6 @@ msgstr "'{}' 프로세서를 불러올 수 없습니다. 프로세서 플러그�
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "시스템 설정 기본값"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "기본값"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4626,6 +4626,15 @@ msgstr "짧게 (1m ago)"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "내비게이션 사이드바"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "스킨"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "기본값"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

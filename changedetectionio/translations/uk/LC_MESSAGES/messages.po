@@ -2347,6 +2347,10 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "Кольори та розміри інтерфейсу. Оформлення — це файл YAML у теці «skins» каталогу даних."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "Порада"
 
@@ -2889,10 +2893,6 @@ msgstr "Не вдалося завантажити процесор '{}', мож
 
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
-msgstr ""
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/edit.py
@@ -4698,6 +4698,15 @@ msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "Оформлення"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
 msgstr ""
 
 #: changedetectionio/forms.py

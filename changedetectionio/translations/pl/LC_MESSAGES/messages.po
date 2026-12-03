@@ -2447,6 +2447,10 @@ msgstr ""
 "kursorem; opcja „Zawsze rozwinięty” sprawia, że etykiety są zawsze widoczne."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgstr "Kolory i rozmiary interfejsu. Skórka to plik YAML w folderze „skins” katalogu danych."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "Wskazówka"
 
@@ -2998,10 +3002,6 @@ msgstr "Nie udało się załadować procesora „{}” — prawdopodobnie brakuj
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "Domyślne ustawienia systemowe"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "Domyślnie"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -4820,6 +4820,15 @@ msgstr "Krótki (1 minuta temu)"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Pasek nawigacyjny"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "Skórka"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "Domyślnie"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

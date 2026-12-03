@@ -1,0 +1,41 @@
+# The id is the file name, and what ends up as <html data-skin="..."> while the skin is selected.
+id: example-high-contrast
+name: High contrast (example)
+description: Black on white and white on black, square corners.
+skin_format: 1
+
+# Each key is a CSS variable of the app without its leading "--", the full list is in
+# static/styles/scss/parts/_variables.scss. A value is a colour, a size, a shadow or var(--another-one).
+# Quote colours: a bare # starts a YAML comment.
+
+# Both light and dark mode
+tokens:
+  common-round-border: 2px
+
+# Light mode only
+light:
+  color-background-page: "#ffffff"
+  color-background-gradient-first: "#ffffff"
+  color-background-gradient-second: "#ffffff"
+  color-background-gradient-third: "#ffffff"
+  color-text: "#000000"
+  color-text-on-page: "#000000"
+  color-border-on-page: "#000000"
+  color-text-menu-heading: "#000000"
+  color-link: "#0000cc"
+  color-background-button-primary: "#000000"
+  color-border-input: "#000000"
+  color-border-table-cell: "#000000"
+
+# Dark mode only
+dark:
+  color-background-page: "#000000"
+  color-background-gradient-first: "#000000"
+  color-background-gradient-second: "#000000"
+  color-background-gradient-third: "#000000"
+  color-background: "#000000"
+  color-table-background: "#000000"
+  color-text: "#ffffff"
+  color-link: "#ffff00"
+  color-border-input: "#ffffff"
+  color-border-table-cell: "#ffffff"
