@@ -32,10 +32,11 @@ And its own branding, for an install that goes by another name. The images (.svg
 .webp) sit in the same folder as the fonts:
 
     brand:
-      name: Acme Monitor        # the page title, and the sidebar when there is no logo
-      logo: logo.svg            # top of the sidebar
+      name: Acme Monitor        # the page title, and the opened sidebar when there is no logo
+      short_name: ACME          # the minimized sidebar when there is no logo_small, as our "CDIO"
+      logo: logo.svg            # the opened sidebar, as our "changedetection.io"
       logo_dark: logo-dark.svg  # the same in dark mode, optional
-      logo_small: mark.svg      # for the narrow sidebar, optional
+      logo_small: mark.svg      # the minimized sidebar
       favicon: favicon.png      # the browser tab
 
 Only a declared file is ever served (skin_asset_path), see the checks there. Images are only
@@ -136,6 +137,7 @@ class SkinBrand(BaseModel):
 
     # Shown as text (escaped by the templates), so no markup and nothing unprintable in it either
     name: Optional[str] = Field(default=None, pattern=r'^[^<>&"\x00-\x1f\x7f]{1,40}$')
+    short_name: Optional[str] = Field(default=None, pattern=r'^[^<>&"\x00-\x1f\x7f]{1,8}$')
     logo: _Image = None
     logo_dark: _Image = None
     logo_small: _Image = None
@@ -313,7 +315,7 @@ def skin_asset_path(skin_id, filename):
         raise SkinError(f"{skin_id}: no file '{filename}'")
     skin = load_skin(skin_id)
     declared = {font['file'] for font in skin.get('fonts') or []}
-    declared.update(v for k, v in (skin.get('brand') or {}).items() if k != 'name' and v)
+    declared.update(v for k, v in (skin.get('brand') or {}).items() if k not in ('name', 'short_name') and v)
     if filename not in declared:
         raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts or images")
     limit = MAX_IMAGE_BYTES if IMAGE_FILE_RE.match(filename) else MAX_ASSET_BYTES

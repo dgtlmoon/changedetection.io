@@ -19,10 +19,10 @@
           <a id="cdio-logo" class="is-branded" href="{{url_for('watchlist.index')}}" title="{{ brand.title }}">
               {%- if brand.logo %}
               <span id="logo-expanded">{{ brand_logo() }}</span>
-              <span id="logo-short">{% if brand.logo_small %}{{ brand_img(brand.logo_small) }}{% else %}{{ brand_logo() }}{% endif %}</span>
+              <span id="logo-short">{% if brand.logo_small %}{{ brand_img(brand.logo_small) }}{% elif brand.short_name %}{{ brand.short_name }}{% else %}{{ brand_logo() }}{% endif %}</span>
               {%- else %}
               <span id="logo-expanded">{{ brand.title }}</span>
-              <span id="logo-short">{% if brand.logo_small %}{{ brand_img(brand.logo_small) }}{% else %}{{ brand.title[:4] }}{% endif %}</span>
+              <span id="logo-short">{% if brand.logo_small %}{{ brand_img(brand.logo_small) }}{% else %}{{ brand.short_name or brand.title[:4] }}{% endif %}</span>
               {%- endif %}
           </a>
         {%- elif has_password and not current_user.is_authenticated -%}

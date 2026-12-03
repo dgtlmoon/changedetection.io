@@ -213,9 +213,16 @@ def test_skin_brand_replaces_name_logo_and_favicon(client, live_server, my_skin,
 
         # A name alone: text in the sidebar, our favicons stay
         with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
-            f.write(SKIN + 'brand:\n  name: Acme Monitor\n')
+            f.write(SKIN + 'brand:\n  name: Acme Monitor\n  short_name: ACME\n  logo_small: logo.svg\n')
         page = client.get(url_for("watchlist.index")).data.decode()
+        # Opened: the name. Minimized: the small logo, which wins over the short name
         assert '<span id="logo-expanded">Acme Monitor</span>' in page
+        assert f'<span id="logo-short"><img class="brand-logo " src="{logo_url}"' in page
+
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'brand:\n  name: Acme Monitor\n  short_name: ACME\n')
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert '<span id="logo-short">ACME</span>' in page
         assert 'favicon-32x32.png' in page
 
         # Not selected: nothing of it

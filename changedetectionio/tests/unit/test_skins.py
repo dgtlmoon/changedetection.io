@@ -283,7 +283,7 @@ def test_a_skin_brings_its_own_name_and_images(tmp_path):
         write_font(tmp_path, name, b'<svg xmlns="http://www.w3.org/2000/svg"/>')
 
     assert skins.load_skin('mine')['brand'] == {
-        'name': 'Acme Monitor', 'logo': 'logo.svg', 'logo_dark': 'logo-dark.svg', 'logo_small': None, 'favicon': 'favicon.png'}
+        'name': 'Acme Monitor', 'short_name': None, 'logo': 'logo.svg', 'logo_dark': 'logo-dark.svg', 'logo_small': None, 'favicon': 'favicon.png'}
     assert skins.skin_asset_path('mine', 'logo.svg')[2] == 'image/svg+xml'
     assert skins.skin_asset_path('mine', 'favicon.png')[2] == 'image/png'
     # In the folder, an image by its name, but not one the skin lists
@@ -299,6 +299,8 @@ def test_a_skin_brings_its_own_name_and_images(tmp_path):
 @pytest.mark.parametrize("brand", [
     'name: "<script>alert(1)</script>"',
     'name: "Acme & Sons"',
+    'short_name: "MUCH TOO LONG"',
+    'short_name: "<b>"',
     'name: "' + 'A' * 41 + '"',
     'name: ""',
     'name: "Acme\\u0000"',
