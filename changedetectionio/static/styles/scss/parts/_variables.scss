@@ -88,11 +88,22 @@
   --font-family-watch-title: var(--font-family-base);
   --font-size-watch-title: 1em;
   --letter-spacing-watch-title: 0;
+  // The height of a line of the title: what the text around it has, unless a larger title wants its lines closer
+  --line-height-watch-title: 1.5;
+  // The words of the Status column's pill
+  --font-size-watch-state: 0.8rem;
+  --font-weight-watch-state: 600;
   // A watch with an unread change: its row in bold
   --font-weight-watch-unviewed: 700;
   // Space above and under the text of a table row, and where the 'Web page' heading of the watch list sits
   --padding-block-table-row: 0.55rem;
   --text-align-watch-title-heading: center;
+  // The messages that slide in after an action (toasts): their surface, and the colour of each kind's stripe and icon
+  --color-background-toast: var(--color-background);
+  --color-toast-success: #10b981;
+  --color-toast-error: #ef4444;
+  --color-toast-warning: #f59e0b;
+  --color-toast-info: #3b82f6;
   // Ticked checkboxes and radio buttons, sliders and progress bars: the browser's own colour unless a skin sets one
   --color-accent-input: auto;
   // Between the letters of all text
@@ -241,6 +252,7 @@
   --color-table-stripe: var(--color-grey-325);
   --color-background-checkbox-operations: rgba(50, 50, 50, 0.7);
   --watchlist-row-selected: #1e3a5f; // darker blue highlight for selected rows in dark mode
+  --color-background-toast: var(--color-grey-300);
   --watchlist-row-hover: #2a2a2a;     // subtle grey highlight on row hover (dark mode)
 
   --color-background: var(--color-grey-300);

@@ -219,6 +219,10 @@ body.select-all-banner-shown #checkbox-operations {
       font-family: var(--font-family-watch-title);
       font-size: var(--font-size-watch-title);
       letter-spacing: var(--letter-spacing-watch-title);
+      line-height: var(--line-height-watch-title);
+      // A title breaks between its words; only a word too long for the cell (an address) breaks inside
+      word-break: normal;
+      overflow-wrap: anywhere;
 
       > * {
         display: inline-flex;
@@ -766,8 +770,8 @@ body.blueprint-watchlist {
   gap: 0.4em;
   padding: 0.2em 0.65em;
   border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--font-size-watch-state);
+  font-weight: var(--font-weight-watch-state);
   line-height: 1.4;
   color: var(--watch-state-color, var(--color-text));
   background: color-mix(in srgb, var(--watch-state-color, var(--color-text)) 14%, transparent);

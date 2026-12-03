@@ -50,8 +50,17 @@
 .cdio-table-clip {
   border-radius: var(--common-round-border);
   overflow: hidden;
-  // A line around the table without a pixel of layout, none unless a skin sets the colour
-  box-shadow: inset 0 0 0 1px var(--color-border-panel);
+  // A line around the table without a pixel of layout, none unless a skin sets the colour. Drawn over the
+  // rows: as a shadow of the wrapper their backgrounds covered it, and the corners lost it
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--color-border-panel);
+    border-radius: inherit;
+    pointer-events: none;
+  }
   margin-bottom: $common-gap*2;
 }
 

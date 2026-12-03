@@ -53,8 +53,8 @@
   min-width: 300px;
   max-width: 500px;
   padding: 1rem 1.25rem;
-  background: var(--color-background);
-  border-radius: 8px;
+  background: var(--color-background-toast);
+  border-radius: var(--common-round-border);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
   pointer-events: auto;
   overflow: hidden;
@@ -75,34 +75,34 @@
 
   // Toast types
   &.toast-success {
-    border-left: 4px solid #10b981;
+    border-left: 4px solid var(--color-toast-success);
 
     .toast-icon {
-      color: #10b981;
+      color: var(--color-toast-success);
     }
   }
 
   &.toast-error {
-    border-left: 4px solid #ef4444;
+    border-left: 4px solid var(--color-toast-error);
 
     .toast-icon {
-      color: #ef4444;
+      color: var(--color-toast-error);
     }
   }
 
   &.toast-warning {
-    border-left: 4px solid #f59e0b;
+    border-left: 4px solid var(--color-toast-warning);
 
     .toast-icon {
-      color: #f59e0b;
+      color: var(--color-toast-warning);
     }
   }
 
   &.toast-info {
-    border-left: 4px solid #3b82f6;
+    border-left: 4px solid var(--color-toast-info);
 
     .toast-icon {
-      color: #3b82f6;
+      color: var(--color-toast-info);
     }
   }
 
@@ -174,7 +174,6 @@
 // Dark mode adjustments
 @include dark-mode {
   .toast {
-    background: var(--color-grey-300);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
   }
 
