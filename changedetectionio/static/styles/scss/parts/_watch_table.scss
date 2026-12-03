@@ -191,6 +191,25 @@ body.select-all-banner-shown #checkbox-operations {
     text-align: center;
   }
 
+  // The tick box of every row under the one in the heading, which has the "#" after it: both start at the
+  // same place in the column in place of each being centred on its own
+  @media only screen and (min-width: 768px) {
+    th.checkbox-uuid,
+    td.checkbox-uuid {
+      text-align: left;
+      padding-left: 1rem;
+    }
+
+    td.checkbox-uuid > div {
+      display: flex;
+      align-items: center;
+    }
+
+    .checkbox-uuid input[type='checkbox'] {
+      margin: 0;
+    }
+  }
+
   @media only screen and (max-width: $title-col-stack-breakpoint) {
     .last-checked, .last-changed {
       text-align: center;
@@ -203,16 +222,12 @@ body.select-all-banner-shown #checkbox-operations {
   tbody tr {
     &.unviewed {
       font-weight: var(--font-weight-watch-unviewed);
-      // Nothing at all at the default size of 0
-      .watch-title::before {
-        content: '';
-        display: inline-block;
-        width: var(--size-unread-dot);
-        height: var(--size-unread-dot);
-        margin-right: var(--size-unread-dot);
-        border-radius: 50%;
-        background: var(--color-unread-dot);
-        vertical-align: middle;
+      // A dot before the title, drawn in the title's own padding: nothing at all at the default size of 0.
+      // (Not a ::before: the title is a flex row, where even an empty one takes a gap and moves the baseline.)
+      .watch-title {
+        padding-left: calc(var(--size-unread-dot) * 2);
+        background: radial-gradient(circle closest-side, var(--color-unread-dot) calc(100% - 0.5px), transparent 100%)
+          left center / var(--size-unread-dot) var(--size-unread-dot) no-repeat;
       }
     }
 
@@ -860,9 +875,13 @@ body.blueprint-watchlist {
       box-sizing: border-box;
     }
 
+    // As tall as the fields beside it, whatever its own padding would make it
     #new-watch-form #add-watch-go {
       grid-column: 3;
       grid-row: 2;
+      align-self: stretch;
+      padding-top: 0;
+      padding-bottom: 0;
     }
 
     #new-watch-form #quick-watch-llm-intent,

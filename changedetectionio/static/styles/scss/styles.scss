@@ -1047,6 +1047,18 @@ ul {
   }
 }
 
+// The first field under the left edge of its heading: the table's own spacing and cell padding put it 5px in
+@media only screen and (min-width: 761px) {
+  .time-check-widget {
+    margin-left: -5px;
+  }
+}
+
+// A button under a line of help text, not touching it
+.pure-form-message-inline > br + .toggle-show {
+  margin-top: 0.35rem;
+}
+
 @media only screen and (max-width: 760px) {
   .time-check-widget {
     tbody {
