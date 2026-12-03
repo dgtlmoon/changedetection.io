@@ -13,6 +13,19 @@ from changedetectionio.restricted_address_guard import refuse_restricted_address
 from changedetectionio.validate_url import is_fetch_url_allowed, is_private_hostname, is_url_private_or_parser_confused
 
 
+# The headers of a watch that go along when a redirect leaves the site of the watch's URL: how to answer, never who
+# is asking. All others (Authorization, Cookie, an API key under any name) are that site's and stay with it.
+HEADERS_KEPT_FOR_ANOTHER_SITE = frozenset((
+    'accept', 'accept-charset', 'accept-encoding', 'accept-language', 'cache-control', 'dnt', 'pragma',
+    'upgrade-insecure-requests', 'user-agent',
+))
+
+
+def headers_for_another_site(headers):
+    return {k: v for k, v in (headers or {}).items()
+            if k.lower() in HEADERS_KEPT_FOR_ANOTHER_SITE or k.lower().startswith('sec-')}
+
+
 # "html_requests" is listed as the default fetcher in store.py!
 class fetcher(Fetcher):
     fetcher_description = _l("Basic fast Plaintext/HTTP Client")
@@ -132,6 +145,7 @@ class fetcher(Fetcher):
                 # Manually follow redirects so each hop's resolved IP can be validated,
                 # preventing SSRF via an open redirect on a public host.
                 current_url = url
+                hop_headers = request_headers
                 for _ in range(10):
                     if not r.is_redirect:
                         break
@@ -141,9 +155,13 @@ class fetcher(Fetcher):
                         if is_url_private_or_parser_confused(redirect_url):
                             raise Exception(f"Redirect blocked: '{redirect_url}' resolves to a private/reserved IP address "
                                             f"or contains a parser-differential payload.")
+                    # The watch's headers were set up for the site of its URL. Off to another one, only the ones
+                    # that say nothing about who is asking go along, and they stay off for the hops after it
+                    if hop_headers is request_headers and session.should_strip_auth(url, redirect_url):
+                        hop_headers = headers_for_another_site(request_headers)
                     current_url = redirect_url
                     r = session.request('GET', redirect_url,
-                                        headers=request_headers,
+                                        headers=hop_headers,
                                         timeout=timeout,
                                         proxies=proxies,
                                         verify=False,
