@@ -3683,8 +3683,8 @@ msgid "Could not load price history."
 msgstr "無法載入價格歷史記錄。"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page URL"
-msgstr "網頁 URL"
+msgid "Web page"
+msgstr "網頁"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
@@ -3868,10 +3868,6 @@ msgstr "選取所有 %(total)s 個符合的項目"
 #, python-format
 msgid "All %(total)s matching are selected."
 msgstr "已選取所有 %(total)s 個符合的項目。"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page"
-msgstr "網頁"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Restock & Price"

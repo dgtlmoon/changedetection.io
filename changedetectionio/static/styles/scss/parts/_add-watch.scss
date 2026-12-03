@@ -30,6 +30,11 @@ body {
       }
     }
 
+    // "Web page", in the weight of the text around it (a form's labels are bold)
+    > label {
+      font-weight: normal;
+    }
+
     #add-watch-go {
       flex: 0 0 auto;
       white-space: nowrap;

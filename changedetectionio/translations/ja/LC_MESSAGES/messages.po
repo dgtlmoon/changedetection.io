@@ -3707,8 +3707,8 @@ msgid "Could not load price history."
 msgstr "価格履歴を読み込めませんでした。"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page URL"
-msgstr "ウェブページURL"
+msgid "Web page"
+msgstr "ウェブページ"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
@@ -3892,10 +3892,6 @@ msgstr "条件に一致する%(total)s件すべてを選択"
 #, python-format
 msgid "All %(total)s matching are selected."
 msgstr "条件に一致する%(total)s件すべてを選択中。"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page"
-msgstr "ウェブページ"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Restock & Price"

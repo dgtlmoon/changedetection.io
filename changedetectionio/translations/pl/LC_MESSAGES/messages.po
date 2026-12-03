@@ -3873,8 +3873,8 @@ msgid "Could not load price history."
 msgstr "Nie udało się załadować historii cen."
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page URL"
-msgstr "Adres URL strony internetowej"
+msgid "Web page"
+msgstr "Strona internetowa"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
@@ -4058,10 +4058,6 @@ msgstr "Zaznacz wszystkie %(total)s pasujące do"
 #, python-format
 msgid "All %(total)s matching are selected."
 msgstr "Zaznaczono wszystkie %(total)s pasujące wyniki."
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page"
-msgstr "Strona internetowa"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Restock & Price"

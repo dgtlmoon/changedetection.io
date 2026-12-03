@@ -107,6 +107,9 @@ body.has-queue {
   max-width: 100%;
   position: sticky;
   top: 20px;
+  // Over the list that scrolls under it (parts of a row are positioned and would otherwise be drawn on top of
+  // it), under the menus
+  z-index: 20;
   // Not hard against the list under it. With the "select all matching" banner showing the banner is what is
   // under it, see below
   margin-bottom: 1rem;
@@ -120,13 +123,25 @@ body.has-queue {
     /* vertically center icon and text */
     display: inline-flex;
     align-items: center;
-    background: #00125b;
+    background: var(--color-background-button-bulk);
     font-weight: bold;
+
+    // Close, and the two that cannot be undone
+    &.button-cancel {
+      background: var(--color-background-button-cancel);
+      color: var(--color-text-button-cancel);
+      text-shadow: none;
+    }
+
+    &.button-danger {
+      background: var(--color-background-button-red);
+    }
   }
-    i,svg {
+  // The icon is the colour of the button's words
+  i,svg {
     width: 16px;
     height: 16px;
-    stroke: white;
+    stroke: currentColor;
   }
 }
 
@@ -761,6 +776,84 @@ body.blueprint-watchlist {
 
   #add-watch-url-row {
 
+  }
+}
+
+// The form to add a watch, on a screen wider than a phone: one row across the page. The address and the group
+// side by side with their labels over them, the button at the end. The elements are the same, placed on a grid;
+// what a filled-in address reveals (what matters, the kind of watch) goes under the row at its full width.
+@media only screen and (min-width: 768px) {
+  body.blueprint-watchlist {
+    #add-watch-ui {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    #new-watch-form {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) auto;
+      column-gap: 0.75rem;
+      row-gap: 0.35rem;
+      align-items: end;
+      min-width: 0;
+    }
+
+    // Neither is a row of its own any more, and the group is there from the start
+    #new-watch-form #add-watch-url-row,
+    #new-watch-form #quick-watch-group {
+      display: contents !important;
+    }
+
+    #new-watch-form label[for='url'],
+    #new-watch-form #quick-watch-group > label {
+      grid-row: 1;
+      margin: 0;
+      color: inherit;
+      // A fixed line, so the row is as tall while a font is still loading as after
+      line-height: 1rem;
+      height: 1rem;
+      font-size: 0.8125rem;
+      font-weight: normal;
+    }
+
+    #new-watch-form label[for='url'],
+    #new-watch-form #url {
+      grid-column: 1;
+    }
+
+    #new-watch-form #url {
+      grid-row: 2;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+    }
+
+    // The group field twice: as the page arrives it is a plain input, a script then puts it in its
+    // .tag-chips-field. Both get the same cell, or the form is laid out once without it and jumps
+    #new-watch-form #quick-watch-group > label,
+    #new-watch-form #quick-watch-group > input.tag-chips,
+    #new-watch-form #quick-watch-group .tag-chips-field {
+      grid-column: 2;
+    }
+
+    #new-watch-form #quick-watch-group > input.tag-chips,
+    #new-watch-form #quick-watch-group .tag-chips-field {
+      grid-row: 2;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    #new-watch-form #add-watch-go {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    #new-watch-form #quick-watch-llm-intent,
+    #new-watch-form #quick-watch-processor-type {
+      grid-column: 1 / -1;
+    }
   }
 }
 

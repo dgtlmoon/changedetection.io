@@ -3697,8 +3697,8 @@ msgid "Could not load price history."
 msgstr "가격 기록을 불러올 수 없습니다."
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page URL"
-msgstr "웹페이지 URL"
+msgid "Web page"
+msgstr "웹페이지"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
@@ -3882,10 +3882,6 @@ msgstr "일치하는 %(total)s개 모두 선택"
 #, python-format
 msgid "All %(total)s matching are selected."
 msgstr "일치하는 %(total)s개가 모두 선택되었습니다."
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page"
-msgstr "웹페이지"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Restock & Price"

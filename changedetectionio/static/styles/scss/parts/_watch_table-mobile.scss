@@ -1,6 +1,10 @@
 $grid-col-checkbox: 40px;
 $grid-col-watch: 100px;
 $grid-gap: 0.5rem;
+// The left gutter of a watch's card: the favicon (36px) and the gap after it. Everything under the title starts
+// where the title's text does, only the favicon and the tick box are in the gutter
+$card-gutter: calc(36px + 0.55rem);
+$card-pad: 12px;
 
 // Breakpoint at which the watch list snaps from horizontal table rows to the
 // stacked mobile grid layout. The min-width companion (= max + 1px) handles
@@ -108,80 +112,247 @@ $watch-table-mobile-max: 767px;
     border: none;
   // Row hover highlight (the app's tables don't zebra-stripe).
 
+    // The column headings are only what sorts the list here, on one line: the cells under them are stacked, a
+    // heading for a column that cannot be sorted by would label nothing
+    thead {
+      tr {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.5rem $card-pad;
+      }
+
+      // The tick box for all is over the tick boxes, pause and mute over the text column
+      th:first-child {
+        flex: 0 0 $card-gutter;
+        margin-right: -0.9rem;
+        text-align: left !important;
+      }
+
+      th {
+        padding: 0 !important;
+        white-space: nowrap;
+      }
+
+      th:not(:has(a, input, button)) {
+        display: none;
+      }
+
+      #th-webpage {
+        flex: 1;
+        text-align: left;
+      }
+    }
+
+    // A watch is a card of up to four lines, each centred on its own middle:
+    //   1  favicon, title, labels, address, what went wrong
+    //   2  what it is and how it stands: kind, the small icons (browser, PDF...), status, price and stock
+    //   3  Checked and Changed, side by side when both fit and one under the other when not
+    //   4  under a hairline: select (in the gutter), pause and mute, and the actions on the right
+    // A wrapping flex row and not a grid: a cell that is not rendered (a column switched off) or that is empty
+    // then takes no place, and line 3 can decide for itself whether it is one line or two.
     tbody {
       tr {
         &:hover > td {
           background-color: inherit !important;
         }
-        padding-inline: 12px;
-        padding-top: 12px;
-        padding-bottom: 12px;
+
+        // A ticked watch: the whole card takes the colour. On a wide screen the cells carry it, edge to edge
+        // in a table row; here they are separate pieces of a card and would be patches of colour
+        &:has(input[name="uuids"]:checked) {
+          background-color: var(--watchlist-row-selected);
+
+          > td {
+            background-color: transparent;
+          }
+        }
+
+        padding: $card-pad;
+        padding-left: calc(#{$card-pad} + #{$card-gutter});
         margin-bottom: 1rem;
-        display: grid;
-        grid-template-columns: $grid-col-checkbox 1fr $grid-col-watch;
-        grid-template-rows: auto auto auto auto;
-        gap: $grid-gap;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.75rem;
+
+        // Ends line 2 and line 3: as wide as the row and no height, so what follows starts a new line
+        &::before,
+        &::after {
+          content: '';
+          flex: 0 0 100%;
+          height: 0;
+        }
+
+        &::before {
+          order: 7;
+        }
+
+        // ...and is the hairline over the line of controls
+        &::after {
+          order: 10;
+          // The full width of the card, gutter included. The 1px: lines are broken by this size, before it
+          // shrinks back to fit, and without it the tick box (which takes no width) would count as fitting here
+          flex: 0 1 calc(100% + #{$card-gutter} + 1px);
+          margin-left: calc(-1 * #{$card-gutter});
+          height: 1px;
+          margin-block: 0.45rem 0.25rem;
+          background: var(--color-border-watch-table-cell);
+        }
 
         .counter-i {
           display: none;
         }
 
-        td.inline {
-          /* display: block !important;;*/
-        }
-
         > td {
           border-bottom: none;
+          // Between the lines. Not a row gap, which the two line ends above would each add once more
+          margin-block: 0.3rem;
         }
 
-        // Empty state message - span full width on mobile
+        // Nothing in it (no price, a column that says nothing for this watch): no place and no gap
+        > td:empty {
+          display: none;
+        }
+
+        // Empty state message, and the row a price history opens in: the full width
         > td[colspan] {
-          grid-column: 1 / -1;
+          flex: 1 1 calc(100% + #{$card-gutter});
+          margin-left: calc(-1 * #{$card-gutter});
         }
 
-        > td.title-col {
-          grid-column: 1 / -1;
-          grid-row: 1;
+        // The title cell and its wrapper have no box of their own here: the favicon, the text and the small
+        // icons (browser, PDF, steps...) are each a piece of the card. The favicon goes in the gutter, the text
+        // has the whole width beside it, and the icons go down beside the kind badge on the next line
+        // (.inline: to outweigh the rule that makes the wrapper a grid)
+        > td.inline.title-col,
+        > td.inline.title-col > .grid-wrapper {
+          display: contents;
+        }
+
+        > td.inline.title-col {
           .watch-title {
             font-size: 0.92rem;
           }
           .link-spread {
             display: none;
           }
+
+          > .grid-wrapper > .favicon {
+            order: 1;
+            flex: 0 0 36px;
+            margin-left: calc(-1 * #{$card-gutter});
+            // With the gap that follows, the text starts on the text column's edge
+            margin-right: calc(#{$card-gutter} - 36px - 0.75rem);
+          }
+
+          > .grid-wrapper > .watch-text-info {
+            order: 1;
+            // A pixel under the full width (it grows back): at exactly the full width, rounding can make it
+            // count as not fitting beside the favicon
+            flex: 1 1 calc(100% - 1px);
+            min-width: 0;
+            margin-block: 0.3rem;
+          }
+
+          > .grid-wrapper > .restock-info-wrap {
+            order: 2;
+            flex: 1 1 100%;
+          }
+
+          > .grid-wrapper > .status-icons {
+            order: 4;
+
+            &:not(:has(*)) {
+              display: none;
+            }
+          }
+        }
+
+        > td.watch-processor {
+          order: 3;
+        }
+
+        > td.col-watch-state {
+          order: 5;
+        }
+
+        > td.restock-and-price {
+          order: 6;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 0.4rem;
         }
 
         > td.last-checked {
-          grid-column: 1 / -1;
-          grid-row: 2;
+          order: 8;
         }
 
         > td.last-changed {
-          grid-column: 1 / -1;
-          grid-row: 3;
+          order: 9;
         }
 
+        > td.last-checked,
+        > td.last-changed {
+          white-space: nowrap;
+
+          // The label is quieter than the time it labels, and right beside it
+          &::before {
+            width: auto;
+            padding-right: 0;
+            margin-right: 0.15em;
+            color: inherit;
+            opacity: 0.6;
+            font-weight: normal;
+          }
+        }
+
+        // In the gutter of the line of controls, on the middle of the favicon above. It takes no width of the
+        // line: as wide as the gutter and pulled back by as much, less the gap that follows it
         > td.checkbox-uuid {
-          grid-column: 1;
-          grid-row: 4;
-        }
+          order: 11;
+          flex: 0 0 $card-gutter;
+          margin-left: calc(-1 * #{$card-gutter});
+          margin-right: -0.75rem;
+          text-align: left;
 
-        > td.buttons {
-          grid-column: 2;
-          grid-row: 4;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          // The box is centred on the line (as inline text it sat on the baseline, a few pixels high) and on the
+          // favicon (36px wide)
+          > div {
+            width: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          input {
+            margin-left: 0;
+          }
         }
 
         > td.watch-controls {
-          grid-column: 3;
-          grid-row: 4;
-          display: grid;
-          place-items: center;
+          order: 12;
+          display: flex;
+          align-items: center;
+
+          // Pause and mute: a finger apart
+          > div {
+            display: flex;
+            align-items: center;
+            gap: 1.1rem;
+          }
 
           a img {
             padding: 10px;
           }
+        }
+
+        > td.buttons {
+          order: 13;
+          flex: 1;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
         }
       }
     }

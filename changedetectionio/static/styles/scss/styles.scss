@@ -590,12 +590,6 @@ label {
   border-radius: 10px;
   max-width: 100%;
 
-  #url {
-    &::placeholder {
-      font-weight: bold;
-    }
-  }
-
   input {
     display: inline-block;
   }
@@ -1334,6 +1328,11 @@ ul#highlightSnippetActions {
   background: var(--color-background-list-box);
   border-color: var(--color-border-list-box);
   padding: var(--padding-list-box);
+}
+
+// A form to add to the list, in the same box as the list (the groups): not hard against it
+.box.list-box > #new-watch-form {
+  margin-bottom: $common-gap * 2;
 }
 
 header {

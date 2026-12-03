@@ -153,7 +153,7 @@ window.watchOverviewI18n = {
     <form class="pure-form" action="{{ url_for('ui.ui_views.form_quick_watch_add', tag=active_tag_uuid) }}" method="POST" id="new-watch-form">
         <div id="add-watch-url-row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <label for="url"><strong>{{ _('Web page URL') }}</strong></label>
+            <label for="url">{{ _('Web page') }}</label>
             {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, class="pure-input-1", span_wrap=false) }}
             <button type="submit"  id="add-watch-go" class="pure-button pure-button-primary">{{ pgettext('button', 'Watch') }}</button>
         </div>
@@ -170,7 +170,7 @@ window.watchOverviewI18n = {
         {#- The groups for the new watch, the same field as a watch's "Group tag" (chips, existing groups suggested).
             Adding from inside a group starts with that group in it. #}
         <div class="add-watch-option-group" id="quick-watch-group">
-            <label for="{{ form.tags.id }}"><strong>{{ _('Group') }}</strong></label>
+            <label for="{{ form.tags.id }}">{{ _('Group') }}</label>
             {{ form.tags(value=active_tag_titles, placeholder=_("Watch group / tag")) }}
         </div>
         <div class="add-watch-option-group" id="quick-watch-processor-type">
@@ -338,7 +338,7 @@ window.watchOverviewI18n = {
         </div>
 
     <div id="checkbox-operations">
-        <button type="button" class="pure-button button-xsmall" id="check-cancel" style="background: var(--color-background-button-cancel); color: #333;"><i data-feather="x" ></i>&nbsp;{{ _('Close') }}</button>
+        <button type="button" class="pure-button button-cancel button-xsmall" id="check-cancel"><i data-feather="x" ></i>&nbsp;{{ _('Close') }}</button>
         <button type="button" class="pure-button button-secondary button-xsmall" id="check-invert"><i data-feather="repeat" ></i>&nbsp;{{ _('Invert') }}</button>
         <button class="pure-button button-secondary button-xsmall"  name="op" value="pause"><i data-feather="pause" ></i>&nbsp;{{ _('Pause') }}</button>
         <button class="pure-button button-secondary button-xsmall"  name="op" value="unpause"><i data-feather="play" ></i>&nbsp;{{ _('UnPause') }}</button>
@@ -367,14 +367,14 @@ window.watchOverviewI18n = {
         <button class="pure-button button-secondary button-xsmall" name="op" value="mark-unviewed"><i data-feather="eye-off" ></i>&nbsp;{{ _('Mark unviewed') }}</button>
         <button class="pure-button button-secondary button-xsmall" name="op" value="notification-default"><i data-feather="bell" ></i>&nbsp;{{ _('Use default notification') }}</button>
         <button class="pure-button button-secondary button-xsmall" name="op" value="clear-errors"><i data-feather="x-circle" ></i>&nbsp;{{ _('Clear errors') }}</button>
-        <button class="pure-button button-secondary button-xsmall" style="background: #dd4242;" name="op" value="clear-history"
+        <button class="pure-button button-secondary button-danger button-xsmall" name="op" value="clear-history"
                        data-requires-confirm
                        data-confirm-type="danger"
                        data-confirm-title="{{ _('Clear Histories') }}"
                        data-confirm-message="{{ _('<p>Are you sure you want to clear history for the selected items?</p><p>This action cannot be undone.</p>') }}"
                        {# TRANSLATORS: Universally recognized; typically left as-is. dennis-ignore: W302 #}
                        data-confirm-button="{{ _('OK') }}"><i data-feather="trash-2" ></i>&nbsp;{{ _('Clear/reset history') }}</button>
-        <button class="pure-button button-secondary button-xsmall" style="background: #dd4242;" name="op" value="delete"
+        <button class="pure-button button-secondary button-danger button-xsmall" name="op" value="delete"
                        data-requires-confirm
                        data-confirm-type="danger"
                        data-confirm-title="{{ _('Delete Watches?') }}"

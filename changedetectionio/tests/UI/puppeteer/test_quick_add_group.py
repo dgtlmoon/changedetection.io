@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The form above the watch list ("Web page URL ... Watch") has a group field, the same chips field as a watch's
+"""The form above the watch list ("Web page ... Watch") has a group field, the same chips field as a watch's
 "Group tag". It shows with the other options once a URL is typed, and starts with the open group in it when the
 list is filtered by one."""
 
