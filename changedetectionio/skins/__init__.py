@@ -21,12 +21,15 @@ hook. The app is the first such plugin: register_skins() at the end of this file
 `<datastore>/skins/`, exactly as a package from PyPI offers its own directory. It goes first, so a
 file in the datastore with the same id as a package's takes its place.
 
-PyYAML and jsonschema are imported inside the functions: with no skin selected (the default)
-nothing here costs an install any memory.
+PyYAML is imported inside load_skin(): with no skin selected (the default) it is never loaded.
 """
 
 import os
 import re
+from typing import Annotated, Dict, Optional, Union
+
+# Already loaded by the app (content_fetchers, LLMSettings), so it costs a skin nothing
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from changedetectionio.plugin_api import hookimpl
 
@@ -53,29 +56,25 @@ _VALUE_RE = re.compile(
     re.IGNORECASE,
 )
 
-_SCHEMA = {
-    'type': 'object',
-    'additionalProperties': False,
-    'required': ['id', 'name', 'skin_format'],
-    'properties': {
-        'id': {'type': 'string', 'pattern': SKIN_ID_RE.pattern},
-        'name': {'type': 'string', 'minLength': 1, 'maxLength': 60},
-        'description': {'type': 'string', 'maxLength': 300},
-        'author': {'type': 'string', 'maxLength': 100},
-        'homepage': {'type': 'string', 'maxLength': 300, 'pattern': r'^https?://'},
-        'skin_format': {'const': SKIN_FORMAT},
-        **{
-            section: {
-                'type': 'object',
-                'maxProperties': 500,
-                'propertyNames': {'pattern': r'^[a-z0-9-]{1,80}$'},
-                # null: an unquoted "#fff" (a YAML comment), load_skin() says so in words
-                'additionalProperties': {'type': ['string', 'number', 'null'], 'maxLength': 120},
-            }
-            for section in ('tokens', 'light', 'dark')
-        },
-    },
-}
+# A variable's name without its leading "--". A value is a string or a number here, what it may say is
+# for _VALUE_RE. None is an unquoted "#fff" (a YAML comment), load_skin() says so in words.
+_Tokens = Dict[Annotated[str, Field(pattern=r'^[a-z0-9-]{1,80}$')], Optional[Union[str, int, float]]]
+
+
+class SkinFile(BaseModel):
+    """The shape of a skin file. extra='forbid': a key that is not declared here refuses the file."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+
+    id: str = Field(pattern=SKIN_ID_RE.pattern)
+    name: str = Field(min_length=1, max_length=60)
+    # Not Literal[1], which lets `true` through (True == 1). Strict int does not take a bool
+    skin_format: int = Field(ge=SKIN_FORMAT, le=SKIN_FORMAT)
+    description: Optional[str] = Field(default=None, max_length=300)
+    author: Optional[str] = Field(default=None, max_length=100)
+    homepage: Optional[str] = Field(default=None, max_length=300, pattern=r'^https?://')
+    tokens: _Tokens = Field(default_factory=dict, max_length=500)
+    light: _Tokens = Field(default_factory=dict, max_length=500)
+    dark: _Tokens = Field(default_factory=dict, max_length=500)
 
 
 class SkinError(ValueError):
@@ -125,7 +124,6 @@ def load_skin(skin_id):
         raise SkinError(f"{skin_id}: larger than {MAX_SKIN_BYTES} bytes")
 
     import yaml
-    from jsonschema import Draft202012Validator
 
     try:
         with open(path, encoding='utf-8') as f:
@@ -134,11 +132,12 @@ def load_skin(skin_id):
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
         raise SkinError(f"{skin_id}: not readable as YAML ({e})") from e
 
-    errors = sorted(Draft202012Validator(_SCHEMA).iter_errors(skin), key=lambda e: list(e.path))
-    if errors:
-        e = errors[0]
-        where = '.'.join(str(p) for p in e.path) or 'skin'
-        raise SkinError(f"{skin_id}: {where}: {e.message}")
+    try:
+        skin = SkinFile.model_validate(skin).model_dump()
+    except ValidationError as e:
+        first = e.errors()[0]
+        where = '.'.join(str(p) for p in first['loc']) or 'skin'
+        raise SkinError(f"{skin_id}: {where}: {first['msg']}") from e
     if skin['id'] != skin_id:
         raise SkinError(f"{skin_id}: id '{skin['id']}' does not match the file name")
 
@@ -150,7 +149,7 @@ def load_skin(skin_id):
                 raise SkinError(f"{where}: not a variable of the app's stylesheet")
             if value is None:
                 raise SkinError(f"{where}: empty, a colour needs quotes (\"#fff\") or YAML reads it as a comment")
-            match = _VALUE_RE.match(str(value).strip())
+            match = _VALUE_RE.match(str(value).strip()) if len(str(value)) <= 120 else None
             if not match:
                 raise SkinError(f"{where}: '{value}' is not a colour, a size, a shadow or var(--another-variable)")
             if match.group('var') and match.group('var') not in tokens:
