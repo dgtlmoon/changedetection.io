@@ -192,6 +192,7 @@ Never fix one language and move on.
 
 | Code | Language |
 |---|---|
+| `ar` | Arabic (العربية) |
 | `cs` | Czech (Čeština) |
 | `de` | German (Deutsch) |
 | `en_GB` | English (UK) |
