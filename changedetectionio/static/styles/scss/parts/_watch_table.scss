@@ -949,6 +949,9 @@ html.layout-quiet-labels {
       margin: 0;
       // The box's own text colour, the form sits on the page
       color: inherit;
+      // A fixed line, so the row is as tall with the fallback font as with the skin's own once it has loaded
+      line-height: 1rem;
+      height: 1rem;
       font-size: 0.6875rem;
       letter-spacing: 0.14em;
       text-transform: uppercase;
@@ -971,13 +974,20 @@ html.layout-quiet-labels {
       font-family: var(--font-family-mono);
     }
 
+    // The group field twice: as the page arrives it is a plain input, tag-chips.js then puts it in its
+    // .tag-chips-field. Both get the same cell, or the form is laid out once without it and jumps
     #quick-watch-group > label,
+    #quick-watch-group > input.tag-chips,
     #quick-watch-group .tag-chips-field {
       grid-column: 2;
     }
 
+    #quick-watch-group > input.tag-chips,
     #quick-watch-group .tag-chips-field {
       grid-row: 2;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
     }
 
     #add-watch-go {
