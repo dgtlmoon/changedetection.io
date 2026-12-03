@@ -141,13 +141,13 @@ ul.action-sidebar-list {
   list-style: none;
   margin: 0;
   position: relative; // anchor for rollout label
-  color: var(--color-white);
+  color: var(--color-text-on-page);
   button {
     padding: 0;
     margin: 0;
   }
   a {
-    color: var(--color-white);
+    color: var(--color-text-on-page);
   }
 }
 
@@ -189,7 +189,7 @@ ul.action-sidebar-list {
   padding: $common-gap;
   font-size: var(--body-main-text-size);
   border-radius: var(--common-round-border);
-  color: var(--color-white);
+  color: var(--color-text-on-page);
   text-decoration: none;
   white-space: nowrap;
   // Reset button defaults so <button> rail items match anchor rail items
@@ -436,7 +436,7 @@ body.actionside-bar-on {
     background: rgba(255, 255, 255, 0.04);
     border-radius: 10px;
     padding: 1.25rem;
-    color: var(--color-white);
+    color: var(--color-text-on-page);
 
     h3 {
       margin: 0 0 0.4rem 0;

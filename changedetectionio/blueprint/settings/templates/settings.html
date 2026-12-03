@@ -355,6 +355,10 @@ nav
                     {{ render_field(form.application.form.ui.form.sidebar_mode) }}
                     <span class="pure-form-message-inline">{{ _('"Collapsed icon rail" keeps the left navigation slim and reveals labels on mouse-over; "Always expanded" keeps labels visible.') }}</span>
                 </div>
+                <div class="pure-control-group">
+                    {{ render_field(form.application.form.ui.form.skin) }}
+                    <span class="pure-form-message-inline">{{ _('Colours and sizes of the interface. A skin is a YAML file in the "skins" folder of the data directory.') }}</span>
+                </div>
 
             </div>
             <div class="tab-pane-inner" id="proxies">

@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""The `skin` UI setting: off by default, and when on, one attribute and one stylesheet.
+
+The file format and its checks are covered in tests/unit/test_skins.py.
+"""
+
+import os
+
+import pytest
+from flask import url_for
+
+SKIN = 'id: mine\nname: Mine\nskin_format: 1\nlight:\n  color-text: "#123456"\ndark:\n  color-text: "#abcdef"\n'
+
+
+@pytest.fixture
+def my_skin(live_server):
+    """A skin file in the datastore, as someone installing one by hand would add it."""
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    os.makedirs(skins_dir, exist_ok=True)
+    path = os.path.join(skins_dir, 'mine.yml')
+    with open(path, 'w') as f:
+        f.write(SKIN)
+    yield 'mine'
+    datastore.data['settings']['application']['ui']['skin'] = ''
+    os.unlink(path)
+
+
+def test_no_skin_by_default(client, live_server, my_skin, measure_memory_usage):
+    """An install that never chose a skin gets the page it always got."""
+    page = client.get(url_for("watchlist.index")).data.decode()
+    assert 'data-skin' not in page
+    assert '/skin/' not in page
+
+    settings_page = client.get(url_for("settings.settings_page")).data.decode()
+    assert 'name="application-ui-skin"' in settings_page
+    assert 'value="mine"' in settings_page, "An installed skin should be offered"
+
+
+def test_selected_skin_is_linked_and_served(client, live_server, my_skin, measure_memory_usage):
+    datastore = live_server.app.config['DATASTORE']
+    datastore.data['settings']['application']['ui']['skin'] = 'mine'
+    try:
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert 'data-skin="mine"' in page
+        css_url = url_for('skin_css', skin_id='mine')
+        assert f'href="{css_url}?v=mine-' in page
+
+        res = client.get(css_url)
+        assert res.status_code == 200
+        assert res.mimetype == 'text/css'
+        assert b'html[data-skin="mine"][data-darkmode="true"]{--color-text:#abcdef}' in res.data
+
+        # A revalidation is answered without a body
+        res = client.get(css_url, headers={'If-None-Match': res.headers['ETag']})
+        assert res.status_code == 304
+        assert not res.data
+    finally:
+        datastore.data['settings']['application']['ui']['skin'] = ''
+
+
+def test_a_broken_skin_and_a_missing_one(client, live_server, my_skin, measure_memory_usage):
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    os.makedirs(skins_dir, exist_ok=True)
+    with open(os.path.join(skins_dir, 'broken.yml'), 'w') as f:
+        f.write('id: broken\nname: Broken\nskin_format: 1\nlight:\n  color-text: "url(//evil.example)"\n')
+
+    try:
+        settings_page = client.get(url_for("settings.settings_page")).data.decode()
+        assert 'value="mine"' in settings_page
+        assert 'value="broken"' not in settings_page
+
+        assert b'--color-text:#123456' in client.get(url_for('skin_css', skin_id='mine')).data
+        assert client.get(url_for('skin_css', skin_id='broken')).status_code == 404
+        assert client.get(url_for('skin_css', skin_id='no-such-skin')).status_code == 404
+
+        # A setting that names a skin which is gone leaves the page without one
+        datastore.data['settings']['application']['ui']['skin'] = 'no-such-skin'
+        assert 'data-skin' not in client.get(url_for("watchlist.index")).data.decode()
+    finally:
+        datastore.data['settings']['application']['ui']['skin'] = ''
+        os.unlink(os.path.join(skins_dir, 'broken.yml'))
+
+
+def test_skin_is_saved_from_settings_and_served_on_login_page(client, live_server, my_skin, measure_memory_usage):
+    datastore = live_server.app.config['DATASTORE']
+    res = client.post(
+        url_for("settings.settings_page"),
+        data={
+            "application-ui-skin": "mine",
+            "application-empty_pages_are_a_change": "",
+            "requests-time_between_check-minutes": 180,
+            "application-fetch_backend": "html_requests",
+        },
+        follow_redirects=True,
+    )
+    assert b"Settings updated." in res.data
+    assert datastore.data['settings']['application']['ui']['skin'] == 'mine'
+
+    res = client.post(
+        url_for("settings.settings_page"),
+        data={
+            "application-ui-skin": "not-installed",
+            "requests-time_between_check-minutes": 180,
+            "application-fetch_backend": "html_requests",
+        },
+        follow_redirects=True,
+    )
+    assert b"Settings updated." not in res.data
+    assert datastore.data['settings']['application']['ui']['skin'] == 'mine'
+
+    # With a password set, a visitor who is not logged in still gets the skin's stylesheet
+    datastore.data['settings']['application']['password'] = 'not-a-real-hash'
+    try:
+        with live_server.app.test_client() as anonymous:
+            assert anonymous.get(url_for('skin_css', skin_id='mine')).status_code == 200
+            assert 'data-skin="mine"' in anonymous.get(url_for('login')).data.decode()
+    finally:
+        datastore.data['settings']['application']['password'] = False
+        datastore.data['settings']['application']['ui']['skin'] = ''

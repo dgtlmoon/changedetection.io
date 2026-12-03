@@ -74,6 +74,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             for p in datastore.proxy_list:
                 form.requests.form.proxy.choices.append(tuple((p, datastore.proxy_list[p]['label'])))
 
+        from changedetectionio.skins import available_skins
+        skin_field = form.application.form.ui.form.skin
+        skin_field.choices = list(skin_field.choices) + available_skins(datastore.datastore_path)
+
         if request.method == 'POST':
             # Password unset is a GET, but we can lock the session to a salted env password to always need the password
             if form.application.form.data.get('removepassword_button', False):

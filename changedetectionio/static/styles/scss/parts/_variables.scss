@@ -52,6 +52,12 @@
   // definition follows light/dark automatically.
   --page-background-gradient: linear-gradient(130deg, var(--color-background-gradient-first), var(--color-background-gradient-second) 41.07%, var(--color-background-gradient-third) 84.05%);
   --color-background: var(--color-white);
+  // Anything that sits straight on the page background (the gradient), not on a panel, table or input:
+  // the collapsed sidebar, the logo, the queue page, the dashed boxes. White in both modes here, as the
+  // gradient is dark in both - a skin with a light page sets these for its light mode.
+  --color-text-on-page: var(--color-white);
+  --color-border-on-page: rgba(255, 255, 255, 0.25);
+  --color-background-on-page: rgba(255, 255, 255, 0.04);
   --color-text: var(--color-grey-200);
   --color-link: #1b98f8;
   --color-menu-accent: #ed5900;

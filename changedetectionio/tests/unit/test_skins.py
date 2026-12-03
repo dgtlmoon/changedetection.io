@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Skin files (changedetectionio/skins): what a skin may say, and what comes out as CSS.
+
+A skin can come from anyone, so the checks here are the security boundary: nothing but our
+own variable names and plain colours/sizes may reach the stylesheet we write.
+"""
+
+import os
+
+import pytest
+
+from changedetectionio import skins
+
+
+def write_skin(datastore_path, skin_id, body):
+    os.makedirs(os.path.join(datastore_path, 'skins'), exist_ok=True)
+    with open(os.path.join(datastore_path, 'skins', f'{skin_id}.yml'), 'w', encoding='utf-8') as f:
+        f.write(body)
+
+
+MINIMAL = 'id: mine\nname: Mine\nskin_format: 1\n'
+
+
+def test_no_skin_ships_with_the_app():
+    assert skins.available_skins(None) == []
+
+
+def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
+    """A package offers skins with the register_skins hook, a datastore file of the same id replaces it."""
+    from changedetectionio import pluggy_interface
+    from changedetectionio.plugin_api import hookimpl
+
+    package_dir = tmp_path / 'package'
+    package_dir.mkdir()
+    (package_dir / 'theirs.yml').write_text('id: theirs\nname: From a package\nskin_format: 1\n')
+    datastore_path = tmp_path / 'datastore'
+    datastore_path.mkdir()
+
+    class SkinPlugin:
+        @hookimpl
+        def register_skins(self):
+            return str(package_dir)
+
+    plugin = SkinPlugin()
+    pluggy_interface.plugin_manager.register(plugin)
+    try:
+        assert skins.available_skins(str(datastore_path)) == [('theirs', 'From a package')]
+        write_skin(str(datastore_path), 'theirs', 'id: theirs\nname: My own\nskin_format: 1\n')
+        assert skins.available_skins(str(datastore_path)) == [('theirs', 'My own')]
+    finally:
+        pluggy_interface.plugin_manager.unregister(plugin)
+
+
+def test_css_follows_the_three_darkmode_states(tmp_path):
+    write_skin(tmp_path, 'mine', MINIMAL + (
+        'tokens:\n  common-round-border: 12px\n'
+        'light:\n  color-text: "#111"\n'
+        'dark:\n  color-text: "#EEE"\n  color-sidebar-shadow: "6px 0 28px rgba(0, 0, 0, 0.45)"\n'
+        '  color-link: var(--color-text)\n'
+    ))
+    css = skins.skin_css(skins.load_skin('mine', str(tmp_path)))
+
+    assert 'html[data-skin="mine"]{--common-round-border:12px}' in css
+    assert 'html[data-skin="mine"][data-darkmode="false"]{--color-text:#111}' in css
+    assert '@media not all and (prefers-color-scheme:dark){html[data-skin="mine"][data-darkmode="auto"]{--color-text:#111}}' in css
+    assert 'html[data-skin="mine"][data-darkmode="true"]{--color-text:#EEE;' in css
+    assert '--color-sidebar-shadow:6px 0 28px rgba(0, 0, 0, 0.45)' in css
+    assert '--color-link:var(--color-text)' in css
+
+
+@pytest.mark.parametrize('value', [
+    'url(https://evil.example/x.png)',
+    'red; background: url(//evil.example)',
+    '#fff} body{display:none',
+    'expression(alert(1))',
+    '"Comic Sans MS"',
+    'var(--not-one-of-ours)',
+    'var(--color-text, url(//evil.example))',
+    '</style><script>alert(1)</script>',
+    '#12345',
+    'rgb(1, 2)',
+])
+def test_values_that_are_not_a_colour_or_size_are_refused(tmp_path, value):
+    write_skin(tmp_path, 'mine', MINIMAL + f"light:\n  color-text: '{value}'\n")
+    with pytest.raises(skins.SkinError):
+        skins.load_skin('mine', str(tmp_path))
+
+
+@pytest.mark.parametrize('body, why', [
+    (MINIMAL + 'light:\n  not-a-variable-of-ours: "#fff"\n', "not a variable"),
+    (MINIMAL + 'light:\n  color-text: #fff\n', "needs quotes"),
+    (MINIMAL + 'templates:\n  login: "<b>hi</b>"\n', "Additional properties"),
+    ('id: mine\nname: Mine\nskin_format: 2\n', "skin_format"),
+    ('id: other\nname: Mine\nskin_format: 1\n', "does not match the file name"),
+    ('name: Mine\nskin_format: 1\n', "'id' is a required property"),
+    ('- just\n- a list\n', "is not of type 'object'"),
+    ('id: mine\nname: !!python/object/apply:os.system ["true"]\nskin_format: 1\n', "not readable as YAML"),
+    ('id: [unclosed\n', "not readable as YAML"),
+])
+def test_files_that_are_not_a_skin_are_refused(tmp_path, body, why):
+    write_skin(tmp_path, 'mine', body)
+    with pytest.raises(skins.SkinError, match=why):
+        skins.load_skin('mine', str(tmp_path))
+    # ...and such a file is simply not offered
+    assert 'mine' not in dict(skins.available_skins(str(tmp_path)))
+
+
+@pytest.mark.parametrize('skin_id', ['../secret', 'Mine', 'mine.yml', '', None, 'a/b', 'x' * 41, 'evil" onload="alert(1)'])
+def test_a_bad_id_never_becomes_a_path(tmp_path, skin_id):
+    write_skin(tmp_path, 'mine', MINIMAL)
+    assert skins.skin_path(skin_id, str(tmp_path)) is None
+    assert skins.skin_etag(skin_id, str(tmp_path)) is None
+    with pytest.raises(skins.SkinError):
+        skins.load_skin(skin_id, str(tmp_path))
+
+
+def test_too_large_a_file_is_refused(tmp_path):
+    write_skin(tmp_path, 'mine', MINIMAL + '#' * (skins.MAX_SKIN_BYTES + 1))
+    with pytest.raises(skins.SkinError, match='larger than'):
+        skins.load_skin('mine', str(tmp_path))
+
+
+def test_etag_changes_with_the_file(tmp_path):
+    write_skin(tmp_path, 'mine', MINIMAL)
+    before = skins.skin_etag('mine', str(tmp_path))
+    write_skin(tmp_path, 'mine', MINIMAL + 'description: changed\n')
+    assert skins.skin_etag('mine', str(tmp_path)) != before

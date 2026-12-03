@@ -2,11 +2,11 @@
 
 #queue-page {
   width: 100%;
-  color: var(--color-white);
+  color: var(--color-text-on-page);
 
   h2,
   h3 {
-    color: var(--color-white);
+    color: var(--color-text-on-page);
   }
 
   .queue-panel {
@@ -16,7 +16,7 @@
     margin-bottom: 1em;
     width: 100%;
     box-sizing: border-box;
-    color: var(--color-white);
+    color: var(--color-text-on-page);
   }
 
   .queue-stats {
@@ -36,7 +36,7 @@
     .value {
       font-size: 1.6rem;
       font-weight: 700;
-      color: var(--color-white);
+      color: var(--color-text-on-page);
     }
 
     // Action cell holds the Clear Queue button in place of a stat
@@ -56,19 +56,19 @@
   table.pure-table {
     width: 100%;
     background: transparent;
-    color: var(--color-white);
+    color: var(--color-text-on-page);
     font-size: 80%;
 
     thead th {
       background: transparent;
-      color: var(--color-white);
+      color: var(--color-text-on-page);
       border-bottom: 1px solid rgba(255, 255, 255, 0.18);
       font-weight: 700;
       white-space: nowrap;
     }
 
     td {
-      color: var(--color-white);
+      color: var(--color-text-on-page);
       border-color: rgba(255, 255, 255, 0.08);
       white-space: nowrap;
     }
@@ -89,7 +89,7 @@
     small,
     em,
     strong {
-      color: var(--color-white);
+      color: var(--color-text-on-page);
     }
 
     code {
@@ -126,7 +126,7 @@
   // Status pills inside cells
   .inline-tag {
     background: rgba(255, 255, 255, 0.14);
-    color: var(--color-white);
+    color: var(--color-text-on-page);
   }
   .inline-tag--running {
     background: rgba(28, 184, 65, 0.45);
@@ -150,7 +150,7 @@
     text-underline-offset: 2px;
 
     &:hover {
-      color: var(--color-white);
+      color: var(--color-text-on-page);
       text-decoration-style: solid;
     }
 
@@ -191,7 +191,7 @@
       border-top-color: rgba(255, 255, 255, 0.18);
       border-right-color: rgba(255, 255, 255, 0.18);
       border-bottom-color: rgba(255, 255, 255, 0.18);
-      border-left-color: var(--color-white);
+      border-left-color: var(--color-text-on-page);
     }
   }
 }

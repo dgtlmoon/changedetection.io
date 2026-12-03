@@ -451,6 +451,22 @@ def _filter_url(**overrides):
 
 
 @app.template_global()
+def get_active_skin():
+    """The selected skin as {'id', 'etag'}, or None for the built-in look.
+
+    None too when the setting names a skin whose file is gone (or was never a skin id), so a
+    stale setting leaves the page exactly as it is without a skin.
+    """
+    skin_id = datastore.data['settings']['application'].get('ui', {}).get('skin')
+    if not skin_id:
+        return None
+
+    from changedetectionio import skins
+    etag = skins.skin_etag(skin_id, datastore.datastore_path)
+    return {'id': skin_id, 'etag': etag} if etag else None
+
+
+@app.template_global()
 def get_sidebar_mode_class():
     """Body class(es) that drive the left-rail behaviour (see parts/_action_sidebar.scss).
 
@@ -963,6 +979,9 @@ def changedetection_app(config=None, datastore_o=None):
             if request.endpoint and request.endpoint == 'static_content' and request.view_args:
                 # Handled by static_content handler
                 return None
+            # Permitted - the login page wears the skin too, and a skin is only colours and sizes
+            elif request.endpoint == 'skin_css':
+                return None
             # Permitted - static flag icons need to load on login page
             elif request.endpoint and request.endpoint == 'static_flags':
                 return None
@@ -1291,6 +1310,33 @@ def changedetection_app(config=None, datastore_o=None):
                 abort(404)
         else:
             abort(404)
+
+    @app.route("/skin/<string:skin_id>/skin.css", methods=['GET'])
+    def skin_css(skin_id):
+        """The stylesheet of an installed skin, written by us from its checked YAML (see changedetectionio/skins)."""
+        from flask import make_response
+
+        from changedetectionio import skins
+
+        etag = skins.skin_etag(skin_id, datastore.datastore_path)
+        if not etag:
+            abort(404)
+
+        response = make_response()
+        response.mimetype = 'text/css'
+        response.set_etag(etag)
+        response.headers['Cache-Control'] = 'no-cache'
+        # The file's stat() answers a revalidation, the YAML is only read when the browser has no copy
+        if etag in request.if_none_match:
+            response.status_code = 304
+            return response
+
+        try:
+            response.set_data(skins.skin_css(skins.load_skin(skin_id, datastore.datastore_path)))
+        except skins.SkinError as e:
+            logger.warning(f"Skin not served - {e}")
+            abort(404)
+        return response
 
     @app.route("/static/<string:group>/<string:filename>", methods=['GET'])
     def static_content(group, filename):

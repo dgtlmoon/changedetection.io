@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="{{ get_locale()|replace('_', '-') }}" data-darkmode="{{ get_darkmode_state() }}">
+<html lang="{{ get_locale()|replace('_', '-') }}" data-darkmode="{{ get_darkmode_state() }}"
+{%- set active_skin = get_active_skin() -%}
+{%- if active_skin %} data-skin="{{ active_skin.id }}"{% endif %}>
 
   <head>
     <meta charset="utf-8" >
@@ -24,6 +26,10 @@
         <link rel="stylesheet" href="{{ m }}?ver={{ get_css_version() }}" >
       {% endfor %}
     {% endif %}
+    {#- Last, so a skin's values win over the stylesheets above. Nothing is added when no skin is selected -#}
+    {%- if active_skin %}
+    <link rel="stylesheet" href="{{ url_for('skin_css', skin_id=active_skin.id) }}?v={{ active_skin.etag }}" >
+    {%- endif %}
 
     <link rel="apple-touch-icon" sizes="180x180" href="{{url_for('static_content', group='favicons', filename='apple-touch-icon.png')}}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{url_for('static_content', group='favicons', filename='favicon-32x32.png')}}">

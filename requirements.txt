@@ -184,6 +184,9 @@ blinker
 pytest-xdist
 
 
+# For skin files
+pyyaml>=6.0,<7.0
+
 # QR code for the "install on your phone" PWA hand-off in Settings > General.
 # BSD-3-Clause and dependency-free. Chosen over `qrcode`, which ships both a BSD and an
 # "Other/Proprietary" trove classifier - ambiguity we don't want in an Apache-2.0 tree.

@@ -1,0 +1,202 @@
+"""Skins: a YAML file of colours and sizes that restyles the UI without shipping any code.
+
+A skin is data only. It names CSS variables that the app's own stylesheet already declares
+and gives each a new value; the stylesheet text is then written here, never taken from the
+file. So a skin from someone you do not know can be dropped into `<datastore>/skins/` safely:
+a key that is not one of our variables, or a value that is not a plain colour or size, is
+refused (and the whole skin with it) rather than passed through to the browser.
+
+    id: my-skin            # must match the file name, my-skin.yml
+    name: My skin
+    skin_format: 1
+    tokens:                # both light and dark mode
+      common-round-border: 12px
+    light:                 # light mode only
+      color-background-page: "#efede8"     # quote colours, a bare # starts a YAML comment
+    dark:                  # dark mode only
+      color-background-page: "#14130e"
+
+No skin ships with the app. They come from `<datastore>/skins/`, and from installed packages
+that point at a directory of them with the `register_skins` plugin hook. A file in the datastore
+with the same id as a package's takes its place.
+
+PyYAML and jsonschema are imported inside the functions: with no skin selected (the default)
+nothing here costs an install any memory.
+"""
+
+import os
+import re
+
+_APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKIN_FORMAT = 1
+# Also the only characters that reach the page (the data-skin attribute, the stylesheet URL and its selectors)
+SKIN_ID_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{0,39}$')
+# Enough for every variable we have, a file larger than this is not a skin
+MAX_SKIN_BYTES = 64 * 1024
+
+_NUMBER = r'-?(?:\d+\.?\d*|\.\d+)'
+_LENGTH = rf'{_NUMBER}(?:px|rem|em|%)?'
+_COLOR = (
+    r'(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})'
+    r'|(?:rgb|rgba|hsl|hsla)\(\s*' + _NUMBER + r'(?:deg|%)?(?:\s*[,/\s]\s*' + _NUMBER + r'%?){2,3}\s*\)'
+    r'|transparent|currentcolor)'
+)
+# A colour, a size/number, a box-shadow ("6px 0 28px rgba(0, 0, 0, 0.18)") or another of our variables.
+# Anything else - url(), a semicolon, a brace, a font name - does not match, which is the point.
+_VALUE_RE = re.compile(
+    rf'^(?:{_COLOR}|{_LENGTH}|(?:{_LENGTH}\s+){{2,4}}{_COLOR}|var\(--(?P<var>[a-z0-9-]+)\))$',
+    re.IGNORECASE,
+)
+
+_SCHEMA = {
+    'type': 'object',
+    'additionalProperties': False,
+    'required': ['id', 'name', 'skin_format'],
+    'properties': {
+        'id': {'type': 'string', 'pattern': SKIN_ID_RE.pattern},
+        'name': {'type': 'string', 'minLength': 1, 'maxLength': 60},
+        'description': {'type': 'string', 'maxLength': 300},
+        'author': {'type': 'string', 'maxLength': 100},
+        'homepage': {'type': 'string', 'maxLength': 300, 'pattern': r'^https?://'},
+        'skin_format': {'const': SKIN_FORMAT},
+        **{
+            section: {
+                'type': 'object',
+                'maxProperties': 500,
+                'propertyNames': {'pattern': r'^[a-z0-9-]{1,80}$'},
+                # null: an unquoted "#fff" (a YAML comment), load_skin() says so in words
+                'additionalProperties': {'type': ['string', 'number', 'null'], 'maxLength': 120},
+            }
+            for section in ('tokens', 'light', 'dark')
+        },
+    },
+}
+
+
+class SkinError(ValueError):
+    """The skin file is missing, unreadable or says something a skin may not say."""
+
+
+def _skins_dirs(datastore_path):
+    # The datastore's own first, so it wins over a package's skin of the same id
+    from changedetectionio.pluggy_interface import get_plugin_skin_directories
+
+    dirs = []
+    if datastore_path:
+        dirs.append(os.path.join(datastore_path, 'skins'))
+    return dirs + get_plugin_skin_directories()
+
+
+def skin_path(skin_id, datastore_path):
+    """Path of the skin's file, or None when there is no such skin. Never builds a path from a bad id."""
+    if not isinstance(skin_id, str) or not SKIN_ID_RE.match(skin_id):
+        return None
+    for directory in _skins_dirs(datastore_path):
+        path = os.path.join(directory, f'{skin_id}.yml')
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def known_tokens():
+    """Every CSS variable the app's stylesheet declares, without the leading `--`.
+
+    Read from the built stylesheet itself, so the list cannot drift from what the browser gets.
+    """
+    styles_css = os.path.join(_APP_DIR, 'static', 'styles', 'styles.css')
+    with open(styles_css, encoding='utf-8') as f:
+        return set(re.findall(r'--([a-z0-9-]+)\s*:', f.read()))
+
+
+def load_skin(skin_id, datastore_path):
+    """Read and check a skin. Returns its dict, or raises SkinError saying what is wrong with it."""
+    path = skin_path(skin_id, datastore_path)
+    if not path:
+        raise SkinError(f"No skin '{skin_id}'")
+    if os.path.getsize(path) > MAX_SKIN_BYTES:
+        raise SkinError(f"{skin_id}: larger than {MAX_SKIN_BYTES} bytes")
+
+    import yaml
+    from jsonschema import Draft202012Validator
+
+    try:
+        with open(path, encoding='utf-8') as f:
+            # safe_load only: plain data, no tags that build Python objects
+            skin = yaml.safe_load(f)
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+        raise SkinError(f"{skin_id}: not readable as YAML ({e})") from e
+
+    errors = sorted(Draft202012Validator(_SCHEMA).iter_errors(skin), key=lambda e: list(e.path))
+    if errors:
+        e = errors[0]
+        where = '.'.join(str(p) for p in e.path) or 'skin'
+        raise SkinError(f"{skin_id}: {where}: {e.message}")
+    if skin['id'] != skin_id:
+        raise SkinError(f"{skin_id}: id '{skin['id']}' does not match the file name")
+
+    tokens = known_tokens()
+    for section in ('tokens', 'light', 'dark'):
+        for name, value in (skin.get(section) or {}).items():
+            where = f"{skin_id}: {section}.{name}"
+            if name not in tokens:
+                raise SkinError(f"{where}: not a variable of the app's stylesheet")
+            if value is None:
+                raise SkinError(f"{where}: empty, a colour needs quotes (\"#fff\") or YAML reads it as a comment")
+            match = _VALUE_RE.match(str(value).strip())
+            if not match:
+                raise SkinError(f"{where}: '{value}' is not a colour, a size, a shadow or var(--another-variable)")
+            if match.group('var') and match.group('var') not in tokens:
+                raise SkinError(f"{where}: var(--{match.group('var')}) is not a variable of the app's stylesheet")
+    return skin
+
+
+def skin_css(skin):
+    """The stylesheet for a skin that load_skin() has checked."""
+    root = f'html[data-skin="{skin["id"]}"]'
+
+    def block(selector, section):
+        values = skin.get(section) or {}
+        if not values:
+            return ''
+        return selector + '{' + ';'.join(f'--{name}:{str(value).strip()}' for name, value in values.items()) + '}'
+
+    # Same three states as the dark-mode mixin of static/styles/scss/_settings.scss: picked dark,
+    # picked light, or "auto" which follows the device
+    return '\n'.join(filter(None, [
+        block(root, 'tokens'),
+        block(f'{root}[data-darkmode="false"]', 'light'),
+        '@media not all and (prefers-color-scheme:dark){' + block(f'{root}[data-darkmode="auto"]', 'light') + '}'
+        if skin.get('light') else '',
+        block(f'{root}[data-darkmode="true"]', 'dark'),
+        '@media (prefers-color-scheme:dark){' + block(f'{root}[data-darkmode="auto"]', 'dark') + '}'
+        if skin.get('dark') else '',
+    ])) + '\n'
+
+
+def skin_etag(skin_id, datastore_path):
+    """Changes when the skin's file changes. From stat() alone, so a 304 costs no parsing. None: no such skin."""
+    path = skin_path(skin_id, datastore_path)
+    if not path:
+        return None
+    st = os.stat(path)
+    return f'{skin_id}-{st.st_mtime_ns:x}-{st.st_size:x}'
+
+
+def available_skins(datastore_path):
+    """[(id, name)] of every skin that passes its checks, for the Settings list. Broken ones are logged and left out."""
+    from loguru import logger
+
+    found = {}
+    for directory in reversed(_skins_dirs(datastore_path)):
+        try:
+            entries = sorted(e.name for e in os.scandir(directory) if e.is_file() and e.name.endswith('.yml'))
+        except OSError:
+            continue
+        for filename in entries:
+            skin_id = filename[:-len('.yml')]
+            try:
+                found[skin_id] = load_skin(skin_id, datastore_path)['name']
+            except SkinError as e:
+                found.pop(skin_id, None)
+                logger.warning(f"Skin left out of the list - {e}")
+    return sorted(found.items(), key=lambda item: item[1].lower())
