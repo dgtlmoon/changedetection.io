@@ -104,6 +104,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                     app_update.pop(nf, None)
 
                 datastore.data['settings']['application'].update(app_update)
+                # The skin chosen here is the one shown from now on: a skin this browser was looking at through
+                # ?skin= (kept in its session, see selected_skin_id) would otherwise go on hiding the choice
+                from flask import session
+                session.pop('skin', None)
 
                 # Handle dynamic worker count adjustment
                 old_worker_count = datastore.data['settings']['requests'].get('workers', 1)

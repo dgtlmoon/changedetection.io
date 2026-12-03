@@ -22,7 +22,6 @@ function request_textpreview_update() {
         data['llm_intent'] = $llmIntent.val();
     }
 
-    $('body').toggleClass('spinner-active', 1);
     $('#llm-preview-result').hide();
 
     $.abortiveSingularAjax({

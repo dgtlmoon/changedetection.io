@@ -103,7 +103,7 @@ $watch-table-mobile-max: 767px;
     /* Basic little home button for mobile so we dont feel lost */
     display: inline-block !important;
   }
-  #menu-mute {
+  :is(#menu-mute, #menu-mute-mobile) {
     span {
       display: none;
     }

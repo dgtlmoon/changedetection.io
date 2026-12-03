@@ -254,6 +254,8 @@
   --color-sidebar-shadow: 6px 0 28px rgba(0, 0, 0, 0.18);
   --color-sidebar-item-hover-bg: var(--color-grey-325);
   // The watch list's Status column, one colour per state (text, dot and a tint of it behind)
+  // The dot of the header's "Running" pill, on the page's own background
+  --color-status-live: #42dd53;
   --color-watch-state-same: #47525c;
   --color-watch-state-changed: #9a5a00;
   --color-watch-state-error: #b3261e;

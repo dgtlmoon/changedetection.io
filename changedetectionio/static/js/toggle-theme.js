@@ -72,8 +72,24 @@ $(document).ready(function () {
         heartpath.style.fill = document.getElementById("overlay").classList.contains("visible") ? '#ff0000' : 'var(--color-background)';
     });
 
-    setInterval(function () {
-        $('body').toggleClass('spinner-active', $.active > 0);
-    }, 2000);
+    // The header's "Running" dot pulses while something is happening (parts/_top_menu.scss, body.is-working):
+    // a request of the page under way, or anything arriving from the server over the realtime connection
+    // (realtime.js calls cdioActivity for every message). Kept on for a moment after the last sign of life,
+    // or one quick request or message would be a flicker nobody sees; signs that keep coming keep it on.
+    var requestOpen = false, workingOff = null;
+    window.cdioActivity = function () {
+        $('body').addClass('is-working');
+        clearTimeout(workingOff);
+        workingOff = setTimeout(function () {
+            if (!requestOpen) $('body').removeClass('is-working');
+        }, 1200);
+    };
+    $(document).on('ajaxStart', function () {
+        requestOpen = true;
+        window.cdioActivity();
+    }).on('ajaxStop', function () {
+        requestOpen = false;
+        window.cdioActivity();
+    });
 
 });

@@ -243,7 +243,7 @@ nav
                     <strong>{{ _('Step 1') }}</strong> {{ _('Install the extension,') }} <strong>{{ _('Step 2') }}</strong> {{ _('Navigate to this page,') }}
                     <strong>{{ _('Step 3') }}</strong> {{ _('Open the extension from the toolbar and click') }} "<i>{{ _('Sync API Access') }}</i>"
                     <p>
-                        <a id="chrome-extension-link"
+                        <a class="chrome-extension-link"
                            title="{{ _('Try our new Chrome Extension!') }}"
                            href="https://chromewebstore.google.com/detail/changedetectionio-website/kefcfmgmlhmankjmnbijimhofdjekbop">
                             <img alt="{{ _('Chrome store icon') }}" src="{{ url_for('static_content', group='images', filename='google-chrome-icon.png') }}" >
@@ -315,10 +315,9 @@ nav
                     <p><strong>{{ _('UTC Time & Date from Server:') }}</strong> <span id="utc-time" >{{ utc_time }}</span></p>
                     <p><strong>{{ _('Local Time & Date in Browser:') }}</strong> <span class="local-time" data-utc="{{ utc_time }}"></span></p>
                     <div>
+                       {#- Its list of timezones (the field's `list="timezones"`) is the one the schedule form on the first tab
+                           brings (render_time_schedule_form): one list for both fields, an id is for one element -#}
                        {{ render_field(form.application.form.scheduler_timezone_default) }}
-                        <datalist id="timezones" style="display: none;">
-                            {%- for timezone in available_timezones -%}<option value="{{ timezone }}">{{ timezone }}</option>{%- endfor -%}
-                        </datalist>
                     </div>
                 </div>
             </div>

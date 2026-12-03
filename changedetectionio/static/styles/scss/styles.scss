@@ -280,25 +280,8 @@ button.toggle-button {
 
 }
 
-body.spinner-active {
-  #pure-menu-horizontal-spinner {
-    animation: gradient 1s ease infinite;
-  }
-}
 
-@keyframes gradient {
-	0% {
-		background-position: 0% 50%;
-	}
-	50% {
-		background-position: 100% 50%;
-	}
-	100% {
-		background-position: 0% 50%;
-	}
-}
-
-#cdio-logo {
+:is(#cdio-logo, #cdio-logo-mobile) {
   color: var(--color-text-on-page);
   text-transform: uppercase;
 
@@ -1265,7 +1248,7 @@ ul {
   }
 }
 
-#chrome-extension-link {
+a.chrome-extension-link {
   img {
     height: 21px;
     padding: 2px;
