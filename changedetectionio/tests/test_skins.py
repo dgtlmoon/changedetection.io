@@ -290,8 +290,8 @@ def test_skin_switches_the_status_column_on_and_the_setting_wins(client, live_se
             f.write(SKIN)
 
 
-def test_skin_switches_the_row_actions_to_links(client, live_server, my_skin, measure_memory_usage):
-    """`layout.watchlist_actions_as_links` is one attribute on the page, the stylesheet does the rest."""
+def test_a_skins_switches_are_classes_on_the_page(client, live_server, my_skin, measure_memory_usage):
+    """Each switch that is on is a class on <html>, for the skin's own stylesheet to act on. One that is not a switch is not."""
     datastore = live_server.app.config['DATASTORE']
     ui = datastore.data['settings']['application']['ui']
     path = os.path.join(datastore.datastore_path, 'skins', 'mine.yml')
@@ -299,16 +299,21 @@ def test_skin_switches_the_row_actions_to_links(client, live_server, my_skin, me
 
     ui['skin'] = 'mine'
     page = client.get(url_for("watchlist.index")).data.decode()
-    assert 'layout-watchlist-actions-as-links' not in page
-    # The words stay in the page for a screen reader whether or not they are shown
+    assert 'layout-' not in page.split('<head>')[0]
+    # What a skin's stylesheet needs to turn a row's actions into links: the word apart from its icon (still
+    # there for a screen reader when it is not shown), and a name for each action
     assert '<span class="btn-label">Recheck</span>' in page
+    assert 'edit-link' in page
 
     with open(path, 'w') as f:
-        f.write(SKIN + 'layout:\n  watchlist_actions_as_links: true\n')
-    assert 'class="layout-watchlist-actions-as-links"' in client.get(url_for("watchlist.index")).data.decode()
+        # The last one was a switch once, its styles are for a skin's stylesheet now: ignored, the skin still loads
+        f.write(SKIN + 'layout:\n  button_icons: true\n  watchlist_status_column: false\n  watchlist_actions_as_links: true\n')
+    page = client.get(url_for("watchlist.index")).data.decode()
+    assert 'class="layout-button-icons"' in page
+    assert 'layout-watchlist-actions-as-links' not in page
 
     ui['skin'] = ''
-    assert 'layout-watchlist-actions-as-links' not in client.get(url_for("watchlist.index")).data.decode()
+    assert 'layout-button-icons' not in client.get(url_for("watchlist.index")).data.decode()
 
 
 def test_skin_switches_that_change_what_is_rendered(client, live_server, my_skin, measure_memory_usage):
