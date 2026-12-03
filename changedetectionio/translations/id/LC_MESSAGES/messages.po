@@ -3860,6 +3860,11 @@ msgid "All"
 msgstr "Semua"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgctxt "group filter"
+msgid "No group"
+msgstr "Tanpa grup"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Also show this group"
 msgstr "Tampilkan juga grup ini"
 
@@ -6254,7 +6259,7 @@ msgstr "Bagikan tautan ini:"
 msgid "Real-time updates offline"
 msgstr "Pembaruan realtime offline"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Pilih Bahasa"
 

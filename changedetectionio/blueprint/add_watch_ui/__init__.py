@@ -38,7 +38,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         # start with those groups filled in
         from changedetectionio.blueprint.watchlist import filters as wl_filters
         all_tags = datastore.data['settings']['application'].get('tags', {})
-        active_tag_title = ', '.join(all_tags[uuid].get('title', '') for uuid in wl_filters.selected_groups(datastore, request.args)[0])
+        active_tag_title = ', '.join(all_tags[uuid].get('title', '') for uuid in wl_filters.selected_groups(datastore, request.args)[0] if uuid in all_tags)
 
         return render_template(
             "add-watch-ui.html",

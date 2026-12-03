@@ -2,12 +2,17 @@
 @use "../settings" as *;
 
 //$action-sidebar-width-expanded: 240px — used by the rail's outer frame, the hover-expansion target, the always-on width, and the content-main left-padding in always-on mode
-//$action-sidebar-width-collapsed: 64px — used by the resting inner-block width and the content-main left-padding in minimal mode
+//$action-sidebar-width-collapsed: 48px — used by the resting inner-block width and the content-main left-padding in minimal mode
 //$action-sidebar-content-slot: 1100px — editable content column; .content-main max-width is now derived as content_slot + collapsed_width
 
 $action-sidebar-width-expanded: 200px;
-$action-sidebar-width-collapsed: 64px;
+$action-sidebar-width-collapsed: 48px;
 $action-sidebar-content-slot: 1100px;
+// The icon of a rail item, and how far in from the item's left edge it starts: half of what the
+// collapsed rail has left over, so the icon is centred while collapsed and does not move when the
+// rail opens (the label and badge follow it).
+$action-icon-width: 20px;
+$action-icon-inset: ($action-sidebar-width-collapsed - $action-icon-width) * 0.5;
 
 // Desktop left rail — fixed positioning frame, full-height, but only the
 // inner item-list block captures hover. Empty area is pointer-events:none so
@@ -100,8 +105,9 @@ $action-sidebar-content-slot: 1100px;
   body.actionsidebar-minimal:not(.actionsidebar-no-expand) &:hover,
   body.actionsidebar-minimal:not(.actionsidebar-no-expand) &:focus-within {
     width: $action-sidebar-width-expanded;
-    // Enter is smoother.
-    transition: width 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+    // Enter is smoother, and waits a moment: a pointer only crossing the rail does not open it.
+    // The same wait as SIDEBAR_OPEN_DELAY_MS in static/js/sidebar.js, which reveals the labels.
+    transition: width 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) 0.13s, box-shadow 0s 0.13s;
     // Lift it off the page while it's rolled out over the content.
     box-shadow: var(--color-sidebar-shadow);
   }
@@ -119,7 +125,8 @@ ul.action-sidebar-list {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  // Rows nearly touch: 40px of row every 44px, the hover pill of one never meets the next
+  gap: 4px;
 }
 
 // Footer list (status counters, live spark, version) sits at the bottom of the
@@ -128,6 +135,8 @@ ul.action-sidebar-list {
 // (specificity 0,1,1) which sets `margin: 0` and would otherwise cancel the auto.
 .action-sidebar-list.action-sidebar-list--bottom {
   margin-top: auto;
+  // The last line (the version) keeps clear of the bottom of the window
+  padding-bottom: $common-gap * 2;
 }
 
 .action-sidebar-li {
@@ -135,7 +144,8 @@ ul.action-sidebar-list {
 /*    padding-left: $common-gap/2;*/
   }
   &:nth-child(2) {
-    padding-top: 2rem; /* to align horizontally with the start of the actual content in content area */
+    // To line up with the start of the content area. 2rem and the 0.8rem the list's gap used to add, less the 4px it adds now
+    padding-top: calc(2.8rem - 4px);
   }
 
   list-style: none;
@@ -155,6 +165,10 @@ ul.action-sidebar-list {
 // New data enters from the right (pulsing dot); old data scrolls left and fades out.
 // Drawn by static/js/queue-sparkline.js. Full rail width, deliberately short.
 .action-sidebar-li--spark {
+  // From the rail's left edge (where the icons start) to where the count bubbles end
+  padding-left: $action-icon-inset;
+  padding-right: $action-icon-inset;
+
   .queue-spark {
     display: block;
     // The line is drawn in this colour
@@ -177,7 +191,8 @@ ul.action-sidebar-list {
 .action-sidebar-divider {
   height: 1px;
   background: rgba(255, 255, 255, 0.18);
-  margin: 6px 16px;
+  // Same span as the rows: from where the icons start to where the count bubbles end
+  margin: 6px $action-icon-inset;
   list-style: none;
 }
 
@@ -186,9 +201,11 @@ ul.action-sidebar-list {
   position: relative;
   display: flex;
   align-items: center;
- /* width: 100%;*/
-  /*height: 42px;*/
-  padding: $common-gap;
+  // <button> items (Search) are as wide as the <a> ones, so the hover pill is the same for all
+  width: 100%;
+  box-sizing: border-box;
+  // The same inset on both sides, so the hover pill sits evenly around what is in it
+  padding: $common-gap $action-icon-inset;
   font-size: var(--body-main-text-size);
   border-radius: var(--common-round-border);
   color: var(--color-text-on-page);
@@ -212,7 +229,8 @@ ul.action-sidebar-list {
   }
 
   &.active {
-    // Active conveyed by bold label + hairline icon glow only.
+    // Where you are: the pill of a hovered row, there all the time (the collapsed rail has no label to embolden)
+    background-color: var(--color-sidebar-item-hover-bg);
     .action-icon {
       stroke-width: 2.4;
       filter: drop-shadow(0 0 0.4px currentColor);
@@ -239,8 +257,13 @@ ul.action-sidebar-list {
   // Inline label revealed when the inner block is hovered. Asymmetric timing:
   // exit (no :hover) snaps fast; enter (matching :hover rule below) is smooth.
   .action-label {
-    flex: 0 0 auto;
-    margin-left: 14px;
+    // A long label (a translation, a plugin's) is cut with an ellipsis instead of pushing the count out of the rail
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    // Close enough to its icon to read as one thing (the icons do not fill their box)
+    margin-left: 10px;
     font-family: inherit;
     font-weight: 400;          // normal idle; 700 when .active
     letter-spacing: 0;
@@ -293,6 +316,47 @@ body.actionsidebar-minimal .action-badge--count {
   opacity: 1;
 }
 
+// 'minimal' mode never opens, so a row's label comes out beside its icon at once on hover or
+// keyboard focus (the browser's own tooltip from `title` takes about a second).
+body.actionsidebar-minimal.actionsidebar-no-expand {
+  // Nothing rolls out in this mode, so nothing needs clipping, and the label has to get out of the rail
+  .action-sidebar-inner {
+    overflow: visible;
+  }
+
+  .action-sidebar .action-sidebar-item {
+    .action-label {
+      display: block;
+      position: absolute;
+      left: calc(100% + 10px);
+      top: 50%;
+      z-index: 5;
+      margin: 0;
+      padding: 5px 9px;
+      overflow: visible;
+      border-radius: 6px;
+      background: #222;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      color: var(--color-white);
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-4px, -50%);
+    }
+
+    &:hover .action-label,
+    &:focus-visible .action-label {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(0, -50%);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+  }
+}
+
 // When the inner block expands in MINIMAL mode, reveal every label/badge
 // together with a smooth enter. Always-expanded mode handles labels via the
 // `body.actionside-bar-on` block below — no hover gate needed there.
@@ -331,7 +395,7 @@ body.actionside-bar-on {
 
 .action-icon {
   flex: 0 0 auto;
-  max-width: 20px;
+  max-width: $action-icon-width;
   height: 22px;
   stroke: currentColor;
   stroke-width: 1.4;
@@ -474,7 +538,8 @@ body.actionside-bar-on {
 /** top logo stuff */
 #action-sidebar-logo {
   padding-top: $common-gap*2;
-  padding-left: $common-gap;
+  // Opened: starts where the icons and the footer text below it start, one left edge for the rail
+  padding-left: $action-icon-inset;
 }
 
 .actionsidebar-expanded {
@@ -484,10 +549,6 @@ body.actionside-bar-on {
 }
 
 .actionsidebar-minimal {
-  #checking-now-stats-sidebar {
-    display: none;
-  }
-
   #cdio-logo {
     #logo-expanded {
       display: none;
@@ -495,10 +556,6 @@ body.actionside-bar-on {
   }
 
   &.actionsidebar-expanded {
-    #checking-now-stats-sidebar {
-      display: block;
-    }
-
     #cdio-logo {
       #logo-expanded {
         display: inline-block;
@@ -511,15 +568,54 @@ body.actionside-bar-on {
     .action-label {
       display: none;
     }
-    .action-badge--count {
-      position: relative;
-      left: -8px;
-      top: -8px;
+    // A count sits on the icon's top right corner, out of the flow so the icon stays centred
+    // whatever the number is. Compact, and capped at "999+" by format_count_capped / realtime.js.
+    .action-sidebar .action-badge--count {
+      position: absolute;
+      top: 1px;
+      left: $action-icon-inset + $action-icon-width * 0.5 - 2px;
+      margin-left: 0;
+      font-size: 0.6rem;
+      padding: 2px 5px;
     }
-    .action-sidebar-item.is-disabled {
-      .action-badge {
-        display: none;
-      }
+    // Centred over the icons
+    .action-sidebar #action-sidebar-logo {
+      padding-left: 0;
+      text-align: center;
+    }
+    // No room for insets: the activity graph takes the rail's width, the divider is centred
+    .action-sidebar .action-sidebar-li--spark {
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .action-sidebar .action-sidebar-divider {
+      margin: 6px 16px;
+    }
+    // The footer has text, not icons: small and centred in the narrow rail, wrapping if it must
+    .action-sidebar .action-sidebar-list--bottom .action-sidebar-item {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+      font-size: 0.7rem;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    // "Checking now: 3" is just the number here (the item's title says what it is), faint while nothing is checking
+    .action-sidebar .checking-now-label {
+      display: none;
+    }
+    .action-sidebar #checking-now-stats-sidebar .checking-now-int {
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    &:not(.is-checking-now) .action-sidebar #checking-now-stats-sidebar {
+      opacity: 0.45;
+    }
+    // A word badge ("soon", a plugin's) has no room beside a lone icon, only the counts stay
+    .action-sidebar .action-badge:not(.action-badge--count) {
+      display: none;
     }
 
   }

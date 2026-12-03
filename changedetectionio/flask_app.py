@@ -577,6 +577,16 @@ def _jinja2_filter_format_price(value: float, currency: str = '') -> str:
     return f"{number} {currency}" if currency else number
 
 
+@app.template_filter('format_count_capped')
+def _jinja2_filter_format_count_capped(value, cap=999) -> str:
+    """A count for a small badge: '999+' past the cap, so the badge never outgrows its place. Same rule in realtime.js."""
+    try:
+        number = int(value or 0)
+    except (TypeError, ValueError):
+        return str(value)
+    return f"{cap}+" if number > cap else str(number)
+
+
 @app.template_filter('format_int_locale')
 def _jinja2_filter_format_int_locale(value) -> str:
     "Locale-grouped integer, e.g. 1000 -> 1,000 (no decimals — for counts)"
@@ -1477,7 +1487,8 @@ def changedetection_app(config=None, datastore_o=None):
                 response.headers['Cache-Control'] = (
                     'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
                 )
-                return response
+                from changedetectionio.favicon_utils import harden_favicon_response
+                return harden_favicon_response(response)
 
         if group == 'visual_selector_data':
             # Could be sensitive, follow password requirements

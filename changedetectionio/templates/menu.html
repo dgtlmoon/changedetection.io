@@ -20,16 +20,16 @@
     <li class="pure-menu-item menu-collapsible">
         <form method="POST" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="bare-btn"><i data-feather="log-out" class="action-icon"></i>&nbsp;{{ _('Log out') }}</button>
+        <button type="submit" class="bare-btn"><i data-feather="log-out" class="action-icon"></i><span class="menu-item-label">{{ _('Log out') }}</span></button>
         </form>
     </li>
 {%- endif -%}
 
     <li class="pure-menu-item " id="menu-settings">
-        <a href="{{ url_for('settings.settings_page') }}" title="{{ _('Settings') }}"><i data-feather="settings" class="action-icon"></i>&nbsp;<span>{{ _('Settings') }}</span></a>
+        <a href="{{ url_for('settings.settings_page') }}" title="{{ _('Settings') }}"><i data-feather="settings" class="action-icon"></i><span class="menu-item-label">{{ _('Settings') }}</span></a>
     </li>
     <li class="pure-menu-item " id="menu-ui-language">
-        <a class="language-selector"><span class="{{ get_flag_for_locale(get_locale()) }}" id="language-selector-flag"></span></a>
+        <a class="language-selector"><span class="{{ get_flag_for_locale(get_locale()) }}" id="language-selector-flag"></span><span class="language-selector-label menu-item-label">{{ _('Select Language') }}</span></a>
     </li>
 
 {% else %}

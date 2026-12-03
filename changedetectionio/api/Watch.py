@@ -2,7 +2,7 @@ import os
 import re
 import threading
 
-from changedetectionio.favicon_utils import get_favicon_mime_type
+from changedetectionio.favicon_utils import get_favicon_mime_type, harden_favicon_response
 
 from . import auth
 from changedetectionio import queuedWatchMetaData, strtobool
@@ -392,7 +392,7 @@ class WatchFavicon(Resource):
             response = make_response(send_from_directory(watch.data_dir, favicon_filename))
             response.headers['Content-type'] = mime
             response.headers['Cache-Control'] = 'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
-            return response
+            return harden_favicon_response(response)
 
         abort(404, message=f'No Favicon available for {uuid}')
 

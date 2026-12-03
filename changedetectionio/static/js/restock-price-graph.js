@@ -257,13 +257,19 @@
         const $tip = $('<div class="rg-tooltip"></div>').appendTo($container);
         pts.forEach(p => {
             const state = p.d.in_stock === null ? '' :
-                (p.d.in_stock ? ' &middot; ' + i18n.in_stock : ' &middot; ' + i18n.out_of_stock);
+                (p.d.in_stock ? ' \u00b7 ' + i18n.in_stock : ' \u00b7 ' + i18n.out_of_stock);
             const hit = el('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 14, fill: 'transparent', style: 'cursor: pointer;' });
             svg.appendChild(hit);
             $(hit).on('mouseenter mousemove', function (e) {
                 const r = $container[0].getBoundingClientRect();
                 const cx = e.clientX - r.left, cy = e.clientY - r.top;
-                $tip.html('<strong>' + fmtPrice(p.d.price, currency) + '</strong>' + state + '<br>' + fmtDateTime(p.d.timestamp)).show();
+                // As text, never as markup: the currency is whatever the watched page said it was
+                $tip.empty()
+                    .append($('<strong></strong>').text(fmtPrice(p.d.price, currency)))
+                    .append(document.createTextNode(state))
+                    .append('<br>')
+                    .append(document.createTextNode(fmtDateTime(p.d.timestamp)))
+                    .show();
                 const tipW = $tip.outerWidth(), GAP = 14;
                 // Default to the right of the cursor; flip left if it would overflow the right edge.
                 let left = cx + GAP;

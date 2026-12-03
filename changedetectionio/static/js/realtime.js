@@ -100,6 +100,10 @@ $(document).ready(function () {
         return Array.from(uuids);
     }
 
+    // A count for a small sidebar badge: "999+" past 999, so the badge never outgrows its place.
+    // Same rule as the format_count_capped template filter.
+    const cappedCount = (n) => (n > 999 ? '999+' : String(n));
+
     // Cache DOM elements for performance.
     // queue-size-int is a class (not an id) because the count is rendered in
     // BOTH the desktop sidebar and the hamburger drawer — keep them in sync.
@@ -179,8 +183,13 @@ $(document).ready(function () {
 
             socket.on('queue_size', function (data) {
                 console.log(`${data.event_timestamp} - Queue size update: ${data.q_length}`);
-                const formattedCount = parseInt(data.q_length).toLocaleString() || 'None';
-                queueSizeNodes.forEach(node => { node.textContent = formattedCount; });
+                const formattedCount = cappedCount(parseInt(data.q_length) || 0);
+                // Hidden at 0, so a bubble on the rail always means there is something
+                const queueLength = parseInt(data.q_length) || 0;
+                queueSizeNodes.forEach(node => {
+                    node.textContent = formattedCount;
+                    node.style.display = queueLength > 0 ? '' : 'none';
+                });
                 document.body.classList.toggle('has-queue', parseInt(data.q_length) > 0);
 
                 // Update queue bubble in action sidebar
@@ -286,7 +295,7 @@ $(document).ready(function () {
                 // so would show e.g. the whole-list unread count on a filtered view.
 
                 // The left-rail "Page Watches" unread badge IS global — keep it live.
-                const unreadText = new Intl.NumberFormat(navigator.language).format(general_stats.unread_changes_count);
+                const unreadText = cappedCount(general_stats.unread_changes_count);
                 $('.js-unread-count').text(unreadText).toggle(general_stats.unread_changes_count !== 0);
             });
 

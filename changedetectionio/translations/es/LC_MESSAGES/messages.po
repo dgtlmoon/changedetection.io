@@ -3839,6 +3839,11 @@ msgid "All"
 msgstr "Todo"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgctxt "group filter"
+msgid "No group"
+msgstr "Sin grupo"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Also show this group"
 msgstr "Mostrar también este grupo"
 
@@ -6240,7 +6245,7 @@ msgstr ""
 msgid "Real-time updates offline"
 msgstr "Actualizaciones en tiempo real sin conexión"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Seleccionar idioma"
 
