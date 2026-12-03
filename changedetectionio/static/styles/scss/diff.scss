@@ -144,16 +144,6 @@ body.difference-page {
     scroll-margin-top: calc(var(--app-header-height, 0px) + var(--diff-header-height, 0px) + 1rem);
   }
 
-  // The 2px activity strip is fixed on body, so it lives in the root stacking
-  // context and would paint over the mobile drawer now that the drawer is capped
-  // inside .header's context above. Drop it below .header rather than raising
-  // .header past the action rail (60), which would hide the rail's hover flyout.
-  // Still above #diff-header (20) and the minimap (10); on this page it now also
-  // passes under the rail's flyout, which is 2px of imperceptible overlap.
-  #pure-menu-horizontal-spinner {
-    z-index: 29;
-  }
-
   // The thin blue line under the active tab. Nothing at that boundary has a
   // border - the active tab and #diff-ui are both var(--color-background) - so
   // it can only be the page gradient showing through a device-pixel row where

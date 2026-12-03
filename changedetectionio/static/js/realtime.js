@@ -127,6 +127,12 @@ $(document).ready(function () {
             // Expose the socket so other pages can attach their own listeners
             // (e.g. the queue page reacts to watch_update / queue_size events).
             window.cdioSocket = socket;
+
+            // Any message at all from the server is a sign of life: the header's "Running" dot pulses for it
+            // (toggle-theme.js). The server sends nothing on a timer, so a quiet install leaves the dot still.
+            socket.onAny(function () {
+                if (window.cdioActivity) window.cdioActivity();
+            });
             document.dispatchEvent(new CustomEvent('cdio:socket-ready', { detail: { socket: socket } }));
 
             // Connection status logging

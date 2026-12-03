@@ -515,6 +515,20 @@ def test_skin_from_the_address_is_kept_for_this_browser(client, live_server, my_
             assert 'skin' not in kept
         assert datastore.data['settings']['application']['ui']['skin'] == 'mine'
 
+        # Saving Settings forgets what is kept: what is chosen there is what shows, not what was being looked at
+        assert mine_css not in client.get(url_for("watchlist.index", skin='default')).data
+        res = client.post(url_for("settings.settings_page"), data={
+            "application-ui-skin": "mine",
+            "application-empty_pages_are_a_change": "",
+            "requests-time_between_check-minutes": 180,
+            "application-fetch_backend": "html_requests",
+        }, follow_redirects=True)
+        assert b"Settings updated." in res.data
+        assert datastore.data['settings']['application']['ui']['skin'] == 'mine'
+        assert mine_css in client.get(url_for("watchlist.index")).data
+        with client.session_transaction() as kept:
+            assert 'skin' not in kept
+
         # The kept skin is removed from the install: the setting again
         datastore.data['settings']['application']['ui']['skin'] = ''
         assert mine_css in client.get(url_for("watchlist.index", skin='mine')).data
