@@ -93,9 +93,26 @@
   z-index: 10000;
   transition: right 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
   overflow-y: auto;
-  padding-top: 60px;
+  // One column: the navigation, then the account rows, and the small print held at the bottom
+  display: flex;
+  flex-direction: column;
   .action-sidebar-divider {
     display: none;
+  }
+  // The groups are told apart by space, not by rules
+  .mobile-menu-section {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  // The rail lines its first row up with the page content, nothing to line up with here
+  .action-sidebar-li:nth-child(2) {
+    padding-top: 0;
+  }
+  // "Checking now: 3" is a status line, not a destination
+  #checking-now-stats-sidebar .action-sidebar-item {
+    gap: 0;
+    font-size: 0.8rem;
+    opacity: 0.7;
   }
   .is-disabled {
     display: none;
@@ -107,7 +124,12 @@
       font-weight: bold;
     }
   }
+  // The name sits on the close button's line, starting where the icons below it start
   #action-sidebar-logo {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    // No inset of its own: the link inside it has the rows' padding already
     padding: 0;
   }
 
@@ -130,6 +152,12 @@
       display: inline-block;
     }
   }
+  // Every row's icon (or flag) takes the same box, so every label starts on the same line
+  .action-icon,
+  #language-selector-flag {
+    flex: 0 0 20px;
+    width: 20px;
+  }
   .action-icon {
     stroke: var(--color-text);
   }
@@ -141,37 +169,65 @@
   }
   .mobile-menu-items {
     list-style: none;
-    padding: 1rem 0;
+    // Same inset as the navigation above it, and what is left of the drawer's height
+    padding: 0.75rem;
     margin: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
     button {
       color: var(--color-text);
     }
     li {
-      border-bottom: 1px solid var(--color-border-table-cell);
-
-      >*  {
-        display: block;
-        padding: 1rem 1.5rem;
-        color: var(--color-text);
-        text-decoration: none;
-        font-weight: 500;
-        transition: background 0.2s ease;
-
-        &:hover {
-          background: var(--color-background-menu-link-hover);
-        }
-      }
-
-      // Buttons shrink-wrap and centre their label; anchors don't. No global
-      // border-box reset here, so this must not be folded into the rule above.
-      >form>button {
+      // Rows like the navigation's: icon, label, the same height, inset and hover
+      >a,
+      >form>button,
+      >div {
+        display: flex;
+        align-items: center;
         box-sizing: border-box;
         width: 100%;
+        padding: $common-gap;
+        border-radius: var(--common-round-border);
+        color: var(--color-text);
+        text-decoration: none;
         text-align: left;
+        font-weight: 500;
+        transition: background 0.2s ease;
+      }
+      >a:hover,
+      >form>button:hover {
+        background: var(--color-background-menu-link-hover);
       }
       &#menu-pause, &#menu-mute {
         display: none;
       }
+    }
+
+    // The navigation's rows above put this much between icon and label
+    .menu-item-label {
+      margin-left: $common-gap;
+    }
+    // The flag gets its words here (they are in the page already, for the language dialog)
+    .language-selector-label {
+      display: inline;
+    }
+
+    // The small print: the toggles and the version, at the bottom of the drawer under one hairline
+    #inline-menu-extras-group {
+      margin-top: auto;
+      padding-top: $common-gap;
+      border-top: 1px solid var(--color-border-table-cell);
+      grid-auto-columns: 1fr;
+      justify-items: center;
+    }
+    li:last-child >div {
+      justify-content: center;
+      padding-top: 0;
+      font-size: 0.8rem;
+      font-weight: 400;
+      opacity: 0.7;
     }
   }
 }

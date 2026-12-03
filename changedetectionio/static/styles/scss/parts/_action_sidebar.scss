@@ -166,7 +166,7 @@ ul.action-sidebar-list {
 .action-sidebar-li--spark {
   // From the rail's left edge (where the icons start) to where the count bubbles end
   padding-left: $action-icon-inset;
-  padding-right: $common-gap;
+  padding-right: $action-icon-inset;
 
   .queue-spark {
     display: block;
@@ -189,7 +189,7 @@ ul.action-sidebar-list {
   height: 1px;
   background: rgba(255, 255, 255, 0.18);
   // Same span as the rows: from where the icons start to where the count bubbles end
-  margin: 6px $common-gap 6px $action-icon-inset;
+  margin: 6px $action-icon-inset;
   list-style: none;
 }
 
@@ -201,8 +201,8 @@ ul.action-sidebar-list {
   // <button> items (Search) are as wide as the <a> ones, so the hover pill is the same for all
   width: 100%;
   box-sizing: border-box;
-  padding: $common-gap;
-  padding-left: $action-icon-inset;
+  // The same inset on both sides, so the hover pill sits evenly around what is in it
+  padding: $common-gap $action-icon-inset;
   font-size: var(--body-main-text-size);
   border-radius: var(--common-round-border);
   color: var(--color-white);
@@ -530,20 +530,20 @@ body.actionside-bar-on {
       padding: 2px 5px;
     }
     // Centred over the icons
-    #action-sidebar-logo {
+    .action-sidebar #action-sidebar-logo {
       padding-left: 0;
       text-align: center;
     }
     // No room for insets: the activity graph takes the rail's width, the divider is centred
-    .action-sidebar-li--spark {
+    .action-sidebar .action-sidebar-li--spark {
       padding-left: 0;
       padding-right: 0;
     }
-    .action-sidebar-divider {
+    .action-sidebar .action-sidebar-divider {
       margin: 6px 16px;
     }
     // The footer has text, not icons: small and centred in the narrow rail, wrapping if it must
-    .action-sidebar-list--bottom .action-sidebar-item {
+    .action-sidebar .action-sidebar-list--bottom .action-sidebar-item {
       justify-content: center;
       padding-left: 0;
       padding-right: 0;
@@ -553,15 +553,15 @@ body.actionside-bar-on {
       overflow-wrap: anywhere;
     }
     // "Checking now: 3" is just the number here (the item's title says what it is), faint while nothing is checking
-    .checking-now-label {
+    .action-sidebar .checking-now-label {
       display: none;
     }
-    #checking-now-stats-sidebar .checking-now-int {
+    .action-sidebar #checking-now-stats-sidebar .checking-now-int {
       font-size: 0.8rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
-    &:not(.is-checking-now) #checking-now-stats-sidebar {
+    &:not(.is-checking-now) .action-sidebar #checking-now-stats-sidebar {
       opacity: 0.45;
     }
     .action-sidebar-item.is-disabled {
