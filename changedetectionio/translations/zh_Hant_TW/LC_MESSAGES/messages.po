@@ -2297,8 +2297,10 @@ msgid ""
 msgstr "「摺疊式圖示列」可保持左側導覽列精簡，並在滑鼠懸停時顯示標籤；「一律展開」則讓標籤保持可見。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
-msgstr "介面的顏色與尺寸。外觀是資料目錄中「skins」資料夾裡的 YAML 檔案。"
+msgid ""
+"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
+"the data directory."
+msgstr "介面的顏色與尺寸。外觀來自已安裝的外掛，以及資料目錄中「skins」資料夾裡的 YAML 檔案。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

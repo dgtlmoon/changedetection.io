@@ -2447,8 +2447,12 @@ msgstr ""
 "kursorem; opcja „Zawsze rozwinięty” sprawia, że etykiety są zawsze widoczne."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
-msgstr "Kolory i rozmiary interfejsu. Skórka to plik YAML w folderze „skins” katalogu danych."
+msgid ""
+"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
+"the data directory."
+msgstr ""
+"Kolory i rozmiary interfejsu. Skórki pochodzą z zainstalowanych wtyczek oraz z plików YAML w folderze „skins” "
+"katalogu danych."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

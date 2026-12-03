@@ -2390,8 +2390,12 @@ msgstr ""
 "ratón por encima; “Siempre expandida” mantiene las etiquetas visibles."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
-msgstr "Colores y tamaños de la interfaz. Una apariencia es un archivo YAML en la carpeta «skins» del directorio de datos."
+msgid ""
+"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
+"the data directory."
+msgstr ""
+"Colores y tamaños de la interfaz. Las apariencias provienen de los plugins instalados y de archivos YAML en la "
+"carpeta «skins» del directorio de datos."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

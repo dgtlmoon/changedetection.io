@@ -2417,8 +2417,12 @@ msgstr ""
 "diperluas\" membuat label tetap terlihat."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
-msgstr "Warna dan ukuran antarmuka. Tampilan adalah berkas YAML di folder \"skins\" pada direktori data."
+msgid ""
+"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
+"the data directory."
+msgstr ""
+"Warna dan ukuran antarmuka. Tampilan berasal dari plugin yang terpasang dan dari berkas YAML di folder \"skins\" pada"
+" direktori data."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

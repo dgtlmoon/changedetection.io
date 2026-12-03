@@ -2309,8 +2309,10 @@ msgid ""
 msgstr "\"접힌 아이콘 레일\"은 왼쪽 내비게이션을 좁게 유지하고 마우스를 올리면 레이블을 보여 줍니다. \"항상 펼침\"은 레이블을 계속 표시합니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
-msgstr "인터페이스의 색상과 크기입니다. 스킨은 데이터 디렉터리의 \"skins\" 폴더에 있는 YAML 파일입니다."
+msgid ""
+"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
+"the data directory."
+msgstr "인터페이스의 색상과 크기입니다. 스킨은 설치된 플러그인과 데이터 디렉터리의 \"skins\" 폴더에 있는 YAML 파일에서 가져옵니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

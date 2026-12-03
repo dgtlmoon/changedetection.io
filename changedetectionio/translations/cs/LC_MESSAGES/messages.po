@@ -2328,8 +2328,12 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
-msgstr "Barvy a velikosti rozhraní. Vzhled je soubor YAML ve složce „skins“ v datovém adresáři."
+msgid ""
+"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
+"the data directory."
+msgstr ""
+"Barvy a velikosti rozhraní. Vzhledy pocházejí z nainstalovaných pluginů a ze souborů YAML ve složce „skins“ v datovém"
+" adresáři."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

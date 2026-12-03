@@ -2449,10 +2449,12 @@ msgstr ""
 " garde les libellés visibles."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
+msgid ""
+"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
+"the data directory."
 msgstr ""
-"Couleurs et tailles de l'interface. Un habillage est un fichier YAML dans le dossier « skins » du répertoire de "
-"données."
+"Couleurs et tailles de l'interface. Les habillages proviennent des plugins installés et des fichiers YAML du dossier "
+"« skins » du répertoire de données."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

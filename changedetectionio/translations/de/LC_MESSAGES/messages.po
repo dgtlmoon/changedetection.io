@@ -2450,8 +2450,12 @@ msgstr ""
 "„Immer ausgeklappt“ lässt sie sichtbar."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Colors and sizes of the interface. A skin is a YAML file in the \"skins\" folder of the data directory."
-msgstr "Farben und Größen der Oberfläche. Ein Skin ist eine YAML-Datei im Ordner „skins“ des Datenverzeichnisses."
+msgid ""
+"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
+"the data directory."
+msgstr ""
+"Farben und Größen der Oberfläche. Skins kommen aus installierten Plugins und aus YAML-Dateien im Ordner „skins“ des "
+"Datenverzeichnisses."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

@@ -45,6 +45,10 @@ def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
     pluggy_interface.plugin_manager.register(plugin)
     try:
         assert skins.available_skins(str(datastore_path)) == [('theirs', 'From a package')]
+        # Both sources are offered side by side
+        write_skin(str(datastore_path), 'mine', MINIMAL)
+        assert skins.available_skins(str(datastore_path)) == [('theirs', 'From a package'), ('mine', 'Mine')]
+        os.unlink(os.path.join(datastore_path, 'skins', 'mine.yml'))
         write_skin(str(datastore_path), 'theirs', 'id: theirs\nname: My own\nskin_format: 1\n')
         assert skins.available_skins(str(datastore_path)) == [('theirs', 'My own')]
     finally:
