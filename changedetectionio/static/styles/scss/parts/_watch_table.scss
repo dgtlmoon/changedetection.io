@@ -720,3 +720,59 @@ body.blueprint-watchlist {
     color: var(--tag-chip-dark-color);
   }
 }
+
+// The Status column (the `watchlist_status_column` UI setting). Every state is in the cell, the row's classes
+// pick the one that shows: realtime.js and the pause button change those classes between two renders of the row.
+.watch-table .col-watch-state {
+  white-space: nowrap;
+}
+
+.watch-state {
+  display: none;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.65em;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--watch-state-color, var(--color-text));
+  background: color-mix(in srgb, var(--watch-state-color, var(--color-text)) 14%, transparent);
+
+  // A dot, so the state does not rest on colour and word alone looking alike in a narrow column
+  &::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--same {
+    --watch-state-color: var(--color-watch-state-same);
+    display: inline-flex;
+  }
+  &--changed  { --watch-state-color: var(--color-watch-state-changed); }
+  &--error    { --watch-state-color: var(--color-watch-state-error); }
+  &--paused   { --watch-state-color: var(--color-watch-state-paused); }
+  &--queued   { --watch-state-color: var(--color-watch-state-queued); }
+  &--checking { --watch-state-color: var(--color-watch-state-checking); }
+}
+
+// One state at a time, the later the rule the more it matters: a watch that is being checked says so
+// whatever else is true of it, then queued, then paused, then its error, then its unread change.
+@each $row-class, $state in (
+  'unviewed': 'changed',
+  'has-error': 'error',
+  'paused': 'paused',
+  'queued': 'queued',
+  'checking-now': 'checking'
+) {
+  .watch-table tr.#{$row-class} .watch-state {
+    display: none;
+  }
+  .watch-table tr.#{$row-class} .watch-state--#{$state} {
+    display: inline-flex;
+  }
+}
