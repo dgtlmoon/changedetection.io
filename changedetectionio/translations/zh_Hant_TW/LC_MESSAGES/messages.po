@@ -2768,6 +2768,12 @@ msgstr "。"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-format
+msgid "%(count)s paused watch was not queued."
+msgid_plural "%(count)s paused watches were not queued."
+msgstr[0] "%(count)s 個已暫停的監測任務未排入佇列。"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-format
 msgid " (%(skipped_count)s already queued or running)"
 msgstr "（%(skipped_count)s 個已在佇列中或正在執行）"
 
@@ -3613,10 +3619,9 @@ msgstr "切換到補貨與價格監測模式？"
 msgid "Create a link to share watch config with others"
 msgstr "建立連結以與他人分享監測任務設定"
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Checking now"
-msgstr "正在檢查"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Checking"
+msgstr "檢查中"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Error"
@@ -3638,6 +3643,11 @@ msgstr "無變更"
 msgctxt "timestamp"
 msgid "Checked"
 msgstr "檢查"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Checking now"
+msgstr "正在檢查"
 
 #. 'Changed' labels the last-changed time column in the watch overview list, not a status badge
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html

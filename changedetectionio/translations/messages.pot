@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 20:03+0100\n"
+"POT-Creation-Date: 2026-12-03 20:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2755,6 +2755,13 @@ msgstr ""
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-format
+msgid "%(count)s paused watch was not queued."
+msgid_plural "%(count)s paused watches were not queued."
+msgstr[0] ""
+msgstr[1] ""
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-format
 msgid " (%(skipped_count)s already queued or running)"
 msgstr ""
 
@@ -3598,9 +3605,8 @@ msgstr ""
 msgid "Create a link to share watch config with others"
 msgstr ""
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Checking now"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Checking"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
@@ -3622,6 +3628,11 @@ msgstr ""
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgctxt "timestamp"
 msgid "Checked"
+msgstr ""
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Checking now"
 msgstr ""
 
 #. 'Changed' labels the last-changed time column in the watch overview list, not a status badge

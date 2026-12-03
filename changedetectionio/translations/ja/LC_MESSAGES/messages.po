@@ -2783,6 +2783,12 @@ msgstr "。"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-format
+msgid "%(count)s paused watch was not queued."
+msgid_plural "%(count)s paused watches were not queued."
+msgstr[0] "一時停止中の%(count)s件はキューに追加されませんでした。"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-format
 msgid " (%(skipped_count)s already queued or running)"
 msgstr "（%(skipped_count)s 件はすでにキュー済みまたは実行中）"
 
@@ -3637,9 +3643,8 @@ msgstr "再入荷＆価格のウォッチモードに切り替えますか？"
 msgid "Create a link to share watch config with others"
 msgstr "ウォッチ設定を他の人と共有するリンクを作成"
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Checking now"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Checking"
 msgstr "チェック中"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
@@ -3662,6 +3667,11 @@ msgstr "変更なし"
 msgctxt "timestamp"
 msgid "Checked"
 msgstr "前回チェック"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Checking now"
+msgstr "チェック中"
 
 #. 'Changed' labels the last-changed time column in the watch overview list, not a status badge
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html

@@ -2938,6 +2938,13 @@ msgstr "."
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-format
+msgid "%(count)s paused watch was not queued."
+msgid_plural "%(count)s paused watches were not queued."
+msgstr[0] "%(count)s moniteur en pause n'a pas été mis en file."
+msgstr[1] "%(count)s moniteurs en pause n'ont pas été mis en file."
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-format
 msgid " (%(skipped_count)s already queued or running)"
 msgstr " (%(skipped_count)s déjà en file ou en cours)"
 
@@ -3805,10 +3812,9 @@ msgstr "Passer au mode Réapprovisionnement et prix ?"
 msgid "Create a link to share watch config with others"
 msgstr "Créer un lien pour partager la configuration du moniteur"
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Checking now"
-msgstr "Vérification en cours"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Checking"
+msgstr "Vérification"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Error"
@@ -3830,6 +3836,11 @@ msgstr "Inchangé"
 msgctxt "timestamp"
 msgid "Checked"
 msgstr "Vérification"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Checking now"
+msgstr "Vérification en cours"
 
 #. 'Changed' labels the last-changed time column in the watch overview list, not a status badge
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html

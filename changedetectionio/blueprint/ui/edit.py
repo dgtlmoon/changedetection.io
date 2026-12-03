@@ -452,7 +452,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 'extra_classes': ' '.join(c),
                 'extra_notification_token_placeholder_info': datastore.get_unique_notification_token_placeholders_available(),
                 'extra_processor_config': form.extra_tab_content(),
-                'extra_title': f" - {gettext('Edit')} - {watch.label}",
+                # The watch's name and address at the top of the page, as on its history and preview pages
+                'current_diff_label': watch.label,
+                'current_diff_url': watch.open_link,
+                'extra_title': f" - {watch.label} - {gettext('Edit')}",
                 'form': form,
                 'has_default_notification_urls': True if len(datastore.data['settings']['application']['notification_urls']) else False,
                 'has_extra_headers_file': len(datastore.get_all_headers_in_textfile_for_watch(uuid=uuid)) > 0,

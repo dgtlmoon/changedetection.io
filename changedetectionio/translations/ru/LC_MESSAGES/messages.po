@@ -2901,6 +2901,14 @@ msgstr "."
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-format
+msgid "%(count)s paused watch was not queued."
+msgid_plural "%(count)s paused watches were not queued."
+msgstr[0] "%(count)s приостановленный монитор не добавлен в очередь."
+msgstr[1] "%(count)s приостановленных монитора не добавлены в очередь."
+msgstr[2] "%(count)s приостановленных мониторов не добавлены в очередь."
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-format
 msgid " (%(skipped_count)s already queued or running)"
 msgstr " (%(skipped_count)s уже поставлен в очередь или работает)"
 
@@ -3762,10 +3770,9 @@ msgstr ""
 msgid "Create a link to share watch config with others"
 msgstr "Создайте ссылку, чтобы поделиться конфигурацией часов с другими"
 
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Checking now"
-msgstr "Проверяю сейчас"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Checking"
+msgstr "Проверка"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Error"
@@ -3787,6 +3794,11 @@ msgstr "Без изменений"
 msgctxt "timestamp"
 msgid "Checked"
 msgstr "Проверено"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Checking now"
+msgstr "Проверяю сейчас"
 
 #. 'Changed' labels the last-changed time column in the watch overview list, not a status badge
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html

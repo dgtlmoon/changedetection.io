@@ -199,3 +199,32 @@ def test_scrollable_title_script_is_global(client):
     assert overview.select_one('.header .current-diff-url') is None
     assert any('scrollable-title.js' in src for src in srcs)
     assert not any('diff-overview.js' in src for src in srcs)
+
+
+def test_edit_page_names_the_watch_in_the_header_and_first_in_the_title(client):
+    """The edit page has the watch's name (linked to its address) at the top like its history page, and the
+    browser tab's title starts with the name: a narrow tab shows only the start"""
+    datastore = client.application.config['DATASTORE']
+    url = url_for('test_endpoint', _external=True)
+    uuid = datastore.add_watch(url=url, extras={'title': 'Release notes', 'paused': True})
+
+    page = BeautifulSoup(client.get(url_for('ui.ui_edit.edit_page', uuid=uuid)).data, 'html.parser')
+    heading = page.select_one('.header .current-diff-url')
+    assert heading.get_text(strip=True) == 'Release notes'
+    assert heading.get('href') == url
+    assert page.title.get_text() == 'Release notes - Edit - Change Detection'
+
+    # A page that is not about one watch: what it is, then the app
+    assert BeautifulSoup(client.get(url_for('settings.settings_page')).data, 'html.parser').title.get_text() == 'Settings - Change Detection'
+    assert BeautifulSoup(client.get(url_for('watchlist.index')).data, 'html.parser').title.get_text() == 'Change Detection'
+
+
+def test_recheck_all_says_how_many_paused_watches_it_left(client):
+    """Recheck all leaves paused watches alone, and says so instead of only 'Queued 0 watches'"""
+    datastore = client.application.config['DATASTORE']
+    url = url_for('test_endpoint', _external=True)
+    datastore.add_watch(url=url, extras={'paused': True})
+    datastore.add_watch(url=url + '?b', extras={'paused': True})
+
+    res = client.post(url_for('ui.form_watch_checknow'), follow_redirects=True)
+    assert b'Queued 0 watches for rechecking. 2 paused watches were not queued.' in res.data
