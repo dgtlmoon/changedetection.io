@@ -269,7 +269,7 @@ def test_skin_brand_replaces_name_logo_and_favicon(client, live_server, my_skin,
 
 
 def test_skin_switches_the_status_column_on_and_the_setting_wins(client, live_server, my_skin, measure_memory_usage):
-    """`layout.watchlist_status_column` is the default of the Status column, what the user chose stays."""
+    """`layout.watchlist_status_column` is the Status column's default with that skin, what the user chose stays."""
     from changedetectionio.realtime.socket_server import render_watch_list_row
 
     datastore = live_server.app.config['DATASTORE']
@@ -277,25 +277,26 @@ def test_skin_switches_the_status_column_on_and_the_setting_wins(client, live_se
     path = os.path.join(datastore.datastore_path, 'skins', 'mine.yml')
     uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
     try:
-        # A skin without the switch changes nothing
+        # A skin without the switch changes nothing: the column is there, as without a skin
         ui['skin'] = 'mine'
-        assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
-
-        with open(path, 'w') as f:
-            f.write(SKIN + 'layout:\n  watchlist_status_column: true\n')
         assert b'<th class="col-watch-state">' in client.get(url_for("watchlist.index")).data
-        # The row sent to open pages agrees with the page
-        assert 'col-watch-state' in render_watch_list_row(datastore.data['watching'][uuid], datastore)
 
-        # "Off" in Settings is the user's word against the skin's
-        ui['watchlist_status_column'] = 'off'
+        # A skin may do without it
+        with open(path, 'w') as f:
+            f.write(SKIN + 'layout:\n  watchlist_status_column: false\n')
         assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+        # The row sent to open pages agrees with the page
         assert 'col-watch-state' not in render_watch_list_row(datastore.data['watching'][uuid], datastore)
+
+        # "On" in Settings is the user's word against the skin's
+        ui['watchlist_status_column'] = 'on'
+        assert b'<th class="col-watch-state">' in client.get(url_for("watchlist.index")).data
+        assert 'col-watch-state' in render_watch_list_row(datastore.data['watching'][uuid], datastore)
 
         # The skin is not selected: its switch is nobody's default
         ui['watchlist_status_column'] = ''
         ui['skin'] = ''
-        assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+        assert b'<th class="col-watch-state">' in client.get(url_for("watchlist.index")).data
     finally:
         ui['watchlist_status_column'] = ''
         ui['skin'] = ''
@@ -310,9 +311,10 @@ def test_a_skins_switches_are_classes_on_the_page(client, live_server, my_skin, 
     path = os.path.join(datastore.datastore_path, 'skins', 'mine.yml')
     datastore.add_watch(url=url_for('test_endpoint', _external=True))
 
+    # A skin that names no switch has the default look's: the Status column and nothing else
     ui['skin'] = 'mine'
     page = client.get(url_for("watchlist.index")).data.decode()
-    assert 'layout-' not in page.split('<head>')[0]
+    assert 'class="layout-watchlist-status-column"' in page.split('<head>')[0]
     # What a skin's stylesheet needs to turn a row's actions into links: the word apart from its icon (still
     # there for a screen reader when it is not shown), and a name for each action
     assert '<span class="btn-label">Recheck</span>' in page
@@ -324,6 +326,11 @@ def test_a_skins_switches_are_classes_on_the_page(client, live_server, my_skin, 
     page = client.get(url_for("watchlist.index")).data.decode()
     assert 'class="layout-button-icons"' in page
     assert 'layout-watchlist-actions-as-links' not in page
+
+    # A skin with every switch off has no such class at all
+    with open(path, 'w') as f:
+        f.write(SKIN + 'layout:\n  watchlist_status_column: false\n')
+    assert 'layout-' not in client.get(url_for("watchlist.index")).data.decode().split('<head>')[0]
 
     ui['skin'] = ''
     assert 'layout-button-icons' not in client.get(url_for("watchlist.index")).data.decode()
@@ -422,11 +429,11 @@ def test_the_default_looks_own_switches(client, live_server, my_skin, measure_me
     uuid = datastore.add_watch(url=url, extras={'title': 'My page'})
     untitled = datastore.add_watch(url=url + '?untitled')
     try:
-        # As shipped it switches nothing on: the list is the one of the last release
-        assert not any(skins.skin_layout().values())
+        # As shipped it names every switch, and the one that is on is the watch list's Status column
         assert set(skins.skin_layout()) == set(skins.LAYOUT_SWITCHES)
+        assert [name for name, on in skins.skin_layout().items() if on] == ['watchlist_status_column']
         page = client.get(url_for("watchlist.index")).data.decode()
-        assert 'class="watch-url"' not in page and 'layout-' not in page.split('<head>')[0]
+        assert 'class="watch-url"' not in page and 'class="layout-watchlist-status-column"' in page.split('<head>')[0]
         assert 'default' not in dict(skins.available_skins())
         assert b'value="default"' not in client.get(url_for("settings.settings_page")).data
 
