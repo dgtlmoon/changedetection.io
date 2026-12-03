@@ -2292,6 +2292,10 @@ msgid "Says in a word how each monitor in the list is doing."
 msgstr "用一个词显示列表中每个监控的状态。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "“默认”由皮肤决定。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."

@@ -342,3 +342,45 @@ def test_the_mobile_menu_has_variables_of_its_own(tmp_path):
     css = skins.skin_css(skins.load_skin('mine'))
     for name in drawer:
         assert f'--{name}:rgba(10, 20, 30, 0.5)' in css
+
+
+def test_layout_switches(tmp_path):
+    """A switch the app knows is kept, one it does not know is dropped and the skin still loads."""
+    write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: true\n  from_a_later_version: sideways\n')
+    assert skins.load_skin('mine')['layout'] == {'watchlist_status_column': True}
+    assert skins.skin_layout('mine') == {'watchlist_status_column': True}
+
+    # No layout at all is no switches
+    write_skin(tmp_path, 'plain', 'id: plain\nname: Plain\nskin_format: 1\n')
+    assert skins.load_skin('plain')['layout'] == {}
+    assert skins.skin_layout('plain') == {}
+    assert skins.skin_layout('no-such-skin') == {}
+    assert skins.skin_layout('') == {}
+    assert skins.skin_layout('../../etc/passwd') == {}
+
+
+@pytest.mark.parametrize("layout", [
+    'layout:\n  watchlist_status_column: "yes"\n',
+    'layout:\n  watchlist_status_column: 1\n',
+    'layout:\n  watchlist_status_column: <b>on</b>\n',
+    'layout:\n  "<script>": true\n',
+    'layout:\n  Watchlist-Status: true\n',
+    'layout:\n  1: true\n',
+    'layout: true\n',
+    'layout:\n  - watchlist_status_column\n',
+    'layout:\n' + ''.join(f'  switch_{n}: true\n' for n in range(33)),
+])
+def test_layout_declarations_that_are_refused(tmp_path, layout):
+    write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\n' + layout)
+    with pytest.raises(skins.SkinError):
+        skins.load_skin('mine')
+    # Refused as a whole: it switches nothing on
+    assert skins.skin_layout('mine') == {}
+
+
+def test_layout_follows_the_file(tmp_path):
+    """The kept answer is dropped when the file changes."""
+    write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: true\n')
+    assert skins.skin_layout('mine') == {'watchlist_status_column': True}
+    write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: false\n# changed\n')
+    assert skins.skin_layout('mine') == {'watchlist_status_column': False}

@@ -236,3 +236,38 @@ def test_skin_brand_replaces_name_logo_and_favicon(client, live_server, my_skin,
             if os.path.exists(path):
                 os.unlink(path)
         os.rmdir(os.path.join(skins_dir, 'mine'))
+
+
+def test_skin_switches_the_status_column_on_and_the_setting_wins(client, live_server, my_skin, measure_memory_usage):
+    """`layout.watchlist_status_column` is the default of the Status column, what the user chose stays."""
+    from changedetectionio.realtime.socket_server import render_watch_list_row
+
+    datastore = live_server.app.config['DATASTORE']
+    ui = datastore.data['settings']['application']['ui']
+    path = os.path.join(datastore.datastore_path, 'skins', 'mine.yml')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    try:
+        # A skin without the switch changes nothing
+        ui['skin'] = 'mine'
+        assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+
+        with open(path, 'w') as f:
+            f.write(SKIN + 'layout:\n  watchlist_status_column: true\n')
+        assert b'<th class="col-watch-state">' in client.get(url_for("watchlist.index")).data
+        # The row sent to open pages agrees with the page
+        assert 'col-watch-state' in render_watch_list_row(datastore.data['watching'][uuid], datastore)
+
+        # "Off" in Settings is the user's word against the skin's
+        ui['watchlist_status_column'] = 'off'
+        assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+        assert 'col-watch-state' not in render_watch_list_row(datastore.data['watching'][uuid], datastore)
+
+        # The skin is not selected: its switch is nobody's default
+        ui['watchlist_status_column'] = ''
+        ui['skin'] = ''
+        assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+    finally:
+        ui['watchlist_status_column'] = ''
+        ui['skin'] = ''
+        with open(path, 'w') as f:
+            f.write(SKIN)

@@ -2305,6 +2305,10 @@ msgid "Says in a word how each monitor in the list is doing."
 msgstr "목록의 각 모니터 상태를 한 단어로 보여줍니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "\"기본값\"은 스킨 설정을 따릅니다."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."

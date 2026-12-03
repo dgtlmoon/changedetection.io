@@ -2365,6 +2365,10 @@ msgid "Says in a word how each monitor in the list is doing."
 msgstr "Listedeki her monitörün durumunu tek kelimeyle gösterir."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "\"Varsayılan\" bunu görünüme bırakır."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
@@ -4730,7 +4734,7 @@ msgstr "Kapalı"
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #: changedetectionio/forms.py
 msgid "Default"
-msgstr ""
+msgstr "Varsayılan"
 
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"

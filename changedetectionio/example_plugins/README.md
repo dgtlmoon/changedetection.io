@@ -217,6 +217,17 @@ lets you redistribute it.
 **Branding**: the same folder takes a logo and a favicon (`.svg`, `.png`, `.webp`), declared under
 `brand:` with an optional `name` that replaces ours in the page title and the sidebar.
 
+**Layout**: `layout:` holds named switches for things the app can already show. A switch is only a
+default: what the user chose in Settings wins. One exists today:
+
+```yaml
+layout:
+  watchlist_status_column: true   # the watch list's Status column, when its setting is left at "Default"
+```
+
+A switch this version does not know is ignored (unlike an unknown variable, which refuses the skin),
+so a skin written for a later version still loads.
+
 **Also shows** that a package is only one way to hand a skin out: the same `example-high-contrast.yml`
 copied into the `skins` folder of your data directory works without installing anything.
 

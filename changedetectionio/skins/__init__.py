@@ -53,7 +53,7 @@ PyYAML is imported inside load_skin(): with no skin selected (the default) it is
 
 import os
 import re
-from typing import Annotated, Dict, List, Literal, Optional, Union
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 # Already loaded by the app (content_fetchers, LLMSettings), so it costs a skin nothing
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -144,6 +144,15 @@ class SkinBrand(BaseModel):
     favicon: _Image = None
 
 
+# What a skin may switch on in the page, by name, and the type its value has. A switch only picks
+# between things the app already renders: no markup, no text and no address ever comes from the file.
+LAYOUT_SWITCHES = {
+    # The watch list's Status column, when the `watchlist_status_column` UI setting is left at "Default"
+    'watchlist_status_column': bool,
+}
+_LAYOUT_NAME_RE = re.compile(r'^[a-z][a-z0-9_]{0,59}$')
+
+
 class SkinFile(BaseModel):
     """The shape of a skin file. extra='forbid': a key that is not declared here refuses the file."""
     model_config = ConfigDict(extra='forbid', strict=True)
@@ -160,6 +169,8 @@ class SkinFile(BaseModel):
     dark: _Tokens = Field(default_factory=dict, max_length=500)
     fonts: List[SkinFont] = Field(default_factory=list, max_length=24)
     brand: Optional[SkinBrand] = None
+    # Checked in load_skin(), where a switch this version does not know is dropped instead of refused
+    layout: Dict[str, Any] = Field(default_factory=dict, max_length=32)
 
 
 class SkinError(ValueError):
@@ -243,7 +254,43 @@ def load_skin(skin_id):
                 raise SkinError(f"{where}: '{value}' is not a colour, a size, a shadow or var(--another-variable)")
             if match.group('var') and match.group('var') not in tokens:
                 raise SkinError(f"{where}: var(--{match.group('var')}) is not a variable of the app's stylesheet")
+
+    # Unlike a variable, a switch that is not known is not an error: a skin made for a later version
+    # still has to load on this one, and leaving a switch out only leaves the page as it is.
+    layout = {}
+    for name, value in (skin.get('layout') or {}).items():
+        if not isinstance(name, str) or not _LAYOUT_NAME_RE.match(name):
+            raise SkinError(f"{skin_id}: layout: '{name}' is not the name of a switch")
+        wanted = LAYOUT_SWITCHES.get(name)
+        if wanted is None:
+            from loguru import logger
+            logger.debug(f"Skin {skin_id}: layout.{name} is not a switch of this version, ignored")
+            continue
+        # type() and not isinstance(): True is an int too
+        if type(value) is not wanted:
+            raise SkinError(f"{skin_id}: layout.{name}: has to be {'true or false' if wanted is bool else wanted.__name__}")
+        layout[name] = value
+    skin['layout'] = layout
     return skin
+
+
+# One skin is in use at a time and its switches are asked for on every row of the watch list, so the
+# last answer is kept for as long as the file's stat() says it is the same file
+_layout_of = (None, {})
+
+
+def skin_layout(skin_id):
+    """The switches of a skin, {} when it has none, is gone or does not pass its checks."""
+    global _layout_of
+    etag = skin_etag(skin_id) if skin_id else None
+    if not etag:
+        return {}
+    if _layout_of[0] != etag:
+        try:
+            _layout_of = (etag, load_skin(skin_id)['layout'])
+        except SkinError:
+            _layout_of = (etag, {})
+    return _layout_of[1]
 
 
 def skin_css(skin):

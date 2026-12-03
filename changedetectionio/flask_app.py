@@ -288,10 +288,17 @@ def init_app_secret(datastore_path):
 def watchlist_status_column():
     """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
 
-    Left at its default ('') the column is off. Asked by the list's header and by each row, which is
+    Left at its default ('') the selected skin says (`layout.watchlist_status_column`), and without
+    a skin that says so the column is off. Asked by the list's header and by each row, which is
     also rendered on its own for the realtime updates, so both always agree.
     """
-    return datastore.data['settings']['application'].get('ui', {}).get('watchlist_status_column') == 'on'
+    ui = datastore.data['settings']['application'].get('ui', {})
+    if ui.get('watchlist_status_column') in ('on', 'off'):
+        return ui['watchlist_status_column'] == 'on'
+    if not ui.get('skin'):
+        return False
+    from changedetectionio import skins
+    return skins.skin_layout(ui['skin']).get('watchlist_status_column') is True
 
 
 @app.template_global()

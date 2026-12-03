@@ -2384,6 +2384,10 @@ msgid "Says in a word how each monitor in the list is doing."
 msgstr "Indica en una palabra el estado de cada monitor de la lista."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "«Predeterminado» lo deja en manos de la apariencia."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
@@ -4776,7 +4780,7 @@ msgstr "No"
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #: changedetectionio/forms.py
 msgid "Default"
-msgstr ""
+msgstr "Predeterminado"
 
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
