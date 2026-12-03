@@ -353,11 +353,15 @@ nav
                 </div>
                 <div class="pure-control-group">
                     {{ render_field(form.application.form.ui.form.watchlist_status_column) }}
-                    <span class="pure-form-message-inline">{{ _('Says in a word how each monitor in the list is doing.') }}</span>
+                    <span class="pure-form-message-inline">{{ _('Says in a word how each monitor in the list is doing.') }} {{ _('"Default" leaves it to the skin.') }}</span>
                 </div>
                 <div class="pure-control-group">
                     {{ render_field(form.application.form.ui.form.sidebar_mode) }}
                     <span class="pure-form-message-inline">{{ _('"Collapsed icon rail" keeps the left navigation slim and reveals labels on mouse-over; "Always expanded" keeps labels visible.') }}</span>
+                </div>
+                <div class="pure-control-group">
+                    {{ render_field(form.application.form.ui.form.skin) }}
+                    <span class="pure-form-message-inline">{{ _('From the skins folder in your data store or from plugins.') }}</span>
                 </div>
 
             </div>

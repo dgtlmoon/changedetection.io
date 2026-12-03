@@ -2292,10 +2292,18 @@ msgid "Says in a word how each monitor in the list is doing."
 msgstr "用一个词显示列表中每个监控的状态。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "“默认”由皮肤决定。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
 msgstr "“折叠图标栏”让左侧导航保持窄小，鼠标悬停时显示标签；“始终展开”则让标签一直可见。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "From the skins folder in your data store or from plugins."
+msgstr "来自数据目录中的 skins 文件夹或插件。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
@@ -4640,6 +4648,10 @@ msgstr "默认"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "导航侧边栏"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "皮肤"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

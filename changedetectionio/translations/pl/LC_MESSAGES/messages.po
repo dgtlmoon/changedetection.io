@@ -2441,12 +2441,20 @@ msgid "Says in a word how each monitor in the list is doing."
 msgstr "Jednym słowem pokazuje stan każdego monitora na liście."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "„Domyślnie” pozostawia to skórce."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
 msgstr ""
 "Opcja „Zwiń pasek ikon” sprawia, że lewy pasek nawigacyjny jest oszczędny i wyświetla etykiety po najechaniu "
 "kursorem; opcja „Zawsze rozwinięty” sprawia, że etykiety są zawsze widoczne."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "From the skins folder in your data store or from plugins."
+msgstr "Z folderu skins w magazynie danych lub z wtyczek."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
@@ -4850,6 +4858,10 @@ msgstr "Domyślnie"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Pasek nawigacyjny"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "Skórka"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

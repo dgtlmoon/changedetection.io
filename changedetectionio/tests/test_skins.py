@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""The `skin` UI setting: off by default, and when on, one attribute and one stylesheet.
+
+The file format and its checks are covered in tests/unit/test_skins.py.
+"""
+
+import os
+
+import pytest
+from flask import url_for
+
+SKIN = 'id: mine\nname: Mine\nskin_format: 1\nlight:\n  color-text: "#123456"\ndark:\n  color-text: "#abcdef"\n'
+
+
+@pytest.fixture
+def my_skin(live_server):
+    """A skin file in the datastore, as someone installing one by hand would add it."""
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    os.makedirs(skins_dir, exist_ok=True)
+    path = os.path.join(skins_dir, 'mine.yml')
+    with open(path, 'w') as f:
+        f.write(SKIN)
+    yield 'mine'
+    datastore.data['settings']['application']['ui']['skin'] = ''
+    os.unlink(path)
+
+
+def test_no_skin_by_default(client, live_server, my_skin, measure_memory_usage):
+    """An install that never chose a skin gets the page it always got."""
+    page = client.get(url_for("watchlist.index")).data.decode()
+    assert 'data-skin' not in page
+    assert '/skin/' not in page
+
+    settings_page = client.get(url_for("settings.settings_page")).data.decode()
+    assert 'name="application-ui-skin"' in settings_page
+    assert 'value="mine"' in settings_page, "An installed skin should be offered"
+
+
+def test_selected_skin_is_linked_and_served(client, live_server, my_skin, measure_memory_usage):
+    datastore = live_server.app.config['DATASTORE']
+    datastore.data['settings']['application']['ui']['skin'] = 'mine'
+    try:
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert 'data-skin="mine"' in page
+        css_url = url_for('skin_css', skin_id='mine')
+        assert f'href="{css_url}?v=mine-' in page
+
+        res = client.get(css_url)
+        assert res.status_code == 200
+        assert res.mimetype == 'text/css'
+        assert b'html[data-skin="mine"][data-darkmode="true"]{--color-text:#abcdef}' in res.data
+
+        # A revalidation is answered without a body
+        res = client.get(css_url, headers={'If-None-Match': res.headers['ETag']})
+        assert res.status_code == 304
+        assert not res.data
+    finally:
+        datastore.data['settings']['application']['ui']['skin'] = ''
+
+
+def test_a_broken_skin_and_a_missing_one(client, live_server, my_skin, measure_memory_usage):
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    os.makedirs(skins_dir, exist_ok=True)
+    with open(os.path.join(skins_dir, 'broken.yml'), 'w') as f:
+        f.write('id: broken\nname: Broken\nskin_format: 1\nlight:\n  color-text: "url(//evil.example)"\n')
+
+    try:
+        settings_page = client.get(url_for("settings.settings_page")).data.decode()
+        assert 'value="mine"' in settings_page
+        assert 'value="broken"' not in settings_page
+
+        assert b'--color-text:#123456' in client.get(url_for('skin_css', skin_id='mine')).data
+        assert client.get(url_for('skin_css', skin_id='broken')).status_code == 404
+        assert client.get(url_for('skin_css', skin_id='no-such-skin')).status_code == 404
+
+        # A setting that names a skin which is gone leaves the page without one
+        datastore.data['settings']['application']['ui']['skin'] = 'no-such-skin'
+        assert 'data-skin' not in client.get(url_for("watchlist.index")).data.decode()
+    finally:
+        datastore.data['settings']['application']['ui']['skin'] = ''
+        os.unlink(os.path.join(skins_dir, 'broken.yml'))
+
+
+def test_skin_is_saved_from_settings_and_served_on_login_page(client, live_server, my_skin, measure_memory_usage):
+    datastore = live_server.app.config['DATASTORE']
+    res = client.post(
+        url_for("settings.settings_page"),
+        data={
+            "application-ui-skin": "mine",
+            "application-empty_pages_are_a_change": "",
+            "requests-time_between_check-minutes": 180,
+            "application-fetch_backend": "html_requests",
+        },
+        follow_redirects=True,
+    )
+    assert b"Settings updated." in res.data
+    assert datastore.data['settings']['application']['ui']['skin'] == 'mine'
+
+    res = client.post(
+        url_for("settings.settings_page"),
+        data={
+            "application-ui-skin": "not-installed",
+            "requests-time_between_check-minutes": 180,
+            "application-fetch_backend": "html_requests",
+        },
+        follow_redirects=True,
+    )
+    assert b"Settings updated." not in res.data
+    assert datastore.data['settings']['application']['ui']['skin'] == 'mine'
+
+    # With a password set, a visitor who is not logged in still gets the skin's stylesheet
+    datastore.data['settings']['application']['password'] = 'not-a-real-hash'
+    try:
+        with live_server.app.test_client() as anonymous:
+            assert anonymous.get(url_for('skin_css', skin_id='mine')).status_code == 200
+            assert 'data-skin="mine"' in anonymous.get(url_for('login')).data.decode()
+    finally:
+        datastore.data['settings']['application']['password'] = False
+        datastore.data['settings']['application']['ui']['skin'] = ''
+
+
+def test_skin_font_file_is_served_and_nothing_else(client, live_server, my_skin, measure_memory_usage):
+    """The @font-face URL of the stylesheet leads to the font, with or without a login; other names do not."""
+    from urllib.parse import urljoin
+    import re
+
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    os.makedirs(os.path.join(skins_dir, 'mine'), exist_ok=True)
+    font_path = os.path.join(skins_dir, 'mine', 'reading.woff2')
+    other_path = os.path.join(skins_dir, 'mine', 'other.woff2')
+    try:
+        for path in (font_path, other_path):
+            with open(path, 'wb') as f:
+                f.write(b'wOF2 pretend font')
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'fonts:\n  - family: Reading\n    file: reading.woff2\ntokens:\n  font-family-heading: "Reading, serif"\n')
+
+        css_url = url_for('skin_css', skin_id='mine')
+        css = client.get(css_url).data.decode()
+        assert '--font-family-heading:Reading, serif' in css
+        font_url = urljoin(css_url, re.search(r'src:url\("([^"]+)"\)', css).group(1))
+        assert font_url == url_for('skin_asset', skin_id='mine', filename='reading.woff2')
+
+        res = client.get(font_url)
+        assert res.status_code == 200
+        assert res.data == b'wOF2 pretend font'
+        assert res.headers['Content-Type'] == 'font/woff2'
+        assert res.headers['X-Content-Type-Options'] == 'nosniff'
+        assert client.get(font_url, headers={'If-None-Match': res.headers['ETag']}).status_code == 304
+
+        # There, but not declared by the skin
+        assert client.get(url_for('skin_asset', skin_id='mine', filename='other.woff2')).status_code == 404
+        for bad in ('/static/skinasset/mine/..%2Fmine.yml', '/static/skinasset/mine/mine.yml', '/static/skinasset/../mine/reading.woff2',
+                    '/static/skinasset/mine/%2e%2e/%2e%2e/secret.txt', '/static/skinasset/nosuch/reading.woff2',
+                    '/static/skinasset/mine/reading.woff2%00.png'):
+            assert client.get(bad).status_code in (404, 308), bad
+
+        # The login page wears the skin, so its font is given out before login
+        datastore.data['settings']['application']['password'] = 'x'
+        try:
+            assert client.get(font_url).status_code == 200
+        finally:
+            datastore.data['settings']['application']['password'] = False
+    finally:
+        for path in (font_path, other_path):
+            if os.path.exists(path):
+                os.unlink(path)
+        os.rmdir(os.path.join(skins_dir, 'mine'))
+
+
+def test_skin_brand_replaces_name_logo_and_favicon(client, live_server, my_skin, measure_memory_usage):
+    """With a `brand:` in the selected skin the page carries its name, logo and favicon; without one, ours."""
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    os.makedirs(os.path.join(skins_dir, 'mine'), exist_ok=True)
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+    files = [os.path.join(skins_dir, 'mine', n) for n in ('logo.svg', 'logo-dark.svg', 'favicon.png')]
+    try:
+        for path in files:
+            with open(path, 'wb') as f:
+                f.write(svg)
+
+        # Selected, but the skin has no brand: still our name, logo text and favicons
+        datastore.data['settings']['application']['ui']['skin'] = 'mine'
+        res = client.get(url_for("watchlist.index"))
+        assert b'<title>Change Detection' in res.data
+        assert b'favicon-32x32.png' in res.data
+        assert b'is-branded' not in res.data
+
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'brand:\n  name: Acme Monitor\n  logo: logo.svg\n  logo_dark: logo-dark.svg\n  favicon: favicon.png\n')
+        res = client.get(url_for("watchlist.index"))
+        page = res.data.decode()
+        logo_url = url_for('skin_asset', skin_id='mine', filename='logo.svg')
+        assert '<title>Acme Monitor' in page
+        assert f'<link rel="icon" href="{url_for("skin_asset", skin_id="mine", filename="favicon.png")}">' in page
+        assert 'favicon-32x32.png' not in page
+        assert 'is-branded' in page
+        assert f'src="{logo_url}" alt="Acme Monitor"' in page
+        # Twice: the sidebar and the mobile menu's drawer are the same partial
+        assert page.count(f'src="{logo_url}" alt="Acme Monitor"') >= 2
+        assert url_for('skin_asset', skin_id='mine', filename='logo-dark.svg') in page
+        assert 'ChangeDetection.io intelligent' not in page
+
+        # The image itself: an SVG can carry script, so it is sent in a way that never runs it
+        res = client.get(logo_url)
+        assert res.status_code == 200
+        assert res.headers['Content-Type'].startswith('image/svg+xml')
+        assert res.headers['Content-Security-Policy'].startswith('sandbox;')
+        assert "default-src 'none'" in res.headers['Content-Security-Policy']
+        assert res.headers['X-Content-Type-Options'] == 'nosniff'
+
+        # A name alone: text in the sidebar, our favicons stay
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'brand:\n  name: Acme Monitor\n  short_name: ACME\n  logo_small: logo.svg\n')
+        page = client.get(url_for("watchlist.index")).data.decode()
+        # Opened: the name. Minimized: the small logo, which wins over the short name
+        assert '<span id="logo-expanded">Acme Monitor</span>' in page
+        assert f'<span id="logo-short"><img class="brand-logo " src="{logo_url}"' in page
+
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'brand:\n  name: Acme Monitor\n  short_name: ACME\n')
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert '<span id="logo-short">ACME</span>' in page
+        assert 'favicon-32x32.png' in page
+
+        # Not selected: nothing of it
+        datastore.data['settings']['application']['ui']['skin'] = ''
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert 'Acme Monitor' not in page and '<title>Change Detection' in page
+    finally:
+        for path in files:
+            if os.path.exists(path):
+                os.unlink(path)
+        os.rmdir(os.path.join(skins_dir, 'mine'))
+
+
+def test_skin_switches_the_status_column_on_and_the_setting_wins(client, live_server, my_skin, measure_memory_usage):
+    """`layout.watchlist_status_column` is the default of the Status column, what the user chose stays."""
+    from changedetectionio.realtime.socket_server import render_watch_list_row
+
+    datastore = live_server.app.config['DATASTORE']
+    ui = datastore.data['settings']['application']['ui']
+    path = os.path.join(datastore.datastore_path, 'skins', 'mine.yml')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    try:
+        # A skin without the switch changes nothing
+        ui['skin'] = 'mine'
+        assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+
+        with open(path, 'w') as f:
+            f.write(SKIN + 'layout:\n  watchlist_status_column: true\n')
+        assert b'<th class="col-watch-state">' in client.get(url_for("watchlist.index")).data
+        # The row sent to open pages agrees with the page
+        assert 'col-watch-state' in render_watch_list_row(datastore.data['watching'][uuid], datastore)
+
+        # "Off" in Settings is the user's word against the skin's
+        ui['watchlist_status_column'] = 'off'
+        assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+        assert 'col-watch-state' not in render_watch_list_row(datastore.data['watching'][uuid], datastore)
+
+        # The skin is not selected: its switch is nobody's default
+        ui['watchlist_status_column'] = ''
+        ui['skin'] = ''
+        assert b'col-watch-state' not in client.get(url_for("watchlist.index")).data
+    finally:
+        ui['watchlist_status_column'] = ''
+        ui['skin'] = ''
+        with open(path, 'w') as f:
+            f.write(SKIN)

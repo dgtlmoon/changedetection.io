@@ -1,0 +1,410 @@
+"""Skins: a YAML file of colours and sizes that restyles the UI without shipping any code.
+
+A skin is data only. It names CSS variables that the app's own stylesheet already declares
+and gives each a new value; the stylesheet text is then written here, never taken from the
+file. So a skin from someone you do not know can be dropped into `<datastore>/skins/` safely:
+a key that is not one of our variables, or a value that is not a plain colour or size, is
+refused (and the whole skin with it) rather than passed through to the browser.
+
+    id: my-skin            # must match the file name, my-skin.yml
+    name: My skin
+    skin_format: 1
+    tokens:                # both light and dark mode
+      common-round-border: 12px
+    light:                 # light mode only
+      color-background-page: "#efede8"     # quote colours, a bare # starts a YAML comment
+    dark:                  # dark mode only
+      color-background-page: "#14130e"
+
+A skin can bring its own fonts. The font files (.woff2 or .woff, nothing else) sit in a folder
+named after the skin, beside its file: `my-skin.yml` and `my-skin/reading.woff2`. The skin
+declares them, and then names them in the font variables like any other font:
+
+    fonts:
+      - family: Reading
+        file: reading.woff2
+        weight: "200 800"  # one weight (400) or the range of a variable font
+        style: normal      # or italic
+    tokens:
+      font-family-base: "Reading, Georgia, serif"
+
+And its own branding, for an install that goes by another name. The images (.svg, .png or
+.webp) sit in the same folder as the fonts:
+
+    brand:
+      name: Acme Monitor        # the page title, and the opened sidebar when there is no logo
+      short_name: ACME          # the minimized sidebar when there is no logo_small, as our "CDIO"
+      logo: logo.svg            # the opened sidebar, as our "changedetection.io"
+      logo_dark: logo-dark.svg  # the same in dark mode, optional
+      logo_small: mark.svg      # the minimized sidebar
+      favicon: favicon.png      # the browser tab
+
+Only a declared file is ever served (skin_asset_path), see the checks there. Images are only
+ever shown with <img>, and are sent with a sandboxing Content-Security-Policy: an SVG is a
+document that can carry script, this way it never runs, not even when its address is opened.
+
+Every skin comes from a plugin that points at a directory of them with the `register_skins`
+hook. The app is the first such plugin: register_skins() at the end of this file offers
+`<datastore>/skins/`, exactly as a package from PyPI offers its own directory. It goes first, so a
+file in the datastore with the same id as a package's takes its place.
+
+PyYAML is imported inside load_skin(): with no skin selected (the default) it is never loaded.
+"""
+
+import os
+import re
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
+
+# Already loaded by the app (content_fetchers, LLMSettings), so it costs a skin nothing
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from changedetectionio.plugin_api import hookimpl
+
+_APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Set once by the app at startup (use_datastore), never handed to plugins: a skins plugin only says where its own files are
+_datastore_path = None
+SKIN_FORMAT = 1
+# Also the only characters that reach the page (the data-skin attribute, the stylesheet URL and its selectors)
+SKIN_ID_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{0,39}$')
+# Enough for every variable we have, a file larger than this is not a skin
+MAX_SKIN_BYTES = 64 * 1024
+
+_NUMBER = r'-?(?:\d+\.?\d*|\.\d+)'
+_LENGTH = rf'{_NUMBER}(?:px|rem|em|%)?'
+_COLOR = (
+    r'(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})'
+    r'|(?:rgb|rgba|hsl|hsla)\(\s*' + _NUMBER + r'(?:deg|%)?(?:\s*[,/\s]\s*' + _NUMBER + r'%?){2,3}\s*\)'
+    r'|transparent|currentcolor)'
+)
+# A skin's own files: fonts and images only. One lower-case name and one of a few extensions, so no
+# path, no "..", no hidden file and nothing a browser would run can be asked for
+_ASSET_NAME = r'[a-z0-9][a-z0-9_-]{0,59}'
+FONT_FILE_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>woff2|woff)$')
+IMAGE_FILE_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>svg|png|webp)$')
+ASSET_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>woff2|woff|svg|png|webp)$')
+ASSET_MIMETYPES = {'woff2': 'font/woff2', 'woff': 'font/woff', 'svg': 'image/svg+xml', 'png': 'image/png', 'webp': 'image/webp'}
+# A variable font with a wide character set is a few MB
+MAX_ASSET_BYTES = 8 * 1024 * 1024
+# A logo is not
+MAX_IMAGE_BYTES = 512 * 1024
+# Sent with every file of a skin. For an SVG opened by its address: no script, no requests, no access to our origin
+ASSET_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'"
+# The stylesheet is served at /skin/<id>/skin.css and the fonts at /static/skinasset/<id>/<file>:
+# relative, so it holds behind a reverse proxy's path prefix too
+_ASSET_URL = '../../static/skinasset/{skin_id}/{filename}'
+
+# A colour, a size/number, a box-shadow ("6px 0 28px rgba(0, 0, 0, 0.18)") or another of our variables.
+# Anything else - url(), a semicolon, a brace - does not match, which is the point.
+_VALUE_RE = re.compile(
+    rf'^(?:{_COLOR}|{_LENGTH}|(?:{_LENGTH}\s+){{2,4}}{_COLOR}|var\(--(?P<var>[a-z0-9-]+)\))$',
+    re.IGNORECASE,
+)
+
+# What a font-family-* variable may say: a list of font names, quoted or not. No url(), no semicolon
+_FONT_NAME = r'''(?:[A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*|"[A-Za-z0-9][A-Za-z0-9 _-]*"|'[A-Za-z0-9][A-Za-z0-9 _-]*')'''
+_FONT_LIST_RE = re.compile(rf'^{_FONT_NAME}(?:\s*,\s*{_FONT_NAME}){{0,11}}$')
+_FONT_TOKEN_PREFIX = 'font-family-'
+
+# A variable's name without its leading "--". A value is a string or a number here, what it may say is
+# for _VALUE_RE. None is an unquoted "#fff" (a YAML comment), load_skin() says so in words.
+_Tokens = Dict[Annotated[str, Field(pattern=r'^[a-z0-9-]{1,80}$')], Optional[Union[str, int, float]]]
+
+
+class SkinFont(BaseModel):
+    """One font file of the skin, written out by skin_css() as an @font-face rule."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+
+    family: str = Field(pattern=r'^[A-Za-z0-9][A-Za-z0-9 _-]{0,49}$')
+    file: str = Field(pattern=FONT_FILE_RE.pattern)
+    # 400, or "200 800" for the range of a variable font
+    weight: Union[int, str] = 400
+    style: Literal['normal', 'italic'] = 'normal'
+
+    @field_validator('weight')
+    @classmethod
+    def _weight(cls, value):
+        if not re.match(r'^(?:[1-9]\d{0,2}|1000)(?: (?:[1-9]\d{0,2}|1000))?$', str(value)):
+            raise ValueError('a weight from 1 to 1000, or two of them for a range ("200 800")')
+        return value
+
+
+_Image = Optional[Annotated[str, Field(pattern=IMAGE_FILE_RE.pattern)]]
+
+
+class SkinBrand(BaseModel):
+    """The install's own name and images, in place of ours."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+
+    # Shown as text (escaped by the templates), so no markup and nothing unprintable in it either
+    name: Optional[str] = Field(default=None, pattern=r'^[^<>&"\x00-\x1f\x7f]{1,40}$')
+    short_name: Optional[str] = Field(default=None, pattern=r'^[^<>&"\x00-\x1f\x7f]{1,8}$')
+    logo: _Image = None
+    logo_dark: _Image = None
+    logo_small: _Image = None
+    favicon: _Image = None
+
+
+# What a skin may switch on in the page, by name, and the type its value has. A switch only picks
+# between things the app already renders: no markup, no text and no address ever comes from the file.
+LAYOUT_SWITCHES = {
+    # The watch list's Status column, when the `watchlist_status_column` UI setting is left at "Default"
+    'watchlist_status_column': bool,
+}
+_LAYOUT_NAME_RE = re.compile(r'^[a-z][a-z0-9_]{0,59}$')
+
+
+class SkinFile(BaseModel):
+    """The shape of a skin file. extra='forbid': a key that is not declared here refuses the file."""
+    model_config = ConfigDict(extra='forbid', strict=True)
+
+    id: str = Field(pattern=SKIN_ID_RE.pattern)
+    name: str = Field(min_length=1, max_length=60)
+    # Not Literal[1], which lets `true` through (True == 1). Strict int does not take a bool
+    skin_format: int = Field(ge=SKIN_FORMAT, le=SKIN_FORMAT)
+    description: Optional[str] = Field(default=None, max_length=300)
+    author: Optional[str] = Field(default=None, max_length=100)
+    homepage: Optional[str] = Field(default=None, max_length=300, pattern=r'^https?://')
+    tokens: _Tokens = Field(default_factory=dict, max_length=500)
+    light: _Tokens = Field(default_factory=dict, max_length=500)
+    dark: _Tokens = Field(default_factory=dict, max_length=500)
+    fonts: List[SkinFont] = Field(default_factory=list, max_length=24)
+    brand: Optional[SkinBrand] = None
+    # Checked in load_skin(), where a switch this version does not know is dropped instead of refused
+    layout: Dict[str, Any] = Field(default_factory=dict, max_length=32)
+
+
+class SkinError(ValueError):
+    """The skin file is missing, unreadable or says something a skin may not say."""
+
+
+def use_datastore(datastore_path):
+    """Called by the app at startup with its data directory, whose `skins` folder register_skins() below offers."""
+    global _datastore_path
+    _datastore_path = datastore_path
+
+
+def _skins_dirs():
+    # In the order the plugins answered, ours (the datastore's own skins) first
+    from changedetectionio.pluggy_interface import get_plugin_skin_directories
+
+    return get_plugin_skin_directories()
+
+
+def skin_path(skin_id):
+    """Path of the skin's file, or None when there is no such skin. Never builds a path from a bad id."""
+    if not isinstance(skin_id, str) or not SKIN_ID_RE.match(skin_id):
+        return None
+    for directory in _skins_dirs():
+        path = os.path.join(directory, f'{skin_id}.yml')
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def known_tokens():
+    """Every CSS variable the app's stylesheet declares, without the leading `--`.
+
+    Read from the built stylesheet itself, so the list cannot drift from what the browser gets.
+    """
+    styles_css = os.path.join(_APP_DIR, 'static', 'styles', 'styles.css')
+    with open(styles_css, encoding='utf-8') as f:
+        return set(re.findall(r'--([a-z0-9-]+)\s*:', f.read()))
+
+
+def load_skin(skin_id):
+    """Read and check a skin. Returns its dict, or raises SkinError saying what is wrong with it."""
+    path = skin_path(skin_id)
+    if not path:
+        raise SkinError(f"No skin '{skin_id}'")
+    if os.path.getsize(path) > MAX_SKIN_BYTES:
+        raise SkinError(f"{skin_id}: larger than {MAX_SKIN_BYTES} bytes")
+
+    import yaml
+
+    try:
+        with open(path, encoding='utf-8') as f:
+            # safe_load only: plain data, no tags that build Python objects
+            skin = yaml.safe_load(f)
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+        raise SkinError(f"{skin_id}: not readable as YAML ({e})") from e
+
+    try:
+        skin = SkinFile.model_validate(skin).model_dump()
+    except ValidationError as e:
+        first = e.errors()[0]
+        where = '.'.join(str(p) for p in first['loc']) or 'skin'
+        raise SkinError(f"{skin_id}: {where}: {first['msg']}") from e
+    if skin['id'] != skin_id:
+        raise SkinError(f"{skin_id}: id '{skin['id']}' does not match the file name")
+
+    tokens = known_tokens()
+    for section in ('tokens', 'light', 'dark'):
+        for name, value in (skin.get(section) or {}).items():
+            where = f"{skin_id}: {section}.{name}"
+            if name not in tokens:
+                raise SkinError(f"{where}: not a variable of the app's stylesheet")
+            if value is None:
+                raise SkinError(f"{where}: empty, a colour needs quotes (\"#fff\") or YAML reads it as a comment")
+            if name.startswith(_FONT_TOKEN_PREFIX):
+                if len(str(value)) > 300 or not _FONT_LIST_RE.match(str(value).strip()):
+                    raise SkinError(f"{where}: '{value}' is not a list of font names")
+                continue
+            match = _VALUE_RE.match(str(value).strip()) if len(str(value)) <= 120 else None
+            if not match:
+                raise SkinError(f"{where}: '{value}' is not a colour, a size, a shadow or var(--another-variable)")
+            if match.group('var') and match.group('var') not in tokens:
+                raise SkinError(f"{where}: var(--{match.group('var')}) is not a variable of the app's stylesheet")
+
+    # Unlike a variable, a switch that is not known is not an error: a skin made for a later version
+    # still has to load on this one, and leaving a switch out only leaves the page as it is.
+    layout = {}
+    for name, value in (skin.get('layout') or {}).items():
+        if not isinstance(name, str) or not _LAYOUT_NAME_RE.match(name):
+            raise SkinError(f"{skin_id}: layout: '{name}' is not the name of a switch")
+        wanted = LAYOUT_SWITCHES.get(name)
+        if wanted is None:
+            from loguru import logger
+            logger.debug(f"Skin {skin_id}: layout.{name} is not a switch of this version, ignored")
+            continue
+        # type() and not isinstance(): True is an int too
+        if type(value) is not wanted:
+            raise SkinError(f"{skin_id}: layout.{name}: has to be {'true or false' if wanted is bool else wanted.__name__}")
+        layout[name] = value
+    skin['layout'] = layout
+    return skin
+
+
+# One skin is in use at a time and its switches are asked for on every row of the watch list, so the
+# last answer is kept for as long as the file's stat() says it is the same file
+_layout_of = (None, {})
+
+
+def skin_layout(skin_id):
+    """The switches of a skin, {} when it has none, is gone or does not pass its checks."""
+    global _layout_of
+    etag = skin_etag(skin_id) if skin_id else None
+    if not etag:
+        return {}
+    if _layout_of[0] != etag:
+        try:
+            _layout_of = (etag, load_skin(skin_id)['layout'])
+        except SkinError:
+            _layout_of = (etag, {})
+    return _layout_of[1]
+
+
+def skin_css(skin):
+    """The stylesheet for a skin that load_skin() has checked."""
+    root = f'html[data-skin="{skin["id"]}"]'
+
+    def block(selector, section):
+        values = skin.get(section) or {}
+        if not values:
+            return ''
+        return selector + '{' + ';'.join(f'--{name}:{str(value).strip()}' for name, value in values.items()) + '}'
+
+    # Same three states as the dark-mode mixin of static/styles/scss/_settings.scss: picked dark,
+    # picked light, or "auto" which follows the device
+    faces = [
+        '@font-face{'
+        f'font-family:"{font["family"]}";'
+        f'src:url("{_ASSET_URL.format(skin_id=skin["id"], filename=font["file"])}") '
+        f'format("{FONT_FILE_RE.match(font["file"]).group("ext")}");'
+        f'font-weight:{font["weight"]};font-style:{font["style"]};font-display:swap'
+        '}'
+        for font in skin.get('fonts') or []
+    ]
+    return '\n'.join(filter(None, faces + [
+        block(root, 'tokens'),
+        block(f'{root}[data-darkmode="false"]', 'light'),
+        '@media not all and (prefers-color-scheme:dark){' + block(f'{root}[data-darkmode="auto"]', 'light') + '}'
+        if skin.get('light') else '',
+        block(f'{root}[data-darkmode="true"]', 'dark'),
+        '@media (prefers-color-scheme:dark){' + block(f'{root}[data-darkmode="auto"]', 'dark') + '}'
+        if skin.get('dark') else '',
+    ])) + '\n'
+
+
+def _asset_file(skin_id, filename):
+    # The path of a skin's own file, from the names alone: nothing is opened or parsed here
+    if not isinstance(filename, str) or not ASSET_RE.match(filename):
+        return None
+    skin_file = skin_path(skin_id)
+    if not skin_file:
+        return None
+    # The folder named after the skin, beside its file (so in the same directory that won for this id)
+    directory = os.path.realpath(skin_file[:-len('.yml')])
+    path = os.path.realpath(os.path.join(directory, filename))
+    # realpath on both: a link that leads out of the skin's own folder is not followed
+    if os.path.dirname(path) != directory or not os.path.isfile(path):
+        return None
+    return path
+
+
+def skin_asset_etag(skin_id, filename):
+    """Changes when the file changes, from stat() alone. None: nothing by that name could be a skin's file."""
+    path = _asset_file(skin_id, filename)
+    if not path:
+        return None
+    st = os.stat(path)
+    return f'{skin_id}-{st.st_mtime_ns:x}-{st.st_size:x}'
+
+
+def skin_asset_path(skin_id, filename):
+    """(directory, filename, mimetype) of a font or image the skin declares, or raises SkinError.
+
+    Everything has to hold: the id and the file name are of the plain shapes above (no separators,
+    no dots but the extension's), the file is one that the checked skin lists under `fonts` or
+    `brand`, it really is inside the skin's own folder once links are resolved, and it is not oversized.
+    """
+    path = _asset_file(skin_id, filename)
+    if not path:
+        raise SkinError(f"{skin_id}: no file '{filename}'")
+    skin = load_skin(skin_id)
+    declared = {font['file'] for font in skin.get('fonts') or []}
+    declared.update(v for k, v in (skin.get('brand') or {}).items() if k not in ('name', 'short_name') and v)
+    if filename not in declared:
+        raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts or images")
+    limit = MAX_IMAGE_BYTES if IMAGE_FILE_RE.match(filename) else MAX_ASSET_BYTES
+    if os.path.getsize(path) > limit:
+        raise SkinError(f"{skin_id}: '{filename}' is larger than {limit} bytes")
+    return os.path.dirname(path), os.path.basename(path), ASSET_MIMETYPES[ASSET_RE.match(filename).group('ext')]
+
+
+def skin_etag(skin_id):
+    """Changes when the skin's file changes. From stat() alone, so a 304 costs no parsing. None: no such skin."""
+    path = skin_path(skin_id)
+    if not path:
+        return None
+    st = os.stat(path)
+    return f'{skin_id}-{st.st_mtime_ns:x}-{st.st_size:x}'
+
+
+def available_skins():
+    """[(id, name)] of every skin that passes its checks, for the Settings list. Broken ones are logged and left out."""
+    from loguru import logger
+
+    found = {}
+    for directory in reversed(_skins_dirs()):
+        try:
+            entries = sorted(e.name for e in os.scandir(directory) if e.is_file() and e.name.endswith('.yml'))
+        except OSError:
+            continue
+        for filename in entries:
+            skin_id = filename[:-len('.yml')]
+            try:
+                found[skin_id] = load_skin(skin_id)['name']
+            except SkinError as e:
+                found.pop(skin_id, None)
+                logger.warning(f"Skin left out of the list - {e}")
+    return sorted(found.items(), key=lambda item: item[1].lower())
+
+
+@hookimpl(tryfirst=True)
+def register_skins():
+    """The datastore's own skins folder, offered through the same hook as everyone else's.
+
+    Registered as 'builtin_skins' (see pluggy_interface.get_plugin_skin_directories). tryfirst, so
+    a skin dropped into the datastore wins over a package's skin of the same id.
+    """
+    return os.path.join(_datastore_path, 'skins') if _datastore_path else None

@@ -2305,10 +2305,18 @@ msgid "Says in a word how each monitor in the list is doing."
 msgstr "一覧の各モニターの状態をひとことで表示します。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "「デフォルト」ではスキンの設定に従います。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
 msgstr "「折りたたみアイコンレール」は左ナビを細く保ち、マウスオーバーでラベルを表示します。「常に展開」はラベルを常時表示します。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "From the skins folder in your data store or from plugins."
+msgstr "データストアの skins フォルダー、またはプラグインから。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
@@ -4666,6 +4674,10 @@ msgstr "デフォルト"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "ナビゲーションサイドバー"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "スキン"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

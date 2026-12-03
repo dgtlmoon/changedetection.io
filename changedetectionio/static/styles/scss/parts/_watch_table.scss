@@ -23,7 +23,7 @@ $title-col-stack-breakpoint: 1200px;
 // whole visible page is selected but more matching rows exist on other pages.
 .select-all-banner {
   padding: 0.5rem 0.75rem;
-  color: #fff;
+  color: var(--color-text-on-page);
   font-size: var(--body-main-text-size);
   button {
     margin-left: 0.5rem;
@@ -47,7 +47,7 @@ $title-col-stack-breakpoint: 1200px;
   display: flex;
   align-items: center;
   width: 100%;
-  color: #fff;
+  color: var(--color-text-on-page);
   font-size: 0.85rem;
   >* {
     padding-bottom: 0.5rem;

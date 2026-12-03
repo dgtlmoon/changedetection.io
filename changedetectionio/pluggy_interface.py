@@ -411,6 +411,27 @@ class ChangeDetectionSpec:
         pass
 
     @hookspec
+    def register_skins():
+        """Return the absolute path of a directory of skin files (`<id>.yml`), a list of them, or None. Plugin API 0.9.0+.
+
+        A skin is a YAML file of colours and sizes for the app's own CSS variables, see
+        changedetectionio/skins for the format. Each file is checked when it is used, one that
+        does not pass is logged and left out of Settings. A skin's fonts and images go in a folder
+        named after it in the same directory (`<id>/<name>.woff2`, `<id>/logo.svg`).
+
+        Called on page renders while a skin is selected, keep it in memory: no disk or network.
+
+            @hookimpl
+            def register_skins():
+                return os.path.join(os.path.dirname(__file__), 'skins')
+
+        The app's own implementation (changedetectionio/skins) answers first, with the `skins`
+        folder of the datastore. Nothing about the datastore is passed to the hook: a skins
+        plugin only says where its own files are.
+        """
+        pass
+
+    @hookspec
     def get_html_head_extras():
         """Return HTML to inject into the <head> of every page via base.html.
 
@@ -937,6 +958,21 @@ def register_plugin_blueprints(app, datastore):
             registered.append(blueprint.name)
             logger.debug(f"Registered plugin blueprint '{blueprint.name}'")
     return registered
+
+
+def get_plugin_skin_directories():
+    """Every directory of skin files that a plugin registered (register_skins), the app's own first."""
+    from changedetectionio import skins
+    if not plugin_manager.is_registered(skins):
+        # 'builtin_' names are hidden from the active plugins list, see get_active_plugins()
+        plugin_manager.register(skins, 'builtin_skins')
+
+    directories = []
+    for result in plugin_manager.hook.register_skins():
+        for path in (result if isinstance(result, (list, tuple)) else [result]):
+            if path and isinstance(path, str) and path not in directories:
+                directories.append(path)
+    return directories
 
 
 def collect_sidebar_items(datastore):

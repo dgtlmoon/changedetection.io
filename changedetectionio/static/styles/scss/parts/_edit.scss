@@ -136,7 +136,7 @@ hr.settings-divider {
   }
   .notification-queue-type {
     font-weight: 600;
-    font-family: var(--font-monospace, monospace);
+    font-family: var(--font-family-mono);
   }
 
   // "Pause all sending [On | Off]" above the list
@@ -255,7 +255,7 @@ hr.settings-divider {
       border-radius: var(--common-round-border);
       background: var(--color-background-input);
       color: var(--color-text-input);
-      font-family: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-family: var(--font-family-mono);
       font-size: 0.85rem;
       line-height: 1.5;
       box-shadow: none;

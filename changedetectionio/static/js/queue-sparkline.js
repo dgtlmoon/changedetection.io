@@ -179,9 +179,17 @@
         // Whole trace in a SINGLE stroke; the left->right fade (old data dimming as it
         // scrolls out of view) is a gradient strokeStyle rather than one stroke per
         // pixel column — ~140 draw calls collapse to 1.
+        // Drawn in the canvas's own CSS `color` (see .queue-spark), so it follows the theme. Looked up
+        // once a second rather than per frame: it only changes when dark mode or the skin does.
+        if (!this.rgb || now - this.rgbAt > 1000) {
+            const m = getComputedStyle(this.canvas).color.match(/[\d.]+/g);
+            this.rgb = m && m.length >= 3 ? m.slice(0, 3).join(",") : "255,255,255";
+            this.rgbAt = now;
+        }
+        const rgb = this.rgb;
         const grad = ctx.createLinearGradient(0, 0, this.cssW, 0);
-        grad.addColorStop(0, "rgba(255,255,255,0.10)");
-        grad.addColorStop(1, "rgba(255,255,255,0.95)");
+        grad.addColorStop(0, "rgba(" + rgb + ",0.10)");
+        grad.addColorStop(1, "rgba(" + rgb + ",0.95)");
         ctx.strokeStyle = grad;
         ctx.lineWidth = 1.5;
         ctx.lineJoin = "round";
@@ -201,9 +209,9 @@
         const rightV = isNaN(ys[W - 1]) ? tv : ys[W - 1];
         const pulse = 0.5 + 0.5 * Math.sin(((now % PULSE_MS) / PULSE_MS) * Math.PI * 2);
         ctx.save();
-        ctx.shadowColor = "rgba(255,255,255,0.9)";
+        ctx.shadowColor = "rgba(" + rgb + ",0.9)";
         ctx.shadowBlur = 4 + 5 * pulse;
-        ctx.fillStyle = "rgba(255,255,255," + (0.75 + 0.25 * pulse).toFixed(3) + ")";
+        ctx.fillStyle = "rgba(" + rgb + "," + (0.75 + 0.25 * pulse).toFixed(3) + ")";
         ctx.beginPath();
         ctx.arc(W - 1.5, this.y(rightV), 1.6 + 0.7 * pulse, 0, Math.PI * 2);
         ctx.fill();

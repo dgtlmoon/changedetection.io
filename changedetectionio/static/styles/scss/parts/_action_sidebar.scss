@@ -151,13 +151,13 @@ ul.action-sidebar-list {
   list-style: none;
   margin: 0;
   position: relative; // anchor for rollout label
-  color: var(--color-white);
+  color: var(--color-text-on-page);
   button {
     padding: 0;
     margin: 0;
   }
   a {
-    color: var(--color-white);
+    color: var(--color-text-on-page);
   }
 }
 
@@ -171,6 +171,8 @@ ul.action-sidebar-list {
 
   .queue-spark {
     display: block;
+    // The line is drawn in this colour
+    color: var(--color-text-on-page);
     width: 100%;
     height: 15px;
     // border-box + zero padding so width:100% fills the rail exactly (no
@@ -206,7 +208,7 @@ ul.action-sidebar-list {
   padding: $common-gap $action-icon-inset;
   font-size: var(--body-main-text-size);
   border-radius: var(--common-round-border);
-  color: var(--color-white);
+  color: var(--color-text-on-page);
   text-decoration: none;
   white-space: nowrap;
   // Reset button defaults so <button> rail items match anchor rail items
@@ -438,16 +440,16 @@ body.actionside-bar-on {
     gap: $common-gap;
     padding: $common-gap $common-gap;
     border-radius: var(--common-round-border);
-    color: var(--color-text);
+    color: var(--color-text-drawer);
 
     &:hover {
       background-color: var(--color-background-menu-link-hover);
-      color: var(--color-text);
+      color: var(--color-text-drawer);
     }
 
     &.active {
       background-color: var(--color-background-menu-link-hover);
-      color: var(--color-text);
+      color: var(--color-text-drawer);
     }
 
     // Force inline label rendering in the drawer (override rollout positioning)
@@ -469,14 +471,14 @@ body.actionside-bar-on {
       position: static;
       margin-left: auto;
       font-size: 0.62rem;
-      background: rgba(0, 0, 0, 0.08);
-      color: var(--color-text);
+      background: var(--color-background-drawer-badge);
+      color: var(--color-text-drawer);
     }
 
     &.action-sidebar-item--accent {
       background: var(--color-background-menu-link-hover);
       box-shadow: inset 0 0 0 1px var(--color-border-table-cell);
-      color: var(--color-text);
+      color: var(--color-text-drawer);
       .action-label { color: inherit; }
     }
   }
@@ -500,7 +502,7 @@ body.actionside-bar-on {
     background: rgba(255, 255, 255, 0.04);
     border-radius: 10px;
     padding: 1.25rem;
-    color: var(--color-white);
+    color: var(--color-text-on-page);
 
     h3 {
       margin: 0 0 0.4rem 0;

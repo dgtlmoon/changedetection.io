@@ -288,10 +288,17 @@ def init_app_secret(datastore_path):
 def watchlist_status_column():
     """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
 
-    Left at its default ('') the column is off. Asked by the list's header and by each row, which is
+    Left at its default ('') the selected skin says (`layout.watchlist_status_column`), and without
+    a skin that says so the column is off. Asked by the list's header and by each row, which is
     also rendered on its own for the realtime updates, so both always agree.
     """
-    return datastore.data['settings']['application'].get('ui', {}).get('watchlist_status_column') == 'on'
+    ui = datastore.data['settings']['application'].get('ui', {})
+    if ui.get('watchlist_status_column') in ('on', 'off'):
+        return ui['watchlist_status_column'] == 'on'
+    if not ui.get('skin'):
+        return False
+    from changedetectionio import skins
+    return skins.skin_layout(ui['skin']).get('watchlist_status_column') is True
 
 
 @app.template_global()
@@ -458,6 +465,34 @@ def _filtered_action_url(endpoint, **overrides):
 def _filter_url(**overrides):
     """Watch-list filter link (shorthand for filtered_action_url('watchlist.index'))."""
     return _filtered_action_url('watchlist.index', **overrides)
+
+
+@app.template_global()
+def get_active_skin():
+    """The selected skin as {'id', 'etag', 'brand'}, or None for the built-in look.
+
+    None too when the setting names a skin whose file is gone (or was never a skin id), so a
+    stale setting leaves the page exactly as it is without a skin.
+    """
+    skin_id = datastore.data['settings']['application'].get('ui', {}).get('skin')
+    if not skin_id:
+        return None
+
+    from changedetectionio import skins
+    etag = skins.skin_etag(skin_id)
+    if not etag:
+        return None
+    # Its own name and images, when it has any. A skin that does not pass its checks brands nothing
+    brand = None
+    try:
+        skin = skins.load_skin(skin_id)
+        declared = skin.get('brand') or {}
+        if any(declared.values()):
+            # title: what to call the install where there is no logo to show, and the logo's alt text
+            brand = dict(declared, title=declared.get('name') or skin['name'])
+    except skins.SkinError:
+        pass
+    return {'id': skin_id, 'etag': etag, 'brand': brand}
 
 
 @app.template_global()
@@ -871,6 +906,10 @@ def changedetection_app(config=None, datastore_o=None):
     global datastore, socketio_server
     datastore = datastore_o
 
+    # Where the app's own register_skins looks for the skins of this install
+    from changedetectionio import skins
+    skins.use_datastore(datastore_o.datastore_path)
+
     # Set datastore reference in notification queue for all_muted checking
     notification_q.set_datastore(datastore)
     # How notifications are kept until they are sent (the file queue, or NOTIFICATION_QUEUE_HANDLER=minimum)
@@ -982,6 +1021,9 @@ def changedetection_app(config=None, datastore_o=None):
             # Permitted
             if request.endpoint and request.endpoint == 'static_content' and request.view_args:
                 # Handled by static_content handler
+                return None
+            # Permitted - the login page wears the skin too, and a skin is only colours, sizes and fonts
+            elif request.endpoint in ('skin_css', 'skin_asset'):
                 return None
             # Permitted - static flag icons need to load on login page
             elif request.endpoint and request.endpoint == 'static_flags':
@@ -1311,6 +1353,60 @@ def changedetection_app(config=None, datastore_o=None):
                 abort(404)
         else:
             abort(404)
+
+    @app.route("/skin/<string:skin_id>/skin.css", methods=['GET'])
+    def skin_css(skin_id):
+        """The stylesheet of an installed skin, written by us from its checked YAML (see changedetectionio/skins)."""
+        from flask import make_response
+
+        from changedetectionio import skins
+
+        etag = skins.skin_etag(skin_id)
+        if not etag:
+            abort(404)
+
+        response = make_response()
+        response.mimetype = 'text/css'
+        response.set_etag(etag)
+        response.headers['Cache-Control'] = 'no-cache'
+        # The file's stat() answers a revalidation, the YAML is only read when the browser has no copy
+        if etag in request.if_none_match:
+            response.status_code = 304
+            return response
+
+        try:
+            response.set_data(skins.skin_css(skins.load_skin(skin_id)))
+        except skins.SkinError as e:
+            logger.warning(f"Skin not served - {e}")
+            abort(404)
+        return response
+
+    @app.route("/static/skinasset/<string:skin_id>/<string:filename>", methods=['GET'])
+    def skin_asset(skin_id, filename):
+        """A font or image that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
+        from flask import make_response
+
+        from changedetectionio import skins
+
+        etag = skins.skin_asset_etag(skin_id, filename)
+        if not etag:
+            abort(404)
+        if request.if_none_match.contains(etag):
+            response = make_response('', 304)
+        else:
+            try:
+                directory, name, mimetype = skins.skin_asset_path(skin_id, filename)
+            except skins.SkinError as e:
+                logger.warning(f"Skin file not served - {e}")
+                abort(404)
+            # Our own ETag below, not one more stat() for Flask's
+            response = make_response(send_from_directory(directory, name, mimetype=mimetype, conditional=False))
+            response.headers['X-Content-Type-Options'] = 'nosniff'
+            # An SVG is a document: opened by its address it gets no script, no requests and not our origin
+            response.headers['Content-Security-Policy'] = skins.ASSET_CSP
+        response.set_etag(etag)
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
 
     @app.route("/static/<string:group>/<string:filename>", methods=['GET'])
     def static_content(group, filename):

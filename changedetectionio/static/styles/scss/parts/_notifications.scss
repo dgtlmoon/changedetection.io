@@ -193,7 +193,7 @@ $ns-quick-size: 2.1rem;
       &:hover,
       &:focus-visible {
         background: var(--color-background-button-primary);
-        color: var(--color-white);
+        color: var(--color-text-button);
         code { color: inherit; opacity: 0.85; }
       }
     }
@@ -245,7 +245,7 @@ $ns-quick-size: 2.1rem;
 
       &.active {
         background: var(--color-background-button-primary);
-        color: var(--color-white);
+        color: var(--color-text-button);
         code { color: inherit; opacity: 0.8; }
       }
 

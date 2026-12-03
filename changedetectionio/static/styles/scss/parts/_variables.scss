@@ -14,6 +14,8 @@
   --font-family-base: Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif;
   // Twice, as pure-min.css has it: with "monospace" on its own browsers shrink the text to 13px
   --font-family-mono: monospace, monospace;
+  // Headings, the same as the text unless changed
+  --font-family-heading: var(--font-family-base);
   // Inline code, relative to the text it is in: monospace reads larger than proportional text at the same size
   --font-size-code: 0.875em;
   // Monospace text areas (filters, headers, notification body ...). 13px, what browsers gave "monospace" on its
@@ -52,6 +54,20 @@
   // definition follows light/dark automatically.
   --page-background-gradient: linear-gradient(130deg, var(--color-background-gradient-first), var(--color-background-gradient-second) 41.07%, var(--color-background-gradient-third) 84.05%);
   --color-background: var(--color-white);
+  // Anything that sits straight on the page background (the gradient), not on a panel, table or input:
+  // the collapsed sidebar, the logo, the queue page, the dashed boxes. White in both modes here, as the
+  // gradient is dark in both - a skin with a light page sets these for its light mode.
+  --color-text-on-page: var(--color-white);
+  --color-border-on-page: rgba(255, 255, 255, 0.25);
+  --color-background-on-page: rgba(255, 255, 255, 0.04);
+
+  // The mobile menu's drawer: its own surface, so it need not look like the page it slides over
+  --color-background-drawer: var(--color-background);
+  --color-text-drawer: var(--color-text);
+  // What dims the page behind the open drawer
+  --color-background-drawer-overlay: rgba(0, 0, 0, 0.5);
+  // A count in the drawer (unread, queue)
+  --color-background-drawer-badge: rgba(0, 0, 0, 0.08);
   --color-text: var(--color-grey-200);
   --color-link: #1b98f8;
   --color-menu-accent: #ed5900;

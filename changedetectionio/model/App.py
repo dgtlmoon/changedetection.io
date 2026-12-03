@@ -89,6 +89,7 @@ class model(dict):
                         'timeago_format': 'long',  # 'long' = "1 minute ago", 'short' = "1m ago"
                         'watchlist_status_column': '',  # '' = default (off), 'on' or 'off', see flask_app.watchlist_status_column()
                         'sidebar_mode': MENU_SIDEBAR_ACTIONMODES_DEFAULT,  # one of blueprint.menu_modes.MENU_SIDEBAR_ACTIONMODES
+                        'skin': '',  # id of a skin (see changedetectionio/skins), '' for the built-in look
                     },
                 }
             }

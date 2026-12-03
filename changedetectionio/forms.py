@@ -1268,6 +1268,8 @@ class globalSettingsApplicationUIForm(Form):
     sidebar_mode = SelectField(_l('Navigation sidebar'),
                                choices=MENU_SIDEBAR_ACTIONMODES,
                                default=MENU_SIDEBAR_ACTIONMODES_DEFAULT, validators=[validators.Optional()])
+    # The installed skins are added by the settings view, see changedetectionio/skins
+    skin = SelectField(_l('Skin'), choices=[('', _l('Default'))], default='', validators=[validators.Optional()])
 
 # datastore.data['settings']['application']..
 class globalSettingsApplicationForm(commonSettingsForm):

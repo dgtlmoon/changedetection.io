@@ -7,7 +7,7 @@ To install one, run `pip install .` from its directory, in the same Python envir
 changedetection.io, then restart changedetection.io. Plugins are picked up through the `changedetectionio`
 entry point in their `pyproject.toml`. They need plugin API 0.3.0 or newer
 (`changedetectionio.plugin_api.PLUGIN_API_VERSION`), the hello world example 0.5.0 or newer, the fallback fetcher 0.6.0 or newer,
-the API key header 0.7.0 or newer.
+the API key header 0.7.0 or newer, the skin example 0.9.0 or newer.
 
 Plugins import only from `changedetectionio.plugin_api`, everything else in the package is internal and
 may change between releases. If you need something that isn't exported there, ask for it.
@@ -193,6 +193,51 @@ pip install .
 ```
 
 **Try it:** open `http://localhost:5000/hello-world/`.
+
+---
+
+## Skin - `ui/skin`
+
+Brings a skin, "High contrast (example)", that can then be picked in Settings > UI > Skin.
+
+A skin is a YAML file of colours and sizes: it names CSS variables of the app (see
+`static/styles/scss/parts/_variables.scss`) and gives them new values, for light mode, dark mode or
+both. It has no code and no CSS of its own, the app checks the file and writes the stylesheet itself,
+and refuses a file with anything else in it. The format is described at the top of
+`changedetectionio/skins/__init__.py`.
+
+**Hooks**
+- `register_skins` - the directory with the skin's `.yml` file (plugin API 0.9.0+)
+
+**Fonts**: a skin can pack its own `.woff2`/`.woff` files in a folder named after it, beside its file
+(`my-skin.yml` and `my-skin/reading.woff2`), list them under `fonts:` and name them in the
+`font-family-base`, `font-family-heading` and `font-family-mono` variables. Check the font's licence
+lets you redistribute it.
+
+**Branding**: the same folder takes a logo and a favicon (`.svg`, `.png`, `.webp`), declared under
+`brand:` with an optional `name` that replaces ours in the page title and the sidebar.
+
+**Layout**: `layout:` holds named switches for things the app can already show. A switch is only a
+default: what the user chose in Settings wins. One exists today:
+
+```yaml
+layout:
+  watchlist_status_column: true   # the watch list's Status column, when its setting is left at "Default"
+```
+
+A switch this version does not know is ignored (unlike an unknown variable, which refuses the skin),
+so a skin written for a later version still loads.
+
+**Also shows** that a package is only one way to hand a skin out: the same `example-high-contrast.yml`
+copied into the `skins` folder of your data directory works without installing anything.
+
+**Install**
+```bash
+cd changedetectionio/example_plugins/ui/skin
+pip install .
+```
+
+**Try it:** Settings > UI > Skin, pick "High contrast (example)" and save.
 
 ---
 

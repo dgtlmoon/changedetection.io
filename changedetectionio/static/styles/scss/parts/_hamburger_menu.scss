@@ -44,7 +44,7 @@
   /* actual stripes */
   .hamburger-icon {
     span {
-      background-color: var(--color-text);
+      background-color: var(--color-text-drawer);
     }
   }
 
@@ -70,7 +70,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-background-drawer-overlay);
   z-index: 9999;
   opacity: 0;
   transition: opacity 0.3s ease;
@@ -88,7 +88,7 @@
   right: -280px;
   width: 280px;
   height: 100%;
-  background: var(--color-background);
+  background: var(--color-background-drawer);
   opacity: 1;
   box-shadow: -2px 0 8px rgba(0, 0, 0, 0.15);
   z-index: 10000;
@@ -143,7 +143,7 @@
     display: block !important;
   }
   #cdio-logo {
-    color: var(--color-text);
+    color: var(--color-text-drawer);
 
     #logo-short {
       display: none;
@@ -160,7 +160,7 @@
     width: 20px;
   }
   .action-icon {
-    stroke: var(--color-text);
+    stroke: var(--color-text-drawer);
   }
   &.active {
     right: 0;
@@ -178,7 +178,7 @@
     flex-direction: column;
     gap: 1px;
     button {
-      color: var(--color-text);
+      color: var(--color-text-drawer);
     }
     li {
       // Rows like the navigation's: icon, label, the same height, inset and hover
@@ -191,7 +191,7 @@
         width: 100%;
         padding: $common-gap;
         border-radius: var(--common-round-border);
-        color: var(--color-text);
+        color: var(--color-text-drawer);
         text-decoration: none;
         text-align: left;
         font-weight: 500;
