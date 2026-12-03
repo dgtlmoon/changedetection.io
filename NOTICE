@@ -15,3 +15,12 @@ dependency offers a choice of licence, we use it under:
 
   feedgen    - BSD          (offered as BSD or LGPLv3+)
   paho-mqtt  - BSD-3-Clause (offered as EPL-2.0 or BSD-3-Clause)
+
+The interface's text font is a separate work that keeps its own licence, the
+Apache-2.0 licence above does not apply to it:
+
+  Hanken Grotesk
+    Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+    Licence: SIL Open Font License 1.1, changedetectionio/static/fonts/OFL-HankenGrotesk.txt
+    File: changedetectionio/static/fonts/hanken-grotesk.woff2
+    Changed: cut down to the Latin, Greek and Cyrillic character sets, repacked as WOFF2.

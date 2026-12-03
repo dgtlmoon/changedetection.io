@@ -20,6 +20,12 @@
 
         {%- endif -%}
     {%- endif -%}
+    {#- The app's text font, fetched as the page starts loading so it is not drawn once in a fallback font first.
+        The stylesheet names it by this address (no version on it), so this has none either: one fetch, not two.
+        crossorigin: a font is always fetched that way. Not with a skin, which may bring its own text font -#}
+    {%- if not get_active_skin() %}
+    <link rel="preload" as="font" type="font/woff2" href="{{ url_for('static_content', group='fonts', filename='hanken-grotesk.woff2') }}" crossorigin>
+    {%- endif %}
     <link rel="stylesheet" href="{{url_for('static_content', group='styles', filename='pure-min.css')}}" >
     <link rel="stylesheet" href="{{url_for('static_content', group='styles', filename='flag-icons.min.css')}}"  >
     {# ?v= is appended automatically for static_content (see _fingerprint_static_urls) #}
