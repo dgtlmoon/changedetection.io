@@ -1308,7 +1308,9 @@ def changedetection_app(config=None, datastore_o=None):
                 # Already logged in - redirect immediately to the target
                 flash(gettext("Already logged in"))
                 return redirect(validated_redirect)
-            flash(gettext("You must be logged in, please log in."), 'error')
+            # 'notice' and not 'error': nothing has gone wrong yet, so it is a toast like every other message
+            # (an error stays written in the page, see flask-toast-bridge.js)
+            flash(gettext("You must be logged in, please log in."), 'notice')
             output = render_template("login.html", extra_title=f" - {gettext('Login')}", redirect_url=validated_redirect)
             return output
 
