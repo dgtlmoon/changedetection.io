@@ -82,6 +82,17 @@ class TestFetchUrlGate(unittest.TestCase):
         with patch.dict('os.environ', env):
             self.assertBlocked('file:///etc/passwd')
 
+    def test_ftp_is_not_in_the_default_allowlist(self):
+        """No fetcher loads ftp:// (not the HTTP client, not a current browser), so a watch with one could be
+        added and then only ever fail. Refused when it is added; SAFE_PROTOCOL_REGEX allows it for whoever
+        has set up something that fetches it."""
+        from changedetectionio.validate_url import is_safe_valid_url
+        with patch.dict('os.environ', LOCKED_DOWN):
+            self.assertFalse(is_safe_valid_url('ftp://ftp.changedetection.io/pub/file.txt'))
+            self.assertTrue(is_safe_valid_url('https://changedetection.io/file.txt'))
+        with patch.dict('os.environ', dict(LOCKED_DOWN, SAFE_PROTOCOL_REGEX='^(http|https|ftp):')):
+            self.assertTrue(is_safe_valid_url('ftp://ftp.changedetection.io/pub/file.txt'))
+
     def test_private_and_reserved_addresses_blocked_by_default(self):
         with patch.dict('os.environ', LOCKED_DOWN):
             for url in ('http://127.0.0.1:5000/',

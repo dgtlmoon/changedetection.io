@@ -190,7 +190,7 @@ def update_watch(datastore, uuid, data):
         if not new_url.strip():
             raise ApiError("URL cannot be empty or whitespace only")
         if not is_safe_valid_url(new_url.strip()):
-            raise ApiError("Invalid or unsupported URL format. URL must use http://, https://, or ftp:// protocol")
+            raise ApiError("Invalid or unsupported URL format. URL must use http:// or https:// protocol")
 
     # Make a mutable copy for modification.
     # Silently discard `__`-prefixed transient/internal keys — they are not part of the
