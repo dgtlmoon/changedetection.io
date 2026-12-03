@@ -441,12 +441,14 @@ def test_the_default_looks_own_switches(client, live_server, my_skin, measure_me
         assert page.count('class="watch-title title-is-url"') == 1
         assert page.count('class="watch-title"') == 1
 
-        # The install's own copy in its data directory takes the place of ours, with no skin selected
+        # The install's own file in its data directory is laid over ours, with no skin selected: what it names
+        # changes, the Status column it does not name stays
         with open(own_default, 'w') as f:
             f.write('id: default\nname: Default\nskin_format: 1\nlayout:\n  watchlist_url_under_title: true\n')
         page = client.get(url_for("watchlist.index")).data.decode()
         assert f'<div class="watch-url">{url}</div>' in page
-        assert 'class="layout-watchlist-url-under-title"' in page
+        assert 'layout-watchlist-url-under-title' in page.split('<head>')[0]
+        assert 'layout-watchlist-status-column' in page.split('<head>')[0]
         # Still no skin: no attribute, no stylesheet of a skin
         assert 'data-skin=' not in page and '/skin/' not in page
 
