@@ -365,14 +365,29 @@ body.difference-page {
     // shipped width: 4rem is what makes them full-size plates. "From" is wider
     // than "To", which left-ragged the selects once they stack, so the floor is
     // wide enough for the longer word - it costs width only, never height.
+    // In the toolbar's own text size, and as tall as the date beside them: the pair is a row of its own
+    // whose two pieces are stretched to one height.
+    span:has(> .from-to-label) {
+      display: inline-flex;
+      align-items: stretch;
+      gap: 0.35rem;
+
+      > select {
+        margin: 0;
+      }
+    }
+
     .from-to-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       width: auto;
-      min-width: 2.4rem;
-      text-align: center;
-      font-size: 0.75rem;
-      padding: 0.1rem 0.35rem;
-      border-radius: 3px;
-      line-height: 1.5;
+      min-width: 3.2rem;
+      margin: 0;
+      font-size: inherit;
+      padding: 0 0.6rem;
+      border-radius: 4px;
+      line-height: 1.2;
     }
   }
 
@@ -392,10 +407,13 @@ body.difference-page {
   // Seven set-once options are a popover, not a permanent row of the bar. The
   // swap happens only once diff-overview.js has wired the toggle up, so with
   // scripting off the fieldset stays inline and submits as it does today.
+  // The toolbar's text size and the height of the dates in the same row
   #diff-filters-toggle {
     display: none;
-    font-size: 0.85rem;
-    padding: 0.3em 0.8em;
+    align-self: stretch;
+    font-size: inherit;
+    // Its own height where it is on a line of its own (a phone); beside the dates it is stretched to theirs
+    padding: 0.3em 0.9em;
   }
 
   &.diff-filters-js {
@@ -545,7 +563,7 @@ body.difference-page {
 
   // The first tab 'text' diff
   #text {
-    font-size: 11px;
+    font-size: 0.8125rem;
   }
 
   pre {

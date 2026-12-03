@@ -158,7 +158,7 @@ window.watchOverviewI18n = {
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="url">{{ _('Web page') }}</label>
             {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, class="pure-input-1", span_wrap=false) }}
-            <button type="submit"  id="add-watch-go" class="pure-button pure-button-primary">{{ pgettext('button', 'Watch') }}</button>
+            <button type="submit"  id="add-watch-go" class="pure-button pure-button-primary">{{ _('Go') }}</button>
         </div>
         {% if llm_configured %}
         <div class="add-watch-option-group" id="quick-watch-llm-intent">

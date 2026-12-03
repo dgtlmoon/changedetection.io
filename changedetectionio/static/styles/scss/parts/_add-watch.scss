@@ -30,6 +30,15 @@ body {
       }
     }
 
+    // ... or not (the watch list's form): the address field itself takes the room that is left
+    > input {
+      flex: 1 1 0;
+      min-width: 0;
+      width: auto;
+      // As tall as the button beside it: a form field's own margin made it shorter
+      margin: 0;
+    }
+
     // "Web page", in the weight of the text around it (a form's labels are bold)
     > label {
       font-weight: normal;

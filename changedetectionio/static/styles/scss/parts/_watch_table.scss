@@ -11,14 +11,6 @@ $title-col-stack-breakpoint: 1200px;
   background-color: var(--watchlist-row-selected);
 }
 
-// Reveal the per-row action buttons on hover/focus/selection (hidden at rest —
-// see td.buttons below). The row-hover background itself comes from .cdio-table.
-.watch-table tbody tr:hover td.buttons *,
-.watch-table tbody tr:focus-within td.buttons *,
-.watch-table tbody tr:has(input[name="uuids"]:checked) td.buttons * {
-  opacity: 1;
-}
-
 // "Select all matching" banner shown under the bulk-operations bar when the
 // whole visible page is selected but more matching rows exist on other pages.
 .select-all-banner {
@@ -405,22 +397,95 @@ body.select-all-banner-shown #checkbox-operations {
   }
 
   td {
+    // A row's actions as plain links that are always there: the diff (or the preview) first, then Edit, then
+    // recheck as an icon at the very end. Only how they look and their order, the elements stay buttons and links.
     &.buttons {
-      font-size: 12px;
       white-space: nowrap;
-      // Per-row actions are hidden at rest and revealed on row hover/focus (see
-      // the .watch-table tbody tr:hover rule above). Opacity (not display) keeps
-      // the column width stable so the table doesn't shift on hover.
 
-      // The actions live in a wrapper div — lay them out as an evenly-spaced row.
       > div {
-        display: inline-flex;
+        display: flex;
         align-items: center;
-        gap: 6px;
-        @media (min-width: 767px) {
-          > * {
-            opacity: 0.2;
-            transition: opacity 0.12s ease;
+        // Against the right edge: recheck is in every row, so it and Edit line up down the list
+        width: 100%;
+        justify-content: flex-end;
+        gap: 14px;
+
+        > * {
+          order: 1;
+        }
+      }
+
+      .cdio-btn {
+        height: auto;
+        padding: 0;
+        border-color: transparent;
+        background: transparent;
+        color: var(--color-watch-table-row-text);
+        font-size: inherit;
+        font-weight: inherit;
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+
+        &:hover {
+          border-color: transparent;
+          background: transparent;
+          color: var(--color-link);
+        }
+      }
+
+      .history-link,
+      .preview-link {
+        order: 0;
+      }
+
+      .edit-link {
+        color: var(--color-watch-table-quiet-text);
+      }
+
+      .recheck {
+        order: 2;
+        text-decoration: none;
+
+        // Still read out
+        .btn-label {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+        }
+
+        // The icon, and the empty element that holds its place until a script draws it: the same size, or the
+        // column grows as the page finishes loading and the whole list moves
+        svg,
+        i[data-feather] {
+          display: inline-block;
+          width: 17px;
+          height: 17px;
+        }
+      }
+
+      // On a phone the actions are hit with a finger: each with room around its word that is part of what
+      // can be hit, and a bigger recheck icon
+      @media (max-width: 767px) {
+        > div {
+          gap: 6px;
+        }
+
+        .cdio-btn {
+          padding: 10px 11px;
+        }
+
+        // The last one ends on the card's right edge, its padding is outside it
+        .recheck {
+          margin-right: -11px;
+
+          svg,
+          i[data-feather] {
+            width: 20px;
+            height: 20px;
           }
         }
       }
@@ -607,6 +672,12 @@ body.has-any-unviewed #post-list-mark-views {
   }
 
   #tag-lister {
+    // A row that wraps, with room between its lines as well as between the groups
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.3rem;
+
     #tag-all {
       opacity: 1.0;
     }
