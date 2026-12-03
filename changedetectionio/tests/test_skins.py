@@ -409,3 +409,49 @@ def test_a_package_skins_stylesheet_is_linked_and_served(client, live_server, my
     finally:
         ui['skin'] = ''
         pluggy_interface.plugin_manager.unregister(plugin)
+
+
+def test_the_default_looks_own_switches(client, live_server, my_skin, measure_memory_usage):
+    """default.yml: what applies without a skin, what a skin starts from, and not a skin to pick."""
+    from changedetectionio import skins
+
+    datastore = live_server.app.config['DATASTORE']
+    ui = datastore.data['settings']['application']['ui']
+    own_default = os.path.join(datastore.datastore_path, 'skins', 'default.yml')
+    url = url_for('test_endpoint', _external=True)
+    uuid = datastore.add_watch(url=url, extras={'title': 'My page'})
+    untitled = datastore.add_watch(url=url + '?untitled')
+    try:
+        # As shipped it switches nothing on: the list is the one of the last release
+        assert not any(skins.skin_layout().values())
+        assert set(skins.skin_layout()) == set(skins.LAYOUT_SWITCHES)
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert 'class="watch-url"' not in page and 'layout-' not in page.split('<head>')[0]
+        assert 'default' not in dict(skins.available_skins())
+        assert b'value="default"' not in client.get(url_for("settings.settings_page")).data
+
+        # An address standing in for a title is marked, for the font of addresses. A title is not
+        assert page.count('class="watch-title title-is-url"') == 1
+        assert page.count('class="watch-title"') == 1
+
+        # The install's own copy in its data directory takes the place of ours, with no skin selected
+        with open(own_default, 'w') as f:
+            f.write('id: default\nname: Default\nskin_format: 1\nlayout:\n  watchlist_url_under_title: true\n')
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert f'<div class="watch-url">{url}</div>' in page
+        assert 'class="layout-watchlist-url-under-title"' in page
+        # Still no skin: no attribute, no stylesheet of a skin
+        assert 'data-skin=' not in page and '/skin/' not in page
+
+        # A selected skin starts from it and changes what it names
+        ui['skin'] = 'mine'
+        assert 'class="watch-url"' in client.get(url_for("watchlist.index")).data.decode()
+        with open(os.path.join(datastore.datastore_path, 'skins', 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'layout:\n  watchlist_url_under_title: false\n')
+        assert 'class="watch-url"' not in client.get(url_for("watchlist.index")).data.decode()
+    finally:
+        ui['skin'] = ''
+        if os.path.exists(own_default):
+            os.unlink(own_default)
+        datastore.delete(uuid)
+        datastore.delete(untitled)

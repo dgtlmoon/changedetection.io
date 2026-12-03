@@ -82,6 +82,14 @@
   // skin may want quieter than the title and the 'Changed' time beside them
   --color-watch-table-icon: var(--color-link);
   --color-watch-table-quiet-text: var(--color-watch-table-row-text);
+  // The address under a watch's title
+  --color-watch-table-url: var(--color-text-input-description);
+  // A watch with no title shows its address in the title's place: in the font of addresses and code, a
+  // little smaller as a monospace font runs wide
+  // (the narrower monospace fonts of each system first, the plain `monospace` of some is very wide)
+  --font-family-watch-title-url: ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace;
+  --font-scale-watch-title-url: 0.85;
+  --letter-spacing-watch-title-url: -0.03em;
   // The text of our tables, and in the watch list the title of each watch: the same as everything else
   // unless a skin sets its titles apart from the smaller text around them
   --font-size-table: var(--body-main-text-size);

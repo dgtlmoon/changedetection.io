@@ -1,0 +1,20 @@
+# The default look's own switches: what the interface does when no skin is selected.
+#
+# A selected skin starts from these and changes the ones it names. To change one for your own install without a
+# skin, copy this file to the `skins` folder of your data directory (as default.yml) and edit it there.
+#
+# Only `layout` is read from this file. The default look's colours, sizes and fonts are the variables of
+# static/styles/scss/parts/_variables.scss, which is also the list of what a skin can set.
+#
+# These reproduce the look of the last release: a change here changes every install that has no skin selected.
+id: default
+name: Default
+skin_format: 1
+
+layout:
+  # The watch list's Status column, when the "Status column" UI setting is left at "Default"
+  watchlist_status_column: false
+  # The address of a watch on a line of its own under its title, when the title is not the address already
+  watchlist_url_under_title: false
+  # A disk icon in a form's Save button
+  button_icons: false

@@ -344,19 +344,24 @@ def test_the_mobile_menu_has_variables_of_its_own(tmp_path):
         assert f'--{name}:rgba(10, 20, 30, 0.5)' in css
 
 
+# What the default look's own file (default.yml) says: every switch, all off. A skin's switches go on top of it
+NO_SWITCH_ON = {name: False for name in skins.LAYOUT_SWITCHES}
+
+
 def test_layout_switches(tmp_path):
     """A switch the app knows is kept, one it does not know is dropped and the skin still loads."""
     write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: true\n  from_a_later_version: sideways\n')
     assert skins.load_skin('mine')['layout'] == {'watchlist_status_column': True}
-    assert skins.skin_layout('mine') == {'watchlist_status_column': True}
+    assert skins.skin_layout('mine') == dict(NO_SWITCH_ON, watchlist_status_column=True)
 
-    # No layout at all is no switches
+    # No layout at all is the default look's switches
     write_skin(tmp_path, 'plain', 'id: plain\nname: Plain\nskin_format: 1\n')
     assert skins.load_skin('plain')['layout'] == {}
-    assert skins.skin_layout('plain') == {}
-    assert skins.skin_layout('no-such-skin') == {}
-    assert skins.skin_layout('') == {}
-    assert skins.skin_layout('../../etc/passwd') == {}
+    assert skins.skin_layout('plain') == NO_SWITCH_ON
+    assert skins.skin_layout('no-such-skin') == NO_SWITCH_ON
+    assert skins.skin_layout('') == NO_SWITCH_ON
+    assert skins.skin_layout() == NO_SWITCH_ON
+    assert skins.skin_layout('../../etc/passwd') == NO_SWITCH_ON
 
 
 @pytest.mark.parametrize("layout", [
@@ -375,15 +380,30 @@ def test_layout_declarations_that_are_refused(tmp_path, layout):
     with pytest.raises(skins.SkinError):
         skins.load_skin('mine')
     # Refused as a whole: it switches nothing on
-    assert skins.skin_layout('mine') == {}
+    assert skins.skin_layout('mine') == NO_SWITCH_ON
+
+
+def test_default_looks_file_is_not_a_skin_to_pick_and_the_datastore_copy_wins(tmp_path):
+    """default.yml ships with the app, a copy in the datastore takes its place, and neither is listed."""
+    assert skins.skin_path('default') == os.path.join(os.path.dirname(skins.__file__), 'default.yml')
+    assert skins.load_skin('default')['layout'] == NO_SWITCH_ON
+    assert 'default' not in dict(skins.available_skins())
+
+    write_skin(tmp_path, 'default', 'id: default\nname: Default\nskin_format: 1\nlayout:\n  button_icons: true\n')
+    assert skins.skin_path('default') == os.path.join(str(tmp_path), 'skins', 'default.yml')
+    assert skins.skin_layout() == {'button_icons': True}
+    assert 'default' not in dict(skins.available_skins())
+    # A selected skin starts from it
+    write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: true\n')
+    assert skins.skin_layout('mine') == {'button_icons': True, 'watchlist_status_column': True}
 
 
 def test_layout_follows_the_file(tmp_path):
     """The kept answer is dropped when the file changes."""
     write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: true\n')
-    assert skins.skin_layout('mine') == {'watchlist_status_column': True}
+    assert skins.skin_layout('mine') == dict(NO_SWITCH_ON, watchlist_status_column=True)
     write_skin(tmp_path, 'mine', 'id: mine\nname: Mine\nskin_format: 1\nlayout:\n  watchlist_status_column: false\n# changed\n')
-    assert skins.skin_layout('mine') == {'watchlist_status_column': False}
+    assert skins.skin_layout('mine') == NO_SWITCH_ON
 
 
 # A skin's own stylesheet: the one thing a skin brings that we do not write ourselves.

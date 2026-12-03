@@ -77,6 +77,10 @@ _APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Set once by the app at startup (use_datastore), never handed to plugins: a skins plugin only says where its own files are
 _datastore_path = None
 SKIN_FORMAT = 1
+# The default look's own switches, default.yml beside this file: what applies with no skin selected, and what
+# a selected skin starts from. Not one of the skins to pick from (Settings has its own "Default" for no skin)
+DEFAULT_SKIN_ID = 'default'
+_DEFAULT_SKIN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), f'{DEFAULT_SKIN_ID}.yml')
 # Also the only characters that reach the page (the data-skin attribute, the stylesheet URL and its selectors)
 SKIN_ID_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{0,39}$')
 # Enough for every variable we have, a file larger than this is not a skin
@@ -238,6 +242,9 @@ def skin_path(skin_id):
         path = os.path.join(directory, f'{skin_id}.yml')
         if os.path.isfile(path):
             return path
+    # After everyone else's: a default.yml in the datastore takes the place of ours
+    if skin_id == DEFAULT_SKIN_ID and os.path.isfile(_DEFAULT_SKIN_FILE):
+        return _DEFAULT_SKIN_FILE
     return None
 
 
@@ -335,21 +342,31 @@ def load_skin(skin_id):
 
 # One skin is in use at a time and its switches are asked for on every row of the watch list, so the
 # last answer is kept for as long as the file's stat() says it is the same file
-_layout_of = (None, {})
+_layout_of = {}
 
 
-def skin_layout(skin_id):
-    """The switches of a skin, {} when it has none, is gone or does not pass its checks."""
-    global _layout_of
+def _own_layout(skin_id):
+    # The switches one file sets, {} when it has none, is gone or does not pass its checks
     etag = skin_etag(skin_id) if skin_id else None
     if not etag:
         return {}
-    if _layout_of[0] != etag:
+    if _layout_of.get(skin_id, (None,))[0] != etag:
         try:
-            _layout_of = (etag, load_skin(skin_id)['layout'])
+            _layout_of[skin_id] = (etag, load_skin(skin_id)['layout'])
         except SkinError:
-            _layout_of = (etag, {})
-    return _layout_of[1]
+            _layout_of[skin_id] = (etag, {})
+    return _layout_of[skin_id][1]
+
+
+def skin_layout(skin_id=None):
+    """The switches in effect: the default look's own (default.yml), then what the selected skin says about them.
+
+    With no skin, or one that is gone or does not pass its checks, only the default look's.
+    """
+    layout = dict(_own_layout(DEFAULT_SKIN_ID))
+    if skin_id and skin_id != DEFAULT_SKIN_ID:
+        layout.update(_own_layout(skin_id))
+    return layout
 
 
 def skin_css(skin):
@@ -520,6 +537,9 @@ def available_skins():
             continue
         for filename in entries:
             skin_id = filename[:-len('.yml')]
+            # The default look's switches, not a skin to pick
+            if skin_id == DEFAULT_SKIN_ID:
+                continue
             try:
                 found[skin_id] = load_skin(skin_id)['name']
             except SkinError as e:

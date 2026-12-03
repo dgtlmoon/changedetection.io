@@ -57,11 +57,11 @@ $title-col-stack-breakpoint: 1200px;
   a.external {
     color: var(--color-watch-table-icon);
   }
-  // A skin's layout.watchlist_url_under_title
+  // The address of a watch under its title: small, monospace and quieter than the title
   .watch-url {
     font-family: var(--font-family-mono);
     font-size: 0.75rem;
-    color: var(--color-watch-table-quiet-text);
+    color: var(--color-watch-table-url);
     word-break: break-all;
   }
   tbody td.last-checked {
@@ -232,6 +232,13 @@ body.select-all-banner-shown #checkbox-operations {
       // A title breaks between its words; only a word too long for the cell (an address) breaks inside
       word-break: normal;
       overflow-wrap: anywhere;
+
+      // No title of its own, the address stands in for it
+      &.title-is-url {
+        font-family: var(--font-family-watch-title-url);
+        font-size: calc(var(--font-size-watch-title) * var(--font-scale-watch-title-url));
+        letter-spacing: var(--letter-spacing-watch-title-url);
+      }
 
       > * {
         display: inline-flex;

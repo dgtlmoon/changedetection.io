@@ -79,7 +79,8 @@
                         </div>
                     {%  endif %}
                         <div class="watch-text-info">
-                            <span class="watch-title">
+                            {#- title-is-url: no title of its own, the address stands in for it -#}
+                            <span class="watch-title{{ ' title-is-url' if watch.list_label == watch['url'] }}">
                                 {{ watch.list_label }}
                                 <a class="external" target="_blank" rel="noopener" href="{{ open_link }}" title="{{ open_link }}"><i data-feather="external-link"></i></a>
                             </span>
