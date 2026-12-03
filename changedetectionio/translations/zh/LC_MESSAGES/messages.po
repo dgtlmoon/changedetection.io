@@ -112,6 +112,8 @@ msgid "Backup building in background, check back in a few minutes."
 msgstr "备份正在后台生成，请几分钟后再查看。"
 
 #: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
+#: changedetectionio/blueprint/backups/templates/backup_create.html
+#: changedetectionio/blueprint/backups/templates/backup_restore.html
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Backups"
 msgstr "备份"

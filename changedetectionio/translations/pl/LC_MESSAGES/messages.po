@@ -110,6 +110,8 @@ msgid "Backup building in background, check back in a few minutes."
 msgstr "Tworzenie kopii zapasowej przebiega w tle – spróbuj ponownie za kilka minut."
 
 #: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
+#: changedetectionio/blueprint/backups/templates/backup_create.html
+#: changedetectionio/blueprint/backups/templates/backup_restore.html
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Backups"
 msgstr "Kopie zapasowe"
