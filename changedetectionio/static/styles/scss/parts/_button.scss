@@ -45,6 +45,12 @@
     height: 15px;
     stroke: currentColor;
   }
+  // The empty <i data-feather> the SVG takes the place of: it holds the SVG's space until the script has run
+  i[data-feather] {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+  }
   img {
     height: 15px;
     display: block;
@@ -64,7 +70,8 @@
     font-size: 0.72rem;
     gap: 5px;
 
-    svg {
+    svg,
+    i[data-feather] {
       width: 13px;
       height: 13px;
     }

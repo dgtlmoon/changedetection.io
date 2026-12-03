@@ -34,6 +34,10 @@
     {#- Last, so a skin's values win over the stylesheets above. Nothing is added when no skin is selected -#}
     {%- if active_skin %}
     <link rel="stylesheet" href="{{ url_for('skin_css', skin_id=active_skin.id) }}?v={{ active_skin.etag }}" >
+    {#- crossorigin: a font is always fetched that way, without it the browser fetches the file twice -#}
+    {%- for font_file in active_skin.preload_fonts %}
+    <link rel="preload" as="font" type="font/{{ font_file.rsplit('.', 1)[-1] }}" href="{{ url_for('skin_asset', skin_id=active_skin.id, filename=font_file) }}" crossorigin>
+    {%- endfor %}
     {%- if active_skin.stylesheet %}
     <link rel="stylesheet" href="{{ url_for('skin_asset', skin_id=active_skin.id, filename=active_skin.stylesheet.file) }}?v={{ active_skin.stylesheet.etag }}" >
     {%- endif %}
