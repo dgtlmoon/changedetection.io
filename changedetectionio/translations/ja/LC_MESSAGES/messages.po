@@ -1177,10 +1177,6 @@ msgid ""
 msgstr "オフ：MCP と OAuth のエンドポイントはオフで、アシスタントは接続できません。ここの設定は先に済ませておけます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-msgid "Off"
-msgstr "オフ"
-
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 msgid "Look"
 msgstr "閲覧"
 
@@ -1651,7 +1647,7 @@ msgid "Not paused"
 msgstr "一時停止なし"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "一時停止中"
 
@@ -1661,6 +1657,8 @@ msgstr "何も送信されていません。待機中の通知は、メニュー
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Status"
 msgstr "状態"
 
@@ -2301,6 +2299,10 @@ msgstr "ウォッチ一覧ページの1ページあたりの表示件数（0で�
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "How \"Checked\" and \"Changed\" times are shown in the watch overview list."
 msgstr "ウォッチ一覧での「前回チェック」「前回変更」時刻の表示形式。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Says in a word how each monitor in the list is doing."
+msgstr "一覧の各モニターの状態をひとことで表示します。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
@@ -3635,17 +3637,31 @@ msgstr "再入荷＆価格のウォッチモードに切り替えますか？"
 msgid "Create a link to share watch config with others"
 msgstr "ウォッチ設定を他の人と共有するリンクを作成"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Checking now"
+msgstr "チェック中"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Error"
+msgstr "エラー"
+
+#. a status badge of a watch in the list: its page has changed and the change was not looked at yet
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgctxt "watch status"
+msgid "Changed"
+msgstr "変更あり"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "No change"
+msgstr "変更なし"
+
 #. 'Checked' labels the last-checked time column in the watch overview list, not a checkbox state
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgctxt "timestamp"
 msgid "Checked"
 msgstr "前回チェック"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Checking now"
-msgstr "チェック中"
 
 #. 'Changed' labels the last-changed time column in the watch overview list, not a status badge
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
@@ -4634,17 +4650,25 @@ msgid "Short (1m ago)"
 msgstr "短形式（1m前）"
 
 #: changedetectionio/forms.py
+msgid "Status column"
+msgstr "ステータス列"
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
+msgid "Off"
+msgstr "オフ"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "デフォルト"
+
+#: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "ナビゲーションサイドバー"
 
 #: changedetectionio/forms.py
 msgid "Skin"
 msgstr "スキン"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
-msgid "Default"
-msgstr "デフォルト"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

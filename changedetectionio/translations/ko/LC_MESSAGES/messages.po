@@ -1178,10 +1178,6 @@ msgid ""
 msgstr "꺼짐: MCP 및 OAuth 엔드포인트가 꺼져 있어 어떤 어시스턴트도 연결할 수 없습니다. 여기의 모든 설정은 미리 해 둘 수 있습니다."
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-msgid "Off"
-msgstr "꺼짐"
-
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 msgid "Look"
 msgstr "조회"
 
@@ -1651,7 +1647,7 @@ msgid "Not paused"
 msgstr "일시중지 아님"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "일시중지됨"
 
@@ -1661,6 +1657,8 @@ msgstr "아무것도 전송되지 않습니다. 대기 중인 알림은 메뉴�
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Status"
 msgstr "상태"
 
@@ -2301,6 +2299,10 @@ msgstr "모니터링 목록 페이지당 항목 수입니다. 0이면 비활성�
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "How \"Checked\" and \"Changed\" times are shown in the watch overview list."
 msgstr "모니터링 목록에서 \"확인됨\"과 \"변경됨\" 시간을 표시하는 방식입니다."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Says in a word how each monitor in the list is doing."
+msgstr "목록의 각 모니터 상태를 한 단어로 보여줍니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
@@ -3625,17 +3627,31 @@ msgstr "재입고 및 가격 모니터링 모드로 전환할까요?"
 msgid "Create a link to share watch config with others"
 msgstr "다른 사람과 모니터링 설정을 공유할 링크 만들기"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Checking now"
+msgstr "지금 확인 중"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Error"
+msgstr "오류"
+
+#. a status badge of a watch in the list: its page has changed and the change was not looked at yet
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgctxt "watch status"
+msgid "Changed"
+msgstr "변경됨"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "No change"
+msgstr "변경 없음"
+
 #. 'Checked' labels the last-checked time column in the watch overview list, not a checkbox state
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgctxt "timestamp"
 msgid "Checked"
 msgstr "확인됨"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Checking now"
-msgstr "지금 확인 중"
 
 #. 'Changed' labels the last-changed time column in the watch overview list, not a status badge
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
@@ -4624,17 +4640,25 @@ msgid "Short (1m ago)"
 msgstr "짧게 (1m ago)"
 
 #: changedetectionio/forms.py
+msgid "Status column"
+msgstr "상태 열"
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
+msgid "Off"
+msgstr "꺼짐"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "기본값"
+
+#: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "내비게이션 사이드바"
 
 #: changedetectionio/forms.py
 msgid "Skin"
 msgstr "스킨"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
-msgid "Default"
-msgstr "기본값"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"

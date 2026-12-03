@@ -1261,6 +1261,10 @@ class globalSettingsApplicationUIForm(Form):
     timeago_format = SelectField(_l('Relative time format'),
                                  choices=[('long', _l('Long (1 minute ago)')), ('short', _l('Short (1m ago)'))],
                                  default='long', validators=[validators.Optional()])
+    # Not a checkbox: "Default" leaves the choice to whatever sets the look of the page, and is off on its own
+    watchlist_status_column = SelectField(_l('Status column'),
+                                          choices=[('', _l('Default')), ('on', _l('On')), ('off', _l('Off'))],
+                                          default='', validators=[validators.Optional()])
     sidebar_mode = SelectField(_l('Navigation sidebar'),
                                choices=MENU_SIDEBAR_ACTIONMODES,
                                default=MENU_SIDEBAR_ACTIONMODES_DEFAULT, validators=[validators.Optional()])
