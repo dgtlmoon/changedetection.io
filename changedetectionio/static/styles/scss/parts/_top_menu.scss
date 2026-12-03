@@ -34,8 +34,17 @@ ul#top-right-menu {
   grid-auto-flow: column;
   grid-auto-columns: max-content;
   align-items: center;
+  // Every item says its words the same way, whether it is a pill, a link or a toggle
+  font-size: var(--font-size-top-menu);
+  font-weight: var(--font-weight-top-menu);
   .toggle-button {
     padding: 0;
+    font: inherit;
+  }
+  .bare-btn,
+  .ai-mode-label {
+    font-size: inherit;
+    font-weight: inherit;
   }
 }
 
@@ -157,11 +166,12 @@ $current-diff-url-fade: 2.5em;
   height: 30px;
   padding: 0 12px;
   border-radius: var(--common-round-border);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  // On the page background, so the page's own border colour: a skin with a light page still gets an outline
+  border: 1px solid var(--color-border-on-page);
   background: rgba(255, 255, 255, 0.1);
   color: var(--color-text-menu-heading);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: var(--font-size-top-menu);
+  font-weight: var(--font-weight-top-menu);
   white-space: nowrap;
   text-decoration: none;
   font-family: inherit;
@@ -311,7 +321,8 @@ $current-diff-url-fade: 2.5em;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: $common-gap;
+  // The same gap as between the items of the menu it is part of
+  gap: $common-gap*2;
   grid-auto-flow: column;
   grid-auto-columns: max-content;
   align-items: center;

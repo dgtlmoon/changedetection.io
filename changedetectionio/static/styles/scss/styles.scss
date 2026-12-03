@@ -74,6 +74,23 @@ a,
 body {
   color: var(--color-text);
   background: var(--color-background-page);
+  letter-spacing: var(--letter-spacing-base);
+  accent-color: var(--color-accent-input);
+}
+
+.pure-button {
+  padding: var(--padding-block-button) var(--padding-inline-button);
+}
+
+// A Save button with an icon before its word (a skin's layout.button_icons)
+.has-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  svg {
+    width: 1.1em;
+    height: 1.1em;
+  }
 }
 
 // Fonts, from the variables in parts/_variables.scss. These take the place of the font rules of pure-min.css
@@ -486,8 +503,11 @@ a.pure-button-selected {
   background: var(--color-background-button-secondary);
 }
 
-.button-cancel {
+.button-cancel,
+.cdio-btn.button-cancel {
   background: var(--color-background-button-cancel);
+  // Said here: as a .cdio-btn it took the page's text colour, light on this light grey in dark mode
+  color: var(--color-text-button-cancel);
 }
 
 .messages {
@@ -827,7 +847,12 @@ footer {
 
   thead {
     background-color: var(--color-background-table-thead);
-    color: var(--color-text);
+    color: var(--color-text-table-thead);
+    // The same headings as .cdio-table (parts/_table.scss), for the tables that are not one yet
+    letter-spacing: var(--letter-spacing-table-thead);
+    th {
+      font-weight: var(--font-weight-table-thead);
+    }
     border-bottom: 1px solid var(--color-background-table-thead);
   }
 
@@ -940,7 +965,13 @@ textarea::placeholder {
 
   .inner {
     background: var(--color-background);
+    border: 1px solid var(--color-border-panel);
     padding: $common-gap*2;
+  }
+
+  // Under a row of tabs the panel is the open tab's page: no line between the two
+  .tabs ~ .inner {
+    border-top-color: transparent;
   }
 
   #actions {
@@ -1270,12 +1301,19 @@ ul#highlightSnippetActions {
 .box {
   color: var(--color-text-on-page);
   border-width: 1px;
-  border-style: dashed;
+  border-style: var(--border-style-on-page);
   border-color: var(--color-border-on-page);
   border-image: initial;
   background: var(--color-background-on-page);
   border-radius: var(--common-round-border);
   padding: $common-gap*2;
+}
+
+// The box around a page's main list (the watch list, the groups)
+.box.list-box {
+  background: var(--color-background-list-box);
+  border-color: var(--color-border-list-box);
+  padding: var(--padding-list-box);
 }
 
 header {

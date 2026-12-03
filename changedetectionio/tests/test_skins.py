@@ -83,6 +83,23 @@ def test_a_broken_skin_and_a_missing_one(client, live_server, my_skin, measure_m
         os.unlink(os.path.join(skins_dir, 'broken.yml'))
 
 
+def test_border_style_takes_one_of_a_few_words(client, live_server, my_skin, measure_memory_usage):
+    skins_dir = os.path.join(live_server.app.config['DATASTORE'].datastore_path, 'skins')
+    os.makedirs(skins_dir, exist_ok=True)
+    lined = os.path.join(skins_dir, 'lined.yml')
+    try:
+        with open(lined, 'w') as f:
+            f.write('id: lined\nname: Lined\nskin_format: 1\ntokens:\n  border-style-on-page: solid\n')
+        assert b'--border-style-on-page:solid' in client.get(url_for('skin_css', skin_id='lined')).data
+
+        # Not a colour or a size, so its own short list: anything else is refused like any other bad value
+        with open(lined, 'w') as f:
+            f.write('id: lined\nname: Lined\nskin_format: 1\ntokens:\n  border-style-on-page: "solid; background: url(//evil.example)"\n')
+        assert client.get(url_for('skin_css', skin_id='lined')).status_code == 404
+    finally:
+        os.unlink(lined)
+
+
 def test_skin_is_saved_from_settings_and_served_on_login_page(client, live_server, my_skin, measure_memory_usage):
     datastore = live_server.app.config['DATASTORE']
     res = client.post(
@@ -271,3 +288,57 @@ def test_skin_switches_the_status_column_on_and_the_setting_wins(client, live_se
         ui['skin'] = ''
         with open(path, 'w') as f:
             f.write(SKIN)
+
+
+def test_skin_switches_the_row_actions_to_links(client, live_server, my_skin, measure_memory_usage):
+    """`layout.watchlist_actions_as_links` is one attribute on the page, the stylesheet does the rest."""
+    datastore = live_server.app.config['DATASTORE']
+    ui = datastore.data['settings']['application']['ui']
+    path = os.path.join(datastore.datastore_path, 'skins', 'mine.yml')
+    datastore.add_watch(url=url_for('test_endpoint', _external=True))
+
+    ui['skin'] = 'mine'
+    page = client.get(url_for("watchlist.index")).data.decode()
+    assert 'layout-watchlist-actions-as-links' not in page
+    # The words stay in the page for a screen reader whether or not they are shown
+    assert '<span class="btn-label">Recheck</span>' in page
+
+    with open(path, 'w') as f:
+        f.write(SKIN + 'layout:\n  watchlist_actions_as_links: true\n')
+    assert 'class="layout-watchlist-actions-as-links"' in client.get(url_for("watchlist.index")).data.decode()
+
+    ui['skin'] = ''
+    assert 'layout-watchlist-actions-as-links' not in client.get(url_for("watchlist.index")).data.decode()
+
+
+def test_skin_switches_that_change_what_is_rendered(client, live_server, my_skin, measure_memory_usage):
+    """The address under a watch's title and the Save button with an icon: there with the switch, not without."""
+    from changedetectionio.realtime.socket_server import render_watch_list_row
+
+    datastore = live_server.app.config['DATASTORE']
+    ui = datastore.data['settings']['application']['ui']
+    path = os.path.join(datastore.datastore_path, 'skins', 'mine.yml')
+    url = url_for('test_endpoint', _external=True)
+    uuid = datastore.add_watch(url=url, extras={'title': 'My page'})
+    try:
+        ui['skin'] = 'mine'
+        assert b'class="watch-url"' not in client.get(url_for("watchlist.index")).data
+        assert b'has-btn-icon' not in client.get(url_for("settings.settings_page")).data
+
+        with open(path, 'w') as f:
+            f.write(SKIN + 'layout:\n  watchlist_url_under_title: true\n  button_icons: true\n')
+        assert f'<div class="watch-url">{url}</div>' in client.get(url_for("watchlist.index")).data.decode()
+        # The row sent to open pages agrees with the page
+        assert 'class="watch-url"' in render_watch_list_row(datastore.data['watching'][uuid], datastore)
+
+        settings_page = client.get(url_for("settings.settings_page")).data.decode()
+        assert 'name="save_button" value="Save"' in settings_page and 'has-btn-icon' in settings_page
+        # And it still saves
+        res = client.post(url_for("settings.settings_page"),
+                          data={"application-empty_pages_are_a_change": "", "requests-time_between_check-minutes": 180,
+                                "application-fetch_backend": "html_requests", "application-ui-skin": "mine", "save_button": "Save"},
+                          follow_redirects=True)
+        assert b"Settings updated." in res.data
+    finally:
+        ui['skin'] = ''
+        datastore.delete(uuid)

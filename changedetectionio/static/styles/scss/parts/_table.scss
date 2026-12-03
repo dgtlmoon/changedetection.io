@@ -6,12 +6,18 @@
 // .watch-table adds favicons, status icons, the checking-now bar and selection.
 .cdio-table {
   width: 100%;
-  font-size: var(--body-main-text-size);
+  font-size: var(--font-size-table);
 
   thead {
     text-transform: uppercase;
+    color: var(--color-text-table-thead);
+    font-size: var(--font-size-table-thead);
+    letter-spacing: var(--letter-spacing-table-thead);
+    th {
+      font-weight: var(--font-weight-table-thead);
+    }
     a {
-      color: var(--color-text);
+      color: var(--color-text-table-thead);
     }
   }
 
@@ -44,6 +50,8 @@
 .cdio-table-clip {
   border-radius: var(--common-round-border);
   overflow: hidden;
+  // A line around the table without a pixel of layout, none unless a skin sets the colour
+  box-shadow: inset 0 0 0 1px var(--color-border-panel);
   margin-bottom: $common-gap*2;
 }
 
