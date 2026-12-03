@@ -281,7 +281,7 @@ button.toggle-button {
 }
 
 
-#cdio-logo {
+:is(#cdio-logo, #cdio-logo-mobile) {
   color: var(--color-text-on-page);
   text-transform: uppercase;
 
@@ -1248,7 +1248,7 @@ ul {
   }
 }
 
-#chrome-extension-link {
+a.chrome-extension-link {
   img {
     height: 21px;
     padding: 2px;

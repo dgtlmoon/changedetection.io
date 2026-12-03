@@ -538,28 +538,28 @@ body.actionside-bar-on {
 
 
 /** top logo stuff */
-#action-sidebar-logo {
+:is(#action-sidebar-logo, #action-sidebar-logo-mobile) {
   padding-top: $common-gap*2;
   // Opened: starts where the icons and the footer text below it start, one left edge for the rail
   padding-left: $action-icon-inset;
 }
 
 .actionsidebar-expanded {
-  #logo-short {
+  :is(#logo-short, #logo-short-mobile) {
     display: none;
   }
 }
 
 .actionsidebar-minimal {
-  #cdio-logo {
-    #logo-expanded {
+  :is(#cdio-logo, #cdio-logo-mobile) {
+    :is(#logo-expanded, #logo-expanded-mobile) {
       display: none;
     }
   }
 
   &.actionsidebar-expanded {
-    #cdio-logo {
-      #logo-expanded {
+    :is(#cdio-logo, #cdio-logo-mobile) {
+      :is(#logo-expanded, #logo-expanded-mobile) {
         display: inline-block;
       }
 
@@ -581,7 +581,7 @@ body.actionside-bar-on {
       padding: 2px 5px;
     }
     // Centred over the icons
-    .action-sidebar #action-sidebar-logo {
+    .action-sidebar :is(#action-sidebar-logo, #action-sidebar-logo-mobile) {
       padding-left: 0;
       text-align: center;
     }
@@ -607,12 +607,12 @@ body.actionside-bar-on {
     .action-sidebar .checking-now-label {
       display: none;
     }
-    .action-sidebar #checking-now-stats-sidebar .checking-now-int {
+    .action-sidebar :is(#checking-now-stats-sidebar, #checking-now-stats-sidebar-mobile) .checking-now-int {
       font-size: 0.8rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
-    &:not(.is-checking-now) .action-sidebar #checking-now-stats-sidebar {
+    &:not(.is-checking-now) .action-sidebar :is(#checking-now-stats-sidebar, #checking-now-stats-sidebar-mobile) {
       opacity: 0.45;
     }
     // A word badge ("soon", a plugin's) has no room beside a lone icon, only the counts stay

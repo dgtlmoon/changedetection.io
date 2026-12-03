@@ -111,7 +111,7 @@
     padding-top: 0;
   }
   // "Checking now: 3" is a status line, not a destination
-  #checking-now-stats-sidebar .action-sidebar-item {
+  :is(#checking-now-stats-sidebar, #checking-now-stats-sidebar-mobile) .action-sidebar-item {
     gap: 0;
     font-size: 0.8rem;
     opacity: 0.7;
@@ -127,7 +127,7 @@
     }
   }
   // The name sits on the close button's line, starting where the icons below it start
-  #action-sidebar-logo {
+  :is(#action-sidebar-logo, #action-sidebar-logo-mobile) {
     display: flex;
     align-items: center;
     height: 40px;
@@ -143,20 +143,20 @@
   .action-label {
     display: block !important;
   }
-  #cdio-logo {
+  :is(#cdio-logo, #cdio-logo-mobile) {
     color: var(--color-text-drawer);
 
-    #logo-short {
+    :is(#logo-short, #logo-short-mobile) {
       display: none;
     }
 
-    #logo-expanded {
+    :is(#logo-expanded, #logo-expanded-mobile) {
       display: inline-block;
     }
   }
   // Every row's icon (or flag) takes the same box, so every label starts on the same line
   .action-icon,
-  #language-selector-flag {
+  :is(#language-selector-flag, #language-selector-flag-mobile) {
     flex: 0 0 20px;
     width: 20px;
   }
@@ -166,7 +166,7 @@
   &.active {
     right: 0;
   }
-  #live-queue-line, #extra-item, #hosting-offer {
+  :is(#live-queue-line, #live-queue-line-mobile), :is(#extra-item, #extra-item-mobile), #hosting-offer {
     display: none;
   }
   .mobile-menu-items {
@@ -202,7 +202,7 @@
       >form>button:hover {
         background: var(--color-background-menu-link-hover);
       }
-      &#menu-pause, &#menu-mute {
+      &:is(#menu-pause, #menu-pause-mobile), &:is(#menu-mute, #menu-mute-mobile) {
         display: none;
       }
     }
@@ -217,7 +217,7 @@
     }
 
     // The small print: the toggles and the version, at the bottom of the drawer under one hairline
-    #inline-menu-extras-group {
+    :is(#inline-menu-extras-group, #inline-menu-extras-group-mobile) {
       margin-top: auto;
       padding-top: $common-gap;
       border-top: 1px solid var(--color-border-table-cell);

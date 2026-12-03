@@ -6,7 +6,9 @@
 {%- endmacro %}
 
 {% macro render_field(field) %}
-    <div {% if field.errors or field.top_errors %} class="error" {% endif %}>{{ field.label }}</div>
+    {#- Its text escaped: a label may name a tag ("RSS <description> body built from"), which printed as it is
+        became an element of the page and was not read at all -#}
+    <div {% if field.errors or field.top_errors %} class="error" {% endif %}>{{ field.label(text=field.label.text | string | forceescape) }}</div>
     <div {% if field.errors or field.top_errors %} class="error" {% endif %}>{{ field(**kwargs)|safe }}
         {% if field.top_errors %}
             top
