@@ -332,3 +332,13 @@ def test_an_image_is_not_taken_as_a_font_and_has_its_own_size_limit(tmp_path, mo
     monkeypatch.setattr(skins, 'MAX_IMAGE_BYTES', 3)
     with pytest.raises(skins.SkinError, match="larger than"):
         skins.skin_asset_path('mine', 'logo.svg')
+
+
+def test_the_mobile_menu_has_variables_of_its_own(tmp_path):
+    """A skin can give the drawer its own surface, text, overlay and count colour."""
+    drawer = {'color-background-drawer', 'color-text-drawer', 'color-background-drawer-overlay', 'color-background-drawer-badge'}
+    assert drawer <= skins.known_tokens()
+    write_skin(str(tmp_path), 'mine', MINIMAL + 'dark:\n' + ''.join(f'  {name}: "rgba(10, 20, 30, 0.5)"\n' for name in sorted(drawer)))
+    css = skins.skin_css(skins.load_skin('mine'))
+    for name in drawer:
+        assert f'--{name}:rgba(10, 20, 30, 0.5)' in css

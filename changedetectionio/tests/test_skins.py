@@ -200,6 +200,8 @@ def test_skin_brand_replaces_name_logo_and_favicon(client, live_server, my_skin,
         assert 'favicon-32x32.png' not in page
         assert 'is-branded' in page
         assert f'src="{logo_url}" alt="Acme Monitor"' in page
+        # Twice: the sidebar and the mobile menu's drawer are the same partial
+        assert page.count(f'src="{logo_url}" alt="Acme Monitor"') >= 2
         assert url_for('skin_asset', skin_id='mine', filename='logo-dark.svg') in page
         assert 'ChangeDetection.io intelligent' not in page
 

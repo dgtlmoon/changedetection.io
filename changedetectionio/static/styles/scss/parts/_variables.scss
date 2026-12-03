@@ -60,6 +60,14 @@
   --color-text-on-page: var(--color-white);
   --color-border-on-page: rgba(255, 255, 255, 0.25);
   --color-background-on-page: rgba(255, 255, 255, 0.04);
+
+  // The mobile menu's drawer: its own surface, so it need not look like the page it slides over
+  --color-background-drawer: var(--color-background);
+  --color-text-drawer: var(--color-text);
+  // What dims the page behind the open drawer
+  --color-background-drawer-overlay: rgba(0, 0, 0, 0.5);
+  // A count in the drawer (unread, queue)
+  --color-background-drawer-badge: rgba(0, 0, 0, 0.08);
   --color-text: var(--color-grey-200);
   --color-link: #1b98f8;
   --color-menu-accent: #ed5900;
