@@ -2,12 +2,17 @@
 @use "../settings" as *;
 
 //$action-sidebar-width-expanded: 240px — used by the rail's outer frame, the hover-expansion target, the always-on width, and the content-main left-padding in always-on mode
-//$action-sidebar-width-collapsed: 64px — used by the resting inner-block width and the content-main left-padding in minimal mode
+//$action-sidebar-width-collapsed: 48px — used by the resting inner-block width and the content-main left-padding in minimal mode
 //$action-sidebar-content-slot: 1100px — editable content column; .content-main max-width is now derived as content_slot + collapsed_width
 
 $action-sidebar-width-expanded: 200px;
-$action-sidebar-width-collapsed: 64px;
+$action-sidebar-width-collapsed: 48px;
 $action-sidebar-content-slot: 1100px;
+// The icon of a rail item, and how far in from the item's left edge it starts: half of what the
+// collapsed rail has left over, so the icon is centred while collapsed and does not move when the
+// rail opens (the label and badge follow it).
+$action-icon-width: 20px;
+$action-icon-inset: ($action-sidebar-width-collapsed - $action-icon-width) * 0.5;
 
 // Desktop left rail — fixed positioning frame, full-height, but only the
 // inner item-list block captures hover. Empty area is pointer-events:none so
@@ -184,9 +189,11 @@ ul.action-sidebar-list {
   position: relative;
   display: flex;
   align-items: center;
- /* width: 100%;*/
-  /*height: 42px;*/
+  // <button> items (Search) are as wide as the <a> ones, so the hover pill is the same for all
+  width: 100%;
+  box-sizing: border-box;
   padding: $common-gap;
+  padding-left: $action-icon-inset;
   font-size: var(--body-main-text-size);
   border-radius: var(--common-round-border);
   color: var(--color-white);
@@ -329,7 +336,7 @@ body.actionside-bar-on {
 
 .action-icon {
   flex: 0 0 auto;
-  max-width: 20px;
+  max-width: $action-icon-width;
   height: 22px;
   stroke: currentColor;
   stroke-width: 1.4;
@@ -472,6 +479,7 @@ body.actionside-bar-on {
 /** top logo stuff */
 #action-sidebar-logo {
   padding-top: $common-gap*2;
+  // Opened: the name fills the rail's width, this much on each side centres it
   padding-left: $common-gap;
 }
 
@@ -482,10 +490,6 @@ body.actionside-bar-on {
 }
 
 .actionsidebar-minimal {
-  #checking-now-stats-sidebar {
-    display: none;
-  }
-
   #cdio-logo {
     #logo-expanded {
       display: none;
@@ -493,10 +497,6 @@ body.actionside-bar-on {
   }
 
   &.actionsidebar-expanded {
-    #checking-now-stats-sidebar {
-      display: block;
-    }
-
     #cdio-logo {
       #logo-expanded {
         display: inline-block;
@@ -509,10 +509,42 @@ body.actionside-bar-on {
     .action-label {
       display: none;
     }
-    .action-badge--count {
-      position: relative;
-      left: -8px;
-      top: -8px;
+    // A count sits on the icon's top right corner, out of the flow so the icon stays centred
+    // whatever the number is. Compact, and capped at "999+" by format_count_capped / realtime.js.
+    .action-sidebar .action-badge--count {
+      position: absolute;
+      top: 1px;
+      left: $action-icon-inset + $action-icon-width * 0.5 - 2px;
+      margin-left: 0;
+      font-size: 0.6rem;
+      padding: 2px 5px;
+    }
+    // Centred over the icons
+    #action-sidebar-logo {
+      padding-left: 0;
+      text-align: center;
+    }
+    // The footer has text, not icons: small and centred in the narrow rail, wrapping if it must
+    .action-sidebar-list--bottom .action-sidebar-item {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+      font-size: 0.7rem;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    // "Checking now: 3" is just the number here (the item's title says what it is), faint while nothing is checking
+    .checking-now-label {
+      display: none;
+    }
+    #checking-now-stats-sidebar .checking-now-int {
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    &:not(.is-checking-now) #checking-now-stats-sidebar {
+      opacity: 0.45;
     }
     .action-sidebar-item.is-disabled {
       .action-badge {
