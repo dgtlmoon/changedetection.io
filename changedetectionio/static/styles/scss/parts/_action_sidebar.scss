@@ -79,13 +79,13 @@ $action-icon-inset: ($action-sidebar-width-collapsed - $action-icon-width) * 0.5
   // Exit (mouse-away) is fast — snaps back to icons.
   transition: width 0.08s ease-out;
 
-  padding-left: $common-gap;
-  padding-right: $common-gap;
+  padding-inline-start: $common-gap;
+  padding-inline-end: $common-gap;
 
   // MINIMAL MODE: lift the block out of the flex flow so growing it can't
   // resize the rail (and therefore can't shift the content column). The rail
-  // is `position: sticky`, i.e. a positioned element, so top/left/bottom here
-  // anchor to it; top+bottom keep the column full-height, which the footer
+  // is `position: sticky`, i.e. a positioned element, so top/start/bottom here
+  // anchor to it (the start edge: left, or right on a right-to-left page, so it rolls out over the page); top+bottom keep the column full-height, which the footer
   // list's `margin-top: auto` still needs.
   //
   // Once it floats above the page it needs its own backdrop, or the content
@@ -98,7 +98,7 @@ $action-icon-inset: ($action-sidebar-width-collapsed - $action-icon-width) * 0.5
   body.actionsidebar-minimal & {
     position: absolute;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     bottom: 0;
     z-index: 1;
   }
@@ -168,8 +168,8 @@ ul.action-sidebar-list {
 // Drawn by static/js/queue-sparkline.js. Full rail width, deliberately short.
 .action-sidebar-li--spark {
   // From the rail's left edge (where the icons start) to where the count bubbles end
-  padding-left: $action-icon-inset;
-  padding-right: $action-icon-inset;
+  padding-inline-start: $action-icon-inset;
+  padding-inline-end: $action-icon-inset;
 
   .queue-spark {
     display: block;
@@ -216,7 +216,7 @@ ul.action-sidebar-list {
   // Reset button defaults so <button> rail items match anchor rail items
   background: transparent;
   border: 0;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
 
@@ -265,7 +265,7 @@ ul.action-sidebar-list {
     overflow: hidden;
     text-overflow: ellipsis;
     // Close enough to its icon to read as one thing (the icons do not fill their box)
-    margin-left: 10px;
+    margin-inline-start: 10px;
     font-family: inherit;
     font-weight: 400;          // normal idle; 700 when .active
     letter-spacing: 0;
@@ -278,7 +278,7 @@ ul.action-sidebar-list {
 
   // 'soon' / placeholder badge — inline tag once expanded; hidden at rest
   .action-badge {
-    margin-left: 10px;
+    margin-inline-start: 10px;
     font-size: 0.7rem;
     line-height: 1;
     padding: 3px 7px;
@@ -296,7 +296,7 @@ ul.action-sidebar-list {
     // (a plain number, not an uppercase tag). Reveal/hide-on-expand is inherited
     // from the .action-badge rules above; display:none at zero is handled inline.
     &.action-badge--count {
-      margin-left: auto;          // hug the far right of the row, after the label
+      margin-inline-start: auto;          // hug the far right of the row, after the label
       text-transform: none;
       letter-spacing: 0;
       // Calm blue — distinct from the red/orange error styling so an unread
@@ -330,7 +330,7 @@ body.actionsidebar-minimal.actionsidebar-no-expand {
     .action-label {
       display: block;
       position: absolute;
-      left: calc(100% + 10px);
+      inset-inline-start: calc(100% + 10px);
       top: 50%;
       z-index: 5;
       margin: 0;
@@ -471,7 +471,7 @@ body.actionside-bar-on {
 
     .action-badge {
       position: static;
-      margin-left: auto;
+      margin-inline-start: auto;
       font-size: 0.62rem;
       background: var(--color-background-drawer-badge);
       color: var(--color-text-drawer);
@@ -489,7 +489,7 @@ body.actionside-bar-on {
     background: transparent;
     border: none;
     cursor: pointer;
-    text-align: left;
+    text-align: start;
     font: inherit;
   }
 }
@@ -532,7 +532,7 @@ body.actionside-bar-on {
     padding: 0;
   }
   .mobile-menu-section .action-sidebar-item {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 }
 
@@ -541,7 +541,7 @@ body.actionside-bar-on {
 :is(#action-sidebar-logo, #action-sidebar-logo-mobile) {
   padding-top: $common-gap*2;
   // Opened: starts where the icons and the footer text below it start, one left edge for the rail
-  padding-left: $action-icon-inset;
+  padding-inline-start: $action-icon-inset;
 }
 
 .actionsidebar-expanded {
@@ -575,20 +575,20 @@ body.actionside-bar-on {
     .action-sidebar .action-badge--count {
       position: absolute;
       top: 1px;
-      left: $action-icon-inset + $action-icon-width * 0.5 - 2px;
-      margin-left: 0;
+      inset-inline-start: $action-icon-inset + $action-icon-width * 0.5 - 2px;
+      margin-inline-start: 0;
       font-size: 0.6rem;
       padding: 2px 5px;
     }
     // Centred over the icons
     .action-sidebar :is(#action-sidebar-logo, #action-sidebar-logo-mobile) {
-      padding-left: 0;
+      padding-inline-start: 0;
       text-align: center;
     }
     // No room for insets: the activity graph takes the rail's width, the divider is centred
     .action-sidebar .action-sidebar-li--spark {
-      padding-left: 0;
-      padding-right: 0;
+      padding-inline-start: 0;
+      padding-inline-end: 0;
     }
     .action-sidebar .action-sidebar-divider {
       margin: 6px 16px;
@@ -596,8 +596,8 @@ body.actionside-bar-on {
     // The footer has text, not icons: small and centred in the narrow rail, wrapping if it must
     .action-sidebar .action-sidebar-list--bottom .action-sidebar-item {
       justify-content: center;
-      padding-left: 0;
-      padding-right: 0;
+      padding-inline-start: 0;
+      padding-inline-end: 0;
       font-size: 0.7rem;
       text-align: center;
       white-space: normal;
