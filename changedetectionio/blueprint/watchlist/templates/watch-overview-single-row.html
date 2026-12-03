@@ -124,6 +124,20 @@
                 </td>
 {%- endif -%}
 
+{%- if watchlist_status_column() -%}
+                {#- Every state is in the cell, the row's classes pick the one that shows (_watch_table.scss): the page
+                    changes those classes itself between two renders of the row (queued, checking, paused). #}
+                <td class="col-watch-state" data-label="{{ _('Status') }}">
+                    <span class="watch-state watch-state--checking">{{ _('Checking now') }}</span>
+                    <span class="watch-state watch-state--queued">{{ _('Queued') }}</span>
+                    <span class="watch-state watch-state--paused">{{ _('Paused') }}</span>
+                    <span class="watch-state watch-state--error">{{ _('Error') }}</span>
+                    {# TRANSLATORS: a status badge of a watch in the list: its page has changed and the change was not looked at yet #}
+                    <span class="watch-state watch-state--changed">{{ pgettext('watch status', 'Changed') }}</span>
+                    <span class="watch-state watch-state--same">{{ _('No change') }}</span>
+                </td>
+{%- endif -%}
+
             {#last_checked becomes fetch-start-time#}
                 <td class="last-checked" data-timestamp="{{ watch.last_checked }}" data-fetchduration={{ watch.fetch_time }} data-eta_complete="{{ watch.last_checked+watch.fetch_time }}" data-label="{{ pgettext('timestamp', 'Checked') }}">
                     <div class="spinner-wrapper" style="display:none;" >

@@ -352,6 +352,10 @@ nav
                     <span class="pure-form-message-inline">{{ _('How "Checked" and "Changed" times are shown in the watch overview list.') }}</span>
                 </div>
                 <div class="pure-control-group">
+                    {{ render_field(form.application.form.ui.form.watchlist_status_column) }}
+                    <span class="pure-form-message-inline">{{ _('Says in a word how each monitor in the list is doing.') }}</span>
+                </div>
+                <div class="pure-control-group">
                     {{ render_field(form.application.form.ui.form.sidebar_mode) }}
                     <span class="pure-form-message-inline">{{ _('"Collapsed icon rail" keeps the left navigation slim and reveals labels on mouse-over; "Always expanded" keeps labels visible.') }}</span>
                 </div>

@@ -150,6 +150,13 @@
   --color-sidebar-text: var(--color-text);
   --color-sidebar-shadow: 6px 0 28px rgba(0, 0, 0, 0.18);
   --color-sidebar-item-hover-bg: var(--color-grey-325);
+  // The watch list's Status column, one colour per state (text, dot and a tint of it behind)
+  --color-watch-state-same: #5d6b78;
+  --color-watch-state-changed: #9a5a00;
+  --color-watch-state-error: #b3261e;
+  --color-watch-state-paused: #5d6b78;
+  --color-watch-state-queued: #1a6fb5;
+  --color-watch-state-checking: #1a7f4b;
   --color-sidebar-item-active-bg: rgba(0, 0, 0, 0.10);
   --common-round-border: 8px;
 }
@@ -205,6 +212,12 @@
   --color-sidebar-text: var(--color-white);
   --color-sidebar-shadow: 6px 0 28px rgba(0, 0, 0, 0.45);
   --color-sidebar-item-hover-bg: rgba(255, 255, 255, 0.06);
+  --color-watch-state-same: #a3b1bf;
+  --color-watch-state-changed: #ffb454;
+  --color-watch-state-error: #ff8a80;
+  --color-watch-state-paused: #a3b1bf;
+  --color-watch-state-queued: #7cc0ff;
+  --color-watch-state-checking: #6fd3a0;
   --color-sidebar-item-active-bg: rgba(255, 255, 255, 0.10);
 
   .icon-spread {

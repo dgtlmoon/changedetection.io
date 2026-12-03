@@ -1174,10 +1174,6 @@ msgid ""
 msgstr "關閉：MCP 與 OAuth 端點已關閉，任何助理都無法連線。這裡的所有設定仍可事先完成。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-msgid "Off"
-msgstr "關"
-
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 msgid "Look"
 msgstr "檢視"
 
@@ -1639,7 +1635,7 @@ msgid "Not paused"
 msgstr "未暫停"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "已暫停"
 
@@ -1649,6 +1645,8 @@ msgstr "目前不會發送任何通知。可透過等候中通知的選單進行
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Status"
 msgstr "狀態"
 
@@ -2291,6 +2289,10 @@ msgid "How \"Checked\" and \"Changed\" times are shown in the watch overview lis
 msgstr "「檢查時間」和「變更時間」在監測概覽列表中的顯示方式。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Says in a word how each monitor in the list is doing."
+msgstr "以一個詞顯示清單中每個監控的狀態。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
@@ -2827,10 +2829,6 @@ msgstr "無法載入「{}」處理器，可能缺少處理器外掛程式。"
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "System settings default"
 msgstr "系統設定預設值"
-
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "預設值"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
@@ -3611,17 +3609,31 @@ msgstr "切換到補貨與價格監測模式？"
 msgid "Create a link to share watch config with others"
 msgstr "建立連結以與他人分享監測任務設定"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Checking now"
+msgstr "正在檢查"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Error"
+msgstr "錯誤"
+
+#. a status badge of a watch in the list: its page has changed and the change was not looked at yet
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgctxt "watch status"
+msgid "Changed"
+msgstr "有變更"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "No change"
+msgstr "無變更"
+
 #. 'Checked' labels the last-checked time column in the watch overview list, not a checkbox state
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgctxt "timestamp"
 msgid "Checked"
 msgstr "檢查"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/base.html
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Checking now"
-msgstr "正在檢查"
 
 #. 'Changed' labels the last-changed time column in the watch overview list, not a status badge
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
@@ -4613,6 +4625,19 @@ msgstr "完整格式（1 分鐘前）"
 #: changedetectionio/forms.py
 msgid "Short (1m ago)"
 msgstr "精簡格式（1 分鐘前）"
+
+#: changedetectionio/forms.py
+msgid "Status column"
+msgstr "狀態欄"
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
+msgid "Off"
+msgstr "關"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "預設值"
 
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
@@ -6062,7 +6087,7 @@ msgstr "分享此連結："
 msgid "Real-time updates offline"
 msgstr "離線即時更新"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "選擇語言"
 

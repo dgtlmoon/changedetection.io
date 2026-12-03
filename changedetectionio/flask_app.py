@@ -285,6 +285,16 @@ def init_app_secret(datastore_path):
 
 
 @app.template_global()
+def watchlist_status_column():
+    """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
+
+    Left at its default ('') the column is off. Asked by the list's header and by each row, which is
+    also rendered on its own for the realtime updates, so both always agree.
+    """
+    return datastore.data['settings']['application'].get('ui', {}).get('watchlist_status_column') == 'on'
+
+
+@app.template_global()
 def get_darkmode_state():
     # No cookie means the user never toggled the theme - 'auto' lets the CSS follow
     # the device's prefers-color-scheme. The cookie, once set, always wins.
@@ -530,6 +540,16 @@ def _jinja2_filter_format_price(value: float, currency: str = '') -> str:
         return format_currency(value, code, locale=ui_locale)
     number = format_decimal(value, format='#,##0.00', locale=ui_locale)
     return f"{number} {currency}" if currency else number
+
+
+@app.template_filter('format_count_capped')
+def _jinja2_filter_format_count_capped(value, cap=999) -> str:
+    """A count for a small badge: '999+' past the cap, so the badge never outgrows its place. Same rule in realtime.js."""
+    try:
+        number = int(value or 0)
+    except (TypeError, ValueError):
+        return str(value)
+    return f"{cap}+" if number > cap else str(number)
 
 
 @app.template_filter('format_int_locale')
