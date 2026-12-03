@@ -31,6 +31,8 @@ import re
 from changedetectionio.plugin_api import hookimpl
 
 _APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Set once by the app at startup (use_datastore), never handed to plugins: a skins plugin only says where its own files are
+_datastore_path = None
 SKIN_FORMAT = 1
 # Also the only characters that reach the page (the data-skin attribute, the stylesheet URL and its selectors)
 SKIN_ID_RE = re.compile(r'^[a-z0-9][a-z0-9_-]{0,39}$')
@@ -80,18 +82,24 @@ class SkinError(ValueError):
     """The skin file is missing, unreadable or says something a skin may not say."""
 
 
-def _skins_dirs(datastore_path):
+def use_datastore(datastore_path):
+    """Called by the app at startup with its data directory, whose `skins` folder register_skins() below offers."""
+    global _datastore_path
+    _datastore_path = datastore_path
+
+
+def _skins_dirs():
     # In the order the plugins answered, ours (the datastore's own skins) first
     from changedetectionio.pluggy_interface import get_plugin_skin_directories
 
-    return get_plugin_skin_directories(datastore_path)
+    return get_plugin_skin_directories()
 
 
-def skin_path(skin_id, datastore_path):
+def skin_path(skin_id):
     """Path of the skin's file, or None when there is no such skin. Never builds a path from a bad id."""
     if not isinstance(skin_id, str) or not SKIN_ID_RE.match(skin_id):
         return None
-    for directory in _skins_dirs(datastore_path):
+    for directory in _skins_dirs():
         path = os.path.join(directory, f'{skin_id}.yml')
         if os.path.isfile(path):
             return path
@@ -108,9 +116,9 @@ def known_tokens():
         return set(re.findall(r'--([a-z0-9-]+)\s*:', f.read()))
 
 
-def load_skin(skin_id, datastore_path):
+def load_skin(skin_id):
     """Read and check a skin. Returns its dict, or raises SkinError saying what is wrong with it."""
-    path = skin_path(skin_id, datastore_path)
+    path = skin_path(skin_id)
     if not path:
         raise SkinError(f"No skin '{skin_id}'")
     if os.path.getsize(path) > MAX_SKIN_BYTES:
@@ -173,21 +181,21 @@ def skin_css(skin):
     ])) + '\n'
 
 
-def skin_etag(skin_id, datastore_path):
+def skin_etag(skin_id):
     """Changes when the skin's file changes. From stat() alone, so a 304 costs no parsing. None: no such skin."""
-    path = skin_path(skin_id, datastore_path)
+    path = skin_path(skin_id)
     if not path:
         return None
     st = os.stat(path)
     return f'{skin_id}-{st.st_mtime_ns:x}-{st.st_size:x}'
 
 
-def available_skins(datastore_path):
+def available_skins():
     """[(id, name)] of every skin that passes its checks, for the Settings list. Broken ones are logged and left out."""
     from loguru import logger
 
     found = {}
-    for directory in reversed(_skins_dirs(datastore_path)):
+    for directory in reversed(_skins_dirs()):
         try:
             entries = sorted(e.name for e in os.scandir(directory) if e.is_file() and e.name.endswith('.yml'))
         except OSError:
@@ -195,7 +203,7 @@ def available_skins(datastore_path):
         for filename in entries:
             skin_id = filename[:-len('.yml')]
             try:
-                found[skin_id] = load_skin(skin_id, datastore_path)['name']
+                found[skin_id] = load_skin(skin_id)['name']
             except SkinError as e:
                 found.pop(skin_id, None)
                 logger.warning(f"Skin left out of the list - {e}")
@@ -203,10 +211,10 @@ def available_skins(datastore_path):
 
 
 @hookimpl(tryfirst=True)
-def register_skins(datastore_path):
+def register_skins():
     """The datastore's own skins folder, offered through the same hook as everyone else's.
 
     Registered as 'builtin_skins' (see pluggy_interface.get_plugin_skin_directories). tryfirst, so
     a skin dropped into the datastore wins over a package's skin of the same id.
     """
-    return os.path.join(datastore_path, 'skins') if datastore_path else None
+    return os.path.join(_datastore_path, 'skins') if _datastore_path else None

@@ -21,14 +21,24 @@ def write_skin(datastore_path, skin_id, body):
 MINIMAL = 'id: mine\nname: Mine\nskin_format: 1\n'
 
 
-def test_the_app_is_its_own_first_skins_plugin():
+@pytest.fixture(autouse=True)
+def tmp_datastore(tmp_path):
+    """The app tells the skins module where its datastore is at startup, here that is the test's own directory."""
+    skins.use_datastore(str(tmp_path))
+    yield
+    skins.use_datastore(None)
+
+
+def test_the_app_is_its_own_first_skins_plugin(tmp_path):
     """The datastore's skins folder is offered by the app's own register_skins, ahead of any package's."""
     from changedetectionio.pluggy_interface import get_plugin_skin_directories, plugin_manager
 
-    assert get_plugin_skin_directories('/some/datastore')[0] == os.path.join('/some/datastore', 'skins')
+    assert get_plugin_skin_directories()[0] == os.path.join(str(tmp_path), 'skins')
     assert plugin_manager.get_name(skins) == 'builtin_skins'
-    # No datastore, no skins: none ships with the app
-    assert skins.available_skins(None) == []
+    # The hook is not told where the datastore is, a plugin only says where its own files are
+    assert plugin_manager.hook.register_skins.spec.argnames == ()
+    # An empty datastore, no skins: none ships with the app
+    assert skins.available_skins() == []
 
 
 def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
@@ -41,6 +51,7 @@ def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
     (package_dir / 'theirs.yml').write_text('id: theirs\nname: From a package\nskin_format: 1\n')
     datastore_path = tmp_path / 'datastore'
     datastore_path.mkdir()
+    skins.use_datastore(str(datastore_path))
 
     class SkinPlugin:
         @hookimpl
@@ -50,13 +61,13 @@ def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
     plugin = SkinPlugin()
     pluggy_interface.plugin_manager.register(plugin)
     try:
-        assert skins.available_skins(str(datastore_path)) == [('theirs', 'From a package')]
+        assert skins.available_skins() == [('theirs', 'From a package')]
         # Both sources are offered side by side
         write_skin(str(datastore_path), 'mine', MINIMAL)
-        assert skins.available_skins(str(datastore_path)) == [('theirs', 'From a package'), ('mine', 'Mine')]
+        assert skins.available_skins() == [('theirs', 'From a package'), ('mine', 'Mine')]
         os.unlink(os.path.join(datastore_path, 'skins', 'mine.yml'))
         write_skin(str(datastore_path), 'theirs', 'id: theirs\nname: My own\nskin_format: 1\n')
-        assert skins.available_skins(str(datastore_path)) == [('theirs', 'My own')]
+        assert skins.available_skins() == [('theirs', 'My own')]
     finally:
         pluggy_interface.plugin_manager.unregister(plugin)
 
@@ -68,7 +79,7 @@ def test_css_follows_the_three_darkmode_states(tmp_path):
         'dark:\n  color-text: "#EEE"\n  color-sidebar-shadow: "6px 0 28px rgba(0, 0, 0, 0.45)"\n'
         '  color-link: var(--color-text)\n'
     ))
-    css = skins.skin_css(skins.load_skin('mine', str(tmp_path)))
+    css = skins.skin_css(skins.load_skin('mine'))
 
     assert 'html[data-skin="mine"]{--common-round-border:12px}' in css
     assert 'html[data-skin="mine"][data-darkmode="false"]{--color-text:#111}' in css
@@ -93,7 +104,7 @@ def test_css_follows_the_three_darkmode_states(tmp_path):
 def test_values_that_are_not_a_colour_or_size_are_refused(tmp_path, value):
     write_skin(tmp_path, 'mine', MINIMAL + f"light:\n  color-text: '{value}'\n")
     with pytest.raises(skins.SkinError):
-        skins.load_skin('mine', str(tmp_path))
+        skins.load_skin('mine')
 
 
 @pytest.mark.parametrize('body, why', [
@@ -110,28 +121,28 @@ def test_values_that_are_not_a_colour_or_size_are_refused(tmp_path, value):
 def test_files_that_are_not_a_skin_are_refused(tmp_path, body, why):
     write_skin(tmp_path, 'mine', body)
     with pytest.raises(skins.SkinError, match=why):
-        skins.load_skin('mine', str(tmp_path))
+        skins.load_skin('mine')
     # ...and such a file is simply not offered
-    assert 'mine' not in dict(skins.available_skins(str(tmp_path)))
+    assert 'mine' not in dict(skins.available_skins())
 
 
 @pytest.mark.parametrize('skin_id', ['../secret', 'Mine', 'mine.yml', '', None, 'a/b', 'x' * 41, 'evil" onload="alert(1)'])
 def test_a_bad_id_never_becomes_a_path(tmp_path, skin_id):
     write_skin(tmp_path, 'mine', MINIMAL)
-    assert skins.skin_path(skin_id, str(tmp_path)) is None
-    assert skins.skin_etag(skin_id, str(tmp_path)) is None
+    assert skins.skin_path(skin_id) is None
+    assert skins.skin_etag(skin_id) is None
     with pytest.raises(skins.SkinError):
-        skins.load_skin(skin_id, str(tmp_path))
+        skins.load_skin(skin_id)
 
 
 def test_too_large_a_file_is_refused(tmp_path):
     write_skin(tmp_path, 'mine', MINIMAL + '#' * (skins.MAX_SKIN_BYTES + 1))
     with pytest.raises(skins.SkinError, match='larger than'):
-        skins.load_skin('mine', str(tmp_path))
+        skins.load_skin('mine')
 
 
 def test_etag_changes_with_the_file(tmp_path):
     write_skin(tmp_path, 'mine', MINIMAL)
-    before = skins.skin_etag('mine', str(tmp_path))
+    before = skins.skin_etag('mine')
     write_skin(tmp_path, 'mine', MINIMAL + 'description: changed\n')
-    assert skins.skin_etag('mine', str(tmp_path)) != before
+    assert skins.skin_etag('mine') != before

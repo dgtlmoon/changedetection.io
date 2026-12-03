@@ -462,7 +462,7 @@ def get_active_skin():
         return None
 
     from changedetectionio import skins
-    etag = skins.skin_etag(skin_id, datastore.datastore_path)
+    etag = skins.skin_etag(skin_id)
     return {'id': skin_id, 'etag': etag} if etag else None
 
 
@@ -866,6 +866,10 @@ def changedetection_app(config=None, datastore_o=None):
 
     global datastore, socketio_server
     datastore = datastore_o
+
+    # Where the app's own register_skins looks for the skins of this install
+    from changedetectionio import skins
+    skins.use_datastore(datastore_o.datastore_path)
 
     # Set datastore reference in notification queue for all_muted checking
     notification_q.set_datastore(datastore)
@@ -1318,7 +1322,7 @@ def changedetection_app(config=None, datastore_o=None):
 
         from changedetectionio import skins
 
-        etag = skins.skin_etag(skin_id, datastore.datastore_path)
+        etag = skins.skin_etag(skin_id)
         if not etag:
             abort(404)
 
@@ -1332,7 +1336,7 @@ def changedetection_app(config=None, datastore_o=None):
             return response
 
         try:
-            response.set_data(skins.skin_css(skins.load_skin(skin_id, datastore.datastore_path)))
+            response.set_data(skins.skin_css(skins.load_skin(skin_id)))
         except skins.SkinError as e:
             logger.warning(f"Skin not served - {e}")
             abort(404)
