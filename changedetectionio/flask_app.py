@@ -731,6 +731,34 @@ def _jinja2_filter_datetime(watch_obj, format="%Y-%m-%d %H:%M:%S"):
         )
 
 
+@app.template_global('page_direction')
+def page_direction(locale=None):
+    """'ltr' or 'rtl', for the dir attribute of the page, given the language it is in (base.html gives the
+    same get_locale() that it prints as the page's lang).
+
+    Settings > UI "Text direction": 'auto' (the default) is the direction of the language the page is in, as
+    Babel knows it from the Unicode data (Arabic, Hebrew, Persian... are 'rtl'); 'ltr' and 'rtl' are that
+    direction whatever the language. `?dir=rtl` or `?dir=ltr` in the
+    address is for looking at one page the other way round, and nothing is kept of it.
+    """
+    from flask import has_request_context
+    if has_request_context() and request.args.get('dir') in ('ltr', 'rtl'):
+        return request.args.get('dir')
+
+    mode = datastore.data['settings']['application'].get('ui', {}).get('text_direction') or 'auto'
+    if mode in ('ltr', 'rtl'):
+        return mode
+    if not has_request_context():
+        return 'ltr'
+    try:
+        from babel import Locale
+        direction = Locale.parse(str(locale or get_locale())).text_direction
+    except Exception:
+        # Not a locale Babel knows
+        return 'ltr'
+    return direction if direction in ('ltr', 'rtl') else 'ltr'
+
+
 @app.template_global('timeago_wording')
 def _jinja2_timeago_wording():
     """The table of words behind the two filters around this, for the page's script (see languages.timeago_wording)"""

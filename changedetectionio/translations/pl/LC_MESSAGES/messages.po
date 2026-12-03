@@ -2451,6 +2451,14 @@ msgstr ""
 "kursorem; opcja „Zawsze rozwinięty” sprawia, że etykiety są zawsze widoczne."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "„Auto” podąża za wybranym językiem."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Stały kierunek dotyczy wszystkich użytkowników tej instalacji."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "Z folderu skins w magazynie danych lub z wtyczek."
 
@@ -4716,7 +4724,7 @@ msgstr "Wyślij powiadomienie, gdy filtr nie będzie już widoczny na stronie"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
-msgstr "W dniu"
+msgstr "Wł."
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
@@ -4868,6 +4876,22 @@ msgstr "Domyślnie"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Pasek nawigacyjny"
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Kierunek tekstu"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Auto"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Od lewej do prawej"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Od prawej do lewej"
 
 #: changedetectionio/forms.py
 msgid "Skin"

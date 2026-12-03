@@ -2348,6 +2348,14 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "\"Auto\" segue la lingua selezionata."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Una direzione fissa vale per tutti gli utenti di questa installazione."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "Dalla cartella skins del tuo archivio dati o dai plugin."
 
@@ -4716,6 +4724,22 @@ msgstr "Predefinito"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Direzione del testo"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Auto"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Da sinistra a destra"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Da destra a sinistra"
 
 #: changedetectionio/forms.py
 msgid "Skin"

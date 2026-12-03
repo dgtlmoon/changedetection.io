@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 22:52+0100\n"
+"POT-Creation-Date: 2026-12-04 00:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2284,6 +2284,14 @@ msgstr ""
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
@@ -4650,6 +4658,22 @@ msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Right to left"
 msgstr ""
 
 #: changedetectionio/forms.py
