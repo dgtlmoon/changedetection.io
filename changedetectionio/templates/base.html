@@ -35,7 +35,7 @@
     {%- if active_skin %}
     <link rel="stylesheet" href="{{ url_for('skin_css', skin_id=active_skin.id) }}?v={{ active_skin.etag }}" >
     {%- if active_skin.stylesheet %}
-    <link rel="stylesheet" href="{{ url_for('skin_stylesheet', skin_id=active_skin.id) }}?v={{ active_skin.stylesheet }}" >
+    <link rel="stylesheet" href="{{ url_for('skin_asset', skin_id=active_skin.id, filename=active_skin.stylesheet.file) }}?v={{ active_skin.stylesheet.etag }}" >
     {%- endif %}
     {%- endif %}
 

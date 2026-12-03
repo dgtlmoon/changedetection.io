@@ -498,8 +498,12 @@ def get_active_skin():
         return None
     # Its own name and images, when it has any. A skin that does not pass its checks brands nothing
     brand = None
+    # The stylesheet a package's skin brings, as {'file', 'etag'} for the <link> in base.html
+    stylesheet = None
     try:
         skin = skins.load_skin(skin_id)
+        if skin.get('stylesheet') and skins.skin_asset_etag(skin_id, skin['stylesheet']):
+            stylesheet = {'file': skin['stylesheet'], 'etag': skins.skin_asset_etag(skin_id, skin['stylesheet'])}
         declared = skin.get('brand') or {}
         if any(declared.values()):
             # title: what to call the install where there is no logo to show, and the logo's alt text
@@ -507,9 +511,7 @@ def get_active_skin():
     except skins.SkinError:
         pass
     # The switches it sets (see skins.LAYOUT_SWITCHES), for the ones the page's stylesheet acts on
-    # stylesheet: its etag when a package's skin brings one, for the <link> in base.html
-    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id),
-            'stylesheet': skins.skin_stylesheet_etag(skin_id)}
+    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id), 'stylesheet': stylesheet}
 
 
 @app.template_global()
@@ -1040,7 +1042,7 @@ def changedetection_app(config=None, datastore_o=None):
                 # Handled by static_content handler
                 return None
             # Permitted - the login page wears the skin too, and a skin is only colours, sizes and fonts
-            elif request.endpoint in ('skin_css', 'skin_asset', 'skin_stylesheet'):
+            elif request.endpoint in ('skin_css', 'skin_asset'):
                 return None
             # Permitted - static flag icons need to load on login page
             elif request.endpoint and request.endpoint == 'static_flags':
@@ -1398,40 +1400,9 @@ def changedetection_app(config=None, datastore_o=None):
             abort(404)
         return response
 
-    @app.route("/static/skin-css/<string:skin_id>.css", methods=['GET'])
-    def skin_stylesheet(skin_id):
-        """The stylesheet an installed package's skin brings. What may be in it is decided in changedetectionio/skins."""
-        from flask import make_response
-
-        from changedetectionio import skins
-
-        etag = skins.skin_stylesheet_etag(skin_id)
-        if not etag:
-            abort(404)
-        # Checked before a 304 too: a file that no longer passes is not kept alive by a browser's copy.
-        # The check is cached on the file's stat(), so this reads nothing when the file has not changed
-        try:
-            text = skins.skin_stylesheet(skin_id)
-        except skins.SkinError as e:
-            logger.warning(f"Skin stylesheet not served - {e}")
-            abort(404)
-
-        response = make_response()
-        response.mimetype = 'text/css'
-        response.set_etag(etag)
-        response.headers['Cache-Control'] = 'no-cache'
-        response.headers['X-Content-Type-Options'] = 'nosniff'
-        # Opened by its address it is text and nothing else
-        response.headers['Content-Security-Policy'] = skins.ASSET_CSP
-        if etag in request.if_none_match:
-            response.status_code = 304
-            return response
-        response.set_data(text)
-        return response
-
     @app.route("/static/skinasset/<string:skin_id>/<string:filename>", methods=['GET'])
     def skin_asset(skin_id, filename):
-        """A font or image that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
+        """A font, image or stylesheet that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
         from flask import make_response
 
         from changedetectionio import skins

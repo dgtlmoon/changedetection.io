@@ -44,14 +44,14 @@ ever shown with <img>, and are sent with a sandboxing Content-Security-Policy: a
 document that can carry script, this way it never runs, not even when its address is opened.
 
 A skin from an installed package can bring one stylesheet of its own as well, for what no variable
-reaches. It sits in the same folder, is declared by name, and is served at /static/skin-css/<id>.css:
+reaches. It sits in the same folder, is declared by name, and is served like the skin's other files:
 
     stylesheet: skin.css
 
 This is the one thing here that is not written by us, so it is not for everyone. A skin file in the
 datastore's folder may not declare one (it stays data only, as above): a package is code that already
 runs inside the app, a stylesheet from it is no more than it could do anyway. And the text still has to
-pass skin_stylesheet()'s checks: plain CSS that loads nothing, from anywhere. Its selectors are the app's
+pass check_stylesheet(): plain CSS that loads nothing, from anywhere. Its selectors are the app's
 markup, which is free to change between versions - the variables are what a skin can rely on.
 
 Every skin comes from a plugin that points at a directory of them with the `register_skins`
@@ -88,13 +88,14 @@ _COLOR = (
     r'|(?:rgb|rgba|hsl|hsla)\(\s*' + _NUMBER + r'(?:deg|%)?(?:\s*[,/\s]\s*' + _NUMBER + r'%?){2,3}\s*\)'
     r'|transparent|currentcolor)'
 )
-# A skin's own files: fonts and images only. One lower-case name and one of a few extensions, so no
+# A skin's own files: fonts, images and (a package's skin) one stylesheet. One lower-case name and one of a few extensions, so no
 # path, no "..", no hidden file and nothing a browser would run can be asked for
 _ASSET_NAME = r'[a-z0-9][a-z0-9_-]{0,59}'
 FONT_FILE_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>woff2|woff)$')
 IMAGE_FILE_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>svg|png|webp)$')
-ASSET_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>woff2|woff|svg|png|webp)$')
-ASSET_MIMETYPES = {'woff2': 'font/woff2', 'woff': 'font/woff', 'svg': 'image/svg+xml', 'png': 'image/png', 'webp': 'image/webp'}
+ASSET_RE = re.compile(rf'^{_ASSET_NAME}\.(?P<ext>woff2|woff|svg|png|webp|css)$')
+ASSET_MIMETYPES = {'woff2': 'font/woff2', 'woff': 'font/woff', 'svg': 'image/svg+xml', 'png': 'image/png', 'webp': 'image/webp',
+                   'css': 'text/css'}
 # A skin's own stylesheet: one name, .css
 STYLESHEET_FILE_RE = re.compile(rf'^{_ASSET_NAME}\.css$')
 # A built stylesheet for the whole interface is far under this
@@ -207,7 +208,7 @@ class SkinFile(BaseModel):
     dark: _Tokens = Field(default_factory=dict, max_length=500)
     fonts: List[SkinFont] = Field(default_factory=list, max_length=24)
     brand: Optional[SkinBrand] = None
-    # A stylesheet of its own, in the skin's folder. Only from a package, see load_skin() and skin_stylesheet()
+    # A stylesheet of its own, in the skin's folder. Only from a package, see load_skin() and check_stylesheet()
     stylesheet: Optional[Annotated[str, Field(pattern=STYLESHEET_FILE_RE.pattern)]] = None
     # Checked in load_skin(), where a switch this version does not know is dropped instead of refused
     layout: Dict[str, Any] = Field(default_factory=dict, max_length=32)
@@ -410,11 +411,12 @@ def skin_asset_etag(skin_id, filename):
 
 
 def skin_asset_path(skin_id, filename):
-    """(directory, filename, mimetype) of a font or image the skin declares, or raises SkinError.
+    """(directory, filename, mimetype) of a font, image or stylesheet the skin declares, or raises SkinError.
 
     Everything has to hold: the id and the file name are of the plain shapes above (no separators,
-    no dots but the extension's), the file is one that the checked skin lists under `fonts` or
-    `brand`, it really is inside the skin's own folder once links are resolved, and it is not oversized.
+    no dots but the extension's), the file is one that the checked skin lists under `fonts`, `brand`
+    or `stylesheet`, it really is inside the skin's own folder once links are resolved, and it is not
+    oversized. A stylesheet's content has to pass check_stylesheet() as well.
     """
     path = _asset_file(skin_id, filename)
     if not path:
@@ -422,35 +424,20 @@ def skin_asset_path(skin_id, filename):
     skin = load_skin(skin_id)
     declared = {font['file'] for font in skin.get('fonts') or []}
     declared.update(v for k, v in (skin.get('brand') or {}).items() if k not in ('name', 'short_name') and v)
+    if skin.get('stylesheet'):
+        declared.add(skin['stylesheet'])
     if filename not in declared:
-        raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts or images")
+        raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts, images or its stylesheet")
+    if filename.endswith('.css'):
+        st = os.stat(path)
+        # Read and checked once for each state of the file
+        error = _stylesheet_error(path, st.st_mtime_ns, st.st_size)
+        if error:
+            raise SkinError(f"{skin_id}: {error}")
     limit = MAX_IMAGE_BYTES if IMAGE_FILE_RE.match(filename) else MAX_ASSET_BYTES
     if os.path.getsize(path) > limit:
         raise SkinError(f"{skin_id}: '{filename}' is larger than {limit} bytes")
     return os.path.dirname(path), os.path.basename(path), ASSET_MIMETYPES[ASSET_RE.match(filename).group('ext')]
-
-
-def _stylesheet_file(skin_id):
-    # (path, st) of the stylesheet a checked skin declares, None when it has none. Same rules as _asset_file()
-    try:
-        name = load_skin(skin_id).get('stylesheet')
-    except SkinError:
-        return None
-    if not name or not STYLESHEET_FILE_RE.match(name):
-        return None
-    directory = os.path.realpath(skin_path(skin_id)[:-len('.yml')])
-    path = os.path.realpath(os.path.join(directory, name))
-    if os.path.dirname(path) != directory or not os.path.isfile(path):
-        return None
-    return path, os.stat(path)
-
-
-def skin_stylesheet_etag(skin_id):
-    """Changes when the skin's stylesheet changes. None: the skin has none (or is not one that may)."""
-    found = _stylesheet_file(skin_id)
-    if not found:
-        return None
-    return f'{skin_id}-css-{found[1].st_mtime_ns:x}-{found[1].st_size:x}'
 
 
 def check_stylesheet(data, name='stylesheet'):
@@ -503,34 +490,14 @@ def check_stylesheet(data, name='stylesheet'):
 
 
 @functools.lru_cache(maxsize=8)
-def _checked_stylesheet(path, mtime_ns, size):
-    # Read and checked once for each state of the file, mtime_ns and size are only there to be the key
+def _stylesheet_error(path, mtime_ns, size):
+    # What is wrong with the file, None when nothing. mtime_ns and size are only there to be the key
     try:
         with open(path, 'rb') as f:
-            data = f.read(MAX_STYLESHEET_BYTES + 1)
-        return check_stylesheet(data, os.path.basename(path)), None
+            check_stylesheet(f.read(MAX_STYLESHEET_BYTES + 1), os.path.basename(path))
     except (OSError, SkinError) as e:
-        return None, str(e)
-
-
-def skin_stylesheet(skin_id):
-    """The text of the stylesheet a skin brings, or raises SkinError.
-
-    Everything has to hold: the skin passes its own checks and comes from a package, it declares the
-    file by a plain name ending in .css, the file is inside the skin's own folder once links are
-    resolved, is called CSS by its name, and its content passes check_stylesheet().
-    """
-    found = _stylesheet_file(skin_id)
-    if not found:
-        raise SkinError(f"{skin_id}: no stylesheet")
-    path, st = found
-    import mimetypes
-    if mimetypes.guess_type(path)[0] != 'text/css':
-        raise SkinError(f"{skin_id}: '{os.path.basename(path)}' is not a .css file")
-    text, error = _checked_stylesheet(path, st.st_mtime_ns, st.st_size)
-    if error:
-        raise SkinError(f"{skin_id}: {error}")
-    return text
+        return str(e)
+    return None
 
 
 def skin_etag(skin_id):

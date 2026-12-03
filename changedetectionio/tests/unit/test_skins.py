@@ -429,17 +429,15 @@ GOOD_CSS = (
 def test_a_package_skin_brings_a_stylesheet(package_skin):
     package_dir, write_css = package_skin
     # Declared, but the file is not there yet
-    assert skins.skin_stylesheet_etag('theirs') is None
+    assert skins.skin_asset_etag('theirs', 'skin.css') is None
 
     write_css(GOOD_CSS)
-    assert skins.skin_stylesheet('theirs') == GOOD_CSS
-    first = skins.skin_stylesheet_etag('theirs')
-    assert first.startswith('theirs-css-')
-
-    # A changed file is read and checked again
-    write_css(GOOD_CSS + 'body { margin: 0; }\n')
-    assert skins.skin_stylesheet('theirs').endswith('body { margin: 0; }\n')
-    assert skins.skin_stylesheet_etag('theirs') != first
+    directory, name, mimetype = skins.skin_asset_path('theirs', 'skin.css')
+    assert (directory, name, mimetype) == (str(package_dir / 'theirs'), 'skin.css', 'text/css')
+    # Only the one it declares
+    write_css(GOOD_CSS, name='other.css')
+    with pytest.raises(skins.SkinError):
+        skins.skin_asset_path('theirs', 'other.css')
 
 
 def test_a_datastore_skin_may_not_bring_a_stylesheet(tmp_path):
@@ -450,9 +448,8 @@ def test_a_datastore_skin_may_not_bring_a_stylesheet(tmp_path):
 
     with pytest.raises(skins.SkinError, match='only a skin from an installed package'):
         skins.load_skin('mine')
-    assert skins.skin_stylesheet_etag('mine') is None
     with pytest.raises(skins.SkinError):
-        skins.skin_stylesheet('mine')
+        skins.skin_asset_path('mine', 'skin.css')
     assert 'mine' not in dict(skins.available_skins())
 
 
@@ -469,9 +466,9 @@ def test_stylesheet_link_out_of_the_skins_folder_is_not_followed(package_skin, t
     outside = tmp_path / 'elsewhere.css'
     outside.write_text('body { margin: 0; }\n')
     os.symlink(outside, package_dir / 'theirs' / 'skin.css')
-    assert skins.skin_stylesheet_etag('theirs') is None
+    assert skins.skin_asset_etag('theirs', 'skin.css') is None
     with pytest.raises(skins.SkinError):
-        skins.skin_stylesheet('theirs')
+        skins.skin_asset_path('theirs', 'skin.css')
 
 
 @pytest.mark.parametrize('css', [
@@ -501,7 +498,7 @@ def test_stylesheet_content_that_is_refused(package_skin, css):
     package_dir, write_css = package_skin
     write_css(css)
     with pytest.raises(skins.SkinError):
-        skins.skin_stylesheet('theirs')
+        skins.skin_asset_path('theirs', 'skin.css')
 
 
 @pytest.mark.parametrize('data', [
@@ -517,14 +514,14 @@ def test_a_file_that_is_not_text_by_its_content_is_refused(package_skin, data):
     package_dir, write_css = package_skin
     write_css(data)
     with pytest.raises(skins.SkinError):
-        skins.skin_stylesheet('theirs')
+        skins.skin_asset_path('theirs', 'skin.css')
 
 
 def test_stylesheet_larger_than_the_limit_is_refused(package_skin):
     package_dir, write_css = package_skin
     write_css('/* padding */\n' + 'body { margin: 0; }\n' * (skins.MAX_STYLESHEET_BYTES // 20 + 1))
     with pytest.raises(skins.SkinError, match='larger than'):
-        skins.skin_stylesheet('theirs')
+        skins.skin_asset_path('theirs', 'skin.css')
 
 
 def test_stylesheet_is_checked_once_for_each_state_of_the_file(package_skin, monkeypatch):
@@ -533,8 +530,12 @@ def test_stylesheet_is_checked_once_for_each_state_of_the_file(package_skin, mon
     calls = []
     real = skins.check_stylesheet
     monkeypatch.setattr(skins, 'check_stylesheet', lambda *a, **k: calls.append(1) or real(*a, **k))
-    skins._checked_stylesheet.cache_clear()
+    skins._stylesheet_error.cache_clear()
 
     for _ in range(5):
-        skins.skin_stylesheet('theirs')
+        skins.skin_asset_path('theirs', 'skin.css')
     assert len(calls) == 1
+    # A changed file is read and checked again
+    write_css(GOOD_CSS + 'body { margin: 0; }\n')
+    skins.skin_asset_path('theirs', 'skin.css')
+    assert len(calls) == 2

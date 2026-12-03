@@ -366,28 +366,28 @@ def test_a_package_skins_stylesheet_is_linked_and_served(client, live_server, my
     try:
         ui['skin'] = 'theirs'
         page = client.get(url_for("watchlist.index")).data.decode()
-        assert '/static/skin-css/theirs.css?v=theirs-css-' in page
+        assert '/static/skinasset/theirs/skin.css?v=theirs-' in page
         # After the variables, so its rules can use them and win over the app's own
-        assert page.index('/skin/theirs/skin.css') < page.index('/static/skin-css/theirs.css')
+        assert page.index('/skin/theirs/skin.css') < page.index('/static/skinasset/theirs/skin.css')
 
-        res = client.get(url_for('skin_stylesheet', skin_id='theirs'))
+        address = url_for('skin_asset', skin_id='theirs', filename='skin.css')
+        res = client.get(address)
         assert res.status_code == 200
         assert res.mimetype == 'text/css'
         assert res.headers['X-Content-Type-Options'] == 'nosniff'
         assert 'sandbox' in res.headers['Content-Security-Policy']
         assert b'.tabs li' in res.data
-        assert client.get(url_for('skin_stylesheet', skin_id='theirs'), headers={'If-None-Match': res.headers['ETag']}).status_code == 304
+        assert client.get(address, headers={'If-None-Match': res.headers['ETag']}).status_code == 304
 
-        # The file changes into one that asks for an address: not served, not even to a browser that has a copy
+        # The file changes into one that asks for an address: not served, not even to a browser that has the old copy
         css_file.write_text('input[value^="a"] { background: url(https://evil.example/a); }\n')
-        assert client.get(url_for('skin_stylesheet', skin_id='theirs')).status_code == 404
-        assert client.get(url_for('skin_stylesheet', skin_id='theirs'), headers={'If-None-Match': res.headers['ETag']}).status_code == 404
+        assert client.get(address).status_code == 404
+        assert client.get(address, headers={'If-None-Match': res.headers['ETag']}).status_code == 404
 
-        # A skin in the datastore has no stylesheet to ask for, and neither has no skin at all
-        assert client.get(url_for('skin_stylesheet', skin_id='mine')).status_code == 404
-        assert client.get('/static/skin-css/..%2f..%2fsecret.css').status_code == 404
+        # A skin in the datastore has no stylesheet to link or to ask for
+        assert client.get(url_for('skin_asset', skin_id='mine', filename='skin.css')).status_code == 404
         ui['skin'] = 'mine'
-        assert '/static/skin-css/' not in client.get(url_for("watchlist.index")).data.decode()
+        assert '.css?v=mine-' not in client.get(url_for("watchlist.index")).data.decode().replace('/skin/mine/skin.css', '')
     finally:
         ui['skin'] = ''
         pluggy_interface.plugin_manager.unregister(plugin)
