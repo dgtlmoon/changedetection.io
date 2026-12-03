@@ -340,7 +340,7 @@ body.is-working .status-pill:not(.paused) .live-dot {
 }
 
 
-#inline-menu-extras-group {
+:is(#inline-menu-extras-group, #inline-menu-extras-group-mobile) {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -354,7 +354,7 @@ body.is-working .status-pill:not(.paused) .live-dot {
 
 @media only screen and (max-width: $desktop-wide-breakpoint) {
   #nav-menu {
-    #menu-settings {
+    :is(#menu-settings, #menu-settings-mobile) {
       span {
         display: none;
       }

@@ -4,7 +4,7 @@
 {%- set ep = request.endpoint or '' -%}
 
 <ul class="action-sidebar-list action-sidebar-list--top">
-    <li class="action-sidebar-li" id="action-sidebar-logo">
+    <li class="action-sidebar-li" id="action-sidebar-logo{{ id_suffix|default('') }}">
 
         {%- set brand = active_skin.brand if active_skin is defined and active_skin else none -%}
         {#- A name or a logo of its own makes it another product's sidebar. A favicon alone does not: a skin may
@@ -18,24 +18,24 @@
               {{ brand_img(brand.logo, 'brand-logo--light' if brand.logo_dark else '') }}
               {%- if brand.logo_dark %}{{ brand_img(brand.logo_dark, 'brand-logo--dark') }}{% endif -%}
           {%- endmacro -%}
-          <a id="cdio-logo" class="is-branded" href="{{url_for('watchlist.index')}}" title="{{ brand.title }}">
+          <a id="cdio-logo{{ id_suffix|default('') }}" class="is-branded" href="{{url_for('watchlist.index')}}" title="{{ brand.title }}">
               {%- if brand.logo %}
-              <span id="logo-expanded">{{ brand_logo() }}</span>
-              <span id="logo-short">{% if brand.logo_small %}{{ brand_img(brand.logo_small) }}{% elif brand.short_name %}{{ brand.short_name }}{% else %}{{ brand_logo() }}{% endif %}</span>
+              <span id="logo-expanded{{ id_suffix|default('') }}">{{ brand_logo() }}</span>
+              <span id="logo-short{{ id_suffix|default('') }}">{% if brand.logo_small %}{{ brand_img(brand.logo_small) }}{% elif brand.short_name %}{{ brand.short_name }}{% else %}{{ brand_logo() }}{% endif %}</span>
               {%- else %}
-              <span id="logo-expanded">{{ brand.title }}</span>
-              <span id="logo-short">{% if brand.logo_small %}{{ brand_img(brand.logo_small) }}{% else %}{{ brand.short_name or brand.title[:4] }}{% endif %}</span>
+              <span id="logo-expanded{{ id_suffix|default('') }}">{{ brand.title }}</span>
+              <span id="logo-short{{ id_suffix|default('') }}">{% if brand.logo_small %}{{ brand_img(brand.logo_small) }}{% else %}{{ brand.short_name or brand.title[:4] }}{% endif %}</span>
               {%- endif %}
           </a>
         {%- elif has_password and not current_user.is_authenticated -%}
-          <a id="cdio-logo" href="https://changedetection.io" rel="noopener" title="ChangeDetection.io intelligent web page change detection.">
-              <span id="logo-expanded"><strong>Change</strong>Detection.io</span>
-              <span id="logo-short"><strong>CD</strong>IO</span>
+          <a id="cdio-logo{{ id_suffix|default('') }}" href="https://changedetection.io" rel="noopener" title="ChangeDetection.io intelligent web page change detection.">
+              <span id="logo-expanded{{ id_suffix|default('') }}"><strong>Change</strong>Detection.io</span>
+              <span id="logo-short{{ id_suffix|default('') }}"><strong>CD</strong>IO</span>
           </a>
         {%- else -%}
-          <a id="cdio-logo" href="{{url_for('watchlist.index')}}" title="ChangeDetection.io intelligent web page change detection.">
-              <span id="logo-expanded"><strong>Change</strong>Detection.io</span>
-              <span id="logo-short"><strong>CD</strong>IO</span>
+          <a id="cdio-logo{{ id_suffix|default('') }}" href="{{url_for('watchlist.index')}}" title="ChangeDetection.io intelligent web page change detection.">
+              <span id="logo-expanded{{ id_suffix|default('') }}"><strong>Change</strong>Detection.io</span>
+              <span id="logo-short{{ id_suffix|default('') }}"><strong>CD</strong>IO</span>
           </a>
         {%- endif -%}
     </li>
@@ -172,16 +172,16 @@
 <ul class="action-sidebar-list action-sidebar-list--bottom">
     <li class="action-sidebar-divider" aria-hidden="true"></li>
 
-    <li class="action-sidebar-li" id="checking-now-stats-sidebar">
+    <li class="action-sidebar-li" id="checking-now-stats-sidebar{{ id_suffix|default('') }}">
         <a href="{{ url_for('ui.ui_queue.queue_page') }}" class="action-sidebar-item" title="{{ _('Checking now') }}"><span class="checking-now-label">{{ _('Checking now') }}:&nbsp;</span><span class="checking-now-int">{{ checking_now_size }}</span></a>
     </li>
     {% if socket_io_enabled %}
-    <li class="action-sidebar-li action-sidebar-li--spark" aria-hidden="true" id="live-queue-line">
+    <li class="action-sidebar-li action-sidebar-li--spark" aria-hidden="true" id="live-queue-line{{ id_suffix|default('') }}">
         <canvas class="queue-spark" title="{{ _('Live activity') }}" ></canvas>
     </li>
     {% endif %}
 {% if right_sticky %}
-    <li class="action-sidebar-li" id="extra-item">
+    <li class="action-sidebar-li" id="extra-item{{ id_suffix|default('') }}">
         <div class="action-sidebar-item" >{{ right_sticky }}</div>
     </li>
 {% endif %}

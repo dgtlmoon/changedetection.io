@@ -205,11 +205,12 @@
       <div class="mobile-menu-drawer" id="mobile-menu-drawer">
         {% if current_user.is_authenticated or not has_password %}
         <nav class="mobile-menu-section mobile-menu-section--primary" aria-label="{{ _('Main navigation') }}">
-          {% with sidebar_scope = 'mobile' %}{% include "sidebar-nav.html" %}{% endwith %}
+          {#- id_suffix: this is the second copy of the sidebar and the menu on the page, and an id is for one element -#}
+          {% with sidebar_scope = 'mobile', id_suffix = '-mobile' %}{% include "sidebar-nav.html" %}{% endwith %}
         </nav>
         {% endif %}
         <ul class="mobile-menu-items">
-          {% include "menu.html" %}
+          {% with id_suffix = '-mobile' %}{% include "menu.html" %}{% endwith %}
             <li class=" menu-collapsible">
                 {%- if right_sticky -%}<div>{{ right_sticky }}</div>{%- endif -%}
                 <a id="hosting-offer" href="https://changedetection.io/?ref={{ guid }}">Let us host your instance!</a>
@@ -224,7 +225,7 @@
             <div class="content">
                 <h4>Try our Chrome extension</h4>
                 <p>
-                    <a id="chrome-extension-link"
+                    <a class="chrome-extension-link"
                        title="Chrome Extension - Web Page Change Detection with changedetection.io!"
                        href="https://chromewebstore.google.com/detail/changedetectionio-website/kefcfmgmlhmankjmnbijimhofdjekbop">
                         <img alt="Chrome store icon" src="{{url_for('static_content', group='images', filename='google-chrome-icon.png')}}">
