@@ -480,8 +480,8 @@ body.actionside-bar-on {
 /** top logo stuff */
 #action-sidebar-logo {
   padding-top: $common-gap*2;
-  // Opened: the name fills the rail's width, this much on each side centres it
-  padding-left: $common-gap;
+  // Opened: starts where the icons and the footer text below it start, one left edge for the rail
+  padding-left: $action-icon-inset;
 }
 
 .actionsidebar-expanded {
