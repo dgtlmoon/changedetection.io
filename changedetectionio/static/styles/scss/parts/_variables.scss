@@ -11,7 +11,8 @@
   // Fonts: every font of the app comes from these, by the rules at the top of styles.scss (which take the place
   // of the font rules of pure-min.css). Change one here to change it everywhere, and in the browser's inspector
   // anything that does not trace back to one of these is an exception worth a look.
-  --font-family-base: Hanken Grotesk, Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif;
+  // The system's own text font: in long lists it reads more easily than the font the app ships
+  --font-family-base: Helvetica Neue, Helvetica, Lucida Grande, Arial, Ubuntu, Cantarell, Fira Sans, sans-serif;
   // Twice, as pure-min.css has it: with "monospace" on its own browsers shrink the text to 13px
   --font-family-mono: monospace, monospace;
   // Headings, the same as the text unless changed
@@ -32,9 +33,10 @@
   --font-weight-top-menu: 500;
   // The column headings of our tables (watch list, groups ...). As they always were unless changed
   --color-text-table-thead: var(--color-text);
-  --font-size-table-thead: 1em;
+  // Small spaced capitals (11px): they name the columns and stay out of the way of the rows
+  --font-size-table-thead: 0.6875rem;
   --font-weight-table-thead: 700;
-  --letter-spacing-table-thead: 0;
+  --letter-spacing-table-thead: 0.14em;
   // A setting that is filled in but not in use (switched off, muted, left on the default). Also used from plugins.js
   --opacity-setting-not-in-use: 0.65;
   --color-white: #fff;
@@ -89,21 +91,23 @@
   --color-watch-table-quiet-text: var(--color-watch-table-row-text);
   // The address under a watch's title
   --color-watch-table-url: var(--color-text-input-description);
-  // A watch with no title shows its address in the title's place: as a title is, in the same font and size
-  // (it is what the eye looks for down a long list). A skin may set it apart, e.g. smaller in a fixed-width font
-  --font-family-watch-title-url: var(--font-family-watch-title);
-  --font-scale-watch-title-url: 1;
-  --letter-spacing-watch-title-url: 0;
+  // A watch with no title shows its address in the title's place: in the font of addresses and code, so it is
+  // told from a real title at a glance, at the size of the row's text (14px of the 17px title; a fixed-width
+  // font runs wide)
+  --font-family-watch-title-url: var(--font-family-url);
+  --font-scale-watch-title-url: 0.82;
+  --letter-spacing-watch-title-url: -0.03em;
   // The text of our tables, and in the watch list the title of each watch: the same as everything else
   // unless a skin sets its titles apart from the smaller text around them
-  --font-size-table: var(--body-main-text-size);
+  --font-size-table: 0.875rem;
   --font-family-watch-title: var(--font-family-base);
-  --font-size-watch-title: 1em;
+  // 17px: the title is what is looked for down a long list, the 14px text around it is read after it
+  --font-size-watch-title: 1.0625rem;
   --letter-spacing-watch-title: 0;
   // The height of a line of the title: what the text around it has, unless a larger title wants its lines closer
-  --line-height-watch-title: 1.5;
+  --line-height-watch-title: 1.3;
   // The words of the Status column's pill
-  --font-size-watch-state: 0.85rem;
+  --font-size-watch-state: 0.8125rem;
   --font-weight-watch-state: 600;
   // A watch with an unread change: its row in bold
   --font-weight-watch-unviewed: 700;

@@ -93,9 +93,9 @@ body {
   }
 }
 
-// The app's own text font, shipped with it (static/fonts, SIL Open Font License, see NOTICE): one variable
-// font for every weight. Cut down to Latin, Greek and Cyrillic; other scripts fall through to the fonts after
-// it in --font-family-base, as they always did. swap: text shows at once in a fallback font if this is late
+// A text font shipped with the app (static/fonts, SIL Open Font License, see NOTICE): one variable font for
+// every weight, cut down to Latin, Greek and Cyrillic. Not what --font-family-base names: it is here for a
+// skin that asks for it by name, and is only fetched by a page that uses it.
 @font-face {
   font-family: "Hanken Grotesk";
   src: url("../fonts/hanken-grotesk.woff2") format("woff2");

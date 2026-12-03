@@ -3,6 +3,9 @@
     {% from '_helpers.html' import render_simple_field, render_field %}
 
     <div class="edit-form">
+        {#- What the page is, its tabs (Create, Restore) alone do not say (the heading of a watch's edit page) #}
+        <h2 class="edit-form-heading">{{ _('Backups') }}</h2>
+
         <div class="tabs collapsable">
             <ul>
                 <li class="tab active" id=""><a href="{{ url_for('backups.create') }}">{{ _('Create') }}</a></li>

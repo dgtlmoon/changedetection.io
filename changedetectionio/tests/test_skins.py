@@ -243,6 +243,15 @@ def test_skin_brand_replaces_name_logo_and_favicon(client, live_server, my_skin,
         assert "default-src 'none'" in res.headers['Content-Security-Policy']
         assert res.headers['X-Content-Type-Options'] == 'nosniff'
 
+        # A favicon alone: the tab's icon is the skin's, the name and the sidebar are still ours
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'brand:\n  favicon: favicon.png\n')
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert f'<link rel="icon" href="{url_for("skin_asset", skin_id="mine", filename="favicon.png")}">' in page
+        assert '<title>Change Detection' in page
+        assert 'is-branded' not in page
+        assert 'ChangeDetection.io intelligent' in page
+
         # A name alone: text in the sidebar, our favicons stay
         with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
             f.write(SKIN + 'brand:\n  name: Acme Monitor\n  short_name: ACME\n  logo_small: logo.svg\n')
@@ -462,3 +471,59 @@ def test_the_default_looks_own_switches(client, live_server, my_skin, measure_me
             os.unlink(own_default)
         datastore.delete(uuid)
         datastore.delete(untitled)
+
+
+def test_skin_from_the_address_is_kept_for_this_browser(client, live_server, my_skin, measure_memory_usage):
+    """`?skin=<id>` draws the page in an installed skin and this browser keeps it; nothing else may be asked for."""
+    datastore = live_server.app.config['DATASTORE']
+    skins_dir = os.path.join(datastore.datastore_path, 'skins')
+    mine_css = url_for('skin_css', skin_id='mine').encode()
+    broken = os.path.join(skins_dir, 'broken.yml')
+    with open(broken, 'w') as f:
+        f.write('id: broken\nname: Broken\nskin_format: 1\nlight:\n  color-text: "url(http://elsewhere.test/)"\n')
+    try:
+        assert mine_css not in client.get(url_for("watchlist.index")).data
+
+        # Not a skin here, not an id at all, or one that fails its checks: the page as it was, nothing kept
+        for asked in ('nosuchskin', '../mine', 'mine.yml', 'MINE', 'broken', 'mine/../../secret'):
+            res = client.get(url_for("watchlist.index", skin=asked))
+            assert res.status_code == 200, asked
+            assert b'/skin/' not in res.data, asked
+        assert b'/skin/' not in client.get(url_for("watchlist.index")).data
+
+        # Asked for: that page and the ones after it, in this browser only
+        assert mine_css in client.get(url_for("watchlist.index", skin='mine')).data
+        assert mine_css in client.get(url_for("watchlist.index")).data
+        assert mine_css in client.get(url_for("settings.settings_page")).data
+        assert not datastore.data['settings']['application']['ui'].get('skin'), "Nothing is saved"
+        with live_server.app.test_client() as another_browser:
+            assert mine_css not in another_browser.get(url_for("watchlist.index")).data
+        # Something that is not a skin leaves what is kept
+        assert mine_css in client.get(url_for("watchlist.index", skin='nosuchskin')).data
+
+        # The address wins over what is kept, and is what is kept from then on
+        assert mine_css not in client.get(url_for("watchlist.index", skin='default')).data
+        assert mine_css not in client.get(url_for("watchlist.index")).data
+
+        # A skin is the setting: the built-in look can be kept over it, and asking for the setting's own forgets that
+        datastore.data['settings']['application']['ui']['skin'] = 'mine'
+        assert mine_css in client.get(url_for("watchlist.index")).data
+        assert mine_css not in client.get(url_for("watchlist.index", skin='')).data
+        assert mine_css not in client.get(url_for("watchlist.index")).data
+        assert mine_css in client.get(url_for("watchlist.index", skin='mine')).data
+        with client.session_transaction() as kept:
+            assert 'skin' not in kept
+        assert datastore.data['settings']['application']['ui']['skin'] == 'mine'
+
+        # The kept skin is removed from the install: the setting again
+        datastore.data['settings']['application']['ui']['skin'] = ''
+        assert mine_css in client.get(url_for("watchlist.index", skin='mine')).data
+        os.rename(os.path.join(skins_dir, 'mine.yml'), os.path.join(skins_dir, 'mine.gone'))
+        try:
+            assert b'/skin/' not in client.get(url_for("watchlist.index")).data
+        finally:
+            os.rename(os.path.join(skins_dir, 'mine.gone'), os.path.join(skins_dir, 'mine.yml'))
+    finally:
+        os.unlink(broken)
+        with client.session_transaction() as kept:
+            kept.pop('skin', None)
