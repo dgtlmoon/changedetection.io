@@ -500,8 +500,11 @@ def get_active_skin():
     brand = None
     # The stylesheet a package's skin brings, as {'file', 'etag'} for the <link> in base.html
     stylesheet = None
+    # The font files it wants fetched ahead of the page being drawn
+    preload_fonts = []
     try:
         skin = skins.load_skin(skin_id)
+        preload_fonts = [font['file'] for font in skin.get('fonts') or [] if font.get('preload')]
         if skin.get('stylesheet') and skins.skin_asset_etag(skin_id, skin['stylesheet']):
             stylesheet = {'file': skin['stylesheet'], 'etag': skins.skin_asset_etag(skin_id, skin['stylesheet'])}
         declared = skin.get('brand') or {}
@@ -511,7 +514,8 @@ def get_active_skin():
     except skins.SkinError:
         pass
     # The switches it sets (see skins.LAYOUT_SWITCHES), for the ones the page's stylesheet acts on
-    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id), 'stylesheet': stylesheet}
+    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id), 'stylesheet': stylesheet,
+            'preload_fonts': preload_fonts}
 
 
 @app.template_global()

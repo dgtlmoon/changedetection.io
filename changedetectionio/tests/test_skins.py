@@ -168,6 +168,18 @@ def test_skin_font_file_is_served_and_nothing_else(client, live_server, my_skin,
         assert res.headers['X-Content-Type-Options'] == 'nosniff'
         assert client.get(font_url, headers={'If-None-Match': res.headers['ETag']}).status_code == 304
 
+        # Not fetched ahead of the page unless the skin asks for it, then by the very address the stylesheet has
+        datastore.data['settings']['application']['ui']['skin'] = 'mine'
+        assert 'rel="preload"' not in client.get(url_for("watchlist.index")).data.decode()
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'fonts:\n  - family: Reading\n    file: reading.woff2\n    preload: true\n'
+                           '  - family: Reading\n    file: other.woff2\n    style: italic\n')
+        page = client.get(url_for("watchlist.index")).data.decode()
+        assert f'<link rel="preload" as="font" type="font/woff2" href="{font_url}" crossorigin>' in page
+        assert page.count('rel="preload"') == 1
+        with open(os.path.join(skins_dir, 'mine.yml'), 'w') as f:
+            f.write(SKIN + 'fonts:\n  - family: Reading\n    file: reading.woff2\ntokens:\n  font-family-heading: "Reading, serif"\n')
+
         # There, but not declared by the skin
         assert client.get(url_for('skin_asset', skin_id='mine', filename='other.woff2')).status_code == 404
         for bad in ('/static/skinasset/mine/..%2Fmine.yml', '/static/skinasset/mine/mine.yml', '/static/skinasset/../mine/reading.woff2',
@@ -182,6 +194,7 @@ def test_skin_font_file_is_served_and_nothing_else(client, live_server, my_skin,
         finally:
             datastore.data['settings']['application']['password'] = False
     finally:
+        datastore.data['settings']['application']['ui']['skin'] = ''
         for path in (font_path, other_path):
             if os.path.exists(path):
                 os.unlink(path)

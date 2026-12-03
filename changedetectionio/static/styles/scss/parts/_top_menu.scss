@@ -132,6 +132,22 @@ $current-diff-url-fade: 2.5em;
   svg {
     height: $top-menu-icon-size;
   }
+  // The empty <i data-feather> an icon is drawn into by a script: as wide and tall as the icon will be, or the
+  // menu grows when the script has run and everything in it moves left
+  i[data-feather] {
+    display: inline-block;
+    width: 24px;
+    height: $top-menu-icon-size;
+    vertical-align: middle;
+
+    &.action-icon {
+      width: 20px;
+    }
+  }
+  .status-pill i[data-feather] {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 .fi {

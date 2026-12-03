@@ -25,6 +25,7 @@ declares them, and then names them in the font variables like any other font:
         file: reading.woff2
         weight: "200 800"  # one weight (400) or the range of a variable font
         style: normal      # or italic
+        preload: true      # for the font of the page's text: loaded before the page is drawn
     tokens:
       font-family-base: "Reading, Georgia, serif"
 
@@ -147,6 +148,9 @@ class SkinFont(BaseModel):
     # 400, or "200 800" for the range of a variable font
     weight: Union[int, str] = 400
     style: Literal['normal', 'italic'] = 'normal'
+    # Fetched as the page starts loading instead of when its first letter is laid out, so the page is not
+    # drawn once in a fallback font and then again. For the one or two fonts every page uses, not for all
+    preload: bool = False
 
     @field_validator('weight')
     @classmethod

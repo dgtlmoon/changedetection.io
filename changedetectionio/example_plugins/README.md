@@ -228,6 +228,9 @@ layout:
 A switch this version does not know is ignored (unlike an unknown variable, which refuses the skin),
 so a skin written for a later version still loads.
 
+A font with `preload: true` is fetched as the page starts loading, so the page is not drawn once in a
+fallback font and again in the skin's. Set it on the one or two fonts every page uses, not on all of them.
+
 **Stylesheet**: a skin from an installed package can also bring one stylesheet of its own, for what no
 variable reaches. It sits in the skin's folder (`my-skin/skin.css`) and is declared by name:
 

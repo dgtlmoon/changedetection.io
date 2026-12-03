@@ -33,6 +33,15 @@ $title-col-stack-breakpoint: 1200px;
 
 // Row-control Feather icons (pause/play, bell/bell-off) on the watch list AND the
 // groups/tags list — both use td.watch-controls. Sized + stroked to match.
+// The icon as the page arrives is an empty <i data-feather>, a script puts the SVG in its place. It holds the
+// SVG's space until then, or the column grows by two icons once the script has run and moves every title along.
+.watch-controls i[data-feather] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+
 .watch-controls svg {
   width: 18px;
   height: 18px;
@@ -442,9 +451,12 @@ body.select-all-banner-shown #checkbox-operations {
   /* favicon styling */
   img.favicon {
     vertical-align: middle;
-    max-width: 36px;
-    max-height: 36px;
+    // A box of its own from the first layout on: with only a height the image was 0 wide until it had
+    // decoded (it is lazy and async), then pushed the title along by its width. An icon that is not
+    // square is shown whole inside the box.
+    width: 36px;
     height: 36px;
+    object-fit: contain;
     &:hover {
       outline: 2px solid color-mix(
         in srgb,
