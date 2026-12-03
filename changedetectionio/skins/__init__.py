@@ -174,18 +174,13 @@ class SkinBrand(BaseModel):
 
 # What a skin may switch on in the page, by name, and the type its value has. A switch only picks
 # between things the app already renders: no markup, no text and no address ever comes from the file.
+# Only for what is rendered differently. What is the same elements styled another way is for the skin's
+# variables, or for the stylesheet a package's skin brings.
 LAYOUT_SWITCHES = {
     # The watch list's Status column, when the `watchlist_status_column` UI setting is left at "Default"
     'watchlist_status_column': bool,
-    # The actions of a watch list row as plain links that are always shown (the diff or the preview, then
-    # Edit, then recheck as an icon) in place of buttons that appear when the pointer is over the row
-    'watchlist_actions_as_links': bool,
     # The address of a watch on a line of its own under its title, when the title is not the address already
     'watchlist_url_under_title': bool,
-    # Group labels, the group filter and the processor badge without their own colours: outlined small capitals
-    'quiet_labels': bool,
-    # The quick "add a watch" form as one wide row: address and group side by side, each under its label
-    'add_watch_wide_form': bool,
     # A disk icon in a form's Save button
     'button_icons': bool,
 }
