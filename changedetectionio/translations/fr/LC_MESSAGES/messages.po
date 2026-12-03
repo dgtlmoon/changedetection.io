@@ -1716,10 +1716,6 @@ msgstr "La valeur par défaut est la variable d'environnement système"
 msgid "read more here"
 msgstr "en savoir plus ici"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr "Retour aux paramètres"
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr "Afficher moins"

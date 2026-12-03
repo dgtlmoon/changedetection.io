@@ -1636,10 +1636,6 @@ msgstr "Значення за замовчуванням береться із �
 msgid "read more here"
 msgstr "читати більше тут"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr ""
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr ""

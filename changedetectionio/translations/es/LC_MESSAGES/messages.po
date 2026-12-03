@@ -1659,10 +1659,6 @@ msgstr "El valor predeterminado es la variable de entorno del sistema"
 msgid "read more here"
 msgstr "leer más aquí"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr ""
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr ""

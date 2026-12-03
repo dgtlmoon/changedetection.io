@@ -1721,10 +1721,6 @@ msgstr "Standardwert ist die Systemumgebungsvariable"
 msgid "read more here"
 msgstr "hier mehr lesen"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr "Zurück zu Einstellungen"
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr "Weniger"

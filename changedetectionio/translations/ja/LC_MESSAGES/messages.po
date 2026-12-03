@@ -1608,10 +1608,6 @@ msgstr "デフォルト値はシステム環境変数です"
 msgid "read more here"
 msgstr "詳しくはこちら"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr "設定に戻る"
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr "表示を減らす"

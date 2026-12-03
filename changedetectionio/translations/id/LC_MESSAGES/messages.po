@@ -1694,10 +1694,6 @@ msgstr "Nilai default adalah variabel lingkungan sistem"
 msgid "read more here"
 msgstr "baca selengkapnya di sini"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr "Kembali ke pengaturan"
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr ""

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 17:27+0100\n"
+"POT-Creation-Date: 2026-12-03 18:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1580,10 +1580,6 @@ msgstr ""
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/templates/_common_fields.html
 msgid "read more here"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html

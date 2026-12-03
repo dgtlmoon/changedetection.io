@@ -1595,10 +1595,6 @@ msgstr "默认值为系统环境变量"
 msgid "read more here"
 msgstr "在此阅读更多"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr "返回设置"
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr "收起"

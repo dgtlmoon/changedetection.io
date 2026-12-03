@@ -1608,10 +1608,6 @@ msgstr "기본값은 시스템 환경 변수"
 msgid "read more here"
 msgstr "자세히 보기"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr "설정으로 돌아가기"
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr "간략히 보기"

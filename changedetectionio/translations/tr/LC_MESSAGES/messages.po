@@ -1644,10 +1644,6 @@ msgstr "Varsayılan değer sistem ortam değişkenidir"
 msgid "read more here"
 msgstr "daha fazlasını buradan okuyun"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr ""
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr ""

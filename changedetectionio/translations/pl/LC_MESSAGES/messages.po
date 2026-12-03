@@ -1706,10 +1706,6 @@ msgstr "Wartością domyślną jest zmienna środowiskowa systemu"
 msgid "read more here"
 msgstr "więcej informacji znajdziesz tutaj"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr "Powrót do ustawień"
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr ""
