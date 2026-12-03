@@ -29,8 +29,9 @@
                         <p><strong>{{ _('Example') }}:  </strong><code>https://example.com tag1, tag2, last tag</code></p>
                         {{ _('URLs which do not pass validation will stay in the textarea.') }}
                 </div>
-                {{ render_field(form.processor, class="processor") }}
-                
+                <div class="pure-control-group inline-radio">
+                    {{ render_field(form.processor, class="processor") }}
+                </div>
                 <div class="pure-control-group">
                     <textarea name="urls" class="pure-input-1-2" placeholder="https://"
                               style="width: 100%;

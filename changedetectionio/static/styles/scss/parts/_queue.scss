@@ -59,6 +59,11 @@
     color: var(--color-text-on-page);
     font-size: 80%;
 
+    // The heading row itself too: left grey it had the page's white text on it
+    thead {
+      background: transparent;
+    }
+
     thead th {
       background: transparent;
       color: var(--color-text-on-page);

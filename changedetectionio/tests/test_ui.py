@@ -359,23 +359,24 @@ def test_pages_say_what_they_are_in_the_browser_title(client, live_server, measu
         assert res.status_code == 200, url
         return re.search(r'<title>(.*?)</title>', res.data.decode()).group(1)
 
+    # What the page is comes first (it is what is left of a title in a narrow browser tab), the app's name last
     for url, expected in (
             (url_for("watchlist.index"), ''),
-            (url_for("watchlist.index", tag=tag_uuid), ' - Group: Shops'),
-            (url_for("tags.tags_overview_page"), ' - Groups'),
-            (url_for("tags.form_tag_edit", uuid=tag_uuid), ' - Group: Shops'),
-            (url_for("ui.ui_edit.edit_page", uuid=uuid), ' - Edit - My shop'),
-            (url_for("imports.import_page"), ' - Import'),
-            (url_for("settings.settings_page"), ' - Settings'),
-            (url_for("settings.notifications.apprise"), ' - Settings - Notifications'),
-            (url_for("settings.llm.llm_settings_page"), ' - Settings - AI / LLM / MCP'),
-            (url_for("settings.llm.mcp_settings_page"), ' - Settings - AI / LLM / MCP'),
-            (url_for("backups.create"), ' - Backups'),
-            (url_for("backups.restore.restore"), ' - Backups - Restore'),
-            (url_for("ui.clear_all_history"), ' - Clear Histories'),
-            (url_for("ui.ui_queue.queue_page"), ' - Check queue'),
+            (url_for("watchlist.index", tag=tag_uuid), 'Group: Shops - '),
+            (url_for("tags.tags_overview_page"), 'Groups - '),
+            (url_for("tags.form_tag_edit", uuid=tag_uuid), 'Group: Shops - '),
+            (url_for("ui.ui_edit.edit_page", uuid=uuid), 'My shop - Edit - '),
+            (url_for("imports.import_page"), 'Import - '),
+            (url_for("settings.settings_page"), 'Settings - '),
+            (url_for("settings.notifications.apprise"), 'Settings - Notifications - '),
+            (url_for("settings.llm.llm_settings_page"), 'Settings - AI / LLM / MCP - '),
+            (url_for("settings.llm.mcp_settings_page"), 'Settings - AI / LLM / MCP - '),
+            (url_for("backups.create"), 'Backups - '),
+            (url_for("backups.restore.restore"), 'Backups - Restore - '),
+            (url_for("ui.clear_all_history"), 'Clear Histories - '),
+            (url_for("ui.ui_queue.queue_page"), 'Check queue - '),
     ):
-        assert title(url) == 'Change Detection' + expected, url
+        assert title(url) == expected + 'Change Detection', url
 
     datastore.data['settings']['application']['tags'].clear()
     delete_all_watches(client)
