@@ -36,7 +36,6 @@ msgstr "Додати нове завдання відстеження змін �
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "Перейти"
 
@@ -3773,6 +3772,10 @@ msgid "Web page"
 msgstr "Вебсторінка"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Add"
+msgstr "Додати"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Група"
 
@@ -5401,10 +5404,11 @@ msgstr "Визначає, чи повернувся товар у наявніс
 msgid "Restock"
 msgstr ""
 
-#. FIXME: fragment msgids (#4074)
+#. one sentence over the price graph. {price} is a formatted price, e.g. "€84.57"; {count} is how many prices were recorded
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Changes"
-msgstr ""
+#, python-brace-format
+msgid "Average price {price} over {count} recorded prices"
+msgstr "Середня ціна {price} за {count} записаними цінами"
 
 #. {pct} is a percentage including the % sign, e.g. "80%"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5420,10 +5424,6 @@ msgstr ""
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "No price data available to graph yet."
-msgstr ""
-
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Average price"
 msgstr ""
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html

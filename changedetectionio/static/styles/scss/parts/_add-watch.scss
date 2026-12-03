@@ -37,6 +37,10 @@ body {
       width: auto;
       // As tall as the button beside it: a form field's own margin made it shorter
       margin: 0;
+      // Its fixed-width letters stand higher in their line than the letters of the field beside it: 1px down,
+      // the field's height as it was, so both read on one line
+      padding-top: calc(0.5em + 1px);
+      padding-bottom: calc(0.5em - 1px);
     }
 
     // "Web page", in the weight of the text around it (a form's labels are bold)

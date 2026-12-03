@@ -89,11 +89,11 @@
   --color-watch-table-quiet-text: var(--color-watch-table-row-text);
   // The address under a watch's title
   --color-watch-table-url: var(--color-text-input-description);
-  // A watch with no title shows its address in the title's place: in the font of addresses and code, a
-  // little smaller as a monospace font runs wide
-  --font-family-watch-title-url: var(--font-family-url);
-  --font-scale-watch-title-url: 0.85;
-  --letter-spacing-watch-title-url: -0.03em;
+  // A watch with no title shows its address in the title's place: as a title is, in the same font and size
+  // (it is what the eye looks for down a long list). A skin may set it apart, e.g. smaller in a fixed-width font
+  --font-family-watch-title-url: var(--font-family-watch-title);
+  --font-scale-watch-title-url: 1;
+  --letter-spacing-watch-title-url: 0;
   // The text of our tables, and in the watch list the title of each watch: the same as everything else
   // unless a skin sets its titles apart from the smaller text around them
   --font-size-table: var(--body-main-text-size);
@@ -103,7 +103,7 @@
   // The height of a line of the title: what the text around it has, unless a larger title wants its lines closer
   --line-height-watch-title: 1.5;
   // The words of the Status column's pill
-  --font-size-watch-state: 0.8rem;
+  --font-size-watch-state: 0.85rem;
   --font-weight-watch-state: 600;
   // A watch with an unread change: its row in bold
   --font-weight-watch-unviewed: 700;
@@ -192,7 +192,8 @@
   --color-background-snapshot-age: #dfdfdf;
   --color-error-text-snapshot-age: var(--color-white);
   --color-error-background-snapshot-age: #ff0000;
-  --color-background-button-tag-active: #9c9c9c;
+  // The chosen group: darker than the others, white words on it are read easily (they were not on a light grey)
+  --color-background-button-tag-active: #2f2f2f;
 
   --color-text-messages: var(--color-white);
   --color-background-messages-message: rgba(255, 255, 255, .2);
@@ -249,10 +250,10 @@
   --color-sidebar-shadow: 6px 0 28px rgba(0, 0, 0, 0.18);
   --color-sidebar-item-hover-bg: var(--color-grey-325);
   // The watch list's Status column, one colour per state (text, dot and a tint of it behind)
-  --color-watch-state-same: #5d6b78;
+  --color-watch-state-same: #47525c;
   --color-watch-state-changed: #9a5a00;
   --color-watch-state-error: #b3261e;
-  --color-watch-state-paused: #5d6b78;
+  --color-watch-state-paused: #47525c;
   --color-watch-state-queued: #1a6fb5;
   --color-watch-state-checking: #1a7f4b;
   --color-sidebar-item-active-bg: rgba(0, 0, 0, 0.10);
@@ -261,6 +262,9 @@
 
 @include dark-mode {
   --color-link: #59bdfb;
+  // Errors: the light page's dark red cannot be read on a dark one. A light red
+  --color-error: #ffa59c;
+  --color-watch-table-error: #ffa59c;
   --color-text: var(--color-white);
   --color-table-line: #262c37;
   --color-background-gradient-first: #3f90a5;

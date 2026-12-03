@@ -37,7 +37,6 @@ msgstr "새 웹페이지 변경 감지 모니터링 추가"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "이동"
 
@@ -3712,6 +3711,10 @@ msgid "Web page"
 msgstr "웹페이지"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Add"
+msgstr "추가"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "그룹"
 
@@ -5328,10 +5331,11 @@ msgstr "제품이 다시 재고 있음 상태가 되었는지 감지합니다."
 msgid "Restock"
 msgstr "재입고"
 
-#. FIXME: fragment msgids (#4074)
+#. one sentence over the price graph. {price} is a formatted price, e.g. "€84.57"; {count} is how many prices were recorded
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Changes"
-msgstr "변경"
+#, python-brace-format
+msgid "Average price {price} over {count} recorded prices"
+msgstr "평균 가격 {price} (기록된 가격 {count}건)"
 
 #. {pct} is a percentage including the % sign, e.g. "80%"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5348,10 +5352,6 @@ msgstr "추적된 가격의 {pct}보다 비쌈"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "No price data available to graph yet."
 msgstr "아직 그래프로 표시할 가격 데이터가 없습니다."
-
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Average price"
-msgstr "평균 가격"
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "Currently low"

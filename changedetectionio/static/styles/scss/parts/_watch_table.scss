@@ -11,14 +11,6 @@ $title-col-stack-breakpoint: 1200px;
   background-color: var(--watchlist-row-selected);
 }
 
-// Reveal the per-row action buttons on hover/focus/selection (hidden at rest —
-// see td.buttons below). The row-hover background itself comes from .cdio-table.
-.watch-table tbody tr:hover td.buttons *,
-.watch-table tbody tr:focus-within td.buttons *,
-.watch-table tbody tr:has(input[name="uuids"]:checked) td.buttons * {
-  opacity: 1;
-}
-
 // "Select all matching" banner shown under the bulk-operations bar when the
 // whole visible page is selected but more matching rows exist on other pages.
 .select-all-banner {
@@ -377,10 +369,23 @@ body.select-all-banner-shown #checkbox-operations {
       margin-top: 0.15em;
     }
 
+    // The error of the last check: its first line, so the same long message on many rows does not bury the
+    // titles (the Status column says "Error" too). A click on it shows all of it (watch-overview.js).
     &.has-error {
       .error-text {
-        display: block !important;
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 1;
+        line-clamp: 1;
+        overflow: hidden;
+        overflow-wrap: anywhere;
         color: var(--color-watch-table-error);
+        cursor: pointer;
+
+        &.expanded {
+          -webkit-line-clamp: unset;
+          line-clamp: unset;
+        }
       }
     }
 
@@ -406,23 +411,19 @@ body.select-all-banner-shown #checkbox-operations {
 
   td {
     &.buttons {
-      font-size: 12px;
       white-space: nowrap;
-      // Per-row actions are hidden at rest and revealed on row hover/focus (see
-      // the .watch-table tbody tr:hover rule above). Opacity (not display) keeps
-      // the column width stable so the table doesn't shift on hover.
+      // Per-row actions are always there at full strength: faded until the row was pointed at, they could
+      // not be read, looked switched off, and a touch screen has no pointing at.
+
+      .cdio-btn {
+        font-size: 0.8125rem;
+      }
 
       // The actions live in a wrapper div — lay them out as an evenly-spaced row.
       > div {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        @media (min-width: 767px) {
-          > * {
-            opacity: 0.2;
-            transition: opacity 0.12s ease;
-          }
-        }
       }
     }
     &.title-col {
@@ -448,8 +449,11 @@ body.select-all-banner-shown #checkbox-operations {
       text-align: center;
     }
     a {
-      // The heading's own weight, as the headings that do not sort: the one sorted by is told by its arrow
       font-weight: inherit;
+
+      &.active {
+        font-weight: bold;
+      }
 
       &.inactive {
         .arrow {
@@ -496,6 +500,12 @@ body.select-all-banner-shown #checkbox-operations {
   .title-col-inner {
     display: inline-block;
     vertical-align: middle;
+  }
+
+  // A watch with no icon of its own: nothing is drawn (an empty circle looked like a button, or like
+  // something still loading). Its place is kept, so the titles stay in one line down the list.
+  tr:not(.has-favicon) img.favicon {
+    visibility: hidden;
   }
 
   /* favicon styling */
@@ -961,4 +971,9 @@ body.blueprint-watchlist {
   .watch-table tr.#{$row-class} .watch-state--#{$state} {
     display: inline-flex;
   }
+}
+
+// No heading of the watch list is bold but the one it is sorted by (its link is .active)
+.cdio-table.watch-table thead th {
+  font-weight: normal;
 }

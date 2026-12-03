@@ -38,7 +38,6 @@ msgstr "新しいウェブページ変更検知ウォッチを追加"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "移動"
 
@@ -3722,6 +3721,10 @@ msgid "Web page"
 msgstr "ウェブページ"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Add"
+msgstr "追加"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "グループ"
 
@@ -5336,10 +5339,11 @@ msgstr "商品が再入荷したかどうかを検知します"
 msgid "Restock"
 msgstr "再入荷"
 
-#. FIXME: fragment msgids (#4074)
+#. one sentence over the price graph. {price} is a formatted price, e.g. "€84.57"; {count} is how many prices were recorded
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Changes"
-msgstr "変更"
+#, python-brace-format
+msgid "Average price {price} over {count} recorded prices"
+msgstr "平均価格 {price}（記録された価格 {count} 件）"
 
 #. {pct} is a percentage including the % sign, e.g. "80%"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5356,10 +5360,6 @@ msgstr "追跡中の価格の{pct}より高い"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "No price data available to graph yet."
 msgstr "グラフ化できる価格データがまだありません。"
-
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Average price"
-msgstr "平均価格"
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "Currently low"

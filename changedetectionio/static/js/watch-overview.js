@@ -184,6 +184,13 @@ $(function () {
         }).fail(showError);
     });
 
+    // A row's error is cut to its first line: a click on it shows all of it, another click cuts it again.
+    // On the document, as rows are drawn again while the page is open. A link inside it is just followed.
+    $(document).on('click', '.watch-table .error-text', function (e) {
+        if ($(e.target).closest('a, button').length) return;
+        $(this).toggleClass('expanded');
+    });
+
     $('.with-share-link > *').click(function () {
         $("#copied-clipboard").remove();
 

@@ -39,7 +39,6 @@ msgstr "Fügen Sie eine neue Überwachung zur Erkennung von Webseitenänderungen
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/ui/templates/preview.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Go"
 msgstr "Los"
 
@@ -3898,6 +3897,10 @@ msgid "Web page"
 msgstr "Webseite"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Gruppe"
 
@@ -5533,10 +5536,11 @@ msgstr "Erkennt, ob das Produkt wieder auf Lager ist"
 msgid "Restock"
 msgstr "Wieder da"
 
-#. FIXME: fragment msgids (#4074)
+#. one sentence over the price graph. {price} is a formatted price, e.g. "€84.57"; {count} is how many prices were recorded
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Changes"
-msgstr "Änderungen"
+#, python-brace-format
+msgid "Average price {price} over {count} recorded prices"
+msgstr "Durchschnittspreis {price} aus {count} erfassten Preisen"
 
 #. {pct} is a percentage including the % sign, e.g. "80%"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5553,10 +5557,6 @@ msgstr "teurer als {pct} der erfassten Preise"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "No price data available to graph yet."
 msgstr "Noch keine Preisdaten für ein Diagramm."
-
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Average price"
-msgstr "Durchschnittspreis"
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "Currently low"
