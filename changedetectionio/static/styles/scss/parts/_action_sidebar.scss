@@ -133,6 +133,8 @@ ul.action-sidebar-list {
 // (specificity 0,1,1) which sets `margin: 0` and would otherwise cancel the auto.
 .action-sidebar-list.action-sidebar-list--bottom {
   margin-top: auto;
+  // The last line (the version) keeps clear of the bottom of the window
+  padding-bottom: $common-gap * 2;
 }
 
 .action-sidebar-li {
@@ -160,6 +162,10 @@ ul.action-sidebar-list {
 // New data enters from the right (pulsing dot); old data scrolls left and fades out.
 // Drawn by static/js/queue-sparkline.js. Full rail width, deliberately short.
 .action-sidebar-li--spark {
+  // From the rail's left edge (where the icons start) to where the count bubbles end
+  padding-left: $action-icon-inset;
+  padding-right: $common-gap;
+
   .queue-spark {
     display: block;
     width: 100%;
@@ -180,7 +186,8 @@ ul.action-sidebar-list {
 .action-sidebar-divider {
   height: 1px;
   background: rgba(255, 255, 255, 0.18);
-  margin: 6px 16px;
+  // Same span as the rows: from where the icons start to where the count bubbles end
+  margin: 6px $common-gap 6px $action-icon-inset;
   list-style: none;
 }
 
@@ -524,6 +531,14 @@ body.actionside-bar-on {
     #action-sidebar-logo {
       padding-left: 0;
       text-align: center;
+    }
+    // No room for insets: the activity graph takes the rail's width, the divider is centred
+    .action-sidebar-li--spark {
+      padding-left: 0;
+      padding-right: 0;
+    }
+    .action-sidebar-divider {
+      margin: 6px 16px;
     }
     // The footer has text, not icons: small and centred in the narrow rail, wrapping if it must
     .action-sidebar-list--bottom .action-sidebar-item {
