@@ -464,6 +464,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     # The operator's own template HTML (e.g. <a href="{{watch_url}}">) is outside the
     # variable values so it stays untouched. Diff placemarkers contain no HTML chars,
     # so they survive escape and are still replaced with <span> tags later.
+    title_parameters = notification_parameters
     if 'html' in requested_output_format:
         from markupsafe import escape as html_escape
         from changedetectionio.notification_service import FormattableDiff, FormattableExtract
@@ -480,6 +481,17 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                 continue
             notification_parameters[key] = str(html_escape(str(value)))
 
+        # The page's own <title> ({{watch_title}}, unless the watch was given a title by hand) and the AI summary
+        # of the page's text are the page's words as well. Escaped in the body only: the title is the subject
+        # line of an e-mail, which is text and would show "&amp;". Not when the whole body is escaped anyway
+        # (markup_text_links_to_html_links), that would escape them twice.
+        title_parameters = dict(notification_parameters)
+        if not n_object.get('markup_text_links_to_html_links'):
+            for key in ('watch_title', 'llm_summary'):
+                value = notification_parameters.get(key)
+                if value:
+                    notification_parameters[key] = str(html_escape(str(value)))
+
     # Prepared when it was queued (render_notification_tokens()): what it holds is what is sent, nothing below is
     # done to it a second time - a page's text with "{{" in it, or what was typed into it by hand since, is not a
     # template, and markup that is in it already is not marked up again
@@ -490,7 +502,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         whitespace, what the service needs (the diff's colours as its kind of markup, its length limit) and the
         format. None for a line that is no URL (empty, commented out)."""
         n_body = jinja_render(template_str=n_object.get('notification_body', ''), **notification_parameters)
-        n_title = jinja_render(template_str=n_object.get('notification_title', ''), **notification_parameters)
+        n_title = jinja_render(template_str=n_object.get('notification_title', ''), **title_parameters)
 
         if n_object.get('markup_text_links_to_html_links'):
             n_body = markup_text_links_to_html(body=n_body)
