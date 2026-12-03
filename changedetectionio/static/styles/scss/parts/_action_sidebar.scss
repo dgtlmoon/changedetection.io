@@ -245,7 +245,8 @@ ul.action-sidebar-list {
   // exit (no :hover) snaps fast; enter (matching :hover rule below) is smooth.
   .action-label {
     flex: 0 0 auto;
-    margin-left: 14px;
+    // Close enough to its icon to read as one thing (the icons do not fill their box)
+    margin-left: 10px;
     font-family: inherit;
     font-weight: 400;          // normal idle; 700 when .active
     letter-spacing: 0;
