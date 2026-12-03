@@ -228,6 +228,18 @@ layout:
 A switch this version does not know is ignored (unlike an unknown variable, which refuses the skin),
 so a skin written for a later version still loads.
 
+**Stylesheet**: a skin from an installed package can also bring one stylesheet of its own, for what no
+variable reaches. It sits in the skin's folder (`my-skin/skin.css`) and is declared by name:
+
+```yaml
+stylesheet: skin.css
+```
+
+It is linked after the skin's variables. It has to be plain CSS that loads nothing: no `@import`, no
+`url()` other than a `data:` image or font, no backslash escapes. A skin copied into the data directory
+cannot bring one. The variables are what a skin can rely on between versions, the selectors a stylesheet
+uses are the app's markup and can change.
+
 **Also shows** that a package is only one way to hand a skin out: the same `example-high-contrast.yml`
 copied into the `skins` folder of your data directory works without installing anything.
 

@@ -483,7 +483,7 @@ def _filter_url(**overrides):
 
 @app.template_global()
 def get_active_skin():
-    """The selected skin as {'id', 'etag', 'brand'}, or None for the built-in look.
+    """The selected skin as {'id', 'etag', 'brand', 'layout', 'stylesheet'}, or None for the built-in look.
 
     None too when the setting names a skin whose file is gone (or was never a skin id), so a
     stale setting leaves the page exactly as it is without a skin.
@@ -498,8 +498,12 @@ def get_active_skin():
         return None
     # Its own name and images, when it has any. A skin that does not pass its checks brands nothing
     brand = None
+    # The stylesheet a package's skin brings, as {'file', 'etag'} for the <link> in base.html
+    stylesheet = None
     try:
         skin = skins.load_skin(skin_id)
+        if skin.get('stylesheet') and skins.skin_asset_etag(skin_id, skin['stylesheet']):
+            stylesheet = {'file': skin['stylesheet'], 'etag': skins.skin_asset_etag(skin_id, skin['stylesheet'])}
         declared = skin.get('brand') or {}
         if any(declared.values()):
             # title: what to call the install where there is no logo to show, and the logo's alt text
@@ -507,7 +511,7 @@ def get_active_skin():
     except skins.SkinError:
         pass
     # The switches it sets (see skins.LAYOUT_SWITCHES), for the ones the page's stylesheet acts on
-    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id)}
+    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id), 'stylesheet': stylesheet}
 
 
 @app.template_global()
@@ -1398,7 +1402,7 @@ def changedetection_app(config=None, datastore_o=None):
 
     @app.route("/static/skinasset/<string:skin_id>/<string:filename>", methods=['GET'])
     def skin_asset(skin_id, filename):
-        """A font or image that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
+        """A font, image or stylesheet that an installed skin declares. What may be asked for is decided in changedetectionio/skins."""
         from flask import make_response
 
         from changedetectionio import skins
