@@ -34,9 +34,15 @@ body.wrapped-tabs {
     li {
       white-space: nowrap;
       color: var(--color-text-tab);
-      border-top-left-radius: 5px;
-      border-top-right-radius: 5px;
+      border-top-left-radius: var(--border-radius-tab);
+      border-top-right-radius: var(--border-radius-tab);
       background-color: var(--color-background-tab);
+      // The outline is drawn inside the tab (left, top, right), so a tab is the size it always was
+      box-shadow: inset 1px 0 0 var(--color-border-tab), inset -1px 0 0 var(--color-border-tab),
+        inset 0 1px 0 var(--color-border-tab), var(--shadow-tab);
+      // Nothing of the shadow under the tab, where the panel is
+      clip-path: inset(-3rem -3rem -1px -3rem);
+      position: relative;
 
       &:not(.active) {
         &:hover {
@@ -51,6 +57,25 @@ body.wrapped-tabs {
         a {
           color: var(--color-text-tab-active);
           font-weight: bold;
+        }
+      }
+
+      &.active {
+        // Its shadow falls on the tabs either side
+        z-index: 1;
+        box-shadow: inset 1px 0 0 var(--color-border-tab), inset -1px 0 0 var(--color-border-tab),
+          inset 0 1px 0 var(--color-border-tab), var(--shadow-tab-active);
+
+        // The open tab is one surface with its panel: it covers the panel's top line along its own width,
+        // the line carries on under the other tabs
+        &::after {
+          content: '';
+          position: absolute;
+          left: 1px;
+          right: 1px;
+          bottom: -1px;
+          height: 1px;
+          background: var(--color-background);
         }
       }
 

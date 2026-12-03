@@ -969,9 +969,10 @@ textarea::placeholder {
     padding: $common-gap*2;
   }
 
-  // Under a row of tabs the panel is the open tab's page: no line between the two
+  // Under a row of tabs the panel's top line stays, the open tab covers its own part of it (_tabs.scss). The
+  // first tab stands on the panel's corner, which is square there
   .tabs ~ .inner {
-    border-top-color: transparent;
+    border-top-left-radius: 0;
   }
 
   #actions {

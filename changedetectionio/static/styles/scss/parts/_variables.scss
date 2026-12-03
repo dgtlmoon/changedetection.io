@@ -142,6 +142,12 @@
   --color-background-tab: rgba(255, 255, 255, 0.2);
   --color-background-tab-hover: rgba(255, 255, 255, 0.5);
   --color-text-tab-active: #222;
+  // A tab's outline (it meets the outline of the panel under it, --color-border-panel), its corners, and a
+  // shadow that falls up and to the sides, never onto the panel
+  --color-border-tab: var(--color-border-panel);
+  --border-radius-tab: 5px;
+  --shadow-tab: 0 0 0 transparent;
+  --shadow-tab-active: var(--shadow-tab);
   // The sub-page switch inside a settings box (.settings-subtabs), on the box's background, not the page gradient
   --color-text-subtab: var(--color-grey-300);
   --color-background-subtabs: rgba(0, 0, 0, 0.06);
