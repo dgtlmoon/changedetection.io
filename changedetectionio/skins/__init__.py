@@ -104,6 +104,12 @@ _VALUE_RE = re.compile(
 _FONT_NAME = r'''(?:[A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*|"[A-Za-z0-9][A-Za-z0-9 _-]*"|'[A-Za-z0-9][A-Za-z0-9 _-]*')'''
 _FONT_LIST_RE = re.compile(rf'^{_FONT_NAME}(?:\s*,\s*{_FONT_NAME}){{0,11}}$')
 _FONT_TOKEN_PREFIX = 'font-family-'
+# What a border-style-* variable may say: one of these words and nothing else
+_BORDER_STYLE_TOKEN_PREFIX = 'border-style-'
+_BORDER_STYLES = ('solid', 'dashed', 'dotted', 'none')
+# And a text-align-* one
+_TEXT_ALIGN_TOKEN_PREFIX = 'text-align-'
+_TEXT_ALIGNS = ('left', 'center', 'right')
 
 # A variable's name without its leading "--". A value is a string or a number here, what it may say is
 # for _VALUE_RE. None is an unquoted "#fff" (a YAML comment), load_skin() says so in words.
@@ -149,6 +155,17 @@ class SkinBrand(BaseModel):
 LAYOUT_SWITCHES = {
     # The watch list's Status column, when the `watchlist_status_column` UI setting is left at "Default"
     'watchlist_status_column': bool,
+    # The actions of a watch list row as plain links that are always shown (the diff or the preview, then
+    # Edit, then recheck as an icon) in place of buttons that appear when the pointer is over the row
+    'watchlist_actions_as_links': bool,
+    # The address of a watch on a line of its own under its title, when the title is not the address already
+    'watchlist_url_under_title': bool,
+    # Group labels, the group filter and the processor badge without their own colours: outlined small capitals
+    'quiet_labels': bool,
+    # The quick "add a watch" form as one wide row: address and group side by side, each under its label
+    'add_watch_wide_form': bool,
+    # A disk icon in a form's Save button
+    'button_icons': bool,
 }
 _LAYOUT_NAME_RE = re.compile(r'^[a-z][a-z0-9_]{0,59}$')
 
@@ -248,6 +265,14 @@ def load_skin(skin_id):
             if name.startswith(_FONT_TOKEN_PREFIX):
                 if len(str(value)) > 300 or not _FONT_LIST_RE.match(str(value).strip()):
                     raise SkinError(f"{where}: '{value}' is not a list of font names")
+                continue
+            if name.startswith(_BORDER_STYLE_TOKEN_PREFIX):
+                if str(value).strip() not in _BORDER_STYLES:
+                    raise SkinError(f"{where}: '{value}' is not one of {', '.join(_BORDER_STYLES)}")
+                continue
+            if name.startswith(_TEXT_ALIGN_TOKEN_PREFIX):
+                if str(value).strip() not in _TEXT_ALIGNS:
+                    raise SkinError(f"{where}: '{value}' is not one of {', '.join(_TEXT_ALIGNS)}")
                 continue
             match = _VALUE_RE.match(str(value).strip()) if len(str(value)) <= 120 else None
             if not match:

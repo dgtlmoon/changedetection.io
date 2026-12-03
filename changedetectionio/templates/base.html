@@ -1,7 +1,12 @@
 <!DOCTYPE html>
 <html lang="{{ get_locale()|replace('_', '-') }}" data-darkmode="{{ get_darkmode_state() }}"
 {%- set active_skin = get_active_skin() -%}
-{%- if active_skin %} data-skin="{{ active_skin.id }}"{% endif %}>
+{%- if active_skin %} data-skin="{{ active_skin.id }}"
+{#- One class for each switch the skin has on (skins.LAYOUT_SWITCHES), what the stylesheet acts on -#}
+{%- set layout_classes = [] -%}
+{%- for name, on in active_skin.layout.items() if on is true -%}{%- set _ = layout_classes.append('layout-' ~ name|replace('_', '-')) -%}{%- endfor -%}
+{%- if layout_classes %} class="{{ layout_classes|join(' ') }}"{% endif -%}
+{%- endif %}>
 
   <head>
     <meta charset="utf-8" >

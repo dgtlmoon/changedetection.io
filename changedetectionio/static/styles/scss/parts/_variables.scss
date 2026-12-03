@@ -22,6 +22,14 @@
   // own until now, said out loud
   --font-size-mono-input: 0.8125rem;
   --body-main-text-size: 0.9rem;
+  // The words of the top menu bar (Running, Alerts on, Settings, LLM ...): one size and weight for all of them
+  --font-size-top-menu: 0.85rem;
+  --font-weight-top-menu: 500;
+  // The column headings of our tables (watch list, groups ...). As they always were unless changed
+  --color-text-table-thead: var(--color-text);
+  --font-size-table-thead: 1em;
+  --font-weight-table-thead: 700;
+  --letter-spacing-table-thead: 0;
   // A setting that is filled in but not in use (switched off, muted, left on the default). Also used from plugins.js
   --opacity-setting-not-in-use: 0.65;
   --color-white: #fff;
@@ -54,6 +62,55 @@
   // definition follows light/dark automatically.
   --page-background-gradient: linear-gradient(130deg, var(--color-background-gradient-first), var(--color-background-gradient-second) 41.07%, var(--color-background-gradient-third) 84.05%);
   --color-background: var(--color-white);
+  // The outline of a panel that sits on the page (the edit and settings forms). None unless a skin whose panels
+  // are close to its page colour sets one
+  --color-border-panel: transparent;
+  // The left rail at rest: part of the page unless a skin gives it its own surface and an edge
+  --color-background-rail: var(--color-background-page);
+  --color-border-rail: transparent;
+  // The line around a box that sits on the page (.box): solid, dashed, dotted or none
+  --border-style-on-page: dashed;
+  // The box around a page's main list (watch list, groups): the same box as any other, unless a skin lets the list stand on the
+  // page by itself (no surface, no line, no padding)
+  --color-background-list-box: var(--color-background-on-page);
+  --color-border-list-box: var(--color-border-on-page);
+  --padding-list-box: 1.1rem;
+  // A dot before the title of a watch with an unread change. No size, so none, unless a skin gives it one
+  --size-unread-dot: 0px;
+  --color-unread-dot: var(--color-menu-accent);
+  // In a row of the watch list: the small icons (pause, mute, open the page) and the 'Checked' time, which a
+  // skin may want quieter than the title and the 'Changed' time beside them
+  --color-watch-table-icon: var(--color-link);
+  --color-watch-table-quiet-text: var(--color-watch-table-row-text);
+  // The text of our tables, and in the watch list the title of each watch: the same as everything else
+  // unless a skin sets its titles apart from the smaller text around them
+  --font-size-table: var(--body-main-text-size);
+  --font-family-watch-title: var(--font-family-base);
+  --font-size-watch-title: 1em;
+  --letter-spacing-watch-title: 0;
+  // The height of a line of the title: what the text around it has, unless a larger title wants its lines closer
+  --line-height-watch-title: 1.5;
+  // The words of the Status column's pill
+  --font-size-watch-state: 0.8rem;
+  --font-weight-watch-state: 600;
+  // A watch with an unread change: its row in bold
+  --font-weight-watch-unviewed: 700;
+  // Space above and under the text of a table row, and where the 'Web page' heading of the watch list sits
+  --padding-block-table-row: 0.55rem;
+  --text-align-watch-title-heading: center;
+  // The messages that slide in after an action (toasts): their surface, and the colour of each kind's stripe and icon
+  --color-background-toast: var(--color-background);
+  --color-toast-success: #10b981;
+  --color-toast-error: #ef4444;
+  --color-toast-warning: #f59e0b;
+  --color-toast-info: #3b82f6;
+  // Ticked checkboxes and radio buttons, sliders and progress bars: the browser's own colour unless a skin sets one
+  --color-accent-input: auto;
+  // Between the letters of all text
+  --letter-spacing-base: 0;
+  // Around the words of a button, what pure-min.css has
+  --padding-block-button: 0.5em;
+  --padding-inline-button: 1em;
   // Anything that sits straight on the page background (the gradient), not on a panel, table or input:
   // the collapsed sidebar, the logo, the queue page, the dashed boxes. White in both modes here, as the
   // gradient is dark in both - a skin with a light page sets these for its light mode.
@@ -105,6 +162,8 @@
   --color-text-button-warning: var(--color-white);
   --color-background-button-secondary: rgb(66, 184, 221);
   --color-background-button-cancel: rgb(200, 200, 200);
+  // Its words, on that grey in both modes (what pure-min.css gives a plain button)
+  --color-text-button-cancel: rgba(0, 0, 0, 0.8);
   --color-text-button: var(--color-white);
   --color-background-button-tag: rgb(99, 99, 99);
   --color-background-snapshot-age: #dfdfdf;
@@ -193,6 +252,7 @@
   --color-table-stripe: var(--color-grey-325);
   --color-background-checkbox-operations: rgba(50, 50, 50, 0.7);
   --watchlist-row-selected: #1e3a5f; // darker blue highlight for selected rows in dark mode
+  --color-background-toast: var(--color-grey-300);
   --watchlist-row-hover: #2a2a2a;     // subtle grey highlight on row hover (dark mode)
 
   --color-background: var(--color-grey-300);

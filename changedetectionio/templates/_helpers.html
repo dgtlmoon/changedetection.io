@@ -119,7 +119,12 @@
 
 
 {% macro render_button(field) %}
+  {#- A skin's `layout.button_icons`: the same submit, as a <button> so it can hold an icon -#}
+  {%- if skin_layout_on('button_icons') %}
+  <button type="submit" id="{{ field.id }}" name="{{ field.name }}" value="{{ field.label.text }}" class="{{ (field.render_kw or {}).get('class', '') }} has-btn-icon"><i data-feather="save"></i>{{ field.label.text }}</button>
+  {%- else %}
   {{ field(**kwargs)|safe }}
+  {%- endif %}
 {% endmacro %}
 
 {% macro render_fieldlist_with_inline_errors(fieldlist) %}

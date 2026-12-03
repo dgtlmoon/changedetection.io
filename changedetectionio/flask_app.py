@@ -302,6 +302,20 @@ def watchlist_status_column():
 
 
 @app.template_global()
+def skin_layout_on(name):
+    """Whether the selected skin switches `name` on (skins.LAYOUT_SWITCHES). False without a skin.
+
+    For the switches that change what a template renders. Asked by the watch list row too, which is also
+    rendered on its own for the realtime updates.
+    """
+    ui = datastore.data['settings']['application'].get('ui', {})
+    if not ui.get('skin'):
+        return False
+    from changedetectionio import skins
+    return skins.skin_layout(ui['skin']).get(name) is True
+
+
+@app.template_global()
 def get_darkmode_state():
     # No cookie means the user never toggled the theme - 'auto' lets the CSS follow
     # the device's prefers-color-scheme. The cookie, once set, always wins.
@@ -492,7 +506,8 @@ def get_active_skin():
             brand = dict(declared, title=declared.get('name') or skin['name'])
     except skins.SkinError:
         pass
-    return {'id': skin_id, 'etag': etag, 'brand': brand}
+    # The switches it sets (see skins.LAYOUT_SWITCHES), for the ones the page's stylesheet acts on
+    return {'id': skin_id, 'etag': etag, 'brand': brand, 'layout': skins.skin_layout(skin_id)}
 
 
 @app.template_global()

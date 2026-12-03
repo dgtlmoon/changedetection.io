@@ -41,6 +41,25 @@ $title-col-stack-breakpoint: 1200px;
   vertical-align: middle;
 }
 
+.watch-table {
+  .watch-controls a,
+  // Only at rest: paused and muted keep the colour that says so
+  .watch-controls .bare-btn.state-off,
+  a.external {
+    color: var(--color-watch-table-icon);
+  }
+  // A skin's layout.watchlist_url_under_title
+  .watch-url {
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+    color: var(--color-watch-table-quiet-text);
+    word-break: break-all;
+  }
+  tbody td.last-checked {
+    color: var(--color-watch-table-quiet-text);
+  }
+}
+
 
 /* table related */
 #stats_row {
@@ -115,7 +134,7 @@ body.select-all-banner-shown #checkbox-operations {
 // Watch-list-specific styling layered on top of the shared .cdio-table base.
 .watch-table {
   td,th {
-    padding-block: $common-gap; /* top/bottom*/
+    padding-block: var(--padding-block-table-row); /* top/bottom*/
     padding-inline: $common-gap/2; /*side to side */
     &:first-child {
       padding-left: 1rem;
@@ -139,11 +158,22 @@ body.select-all-banner-shown #checkbox-operations {
   }
 
   #th-webpage {
-    text-align: center;
+    text-align: var(--text-align-watch-title-heading);
   }
   tbody tr {
     &.unviewed {
-      font-weight: bold;
+      font-weight: var(--font-weight-watch-unviewed);
+      // Nothing at all at the default size of 0
+      .watch-title::before {
+        content: '';
+        display: inline-block;
+        width: var(--size-unread-dot);
+        height: var(--size-unread-dot);
+        margin-right: var(--size-unread-dot);
+        border-radius: 50%;
+        background: var(--color-unread-dot);
+        vertical-align: middle;
+      }
     }
 
     /*
@@ -186,6 +216,13 @@ body.select-all-banner-shown #checkbox-operations {
       display: inline-flex;
       align-items: center;
       gap: .25rem;
+      font-family: var(--font-family-watch-title);
+      font-size: var(--font-size-watch-title);
+      letter-spacing: var(--letter-spacing-watch-title);
+      line-height: var(--line-height-watch-title);
+      // A title breaks between its words; only a word too long for the cell (an address) breaks inside
+      word-break: normal;
+      overflow-wrap: anywhere;
 
       > * {
         display: inline-flex;
@@ -733,8 +770,8 @@ body.blueprint-watchlist {
   gap: 0.4em;
   padding: 0.2em 0.65em;
   border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--font-size-watch-state);
+  font-weight: var(--font-weight-watch-state);
   line-height: 1.4;
   color: var(--watch-state-color, var(--color-text));
   background: color-mix(in srgb, var(--watch-state-color, var(--color-text)) 14%, transparent);
@@ -774,5 +811,183 @@ body.blueprint-watchlist {
   }
   .watch-table tr.#{$row-class} .watch-state--#{$state} {
     display: inline-flex;
+  }
+}
+
+// A skin's `layout.watchlist_actions_as_links`: the row's actions as plain links that are always there, the diff
+// (or the preview) first, then Edit, then recheck as an icon. Only how they look and their order: the same
+// elements, so everything that acts on them (queued state, AI summary, new-tab setting) is untouched.
+html.layout-watchlist-actions-as-links .watch-table td.buttons {
+  font-size: inherit;
+
+  > div {
+    gap: 14px;
+
+    > * {
+      opacity: 1;
+      order: 1;
+    }
+  }
+
+  .cdio-btn {
+    height: auto;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-watch-table-row-text);
+    font-size: inherit;
+    font-weight: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+
+    &:hover {
+      border-color: transparent;
+      background: transparent;
+      color: var(--color-link);
+    }
+  }
+
+  .history-link,
+  .preview-link {
+    order: 0;
+  }
+
+  .edit-link {
+    color: var(--color-watch-table-quiet-text);
+  }
+
+  .recheck {
+    order: 2;
+    text-decoration: none;
+
+    .btn-label {
+      // Still read out, as .visually-hidden in styles.scss
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    svg {
+      width: 17px;
+      height: 17px;
+    }
+  }
+}
+
+// A skin's `layout.quiet_labels`: the group labels of a row, the processor badge and the group filter above the
+// list lose their own colours for one outlined look. !important because each carries its colours in its style.
+html.layout-quiet-labels {
+  .watch-table .watch-tag-list,
+  .watch-table .processor-badge {
+    background: transparent !important;
+    color: var(--color-watch-table-quiet-text) !important;
+    border: 1px solid var(--color-border-table-cell);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-family: var(--font-family-base);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  // These sit on the page, so the page's colours: the open one is the page turned inside out
+  #watch-list-form .button-tag {
+    background: transparent !important;
+    color: var(--color-text-on-page) !important;
+    border: 1px solid var(--color-border-on-page);
+    border-radius: 999px;
+    padding: 0.55em 1.15em;
+    font-size: 0.875rem;
+    font-weight: inherit;
+    text-shadow: none;
+
+    &.active {
+      background: var(--color-text-on-page) !important;
+      border-color: var(--color-text-on-page);
+      color: var(--color-background-page) !important;
+    }
+  }
+}
+
+// A skin's `layout.add_watch_wide_form`: the quick add form as one wide row, the address and the group side by
+// side with their labels above them and the button at the end. The same elements, placed on a grid.
+@media only screen and (min-width: 760px) {
+  html.layout-add-watch-wide-form body.blueprint-watchlist {
+    // The form and the list under it share one width, and keep it on a very wide screen
+    #add-watch-ui,
+    #watch-list-box {
+      display: block;
+      width: 100%;
+      max-width: 1320px;
+      box-sizing: border-box;
+    }
+
+    #new-watch-form {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) auto;
+      column-gap: 14px;
+      row-gap: 6px;
+      align-items: end;
+      padding: 20px 22px;
+      min-width: 0;
+    }
+
+    // Over the rules that lay each of the two out as a row of its own
+    #add-watch-url-row,
+    #quick-watch-group {
+      display: contents !important;
+    }
+
+    label[for="url"],
+    #quick-watch-group > label {
+      grid-row: 1;
+      margin: 0;
+      // The box's own text colour, the form sits on the page
+      color: inherit;
+      font-size: 0.6875rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+
+      strong {
+        font-weight: 500;
+      }
+    }
+
+    label[for="url"],
+    #url {
+      grid-column: 1;
+    }
+
+    #url {
+      grid-row: 2;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      font-family: var(--font-family-mono);
+    }
+
+    #quick-watch-group > label,
+    #quick-watch-group .tag-chips-field {
+      grid-column: 2;
+    }
+
+    #quick-watch-group .tag-chips-field {
+      grid-row: 2;
+    }
+
+    #add-watch-go {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    #quick-watch-llm-intent,
+    #quick-watch-processor-type {
+      grid-column: 1 / -1;
+    }
   }
 }

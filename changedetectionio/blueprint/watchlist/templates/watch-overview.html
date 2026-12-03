@@ -179,7 +179,7 @@ window.watchOverviewI18n = {
     </form>
 </div>
 
-<div class="box">
+<div class="box list-box" id="watch-list-box">
     <form class="pure-form" action="{{ url_for('ui.form_watch_list_checkbox_operations') }}" method="POST" id="watch-list-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" >
     <input type="hidden" id="op_extradata" name="op_extradata" value="" >

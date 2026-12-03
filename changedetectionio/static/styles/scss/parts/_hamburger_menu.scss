@@ -31,7 +31,8 @@
     display: block;
     height: 3px;
     width: 100%;
-    background: var(--color-white);
+    // On the page like the rest of the top menu, so its colour (white unless a skin's page is light)
+    background: var(--color-text-menu-heading);
     border-radius: 2px;
     // No overshoot: it settles, it does not bounce
     transition: all 0.2s ease-out;

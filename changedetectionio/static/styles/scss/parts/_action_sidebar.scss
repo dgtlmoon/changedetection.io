@@ -18,8 +18,10 @@ $action-icon-inset: ($action-sidebar-width-collapsed - $action-icon-width) * 0.5
 // inner item-list block captures hover. Empty area is pointer-events:none so
 // the top header stays clickable behind it.
 .action-sidebar-inner {
-  background-color: var(--color-background-page); // fallback under the gradient
+  background-color: var(--color-background-rail); // the page's own colour unless a skin sets another
   background-attachment: fixed, fixed;
+  // An edge without a pixel of width: the rail's size is what the page's layout is built on
+  box-shadow: inset -1px 0 0 var(--color-border-rail);
 }
 
 .action-sidebar {
