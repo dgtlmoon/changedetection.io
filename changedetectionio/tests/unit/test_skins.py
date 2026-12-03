@@ -21,7 +21,13 @@ def write_skin(datastore_path, skin_id, body):
 MINIMAL = 'id: mine\nname: Mine\nskin_format: 1\n'
 
 
-def test_no_skin_ships_with_the_app():
+def test_the_app_is_its_own_first_skins_plugin():
+    """The datastore's skins folder is offered by the app's own register_skins, ahead of any package's."""
+    from changedetectionio.pluggy_interface import get_plugin_skin_directories, plugin_manager
+
+    assert get_plugin_skin_directories('/some/datastore')[0] == os.path.join('/some/datastore', 'skins')
+    assert plugin_manager.get_name(skins) == 'builtin_skins'
+    # No datastore, no skins: none ships with the app
     assert skins.available_skins(None) == []
 
 

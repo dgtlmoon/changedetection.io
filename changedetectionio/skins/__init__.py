@@ -16,9 +16,10 @@ refused (and the whole skin with it) rather than passed through to the browser.
     dark:                  # dark mode only
       color-background-page: "#14130e"
 
-No skin ships with the app. They come from `<datastore>/skins/`, and from installed packages
-that point at a directory of them with the `register_skins` plugin hook. A file in the datastore
-with the same id as a package's takes its place.
+Every skin comes from a plugin that points at a directory of them with the `register_skins`
+hook. The app is the first such plugin: register_skins() at the end of this file offers
+`<datastore>/skins/`, exactly as a package from PyPI offers its own directory. It goes first, so a
+file in the datastore with the same id as a package's takes its place.
 
 PyYAML and jsonschema are imported inside the functions: with no skin selected (the default)
 nothing here costs an install any memory.
@@ -26,6 +27,8 @@ nothing here costs an install any memory.
 
 import os
 import re
+
+from changedetectionio.plugin_api import hookimpl
 
 _APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIN_FORMAT = 1
@@ -78,13 +81,10 @@ class SkinError(ValueError):
 
 
 def _skins_dirs(datastore_path):
-    # The datastore's own first, so it wins over a package's skin of the same id
+    # In the order the plugins answered, ours (the datastore's own skins) first
     from changedetectionio.pluggy_interface import get_plugin_skin_directories
 
-    dirs = []
-    if datastore_path:
-        dirs.append(os.path.join(datastore_path, 'skins'))
-    return dirs + get_plugin_skin_directories()
+    return get_plugin_skin_directories(datastore_path)
 
 
 def skin_path(skin_id, datastore_path):
@@ -200,3 +200,13 @@ def available_skins(datastore_path):
                 found.pop(skin_id, None)
                 logger.warning(f"Skin left out of the list - {e}")
     return sorted(found.items(), key=lambda item: item[1].lower())
+
+
+@hookimpl(tryfirst=True)
+def register_skins(datastore_path):
+    """The datastore's own skins folder, offered through the same hook as everyone else's.
+
+    Registered as 'builtin_skins' (see pluggy_interface.get_plugin_skin_directories). tryfirst, so
+    a skin dropped into the datastore wins over a package's skin of the same id.
+    """
+    return os.path.join(datastore_path, 'skins') if datastore_path else None

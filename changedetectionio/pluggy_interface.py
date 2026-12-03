@@ -411,7 +411,7 @@ class ChangeDetectionSpec:
         pass
 
     @hookspec
-    def register_skins():
+    def register_skins(datastore_path):
         """Return the absolute path of a directory of skin files (`<id>.yml`), a list of them, or None. Plugin API 0.9.0+.
 
         A skin is a YAML file of colours and sizes for the app's own CSS variables, see
@@ -423,6 +423,12 @@ class ChangeDetectionSpec:
             @hookimpl
             def register_skins():
                 return os.path.join(os.path.dirname(__file__), 'skins')
+
+        The app's own implementation (changedetectionio/skins) answers first, with the `skins`
+        folder of the datastore.
+
+        Args:
+            datastore_path: The data directory, leave it out of your signature if you don't need it
         """
         pass
 
@@ -955,10 +961,15 @@ def register_plugin_blueprints(app, datastore):
     return registered
 
 
-def get_plugin_skin_directories():
-    """Every directory of skin files that a plugin registered (register_skins), in plugin order."""
+def get_plugin_skin_directories(datastore_path):
+    """Every directory of skin files that a plugin registered (register_skins), the app's own first."""
+    from changedetectionio import skins
+    if not plugin_manager.is_registered(skins):
+        # 'builtin_' names are hidden from the active plugins list, see get_active_plugins()
+        plugin_manager.register(skins, 'builtin_skins')
+
     directories = []
-    for result in plugin_manager.hook.register_skins():
+    for result in plugin_manager.hook.register_skins(datastore_path=datastore_path):
         for path in (result if isinstance(result, (list, tuple)) else [result]):
             if path and isinstance(path, str) and path not in directories:
                 directories.append(path)
