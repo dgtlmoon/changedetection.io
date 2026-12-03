@@ -2369,12 +2369,8 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid ""
-"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
-"the data directory."
-msgstr ""
-"Arayüzün renkleri ve boyutları. Görünümler, yüklü eklentilerden ve veri dizinindeki \"skins\" klasöründe bulunan YAML"
-" dosyalarından gelir."
+msgid "From the skins folder in your data store or from plugins."
+msgstr "Veri deponuzdaki skins klasöründen veya eklentilerden."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"

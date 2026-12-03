@@ -2296,10 +2296,8 @@ msgid ""
 msgstr "“折叠图标栏”让左侧导航保持窄小，鼠标悬停时显示标签；“始终展开”则让标签一直可见。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid ""
-"Colors and sizes of the interface. Skins come from installed plugins and from YAML files in the \"skins\" folder of "
-"the data directory."
-msgstr "界面的颜色和尺寸。皮肤来自已安装的插件，以及数据目录中“skins”文件夹里的 YAML 文件。"
+msgid "From the skins folder in your data store or from plugins."
+msgstr "来自数据目录中的 skins 文件夹或插件。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
