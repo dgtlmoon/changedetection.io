@@ -232,7 +232,10 @@
         // out from the line instead of blending into it.
         pts.forEach(p => {
             svg.appendChild(el('circle', {
-                class: 'rg-dot', cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 4.5, fill: stockColor(p.d.in_stock)
+                // The class is what the stylesheet colours by (a skin's colours); the fill is the same colour for where
+                // the SVG is used without the stylesheet
+                class: 'rg-dot' + (p.d.in_stock === true ? ' in' : p.d.in_stock === false ? ' out' : ''),
+                cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 4.5, fill: stockColor(p.d.in_stock)
             }));
         });
 

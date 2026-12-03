@@ -27,8 +27,8 @@
   font-weight: 600;
   white-space: nowrap;
 
-  &.in-stock { background: rgba(31, 164, 99, 0.15); color: #1fa463; }
-  &.out-of-stock { background: rgba(231, 76, 60, 0.15); color: #e74c3c; }
+  &.in-stock { background: color-mix(in srgb, var(--color-stock-in) 15%, transparent); color: var(--color-stock-in); }
+  &.out-of-stock { background: color-mix(in srgb, var(--color-stock-out) 15%, transparent); color: var(--color-stock-out); }
 }
 
 // Diff page: tab content sits in a white box connected to the tabs, exactly like #diff-ui on
@@ -74,6 +74,9 @@
   .rg-line { stroke: currentColor; opacity: 0.55; }
   // Surface-coloured ring so the bigger stock dots sit clearly on top of the line.
   .rg-dot { stroke: var(--color-background, #fff); stroke-width: 1.5; }
+  // The dot's own state, set as a class by restock-price-graph.js (a rule here wins over the fill it also sets)
+  .rg-dot.in { fill: var(--color-stock-in); }
+  .rg-dot.out { fill: var(--color-stock-out); }
 
   .rg-legend {
     display: flex;
@@ -85,8 +88,8 @@
 
     .rg-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
     .rg-legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-    .rg-legend-dot.in { background: #1fa463; }
-    .rg-legend-dot.out { background: #e74c3c; }
+    .rg-legend-dot.in { background: var(--color-stock-in); }
+    .rg-legend-dot.out { background: var(--color-stock-out); }
   }
 
   // Header row above the graph: status pill (left) and summary stats (right) on one line.
@@ -107,7 +110,7 @@
   }
 
   // Analyser overlays: typical-range band + dashed average line.
-  .rg-band { fill: rgba(120, 130, 150, 0.14); }
+  .rg-band { fill: var(--color-price-graph-band); }
   .rg-avg-line { stroke: var(--color-text, #555); opacity: 0.45; stroke-width: 1; }
   .rg-avg-text { opacity: 0.5; }
 }
@@ -124,9 +127,9 @@
   .rg-status-label { font-weight: 700; }
   .rg-status-sub { font-size: 0.78rem; opacity: 0.8; }
 
-  &.rg-status-low { background: rgba(31, 164, 99, 0.16); color: #1fa463; }
-  &.rg-status-typical { background: rgba(120, 130, 150, 0.16); color: var(--color-text, #555); }
-  &.rg-status-high { background: rgba(231, 76, 60, 0.16); color: #e74c3c; }
+  &.rg-status-low { background: color-mix(in srgb, var(--color-stock-in) 16%, transparent); color: var(--color-stock-in); }
+  &.rg-status-typical { background: var(--color-price-graph-band); color: var(--color-text, #555); }
+  &.rg-status-high { background: color-mix(in srgb, var(--color-stock-out) 16%, transparent); color: var(--color-stock-out); }
 }
 
 .rg-tooltip {
@@ -174,21 +177,13 @@ html[data-ai-mode="true"] body.llm-configured tr.processor-restock_diff {
     white-space: normal !important;
     word-break: break-word;
     padding: 0.6rem 1rem 0.8rem 1.4rem !important;
-    background: linear-gradient(135deg, #e6fbf0, #e8f6ff) !important;
-    border-top: 1px solid #9fe3c2 !important;
-    border-left: 3px solid #1fa463 !important;
-    color: #06281a !important;
+    background: linear-gradient(135deg, var(--color-background-restock-inline-first), var(--color-background-restock-inline-second)) !important;
+    border-top: 1px solid var(--color-border-restock-inline) !important;
+    border-left: 3px solid var(--color-stock-in) !important;
+    color: var(--color-text-restock-inline) !important;
     line-height: 1.5;
   }
 
-  td {
-    @include dark-mode {
-      background: linear-gradient(135deg, #0c2a1c, #0d2230) !important;
-      border-top: 1px solid #1f5e40 !important;
-      border-left-color: #1fa463 !important;
-      color: #d6ffe9 !important;
-    }
-  }
 
   .restock-inline-graph {
     width: 100%;

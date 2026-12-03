@@ -21,6 +21,11 @@
   // Monospace text areas (filters, headers, notification body ...). 13px, what browsers gave "monospace" on its
   // own until now, said out loud
   --font-size-mono-input: 0.8125rem;
+  // Web addresses, where one is shown or typed as such: a watch's address in the list, the address field of a
+  // watch, the list of addresses to import. The narrower monospace fonts of each system first, the plain
+  // `monospace` of some is very wide
+  --font-family-url: ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace;
+  --letter-spacing-url: -0.02em;
   --body-main-text-size: 0.9rem;
   // The words of the top menu bar (Running, Alerts on, Settings, LLM ...): one size and weight for all of them
   --font-size-top-menu: 0.85rem;
@@ -86,8 +91,7 @@
   --color-watch-table-url: var(--color-text-input-description);
   // A watch with no title shows its address in the title's place: in the font of addresses and code, a
   // little smaller as a monospace font runs wide
-  // (the narrower monospace fonts of each system first, the plain `monospace` of some is very wide)
-  --font-family-watch-title-url: ui-monospace, SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace;
+  --font-family-watch-title-url: var(--font-family-url);
   --font-scale-watch-title-url: 0.85;
   --letter-spacing-watch-title-url: -0.03em;
   // The text of our tables, and in the watch list the title of each watch: the same as everything else
@@ -112,6 +116,15 @@
   --color-toast-error: #ef4444;
   --color-toast-warning: #f59e0b;
   --color-toast-info: #3b82f6;
+  // Price and stock history (the graph, its badges and the list row it opens in): in stock and out of stock,
+  // the band of the usual price range, and the row's own surface (a gradient of two colours), line and text
+  --color-stock-in: #1fa463;
+  --color-stock-out: #e74c3c;
+  --color-price-graph-band: rgba(120, 130, 150, 0.15);
+  --color-background-restock-inline-first: #e6fbf0;
+  --color-background-restock-inline-second: #e8f6ff;
+  --color-border-restock-inline: #9fe3c2;
+  --color-text-restock-inline: #06281a;
   // Ticked checkboxes and radio buttons, sliders and progress bars: the browser's own colour unless a skin sets one
   --color-accent-input: auto;
   // Between the letters of all text
@@ -261,6 +274,10 @@
   --color-background-checkbox-operations: rgba(50, 50, 50, 0.7);
   --watchlist-row-selected: #1e3a5f; // darker blue highlight for selected rows in dark mode
   --color-background-toast: var(--color-grey-300);
+  --color-background-restock-inline-first: #0c2a1c;
+  --color-background-restock-inline-second: #0d2230;
+  --color-border-restock-inline: #1f5e40;
+  --color-text-restock-inline: #d6ffe9;
   --watchlist-row-hover: #2a2a2a;     // subtle grey highlight on row hover (dark mode)
 
   --color-background: var(--color-grey-300);

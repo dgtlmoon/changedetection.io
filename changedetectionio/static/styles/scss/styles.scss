@@ -729,6 +729,15 @@ footer {
   }
 }
 
+// Where a web address is typed: the address of a watch (its edit page, the quick add form) and the list of
+// addresses to import. In the font of addresses, so a typo in one is easier to see
+input[type="text"][name="url"],
+input[type="url"][name="url"],
+.monospaced-textarea textarea[name="urls"] {
+  font-family: var(--font-family-url);
+  letter-spacing: var(--letter-spacing-url);
+}
+
 .monospaced-textarea {
   textarea {
     width: 100%;

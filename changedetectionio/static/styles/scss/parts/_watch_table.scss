@@ -59,7 +59,7 @@ $title-col-stack-breakpoint: 1200px;
   }
   // The address of a watch under its title: small, monospace and quieter than the title
   .watch-url {
-    font-family: var(--font-family-mono);
+    font-family: var(--font-family-url);
     font-size: 0.75rem;
     color: var(--color-watch-table-url);
     word-break: break-all;
