@@ -6282,7 +6282,7 @@ msgstr "Udostępnij ten link:"
 msgid "Real-time updates offline"
 msgstr "Aktualizacje w czasie rzeczywistym w trybie offline"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Wybierz język"
 

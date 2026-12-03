@@ -6153,7 +6153,7 @@ msgstr ""
 msgid "Real-time updates offline"
 msgstr "Gerçek zamanlı güncellemeler çevrimdışı"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Dil Seçin"
 

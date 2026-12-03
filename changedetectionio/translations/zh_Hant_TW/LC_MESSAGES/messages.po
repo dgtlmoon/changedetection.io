@@ -6057,7 +6057,7 @@ msgstr "分享此連結："
 msgid "Real-time updates offline"
 msgstr "離線即時更新"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "選擇語言"
 
