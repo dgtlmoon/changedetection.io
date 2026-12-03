@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """The watch list's Status column (`watchlist_status_column` UI setting): off unless switched on."""
 
+import re
+
 from flask import url_for
 
 from changedetectionio.realtime.socket_server import render_watch_list_row
@@ -48,7 +50,9 @@ def test_status_column_on(client, live_server, measure_memory_usage):
 
         # The classes that choose the state are the row's own
         datastore.data['watching'][uuid]['paused'] = True
-        assert 'class="processor-text_json_diff paused' in client.get(url_for("watchlist.index")).data.decode().replace('  ', ' ')
+        page = client.get(url_for("watchlist.index")).data.decode()
+        row_classes = re.search(rf'<tr id="{uuid}"[^>]*class="([^"]*)"', page).group(1).split()
+        assert 'paused' in row_classes
     finally:
         datastore.data['settings']['application']['ui']['watchlist_status_column'] = ''
 
