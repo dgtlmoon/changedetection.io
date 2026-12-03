@@ -4689,7 +4689,7 @@ msgstr "Off"
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #: changedetectionio/forms.py
 msgid "Default"
-msgstr ""
+msgstr "Predefinito"
 
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"

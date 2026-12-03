@@ -4726,7 +4726,7 @@ msgstr "Kapalı"
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #: changedetectionio/forms.py
 msgid "Default"
-msgstr ""
+msgstr "Varsayılan"
 
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
