@@ -79,6 +79,35 @@
         </form>
   {%- endif %}
 
+{%- elif step == 'theme' %}
+        <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="setup-eyebrow">{{ _('Appearance') }}</p>
+          <h1 id="setup-heading">{{ _('Choose a theme') }}</h1>
+          <p class="setup-lead">{{ _('Change it at any time in Settings.') }}</p>
+
+          <div class="setup-themes" role="radiogroup" aria-labelledby="setup-heading">
+            {%- for theme in theme_choices %}
+            <label class="setup-theme">
+              <input type="radio" name="skin" value="{{ theme.id }}" {% if theme.id == selected_skin %}checked{% endif %}>
+              <span class="setup-theme-picture">
+                {%- if theme.screenshot %}
+                <img src="{{ theme.screenshot }}" alt="" width="640" height="400" loading="lazy">
+                {%- else %}
+                <span class="setup-theme-nopicture" aria-hidden="true">{{ theme.name[:1] }}</span>
+                {%- endif %}
+              </span>
+              <span class="setup-theme-name">{{ theme.name }}</span>
+            </label>
+            {%- endfor %}
+          </div>
+
+          <div class="setup-actions">
+            <button type="submit" class="pure-button pure-button-primary setup-primary">{{ _('Next') }}</button>
+          </div>
+          <p class="setup-footnote">{{ _('<a href="%(url)s">Find more themes</a>.', url='https://changedetection.io/themes')|safe }}</p>
+        </form>
+
 {%- elif step == 'timezone' %}
         <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

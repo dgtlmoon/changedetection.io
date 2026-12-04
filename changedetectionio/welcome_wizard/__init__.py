@@ -1,6 +1,8 @@
 """First-run setup: a few small pages a brand-new install goes through before anything else.
 
-    welcome -> password -> timezone -> done
+    welcome -> password -> theme -> timezone -> done
+
+(theme only when a skin is installed to choose from, see changedetectionio/skins)
 
 Only a datastore that was created by this version or later starts it (store.init_fresh_install() sets
 settings.application.welcome_wizard_pending); an install that has no such key was set up long ago and never
@@ -68,7 +70,27 @@ def construct_blueprint(datastore):
         names = ['welcome']
         if not password_from_environment():
             names.append('password')
+        # Something to choose between: the default look alone is not a choice
+        if theme_choices(with_pictures=False):
+            names.append('theme')
         return names + ['timezone', 'done']
+
+    def theme_choices(with_pictures=True):
+        """The installed skins as [{'id', 'name', 'screenshot'}], the default look first ('' is its id, as in
+        Settings). Empty when no skin is installed. screenshot is the address of the skin's picture, or None."""
+        from changedetectionio import skins
+        installed = skins.available_skins()
+        if not installed:
+            return []
+        choices = []
+        for skin_id, name in [(skins.DEFAULT_SKIN_ID, gettext('Default'))] + installed:
+            picture = skins.skin_screenshot(skin_id) if with_pictures else None
+            choices.append({
+                'id': '' if skin_id == skins.DEFAULT_SKIN_ID else skin_id,
+                'name': name,
+                'screenshot': url_for('skin_asset', skin_id=skin_id, filename=picture['file'], v=picture['etag']) if picture else None,
+            })
+        return choices
 
     def password_is_set():
         return bool(datastore.data['settings']['application'].get('password')) or password_from_environment()
@@ -145,6 +167,20 @@ def construct_blueprint(datastore):
                           generated_length=GENERATED_LENGTH,
                           password_min_length=PASSWORD_MIN_LENGTH,
                           password_pattern=PASSWORD_HTML_PATTERN)
+
+        if step == 'theme':
+            choices = theme_choices()
+            ui = datastore.data['settings']['application'].setdefault('ui', {})
+            if request.method == 'POST':
+                chosen = request.form.get('skin', '')
+                # Only ever one of those offered
+                if chosen in [c['id'] for c in choices]:
+                    ui['skin'] = chosen
+                    datastore.commit()
+                    # A skin this browser was only looking at (?skin=) is not kept over the one just chosen
+                    session.pop('skin', None)
+                return redirect(url_of(following))
+            return render(step, theme_choices=choices, selected_skin=ui.get('skin') or '')
 
         if step == 'timezone':
             from zoneinfo import available_timezones

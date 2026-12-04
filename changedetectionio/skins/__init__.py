@@ -40,6 +40,11 @@ And its own branding, for an install that goes by another name. The images (.svg
       logo_small: mark.svg      # the minimized sidebar
       favicon: favicon.png      # the browser tab
 
+A picture of the app in the skin, for where a skin is chosen from pictures (the welcome pages of a new
+install). An image in the same folder, 16:10 (640x400 is plenty):
+
+    screenshot: screenshot.png
+
 Only a declared file is ever served (skin_asset_path), see the checks there. Images are only
 ever shown with <img>, and are sent with a sandboxing Content-Security-Policy: an SVG is a
 document that can carry script, this way it never runs, not even when its address is opened.
@@ -211,6 +216,8 @@ class SkinFile(BaseModel):
     dark: _Tokens = Field(default_factory=dict, max_length=500)
     fonts: List[SkinFont] = Field(default_factory=list, max_length=24)
     brand: Optional[SkinBrand] = None
+    # A picture of the app in this skin, in the skin's folder
+    screenshot: _Image = None
     # A stylesheet of its own, in the skin's folder. Only from a package, see load_skin() and check_stylesheet()
     stylesheet: Optional[Annotated[str, Field(pattern=STYLESHEET_FILE_RE.pattern)]] = None
     # Checked in load_skin(), where a switch this version does not know is dropped instead of refused
@@ -426,6 +433,17 @@ def skin_asset_etag(skin_id, filename):
     return f'{skin_id}-{st.st_mtime_ns:x}-{st.st_size:x}'
 
 
+def skin_screenshot(skin_id):
+    """{'file', 'etag'} of the picture a skin declares (`screenshot:`), None when it has none, the file is not
+    there, or the skin does not pass its checks. The default look's own (id 'default') is asked for the same way."""
+    try:
+        filename = load_skin(skin_id).get('screenshot')
+    except SkinError:
+        return None
+    etag = skin_asset_etag(skin_id, filename) if filename else None
+    return {'file': filename, 'etag': etag} if etag else None
+
+
 def skin_asset_path(skin_id, filename):
     """(directory, filename, mimetype) of a font, image or stylesheet the skin declares, or raises SkinError.
 
@@ -442,6 +460,8 @@ def skin_asset_path(skin_id, filename):
     declared.update(v for k, v in (skin.get('brand') or {}).items() if k not in ('name', 'short_name') and v)
     if skin.get('stylesheet'):
         declared.add(skin['stylesheet'])
+    if skin.get('screenshot'):
+        declared.add(skin['screenshot'])
     if filename not in declared:
         raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts, images or its stylesheet")
     if filename.endswith('.css'):

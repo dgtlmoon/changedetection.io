@@ -240,6 +240,92 @@ body.welcome-wizard {
     }
   }
 
+  // ---- The theme step: a picture of the app in each skin, one of them chosen ----
+  .setup-themes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    // Many skins: the list scrolls, the card stays a card
+    max-height: 21rem;
+    overflow-y: auto;
+    // Room for the chosen one's ring, which the scrolling would cut off
+    padding: 4px;
+    margin: 0 -4px;
+  }
+
+  .setup-theme {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    cursor: pointer;
+
+    // The picture is the radio button
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  .setup-theme-picture {
+    display: block;
+    aspect-ratio: 16 / 10;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--setup-line);
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    transition: box-shadow 0.2s, transform 0.2s var(--setup-ease), border-color 0.2s;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+    }
+  }
+
+  // A skin that brings no picture: its initial
+  .setup-theme-nopicture {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-family-heading);
+    font-size: 2.4rem;
+    font-weight: 700;
+    opacity: 0.35;
+  }
+
+  .setup-theme-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .setup-theme:hover .setup-theme-picture {
+    transform: translateY(-2px);
+  }
+
+  .setup-theme input:checked + .setup-theme-picture {
+    border-color: var(--setup-accent);
+    box-shadow: 0 0 0 3px var(--setup-accent);
+  }
+
+  .setup-theme input:focus-visible + .setup-theme-picture {
+    box-shadow: 0 0 0 3px var(--setup-accent), 0 0 0 6px color-mix(in srgb, var(--setup-accent) 35%, transparent);
+  }
+
+  .setup-theme input:checked ~ .setup-theme-name {
+    color: var(--setup-accent);
+  }
+
+  .setup-footnote a {
+    color: var(--setup-accent);
+  }
+
   // ---- The timezone step's clock ----
   .setup-clock {
     display: flex;

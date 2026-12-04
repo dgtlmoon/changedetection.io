@@ -2,9 +2,18 @@
 """First-run setup pages (welcome_wizard): only a brand-new install sees them, and it sees nothing else
 until they are done."""
 
+import pytest
 from flask import url_for
 
 from changedetectionio import welcome_wizard
+
+
+@pytest.fixture(autouse=True)
+def no_skins_installed(monkeypatch):
+    """The theme step is only there when a skin is installed, and one can be (a package in this environment).
+    These tests are of the steps every install has; the theme step has test_welcome_wizard_theme.py."""
+    from changedetectionio import skins
+    monkeypatch.setattr(skins, 'available_skins', lambda: [])
 
 
 def _forget_cached_login():

@@ -2395,6 +2395,7 @@ msgid "From the skins folder in your data store or from plugins."
 msgstr "Veri deponuzdaki skins klasöründen veya eklentilerden."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 #, python-format
 msgid "<a href=\"%(url)s\">Find more themes</a>."
 msgstr "<a href=\"%(url)s\">Daha fazla tema bul</a>."
@@ -4801,7 +4802,7 @@ msgid "Off"
 msgstr "Kapalı"
 
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/forms.py changedetectionio/welcome_wizard/__init__.py
 msgid "Default"
 msgstr "Varsayılan"
 
@@ -6787,6 +6788,18 @@ msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Remove password in settings after setup."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Appearance"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Choose a theme"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Change it at any time in Settings."
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
