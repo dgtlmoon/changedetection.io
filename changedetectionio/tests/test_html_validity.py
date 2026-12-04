@@ -112,6 +112,9 @@ def test_pages_have_no_broken_html(client, live_server, measure_memory_usage, da
     assert b'<h2 class="edit-form-heading">Settings</h2>' in client.get(url_for("settings.settings_page")).data
     assert b'<h2 class="edit-form-heading">Settings</h2>' in client.get(url_for("settings.llm.llm_settings_page"), follow_redirects=True).data
 
+    for page in (url_for("settings.notifications.apprise"), url_for("settings.notifications.queue")):
+        assert b'<h2 class="edit-form-heading">Notifications</h2>' in client.get(page).data, page
+
     # A label that names a tag shows it as text
     assert b'RSS &lt;description&gt; body built from' in client.get(url_for("settings.settings_page")).data
 
