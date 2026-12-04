@@ -1416,12 +1416,22 @@ def changedetection_app(config=None, datastore_o=None):
 
         password = request.form.get('password')
 
+        # After a wrong password the same address waits before the next try (login_throttle.py). Refused
+        # before the password is looked at, so trying during the wait tells nothing about it.
+        from changedetectionio import login_throttle
+        wait = login_throttle.seconds_left(request.remote_addr)
+        if wait:
+            flash(gettext('Sorry, come back in at least %(seconds)s seconds', seconds=wait), 'error')
+            return redirect(url_for('login', redirect=redirect_url if redirect_url else None))
+
         if user.check_password(password):
+            login_throttle.forget(request.remote_addr)
             flask_login.login_user(user, remember=True)
             # Redirect to the validated URL after successful login
             return redirect(validated_redirect)
 
         else:
+            login_throttle.record_failure(request.remote_addr)
             flash(gettext('Incorrect password'), 'error')
 
         return redirect(url_for('login', redirect=redirect_url if redirect_url else None))

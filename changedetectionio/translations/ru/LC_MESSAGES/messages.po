@@ -4333,6 +4333,11 @@ msgid "Login"
 msgstr "Авторизоваться"
 
 #: changedetectionio/flask_app.py
+#, python-format
+msgid "Sorry, come back in at least %(seconds)s seconds"
+msgstr "Повторите попытку не раньше чем через %(seconds)s с"
+
+#: changedetectionio/flask_app.py
 msgid "Incorrect password"
 msgstr "Неправильный пароль"
 

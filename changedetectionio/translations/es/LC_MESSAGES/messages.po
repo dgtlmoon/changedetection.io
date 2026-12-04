@@ -4305,6 +4305,11 @@ msgid "Login"
 msgstr "Acceso"
 
 #: changedetectionio/flask_app.py
+#, python-format
+msgid "Sorry, come back in at least %(seconds)s seconds"
+msgstr "Vuelve a intentarlo en al menos %(seconds)s segundos"
+
+#: changedetectionio/flask_app.py
 msgid "Incorrect password"
 msgstr "Contraseña incorrecta"
 
