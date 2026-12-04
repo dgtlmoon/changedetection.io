@@ -112,8 +112,6 @@ msgid "Backup building in background, check back in a few minutes."
 msgstr "正在背景建立備份，請稍後再回來查看。"
 
 #: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Backups"
 msgstr "備份"
@@ -246,6 +244,10 @@ msgstr "是否取代任何相同 UUID 的現有監測任務？"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Import"
 msgstr "匯入"
+
+#: changedetectionio/blueprint/imports/__init__.py
+msgid "Import page watches"
+msgstr "匯入頁面監控"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -515,8 +517,7 @@ msgstr "發生錯誤，請參見下方。"
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
 msgid "Settings"
 msgstr "設定"
 
@@ -1510,6 +1511,10 @@ msgid "Yesterday"
 msgstr "昨天"
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notifications: Activity / Queue"
+msgstr "通知：活動 / 佇列"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "That notification is not there any more."
 msgstr "該通知已不存在。"
 
@@ -2400,8 +2405,7 @@ msgstr "未設定 - 使用系統設定預設值"
 msgid "Tag not found"
 msgstr "找不到標籤"
 
-#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
-#: changedetectionio/blueprint/watchlist/__init__.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "群組：%(name)s"
@@ -2859,6 +2863,11 @@ msgstr "已更新監測任務 - 已取消暫停！"
 msgid "Updated watch."
 msgstr "已更新監測任務。"
 
+#: changedetectionio/blueprint/ui/edit.py
+#, python-format
+msgid "Edit watch: %(name)s"
+msgstr "編輯監控：%(name)s"
+
 #: changedetectionio/blueprint/ui/preview.py
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr "預覽無法使用 - 未完成抓取 / 檢查或未達到觸發條件"
@@ -3102,11 +3111,6 @@ msgstr "來自群組 <a href=\"%(url)s\">%(name)s</a>：<strong>%(value)s</stron
 #, python-format
 msgid "Decided by %(name)s: %(value)s"
 msgstr "由 %(name)s 決定：%(value)s"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-#, python-format
-msgid "Watch: %(name)s"
-msgstr "監測任務：%(name)s"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
@@ -4519,11 +4523,9 @@ msgstr "開啟"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "通知"
 

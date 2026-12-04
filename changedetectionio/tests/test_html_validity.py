@@ -112,8 +112,19 @@ def test_pages_have_no_broken_html(client, live_server, measure_memory_usage, da
     assert b'<h2 class="edit-form-heading">Settings</h2>' in client.get(url_for("settings.settings_page")).data
     assert b'<h2 class="edit-form-heading">Settings</h2>' in client.get(url_for("settings.llm.llm_settings_page"), follow_redirects=True).data
 
-    for page in (url_for("settings.notifications.apprise"), url_for("settings.notifications.queue")):
-        assert b'<h2 class="edit-form-heading">Notifications</h2>' in client.get(page).data, page
+    # section_title: the heading base.html draws above a page's content, once
+    for page, heading in ((url_for("settings.notifications.apprise"), b'Notifications'),
+                          (url_for("settings.notifications.queue"), b'Notifications: Activity / Queue'),
+                          (url_for("backups.create"), b'Backups'),
+                          (url_for("backups.restore.restore"), b'Backups'),
+                          (url_for("tags.tags_overview_page"), b'Groups'),
+                          (url_for("imports.import_page"), b'Import page watches')):
+        res = client.get(page)
+        assert b'<h2 class="edit-form-heading">' + heading + b'</h2>' in res.data, page
+        assert res.data.count(b'edit-form-heading') == 1, page
+    # A page that sets none has none (and no empty column around it)
+    res = client.get(url_for("watchlist.index"))
+    assert b'edit-form-heading' not in res.data and b'section-column' not in res.data
 
     # A label that names a tag shows it as text
     assert b'RSS &lt;description&gt; body built from' in client.get(url_for("settings.settings_page")).data

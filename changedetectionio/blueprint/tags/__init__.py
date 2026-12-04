@@ -37,6 +37,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  app_rss_token=datastore.data['settings']['application'].get('rss_access_token'),
                                  available_tags=sorted_tags,
                                  extra_title=f" - {gettext('Groups')}",
+                                 section_title=gettext('Groups'),
                                  form=add_form,
                                  generate_tag_colors=processors.generate_processor_badge_colors,
                                  tag_count=tag_count,
@@ -257,6 +258,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  settings_application=datastore.data['settings']['application'],
                                  # Same wording as the heading above the tabs
                                  extra_title=f" - {gettext('Group: %(name)s', name=default.get('title', ''))}",
+                                 section_title=gettext('Group: %(name)s', name=default.get('title', '')),
                                  **template_args
                                  )
 

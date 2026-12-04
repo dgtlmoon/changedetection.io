@@ -79,6 +79,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         from flask_babel import gettext
         output = render_template("import.html",
                                 extra_title=f" - {gettext('Import')}",
+                                section_title=gettext('Import page watches'),
                                 form=form,
                                 import_url_list_remaining="\n".join(remaining_urls),
                                 original_distill_json=''

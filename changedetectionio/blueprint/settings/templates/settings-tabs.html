@@ -11,8 +11,6 @@
 #}
 {% macro settings_tabs(active=None, plugin_tabs=None) %}
 {%- set base = '' if active is none else url_for('settings.settings_page') -%}
-{#- What the page is, its tabs alone do not say (as on the Backups pages and a watch's edit page) #}
-<h2 class="edit-form-heading">{{ _('Settings') }}</h2>
 <div class="tabs collapsable">
     <ul>
         <li class="tab"><a href="{{ base }}#general">{{ _('General') }}</a></li>
