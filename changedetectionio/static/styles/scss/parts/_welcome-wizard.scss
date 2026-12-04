@@ -140,6 +140,18 @@ body.welcome-wizard {
     text-wrap: pretty;
   }
 
+  // Something to remember, set off from the text above it
+  .setup-note {
+    margin: 0;
+    padding: 0.8rem 1rem;
+    border-radius: 12px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    background: color-mix(in srgb, var(--setup-accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--setup-accent) 28%, transparent);
+    text-wrap: pretty;
+  }
+
   .setup-label {
     display: block;
     margin: 0 0 0.4rem;

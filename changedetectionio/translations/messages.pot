@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 02:10+0100\n"
+"POT-Creation-Date: 2026-12-04 02:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4559,7 +4559,7 @@ msgstr ""
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
 #: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
-#: changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/templates/sidebar-nav.html changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Notifications"
 msgstr ""
 
@@ -6730,7 +6730,12 @@ msgid "Setup is finished"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
-msgid "Next, add the first web page to monitor."
+msgid "You will now get to add your first page watch."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+#, python-format
+msgid "Don't forget to visit the %(notifications)s section and configure your notifications!"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
