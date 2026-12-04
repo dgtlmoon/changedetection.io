@@ -167,6 +167,12 @@ $ docker run -d --restart always -p "127.0.0.1:5000:5000" -v datastore-volume:/d
 
 Alternative docker repository over at ghcr - [ghcr.io/dgtlmoon/changedetection.io](https://ghcr.io/dgtlmoon/changedetection.io)
 
+### Weeny Cloud
+
+[![Deploy on Weeny.Cloud](https://weeny.cloud/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/changedetection)
+
+Run changedetection.io on your own Weeny Cloud VM with private HTTPS and persistent watch history. The [deployment guide](https://weeny.cloud/recipes/changedetection) also covers the optional browser renderer.
+
 ### Windows
 
 See the install instructions at the wiki https://github.com/dgtlmoon/changedetection.io/wiki/Microsoft-Windows
