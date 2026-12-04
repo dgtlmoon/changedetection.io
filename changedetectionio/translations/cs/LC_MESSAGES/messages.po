@@ -2310,6 +2310,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "Právě přidaný monitor zůstane nahoře v seznamu až do první kontroly, bez ohledu na řazení seznamu."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -2713,6 +2717,16 @@ msgstr "{} sledování opět spuštěno"
 #, python-brace-format
 msgid "{} watches updated"
 msgstr "{} sledování aktualizováno"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches pinned"
+msgstr "Připnuto monitorů: {}"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches unpinned"
+msgstr "Odepnuto monitorů: {}"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
@@ -3170,6 +3184,17 @@ msgstr "Podmínky"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
 msgstr "Statistiky"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top of lists"
+msgstr "Připnout nahoru v seznamech"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Unpin"
+msgstr "Odepnout"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3870,6 +3895,10 @@ msgstr "Ztlumit"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "UnMute"
 msgstr "Zrušit ztlumení"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Pin"
+msgstr "Připnout"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Add selected to group"
@@ -4691,6 +4720,10 @@ msgstr "Aktualizace UI v reálném čase"
 #: changedetectionio/forms.py
 msgid "Favicons Enabled"
 msgstr "Povolit favikony"
+
+#: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "Připnout nové položky do první kontroly"
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

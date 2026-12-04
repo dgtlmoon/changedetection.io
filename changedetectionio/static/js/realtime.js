@@ -337,6 +337,16 @@ $(document).ready(function () {
                     newIcon.classList.remove('lazy-favicon');
                 }
                 current.replaceWith(fresh);
+                // Pinned or unpinned just now: it goes to where the pinned ones end (they are first in the
+                // list, see Watch.is_pinned), so the page shows it without a reload. Its exact place by the
+                // column the list is sorted on comes with the next load.
+                if (current.classList.contains('pinned-first') !== fresh.classList.contains('pinned-first')) {
+                    const body = fresh.parentNode;
+                    const firstNotPinned = Array.from(body.children).find(function (row) {
+                        return row !== fresh && row.matches('tr[data-watch-uuid]:not(.pinned-first)');
+                    });
+                    body.insertBefore(fresh, firstNotPinned || null);
+                }
                 if (window.feather) {
                     feather.replace();
                 }

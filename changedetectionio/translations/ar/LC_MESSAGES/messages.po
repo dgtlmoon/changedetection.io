@@ -2353,6 +2353,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr "تعطيل هذا قد يسرّع جلب الصفحات، لأن أيقونة الموقع لا تحتاج إلى جلب."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "المراقِب الذي أضفته للتو يبقى أعلى القائمة حتى أول فحص له، أيًّا كان ترتيب القائمة."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -2766,6 +2770,16 @@ msgstr "تم استئناف {} مراقبة"
 #, python-brace-format
 msgid "{} watches updated"
 msgstr "تم تحديث {} مراقبة"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches pinned"
+msgstr "تم تثبيت {} من المراقبات"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches unpinned"
+msgstr "تم إلغاء تثبيت {} من المراقبات"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
@@ -3231,6 +3245,17 @@ msgstr "الشروط"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
 msgstr "الإحصائيات"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top of lists"
+msgstr "تثبيت أعلى القوائم"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Unpin"
+msgstr "إلغاء التثبيت"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3939,6 +3964,10 @@ msgstr "كتم"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "UnMute"
 msgstr "إلغاء الكتم"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Pin"
+msgstr "تثبيت"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Add selected to group"
@@ -4779,6 +4808,10 @@ msgstr "تفعيل تحديثات الواجهة الفورية"
 #: changedetectionio/forms.py
 msgid "Favicons Enabled"
 msgstr "تفعيل أيقونات الموقع"
+
+#: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "تثبيت العناصر الجديدة حتى فحصها لأول مرة"
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

@@ -88,6 +88,8 @@
   // In a row of the watch list: the small icons (pause, mute, open the page) and the 'Checked' time, which a
   // skin may want quieter than the title and the 'Changed' time beside them
   --color-watch-table-icon: var(--color-link);
+  // The pin of a monitor that is kept at the top of the list
+  --color-watch-table-pinned: #c9820a;
   --color-watch-table-quiet-text: var(--color-watch-table-row-text);
   // The address under a watch's title
   --color-watch-table-url: var(--color-text-input-description);

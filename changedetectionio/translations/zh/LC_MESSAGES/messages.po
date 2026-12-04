@@ -2278,6 +2278,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr "禁用此项可以加快页面抓取，因为无需再抓取 favicon。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "刚添加的监控在首次检查前会保持在列表顶部，不受列表排序影响。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -2673,6 +2677,16 @@ msgstr "已取消暂停 {} 个监控项"
 #, python-brace-format
 msgid "{} watches updated"
 msgstr "已更新 {} 个监控项"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches pinned"
+msgstr "已置顶 {} 个监控"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches unpinned"
+msgstr "已取消置顶 {} 个监控"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
@@ -3126,6 +3140,17 @@ msgstr "条件"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
 msgstr "统计"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top of lists"
+msgstr "在列表中置顶"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Unpin"
+msgstr "取消置顶"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3827,6 +3852,10 @@ msgstr "静音"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "UnMute"
 msgstr "取消静音"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Pin"
+msgstr "置顶"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Add selected to group"
@@ -4632,6 +4661,10 @@ msgstr "启用实时界面更新"
 #: changedetectionio/forms.py
 msgid "Favicons Enabled"
 msgstr "启用站点图标"
+
+#: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "新项目在首次检查前置顶"
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

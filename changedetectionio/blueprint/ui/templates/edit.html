@@ -83,6 +83,16 @@
             {% endif %}
             <li class="tab"><a href="#notifications">{{ _('Notifications') }}</a></li>
             <li class="tab"><a href="#stats">{{ _('Stats') }}</a></li>
+            {#- The watch list's pin, after the tabs and not one of them. Not part of the form below: it is
+                saved the moment it is pressed (static/js/watch-settings.js), as it is in the list -#}
+            <li class="tab tab-pin">
+        <button type="button" class="bare-btn edit-pin{{ ' is-pinned' if watch.get('pinned') }}"
+                data-action="{{ url_for('watchlist.toggle', op='pin', uuid=uuid) }}"
+                data-title-pin="{{ _('Pin to top of lists') }}" data-title-unpin="{{ _('Unpin') }}"
+                aria-pressed="{{ 'true' if watch.get('pinned') else 'false' }}"
+                aria-label="{{ _('Pin to top of lists') }}"
+                title="{{ _('Unpin') if watch.get('pinned') else _('Pin to top of lists') }}">{% include "svgs/pin-icon.svg" %}</button>
+            </li>
         </ul>
     </div>
 

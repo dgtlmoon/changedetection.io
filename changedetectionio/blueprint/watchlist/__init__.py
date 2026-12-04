@@ -35,6 +35,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             watch.toggle_pause()
         elif op == 'mute':
             watch.toggle_mute()
+        elif op == 'pin':
+            watch.toggle_pin()
         watch.commit()
 
         # Each watch row has id="<uuid>", so the anchor brings the browser back to the

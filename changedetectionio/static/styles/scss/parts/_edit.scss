@@ -807,6 +807,62 @@ hr.settings-divider {
   }
 }
 
+// The watch list's pin on the edit page: after the tabs, in their row, but not drawn as one of them (no
+// background, nothing opens). Nothing of the page moves or is covered for it.
+.tabs ul li.tab-pin {
+  display: flex;
+  align-items: center;
+  background: none;
+  // Not a tab: none of a tab's frame (a skin may draw one), and a little room either side
+  border: none;
+  box-shadow: none;
+  padding: 0 0.5rem;
+
+  &::before,
+  &::after {
+    content: none;
+  }
+
+  &:not(.active):hover {
+    background: none;
+  }
+}
+
+button.edit-pin {
+  flex: 0 0 auto;
+  display: inline-flex;
+  padding: 0.3rem;
+  border-radius: 6px;
+  color: var(--color-text-tab);
+  opacity: 0.7;
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    overflow: visible;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &.is-pinned {
+    opacity: 1;
+    color: var(--color-watch-table-pinned);
+
+    svg {
+      fill: currentColor;
+    }
+  }
+
+  &.is-saving {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
 // The page's heading (section_title, drawn by base.html) and the content under it. As wide as the content
 // is and no wider, so in the centred page the heading starts where the content starts.
 .section-column {
