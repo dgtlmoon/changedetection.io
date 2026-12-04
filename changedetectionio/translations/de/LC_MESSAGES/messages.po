@@ -2455,6 +2455,14 @@ msgstr ""
 "„Immer ausgeklappt“ lässt sie sichtbar."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "„Auto“ folgt der gewählten Sprache."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Eine feste Richtung gilt für alle Nutzer dieser Installation."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "Aus dem Ordner skins in Ihrem Datenspeicher oder aus Plugins."
 
@@ -4877,6 +4885,22 @@ msgstr "Standard"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Navigationsleiste"
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Textrichtung"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Auto"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Links nach rechts"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Rechts nach links"
 
 #: changedetectionio/forms.py
 msgid "Skin"

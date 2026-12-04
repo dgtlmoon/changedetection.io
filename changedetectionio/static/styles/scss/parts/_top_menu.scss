@@ -21,13 +21,13 @@
 
 ul#top-right-menu {
   list-style: none;
-  // Always pegged to the far right of the horizontal menu: margin-left:auto
+  // Always pegged to the far end of the horizontal menu (the right, or the left on a right-to-left page): margin-inline-start:auto
   // absorbs all free space to its left, so it stays right regardless of whether
   // the logo / current-diff-url are present as siblings.
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0;
   margin-top: 0;
-  margin-right: 0;
+  margin-inline-end: 0;
   margin-bottom: 0;
   display: grid;
   gap: $common-gap*2;
@@ -86,7 +86,7 @@ $current-diff-url-fade: 2.5em;
   white-space: nowrap;
   // Anchor the text to the start of the href so the beginning of the URL is
   // always visible; only the far (right) end gets trimmed when it overflows.
-  text-align: left;
+  text-align: start;
   margin: 0 $common-gap;
 
   // No-JS default: without a scroll handler the line can only ever be cut at its
@@ -276,7 +276,7 @@ body.is-working .status-pill:not(.paused) .live-dot {
   display: none;
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
+  inset-inline-end: 0;
   min-width: 220px;
   padding: 6px;
   border: 1px solid var(--color-border-table-cell);
@@ -300,7 +300,7 @@ body.is-working .status-pill:not(.paused) .live-dot {
     background: transparent;
     color: var(--color-text);
     font-size: 0.85rem;
-    text-align: left;
+    text-align: start;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
@@ -322,7 +322,7 @@ body.is-working .status-pill:not(.paused) .live-dot {
     }
 
     .right {
-      margin-left: auto;
+      margin-inline-start: auto;
       font-size: 0.75rem;
       color: var(--color-text-input-description);
     }
@@ -364,5 +364,5 @@ body.is-working .status-pill:not(.paused) .live-dot {
 
 // The gap between a top menu item's icon and its words (menu.html, shared with the mobile drawer which sets its own)
 .menu-item-label {
-  margin-left: 0.28em;
+  margin-inline-start: 0.28em;
 }

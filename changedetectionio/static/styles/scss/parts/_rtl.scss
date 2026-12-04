@@ -1,0 +1,31 @@
+// A right-to-left page (<html dir="rtl">, see flask_app.page_direction): what is on it that is not in the
+// page's language keeps the direction of its own. The layout itself follows dir by its own (flex, grid,
+// tables, text-align: start), and the rules that say left or right are turned round where they are written.
+[dir="rtl"] {
+  // An address is left-to-right in every language
+  input[type="url"],
+  input[name="url"],
+  textarea[name="urls"],
+  #add-watch-url-row > input,
+  .watch-title.title-is-url {
+    direction: ltr;
+    text-align: left;
+  }
+
+  // Inside a line of the page's language it is also kept in one piece
+  .watch-title.title-is-url {
+    unicode-bidi: isolate;
+  }
+
+  // Text of the pages being monitored, and what is typed to match it (filters, selectors, text to ignore or
+  // to trigger on, notification bodies): each line runs the way of its own first letters, as a plain text
+  // editor has it, whatever the language of the app
+  pre,
+  code,
+  textarea,
+  #diff-ui #difference,
+  .monospaced-textarea {
+    unicode-bidi: plaintext;
+    text-align: start;
+  }
+}

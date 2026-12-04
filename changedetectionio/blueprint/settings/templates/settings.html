@@ -359,6 +359,10 @@ nav
                     <span class="pure-form-message-inline">{{ _('"Collapsed icon rail" keeps the left navigation slim and reveals labels on mouse-over; "Always expanded" keeps labels visible.') }}</span>
                 </div>
                 <div class="pure-control-group">
+                    {{ render_field(form.application.form.ui.form.text_direction) }}
+                    <span class="pure-form-message-inline">{{ _('"Auto" follows the selected language.') }} {{ _('A fixed direction is for everybody using this install.') }}</span>
+                </div>
+                <div class="pure-control-group">
                     {{ render_field(form.application.form.ui.form.skin) }}
                     <span class="pure-form-message-inline">{{ _('From the skins folder in your data store or from plugins.') }}</span>
                 </div>

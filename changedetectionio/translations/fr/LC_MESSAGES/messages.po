@@ -2454,6 +2454,14 @@ msgstr ""
 " garde les libellés visibles."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "« Auto » suit la langue sélectionnée."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Un sens fixe s’applique à tous les utilisateurs de cette installation."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "Depuis le dossier skins de votre répertoire de données ou depuis des plugins."
 
@@ -4869,6 +4877,22 @@ msgstr "Par défaut"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Barre latérale"
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Sens du texte"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Auto"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Gauche à droite"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Droite à gauche"
 
 #: changedetectionio/forms.py
 msgid "Skin"
