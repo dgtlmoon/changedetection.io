@@ -97,6 +97,34 @@
         refresh();
     }
 
+    // ---- Theme: the page wears the one that is picked, there and then ("Next" is what saves it) ----
+    const themes = document.querySelectorAll('.setup-theme input[name="skin"]');
+    if (themes.length) {
+        const wear = (input) => {
+            document.querySelectorAll('link[data-skin-link]').forEach((link) => link.remove());
+            for (const href of [input.dataset.css, input.dataset.stylesheet]) {
+                if (href) {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = href;
+                    link.dataset.skinLink = '';
+                    document.head.appendChild(link);
+                }
+            }
+            if (input.value) {
+                document.documentElement.dataset.skin = input.value;
+            } else {
+                delete document.documentElement.dataset.skin;
+            }
+        };
+        themes.forEach((input) => input.addEventListener('change', () => wear(input)));
+        // A choice the browser kept from before (back, reload) is worn too
+        const picked = document.querySelector('.setup-theme input[name="skin"]:checked');
+        if (picked && (picked.value || '') !== (document.documentElement.dataset.skin || '')) {
+            wear(picked);
+        }
+    }
+
     // ---- Timezone: the browser's own, and what the time is there ----
     const zoneField = document.getElementById('setup-timezone');
     if (zoneField) {

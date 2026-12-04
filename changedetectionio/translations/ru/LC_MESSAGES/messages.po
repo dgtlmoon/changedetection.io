@@ -525,6 +525,7 @@ msgstr "Произошла ошибка, см. ниже."
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Settings"
 msgstr "Настройки"
 
@@ -6845,11 +6846,19 @@ msgid "Use letters together with at least one number or symbol."
 msgstr ""
 
 #: changedetectionio/welcome_wizard/__init__.py
+msgid "Fresh and modern"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/__init__.py
 msgid "Not a timezone name, choose one from the list."
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Welcome"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Web page change detection and notification"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
@@ -6865,7 +6874,8 @@ msgid "Your password is set."
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
-msgid "Change or remove it in Settings after setup."
+#, python-format
+msgid "Change or remove it in %(settings)s after setup."
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
@@ -6898,7 +6908,8 @@ msgid "Generate one for me"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
-msgid "Remove password in settings after setup."
+#, python-format
+msgid "Remove password in %(settings)s after setup."
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
@@ -6910,7 +6921,8 @@ msgid "Choose a theme"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
-msgid "Change it at any time in Settings."
+#, python-format
+msgid "Change it at any time in %(settings)s."
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html

@@ -40,10 +40,11 @@ And its own branding, for an install that goes by another name. The images (.svg
       logo_small: mark.svg      # the minimized sidebar
       favicon: favicon.png      # the browser tab
 
-A picture of the app in the skin, for where a skin is chosen from pictures (the welcome pages of a new
-install). An image in the same folder, 16:10 (640x400 is plenty):
+A picture of the app in the skin and a few words about it, for where a skin is chosen from pictures (the
+welcome pages of a new install). The picture is an image in the same folder, 16:10 (640x400 is plenty):
 
     screenshot: screenshot.png
+    short_description: Quiet paper and ink     # 60 characters at most
 
 Only a declared file is ever served (skin_asset_path), see the checks there. Images are only
 ever shown with <img>, and are sent with a sandboxing Content-Security-Policy: an SVG is a
@@ -209,6 +210,8 @@ class SkinFile(BaseModel):
     # Not Literal[1], which lets `true` through (True == 1). Strict int does not take a bool
     skin_format: int = Field(ge=SKIN_FORMAT, le=SKIN_FORMAT)
     description: Optional[str] = Field(default=None, max_length=300)
+    # A few words, for under the skin's picture where a skin is chosen
+    short_description: Optional[str] = Field(default=None, max_length=60)
     author: Optional[str] = Field(default=None, max_length=100)
     homepage: Optional[str] = Field(default=None, max_length=300, pattern=r'^https?://')
     tokens: _Tokens = Field(default_factory=dict, max_length=500)

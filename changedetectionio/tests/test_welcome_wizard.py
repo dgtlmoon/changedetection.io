@@ -86,7 +86,8 @@ def test_new_install_goes_through_setup(client, live_server, measure_memory_usag
 
     # The password page says it can be removed again, and can suggest one without any script
     res = client.get(url_for("welcome_wizard.step", step='password'))
-    assert b'Remove password in settings after setup.' in res.data
+    # ("Settings" is the word with its cogwheel, wherever these pages name it)
+    assert b'Remove password in <span class="setup-settings">' in res.data and b'Settings</span> after setup.' in res.data
     assert b'type="password"' in res.data
     res = client.get(url_for("welcome_wizard.step", step='password', generate=1))
     assert b'type="text"' in res.data

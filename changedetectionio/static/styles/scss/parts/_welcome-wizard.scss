@@ -64,8 +64,22 @@ body.welcome-wizard {
     color: var(--setup-on-page);
     opacity: 0.85;
 
+    text-wrap: balance;
+
     b {
       font-weight: 800;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+      text-underline-offset: 0.2em;
+
+      &:hover,
+      &:focus-visible {
+        text-decoration-color: currentColor;
+      }
     }
   }
 
@@ -244,9 +258,9 @@ body.welcome-wizard {
   .setup-themes {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.8rem;
+    gap: 1rem 0.8rem;
     // Many skins: the list scrolls, the card stays a card
-    max-height: 21rem;
+    max-height: 24rem;
     overflow-y: auto;
     // Room for the chosen one's ring, which the scrolling would cut off
     padding: 4px;
@@ -305,6 +319,20 @@ body.welcome-wizard {
     overflow-wrap: anywhere;
   }
 
+  // A few words about it (the skin's short_description)
+  .setup-theme-description {
+    margin-top: -0.2rem;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--color-text-input-description);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
   .setup-theme:hover .setup-theme-picture {
     transform: translateY(-2px);
   }
@@ -320,6 +348,22 @@ body.welcome-wizard {
 
   .setup-theme input:checked ~ .setup-theme-name {
     color: var(--setup-accent);
+  }
+
+  // "Settings" in a sentence, with the menu's cogwheel: kept together, never broken over two lines
+  .setup-settings {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    white-space: nowrap;
+    font-weight: 600;
+    vertical-align: bottom;
+
+    svg {
+      width: 1em;
+      height: 1em;
+      flex: none;
+    }
   }
 
   .setup-footnote a {

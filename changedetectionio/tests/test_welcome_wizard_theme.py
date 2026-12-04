@@ -22,7 +22,7 @@ def two_skins(datastore_path, monkeypatch):
     directory = os.path.join(datastore_path, 'skins')
     os.makedirs(os.path.join(directory, 'pictured'), exist_ok=True)
     with open(os.path.join(directory, 'pictured.yml'), 'w') as f:
-        f.write('id: pictured\nname: Pictured\nskin_format: 1\nscreenshot: shot.png\n')
+        f.write('id: pictured\nname: Pictured\nskin_format: 1\nscreenshot: shot.png\nshort_description: A few words of its own\n')
     with open(os.path.join(directory, 'pictured', 'shot.png'), 'wb') as f:
         f.write(PNG)
     # In the folder, but not declared
@@ -96,7 +96,13 @@ def test_theme_step(client, live_server, measure_memory_usage, datastore_path, t
         assert url_for('skin_asset', skin_id='pictured', filename='shot.png') in html
         assert url_for('skin_asset', skin_id=skins.DEFAULT_SKIN_ID, filename='screenshot.png') in html
         assert html.count('<img ') == 2 and html.count('setup-theme-nopicture') == 1
+        # What the page loads to wear a skin when it is picked: each skin's own, none for the default look
+        assert html.count('data-css="') == 2
+        assert 'data-css="' + url_for('skin_css', skin_id='pictured') in html
         assert 'https://changedetection.io/themes' in html
+        # A few words under each that has them: the default look's and the skin's own
+        assert 'Fresh and modern' in html and 'A few words of its own' in html
+        assert html.count('setup-theme-description') == 2
 
         # One that is not installed is not saved
         res = client.post(url_for("welcome_wizard.step", step='theme'), data={'skin': 'made-up'})

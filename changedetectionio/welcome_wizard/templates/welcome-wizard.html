@@ -1,3 +1,8 @@
+{#- The word "Settings" with the cogwheel it has in the app's menu, for inside a sentence: wherever these pages
+    say where something is changed later, it looks like the thing to look for -#}
+{%- macro settings_word() -%}
+<span class="setup-settings"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>{{ _('Settings') }}</span>
+{%- endmacro -%}
 <!DOCTYPE html>
 <html lang="{{ get_locale()|replace('_', '-') }}" dir="{{ page_direction(get_locale()) }}" data-darkmode="{{ get_darkmode_state() }}"
 {%- set active_skin = get_active_skin() -%}
@@ -9,8 +14,12 @@
     <title>{{ _('Welcome') }} - changedetection.io</title>
     <link rel="stylesheet" href="{{url_for('static_content', group='styles', filename='pure-min.css')}}" >
     <link rel="stylesheet" href="{{url_for('static_content', group='styles', filename='styles.css')}}" >
+    {#- data-skin-link: the theme step's script takes these away and puts another skin's in their place -#}
     {%- if active_skin %}
-    <link rel="stylesheet" href="{{ url_for('skin_css', skin_id=active_skin.id) }}?v={{ active_skin.etag }}" >
+    <link rel="stylesheet" data-skin-link href="{{ url_for('skin_css', skin_id=active_skin.id) }}?v={{ active_skin.etag }}" >
+    {%- if active_skin.stylesheet %}
+    <link rel="stylesheet" data-skin-link href="{{ url_for('skin_asset', skin_id=active_skin.id, filename=active_skin.stylesheet.file) }}?v={{ active_skin.stylesheet.etag }}" >
+    {%- endif %}
     {%- endif %}
     {#- One setup page to the next is animated by the browser. Here and not in styles.css, which every page loads -#}
     <style>@view-transition { navigation: auto; }</style>
@@ -21,7 +30,7 @@
     <div class="setup-stage" aria-hidden="true"><i></i><i></i><i></i></div>
 
     <main class="setup-shell">
-      <p class="setup-brand">change<b>detection</b>.io</p>
+      <p class="setup-brand"><b>change</b>detection.io - <a href="https://changedetection.io" target="_blank" rel="noopener">{{ _('Web page change detection and notification') }}</a></p>
 
       <section class="setup-card" aria-labelledby="setup-heading">
 {%- if step == 'welcome' %}
@@ -41,7 +50,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <p class="setup-eyebrow">{{ _('Password') }}</p>
           <h1 id="setup-heading">{{ _('Your password is set.') }}</h1>
-          <p class="setup-lead">{{ _('Change or remove it in Settings after setup.') }}</p>
+          <p class="setup-lead">{{ _('Change or remove it in %(settings)s after setup.', settings=settings_word())|safe }}</p>
           <div class="setup-actions">
             <button type="submit" class="pure-button pure-button-primary setup-primary" autofocus>{{ _('Next') }}</button>
           </div>
@@ -75,7 +84,7 @@
             {#- A link, so it works without the script: the page comes back with a suggestion in the field -#}
             <a class="pure-button setup-secondary" id="setup-password-generate" href="{{ url_for('welcome_wizard.step', step=step, generate=1) }}">{{ _('Generate one for me') }}</a>
           </div>
-          <p class="setup-footnote">{{ _('Remove password in settings after setup.') }}</p>
+          <p class="setup-footnote">{{ _('Remove password in %(settings)s after setup.', settings=settings_word())|safe }}</p>
         </form>
   {%- endif %}
 
@@ -84,12 +93,13 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <p class="setup-eyebrow">{{ _('Appearance') }}</p>
           <h1 id="setup-heading">{{ _('Choose a theme') }}</h1>
-          <p class="setup-lead">{{ _('Change it at any time in Settings.') }}</p>
+          <p class="setup-lead">{{ _('Change it at any time in %(settings)s.', settings=settings_word())|safe }}</p>
 
           <div class="setup-themes" role="radiogroup" aria-labelledby="setup-heading">
             {%- for theme in theme_choices %}
             <label class="setup-theme">
-              <input type="radio" name="skin" value="{{ theme.id }}" {% if theme.id == selected_skin %}checked{% endif %}>
+              <input type="radio" name="skin" value="{{ theme.id }}" {% if theme.id == selected_skin %}checked{% endif %}
+                     {%- if theme.css %} data-css="{{ theme.css }}"{% endif %}{% if theme.stylesheet %} data-stylesheet="{{ theme.stylesheet }}"{% endif %}>
               <span class="setup-theme-picture">
                 {%- if theme.screenshot %}
                 <img src="{{ theme.screenshot }}" alt="" width="640" height="400" loading="lazy">
@@ -98,6 +108,9 @@
                 {%- endif %}
               </span>
               <span class="setup-theme-name">{{ theme.name }}</span>
+              {%- if theme.description %}
+              <span class="setup-theme-description">{{ theme.description }}</span>
+              {%- endif %}
             </label>
             {%- endfor %}
           </div>

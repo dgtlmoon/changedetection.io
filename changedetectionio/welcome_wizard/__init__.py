@@ -76,18 +76,44 @@ def construct_blueprint(datastore):
         return names + ['timezone', 'done']
 
     def theme_choices(with_pictures=True):
-        """The installed skins as [{'id', 'name', 'screenshot'}], the default look first ('' is its id, as in
-        Settings). Empty when no skin is installed. screenshot is the address of the skin's picture, or None."""
+        """The installed skins as [{'id', 'name', 'description', 'screenshot', 'css', 'stylesheet'}], the default look first ('' is its
+        id, as in Settings). Empty when no skin is installed. description is the skin's own few words (short_description), screenshot
+        the address of its picture; either can be None."""
         from changedetectionio import skins
         installed = skins.available_skins()
         if not installed:
             return []
         choices = []
         for skin_id, name in [(skins.DEFAULT_SKIN_ID, gettext('Default'))] + installed:
-            picture = skins.skin_screenshot(skin_id) if with_pictures else None
+            picture = description = None
+            if with_pictures:
+                picture = skins.skin_screenshot(skin_id)
+                try:
+                    description = skins.load_skin(skin_id).get('short_description')
+                except skins.SkinError:
+                    pass
+                # The default look's own words are ours, so they can be translated (the same as in its file)
+                if skin_id == skins.DEFAULT_SKIN_ID and description == 'Fresh and modern':
+                    description = gettext('Fresh and modern')
+            # What the page loads to wear this skin, so picking one can dress the page there and then
+            css = stylesheet = None
+            if with_pictures and skin_id != skins.DEFAULT_SKIN_ID:
+                etag = skins.skin_etag(skin_id)
+                if etag:
+                    css = url_for('skin_css', skin_id=skin_id, v=etag)
+                try:
+                    own = skins.load_skin(skin_id).get('stylesheet')
+                except skins.SkinError:
+                    own = None
+                own_etag = skins.skin_asset_etag(skin_id, own) if own else None
+                if own_etag:
+                    stylesheet = url_for('skin_asset', skin_id=skin_id, filename=own, v=own_etag)
             choices.append({
                 'id': '' if skin_id == skins.DEFAULT_SKIN_ID else skin_id,
                 'name': name,
+                'description': description,
+                'css': css,
+                'stylesheet': stylesheet,
                 'screenshot': url_for('skin_asset', skin_id=skin_id, filename=picture['file'], v=picture['etag']) if picture else None,
             })
         return choices
