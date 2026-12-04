@@ -20,7 +20,7 @@ os.environ['DEFAULT_SETTINGS_REQUESTS_TIMEOUT'] = '5'
 os.environ['ALLOW_IANA_RESTRICTED_ADDRESSES'] = 'true'
 # No wait after a wrong password (login_throttle.py): tests try a wrong one and then the right one at once.
 # test_login_throttle.py switches it on for itself.
-os.environ['LOGIN_RETRY_WAIT_SECONDS'] = '0'
+os.environ['LOGIN_FLOOD_PROTECTION'] = 'off'
 
 from changedetectionio.flask_app import init_app_secret, changedetection_app
 from changedetectionio.tests.util import live_server_setup, new_live_server_setup
