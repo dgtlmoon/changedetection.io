@@ -1302,6 +1302,25 @@ class model(EntityPersistenceMixin, watch_base):
     def toggle_pause(self):
         self['paused'] ^= True
 
+    def toggle_pin(self):
+        # 'pinned' is not one of the keys every watch has (model/__init__.py): only a pinned watch carries
+        # it, so the many that are not pinned cost nothing in memory or in their watch.json
+        if self.get('pinned'):
+            self.pop('pinned', None)
+        else:
+            self['pinned'] = True
+
+    @property
+    def is_pinned(self):
+        """Kept at the top of the watch list, whatever the list is sorted by: pinned by hand, or not checked
+        yet while Settings > UI "Pin new items until they are checked the first time" is on (so one that was
+        just added is not lost in a long list)."""
+        if self.get('pinned'):
+            return True
+        if not self.get('last_checked'):
+            return bool(self._datastore['settings']['application'].get('ui', {}).get('pin_new_until_checked'))
+        return False
+
     def mute(self):
         self['notification_muted'] = True
 

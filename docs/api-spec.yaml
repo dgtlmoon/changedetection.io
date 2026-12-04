@@ -392,6 +392,10 @@ components:
           description: |
             Whether this web page change monitor (watch) is paused. This is the monitor's own setting, "pause all"
             is separate, see `all_paused` in `/systeminfo`.
+        pinned:
+          type: boolean
+          description: |
+            Whether this monitor is kept at the top of the watch list in the UI, whatever the list is sorted by.
         notification_muted:
           type: boolean
           description: |

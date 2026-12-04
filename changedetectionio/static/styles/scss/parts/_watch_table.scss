@@ -350,6 +350,22 @@ body.select-all-banner-shown #checkbox-operations {
       }
     }
 
+    &.pinned {
+      .pin-toggle {
+        &.state-on {
+          display: inline !important;
+          color: var(--color-watch-table-pinned);
+          svg {
+            fill: currentColor;
+          }
+        }
+
+        &.state-off {
+          display: none !important;
+        }
+      }
+    }
+
     &.notification_muted {
       .mute-toggle {
         &.state-on {

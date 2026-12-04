@@ -2273,6 +2273,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr "停用此項可以加快頁面抓取，因為不需要再抓取 favicon。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "剛新增的監控在首次檢查前會保持在清單頂端，不受清單排序影響。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -3610,6 +3614,14 @@ msgid "UnMute notification"
 msgstr "取消靜音通知"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top"
+msgstr "置頂"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Unpin"
+msgstr "取消置頂"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Goto web page"
 msgstr "前往網頁"
 
@@ -4621,6 +4633,10 @@ msgstr "已啟用即時 UI 更新"
 #: changedetectionio/forms.py
 msgid "Favicons Enabled"
 msgstr "啟用網站圖示 (Favicons)"
+
+#: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "新項目在首次檢查前置頂"
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

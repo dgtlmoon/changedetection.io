@@ -2285,6 +2285,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr "끄면 파비콘을 가져올 필요가 없어 페이지 가져오기가 빨라질 수 있습니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "방금 추가한 모니터는 목록 정렬과 관계없이 첫 확인 전까지 목록 맨 위에 유지됩니다."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -3624,6 +3628,14 @@ msgid "UnMute notification"
 msgstr "알림 음소거 해제"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top"
+msgstr "맨 위에 고정"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Unpin"
+msgstr "고정 해제"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Goto web page"
 msgstr "웹페이지로 이동"
 
@@ -4635,6 +4647,10 @@ msgstr "실시간 UI 업데이트 활성화"
 #: changedetectionio/forms.py
 msgid "Favicons Enabled"
 msgstr "파비콘 활성화"
+
+#: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "새 항목을 첫 확인 전까지 고정"
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

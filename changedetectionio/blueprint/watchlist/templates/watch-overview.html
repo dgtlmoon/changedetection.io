@@ -431,7 +431,10 @@ window.watchOverviewI18n = {
 
             {%- set ns = namespace(any_in_page_had_restock=false) -%}
             {#- "Deals" comes in order already (the biggest discount first), see index() #}
-            {%- for watch in (watches if sorted_by_discount else watches|sort(attribute='list_label' if sort_attribute == 'label' else sort_attribute, reverse=sort_order == 'asc'))|pagination_slice(skip=pagination.skip) -%}
+            {%- set watches_in_order = watches if sorted_by_discount else watches|sort(attribute='list_label' if sort_attribute == 'label' else sort_attribute, reverse=sort_order == 'asc') -%}
+            {#- The pinned ones first (Watch.is_pinned), each part still in the order the list is sorted by #}
+            {%- set watches_in_order = (watches_in_order|selectattr('is_pinned')|list) + (watches_in_order|rejectattr('is_pinned')|list) -%}
+            {%- for watch in watches_in_order|pagination_slice(skip=pagination.skip) -%}
                 {%- include "watch-overview-single-row.html" -%}
 
                 {%- if watch['processor'] == 'restock_diff' -%}

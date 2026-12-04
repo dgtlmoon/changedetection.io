@@ -2391,6 +2391,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "Monitor yang baru ditambahkan tetap di atas daftar sampai pemeriksaan pertamanya, apa pun urutan daftarnya."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -3758,6 +3762,14 @@ msgid "UnMute notification"
 msgstr "Aktifkan kembali notifikasi"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top"
+msgstr "Sematkan di atas"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Unpin"
+msgstr "Lepas sematan"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Goto web page"
 msgstr "Buka halaman web"
 
@@ -4773,6 +4785,10 @@ msgstr "Pembaruan UI Realtime Diaktifkan"
 #: changedetectionio/forms.py
 msgid "Favicons Enabled"
 msgstr "Favicon Diaktifkan"
+
+#: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "Sematkan item baru sampai diperiksa pertama kali"
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

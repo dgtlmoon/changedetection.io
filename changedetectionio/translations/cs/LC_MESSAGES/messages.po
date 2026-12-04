@@ -2304,6 +2304,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "Právě přidaný monitor zůstane nahoře v seznamu až do první kontroly, bez ohledu na řazení seznamu."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -3651,6 +3655,14 @@ msgid "UnMute notification"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top"
+msgstr "Připnout nahoru"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Unpin"
+msgstr "Odepnout"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Goto web page"
 msgstr ""
 
@@ -4678,6 +4690,10 @@ msgstr "Aktualizace UI v reálném čase"
 #: changedetectionio/forms.py
 msgid "Favicons Enabled"
 msgstr "Povolit favikony"
+
+#: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "Připnout nové položky do první kontroly"
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"
