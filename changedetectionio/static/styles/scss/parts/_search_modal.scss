@@ -83,7 +83,7 @@
     line-height: 1.3;
     // A search with no space in it (an address) breaks inside itself on a narrow screen
     overflow-wrap: anywhere;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
 
     &:hover,

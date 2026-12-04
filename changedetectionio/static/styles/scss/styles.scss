@@ -138,6 +138,15 @@ samp {
   font-size: var(--font-size-code);
 }
 
+// A page in Arabic (its <html lang> says so): the system fonts that have Arabic letters come first, and the
+// lines are taller, as joined Arabic letters need. Nothing is downloaded, and the spacing between letters stays
+// at 0 (a space there breaks the joins). URLs and code keep their monospace font.
+html:lang(ar) {
+  --font-family-base: "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+  --letter-spacing-table-thead: 0;
+  line-height: 1.75;
+}
+
 // Page-level layout primitive: holds the fixed left rail and the main content
 // column side-by-side on desktop, stacked on mobile. Not sidebar-specific — the
 // rail's parts/_action_sidebar.scss styles target the rail itself, this is the
