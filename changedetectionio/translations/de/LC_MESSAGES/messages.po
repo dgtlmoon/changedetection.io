@@ -2840,6 +2840,16 @@ msgstr "{} Überwachungen aktualisiert"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
+msgid "{} watches pinned"
+msgstr "{} Überwachungen angeheftet"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches unpinned"
+msgstr "{} Überwachungen gelöst"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
 msgid "{} watches muted"
 msgstr "{} Überwachungen stummgeschaltet"
 
@@ -3298,6 +3308,15 @@ msgstr "Bedingungen"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
 msgstr "Statistiken"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Keep this monitor at the top of the list"
+msgstr "Diesen Monitor oben in der Liste halten"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top"
+msgstr "Oben anheften"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3814,10 +3833,7 @@ msgid "UnMute notification"
 msgstr "Laut schalten"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "Oben anheften"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Unpin"
 msgstr "Lösen"
 
@@ -4028,6 +4044,10 @@ msgstr "Stumm"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "UnMute"
 msgstr "Stummschaltung aufheben"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Pin"
+msgstr "Anheften"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Add selected to group"

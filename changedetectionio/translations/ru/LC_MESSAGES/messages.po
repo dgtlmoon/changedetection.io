@@ -2799,6 +2799,16 @@ msgstr "{} часы обновлены"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
+msgid "{} watches pinned"
+msgstr "Закреплено мониторов: {}"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches unpinned"
+msgstr "Откреплено мониторов: {}"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
 msgid "{} watches muted"
 msgstr "{} часы отключены"
 
@@ -3253,6 +3263,15 @@ msgstr "Условия"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
 msgstr "Статистика"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Keep this monitor at the top of the list"
+msgstr "Держать этот монитор вверху списка"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top"
+msgstr "Закрепить вверху"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3765,10 +3784,7 @@ msgid "UnMute notification"
 msgstr "Включить уведомление"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "Закрепить вверху"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Unpin"
 msgstr "Открепить"
 
@@ -3979,6 +3995,10 @@ msgstr "Немой"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "UnMute"
 msgstr "Включить звук"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Pin"
+msgstr "Закрепить"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Add selected to group"

@@ -806,3 +806,54 @@ hr.settings-divider {
     background: var(--color-background-table-thead);
   }
 }
+
+// The pin at the top corner of the edit page's General tab: a checkbox drawn as the watch list's pin, saved
+// with the form. At the end of the line, which is the left on a right-to-left page.
+#general {
+  position: relative;
+}
+
+label.edit-pin {
+  position: absolute;
+  top: 0.4rem;
+  inset-inline-end: 0.6rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.25em 0.6em;
+  border: 1px solid var(--color-border-input);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--color-text-input-description);
+  cursor: pointer;
+  user-select: none;
+
+  // The box itself is not drawn, the label is the control (still reached and ticked from the keyboard)
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+  }
+
+  &:has(input:checked) {
+    color: var(--color-watch-table-pinned);
+    border-color: currentColor;
+
+    svg {
+      fill: currentColor;
+    }
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+}

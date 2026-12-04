@@ -65,6 +65,17 @@ def _handle_operations(op, uuids, datastore, worker_pool, update_q, queuedWatchM
                 updated += 1
         result_message = gettext("{} watches updated").format(updated)
 
+    elif op in ('pin', 'unpin'):
+        changed = 0
+        for uuid in uuids:
+            watch = datastore.data['watching'].get(uuid)
+            # toggle_pin: only a pinned watch carries the key
+            if watch and bool(watch.get('pinned')) != (op == 'pin'):
+                watch.toggle_pin()
+                watch.commit()
+                changed += 1
+        result_message = (gettext("{} watches pinned") if op == 'pin' else gettext("{} watches unpinned")).format(changed)
+
     elif (op == 'mute'):
         for uuid in uuids:
             if datastore.data['watching'].get(uuid):

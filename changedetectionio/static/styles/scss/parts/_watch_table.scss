@@ -366,6 +366,11 @@ body.select-all-banner-shown #checkbox-operations {
       }
     }
 
+    // Drawn a little past its box when turned, as a pin is
+    .watch-controls svg.icon-pin {
+      overflow: visible;
+    }
+
     &.notification_muted {
       .mute-toggle {
         &.state-on {

@@ -2667,6 +2667,16 @@ msgstr "已更新 {} 个监控项"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
+msgid "{} watches pinned"
+msgstr "已置顶 {} 个监控"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches unpinned"
+msgstr "已取消置顶 {} 个监控"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
 msgid "{} watches muted"
 msgstr "已静音 {} 个监控项"
 
@@ -3117,6 +3127,15 @@ msgstr "条件"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
 msgstr "统计"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Keep this monitor at the top of the list"
+msgstr "将此监控保持在列表顶部"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top"
+msgstr "置顶"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3612,10 +3631,7 @@ msgid "UnMute notification"
 msgstr "取消静音通知"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "置顶"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Unpin"
 msgstr "取消置顶"
 
@@ -3826,6 +3842,10 @@ msgstr "静音"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "UnMute"
 msgstr "取消静音"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Pin"
+msgstr "置顶"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Add selected to group"
