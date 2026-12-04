@@ -24,3 +24,9 @@ Apache-2.0 licence above does not apply to it:
     Licence: SIL Open Font License 1.1, changedetectionio/static/fonts/OFL-HankenGrotesk.txt
     File: changedetectionio/static/fonts/hanken-grotesk.woff2
     Changed: cut down to the Latin, Greek and Cyrillic character sets, repacked as WOFF2.
+
+  Noto Sans Arabic
+    Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+    Licence: SIL Open Font License 1.1, changedetectionio/static/fonts/OFL-NotoSansArabic.txt
+    Files: changedetectionio/static/fonts/noto-sans-arabic-400.woff2, noto-sans-arabic-700.woff2
+    Changed: the Arabic character blocks only, regular and bold, taken from the @fontsource/noto-sans-arabic 5.3.0 package (WOFF2).
