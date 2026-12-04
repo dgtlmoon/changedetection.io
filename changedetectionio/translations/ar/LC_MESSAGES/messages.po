@@ -2401,6 +2401,11 @@ msgid "From the skins folder in your data store or from plugins."
 msgstr "من مجلد المظاهر في مخزن البيانات أو من الإضافات."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "<a href=\"%(url)s\">Find more themes</a>."
+msgstr "<a href=\"%(url)s\">اعثر على مظاهر أخرى</a>."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
 msgstr "نصيحة"
 
