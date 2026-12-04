@@ -108,6 +108,10 @@ def test_pages_have_no_broken_html(client, live_server, measure_memory_usage, da
         assert res.status_code == 200, page
         assert not html_problems(res.data.decode()), page
 
+    # The settings pages say what they are above their tabs
+    assert b'<h2 class="edit-form-heading">Settings</h2>' in client.get(url_for("settings.settings_page")).data
+    assert b'<h2 class="edit-form-heading">Settings</h2>' in client.get(url_for("settings.llm.llm_settings_page"), follow_redirects=True).data
+
     # A label that names a tag shows it as text
     assert b'RSS &lt;description&gt; body built from' in client.get(url_for("settings.settings_page")).data
 

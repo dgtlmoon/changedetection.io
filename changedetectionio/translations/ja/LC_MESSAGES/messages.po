@@ -515,7 +515,8 @@ msgstr "エラーが発生しました。以下をご確認ください。"
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+#: changedetectionio/blueprint/settings/templates/settings-tabs.html changedetectionio/templates/menu.html
 msgid "Settings"
 msgstr "設定"
 

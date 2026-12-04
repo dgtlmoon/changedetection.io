@@ -513,7 +513,8 @@ msgstr "오류가 발생했습니다. 아래 내용을 확인해 주세요."
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+#: changedetectionio/blueprint/settings/templates/settings-tabs.html changedetectionio/templates/menu.html
 msgid "Settings"
 msgstr "설정"
 
