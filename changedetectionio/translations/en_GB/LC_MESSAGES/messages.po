@@ -3119,12 +3119,14 @@ msgid "Stats"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Keep this monitor at the top of the list"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top of lists"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top of list"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Unpin"
 msgstr ""
 
 #. FIXME: fragment msgids (#4074)
@@ -3617,11 +3619,6 @@ msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "UnMute notification"
-msgstr ""
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Unpin"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html

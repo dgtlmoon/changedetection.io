@@ -338,13 +338,6 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             datastore.data['watching'][uuid].update({k: v for k, v in form.data.items() if k not in plugin_field_names})
             datastore.data['watching'][uuid].update(extra_update_obj)
 
-            # The pin at the top of the General tab. Not a field of the form's class, and only a pinned watch
-            # carries the key (Watch.toggle_pin), so the many that are not pinned cost nothing
-            if request.form.get('pinned'):
-                datastore.data['watching'][uuid]['pinned'] = True
-            else:
-                datastore.data['watching'][uuid].pop('pinned', None)
-
             if not datastore.data['watching'][uuid].get('tags'):
                 # Force it to be a list, because form.data['tags'] will be string if nothing found
                 # And del(form.data['tags'] ) wont work either for some reason

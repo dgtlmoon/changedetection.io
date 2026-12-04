@@ -3305,13 +3305,15 @@ msgid "Stats"
 msgstr "Statystyki"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Keep this monitor at the top of the list"
-msgstr "Trzymaj ten monitor na górze listy"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top of lists"
+msgstr "Przypnij na górze list"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top of list"
-msgstr "Przypnij na górze listy"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Unpin"
+msgstr "Odepnij"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3823,11 +3825,6 @@ msgstr "Wycisz powiadomienie"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "UnMute notification"
 msgstr "Usuń wyciszenie powiadomienia"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Unpin"
-msgstr "Odepnij"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Goto web page"

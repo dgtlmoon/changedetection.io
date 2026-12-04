@@ -112,3 +112,27 @@ $(document).ready(function () {
     $('.minitabs-wrapper').miniTabs(_mt);
 });
 
+
+// The pin beside the edit page's heading: saved the moment it is pressed, as in the watch list. The answer
+// to the request is a redirect to the list, which is not followed: that it was answered is enough.
+$(document).on('click', 'button.edit-pin', function () {
+    const btn = this;
+    const body = new FormData();
+    body.append('csrf_token', typeof csrftoken !== 'undefined' ? csrftoken : $('input[name="csrf_token"]').first().val());
+    btn.classList.add('is-saving');
+    fetch(btn.dataset.action, {method: 'POST', body: body, redirect: 'manual', credentials: 'same-origin'})
+        .then(function (res) {
+            if (res.type !== 'opaqueredirect' && !res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            const pinned = btn.classList.toggle('is-pinned');
+            btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+            btn.setAttribute('title', pinned ? btn.dataset.titleUnpin : btn.dataset.titlePin);
+        })
+        .catch(function (e) {
+            console.error('Pin was not saved:', e);
+        })
+        .finally(function () {
+            btn.classList.remove('is-saving');
+        });
+});

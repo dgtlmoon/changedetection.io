@@ -807,50 +807,58 @@ hr.settings-divider {
   }
 }
 
-// The pin at the top of the edit page's General tab: a checkbox drawn as the watch list's pin, saved with
-// the form. In the flow of the page, at the end of its own line (the left on a right-to-left page), so it
-// can never lie over a field, at any width or in any language.
-label.edit-pin {
-  position: relative;
+// The watch list's pin on the edit page: after the tabs, in their row, but not drawn as one of them (no
+// background, nothing opens). Nothing of the page moves or is covered for it.
+.tabs ul li.tab-pin {
   display: flex;
-  width: fit-content;
-  margin-inline-start: auto;
-  margin-bottom: 0.4rem;
   align-items: center;
-  gap: 0.35em;
-  padding: 0.25em 0.6em;
-  border: 1px solid var(--color-border-input);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  color: var(--color-text-input-description);
-  cursor: pointer;
-  user-select: none;
+  background: none;
+  // Not a tab: none of a tab's frame (a skin may draw one), and a little room either side
+  border: none;
+  box-shadow: none;
+  padding: 0 0.5rem;
 
-  // The box itself is not drawn, the label is the control (still reached and ticked from the keyboard)
-  input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
+  &::before,
+  &::after {
+    content: none;
   }
 
+  &:not(.active):hover {
+    background: none;
+  }
+}
+
+button.edit-pin {
+  flex: 0 0 auto;
+  display: inline-flex;
+  padding: 0.3rem;
+  border-radius: 6px;
+  color: var(--color-text-tab);
+  opacity: 0.7;
+  cursor: pointer;
+
   svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     overflow: visible;
   }
 
-  &:has(input:checked) {
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &.is-pinned {
+    opacity: 1;
     color: var(--color-watch-table-pinned);
-    border-color: currentColor;
 
     svg {
       fill: currentColor;
     }
   }
 
-  &:has(input:focus-visible) {
-    outline: 2px solid var(--color-link);
-    outline-offset: 2px;
+  &.is-saving {
+    opacity: 0.4;
+    pointer-events: none;
   }
 }

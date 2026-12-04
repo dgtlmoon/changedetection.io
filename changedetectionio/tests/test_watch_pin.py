@@ -124,7 +124,7 @@ def test_pin_through_the_api(client, live_server, measure_memory_usage, datastor
     datastore.delete(uuid)
 
 
-def test_pin_many_at_once_and_from_the_edit_page(client, live_server, measure_memory_usage, datastore_path):
+def test_pin_many_at_once_and_on_the_edit_page(client, live_server, measure_memory_usage, datastore_path):
     datastore = client.application.config.get('DATASTORE')
     base = url_for('test_endpoint', _external=True)
     a = datastore.add_watch(url=base + '?n=a', extras={'title': 'aaa', 'paused': True})
@@ -142,19 +142,18 @@ def test_pin_many_at_once_and_from_the_edit_page(client, live_server, measure_me
     assert b'2 watches unpinned' in res.data
     assert all('pinned' not in datastore.data['watching'][u] for u in (a, b, c))
 
-    # The edit page: its pin is saved with the form, ticked or not
+    # The edit page: the pin is after the tabs, pressed or not, and saving the form leaves it alone
+    client.post(url_for("watchlist.toggle", op='pin', uuid=a))
     page = client.get(url_for("ui.ui_edit.edit_page", uuid=a)).data.decode()
-    assert 'name="pinned"' in page and not re.search(r'name="pinned"[^>]*checked', page)
+    assert re.search(r'<button[^>]*class="bare-btn edit-pin is-pinned"[^>]*aria-pressed="true"', page)
+    assert url_for("watchlist.toggle", op='pin', uuid=a).replace('&', '&amp;') in page
     form = {"url": base + '?n=a', "title": "aaa", "fetch_backend": "html_requests", "time_between_check_use_default": "y"}
-    res = client.post(url_for("ui.ui_edit.edit_page", uuid=a), data={**form, "pinned": "y"}, follow_redirects=True)
-    assert b"Updated watch." in res.data
-    assert datastore.data['watching'][a]['pinned'] is True
-    assert re.search(r'name="pinned"[^>]*checked', client.get(url_for("ui.ui_edit.edit_page", uuid=a)).data.decode())
-    assert _order(client, sort='label', order='desc')[0] == a
-
     res = client.post(url_for("ui.ui_edit.edit_page", uuid=a), data=form, follow_redirects=True)
     assert b"Updated watch." in res.data
-    assert 'pinned' not in datastore.data['watching'][a]
+    assert datastore.data['watching'][a]['pinned'] is True
+
+    page = client.get(url_for("ui.ui_edit.edit_page", uuid=b)).data.decode()
+    assert re.search(r'<button[^>]*class="bare-btn edit-pin"[^>]*aria-pressed="false"', page)
 
     for uuid in (a, b, c):
         datastore.delete(uuid)
