@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="{{ get_locale()|replace('_', '-') }}" dir="{{ page_direction(get_locale()) }}" data-darkmode="{{ get_darkmode_state() }}"
+{%- set active_skin = get_active_skin() -%}
+{%- if active_skin %} data-skin="{{ active_skin.id }}"{% endif %}>
+  <head>
+    <meta charset="utf-8" >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" >
+    <meta name="robots" content="noindex" >
+    <title>{{ _('Welcome') }} - changedetection.io</title>
+    <link rel="stylesheet" href="{{url_for('static_content', group='styles', filename='pure-min.css')}}" >
+    <link rel="stylesheet" href="{{url_for('static_content', group='styles', filename='styles.css')}}" >
+    {%- if active_skin %}
+    <link rel="stylesheet" href="{{ url_for('skin_css', skin_id=active_skin.id) }}?v={{ active_skin.etag }}" >
+    {%- endif %}
+    {#- One setup page to the next is animated by the browser. Here and not in styles.css, which every page loads -#}
+    <style>@view-transition { navigation: auto; }</style>
+    {#- Before the page is drawn: what needs the script is only shown when there is one -#}
+    <script>document.documentElement.classList.add('js');</script>
+  </head>
+  <body class="welcome-wizard welcome-wizard-step-{{ step }}">
+    <div class="setup-stage" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <main class="setup-shell">
+      <p class="setup-brand">change<b>detection</b>.io</p>
+
+      <section class="setup-card" aria-labelledby="setup-heading">
+{%- if step == 'welcome' %}
+        <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="setup-eyebrow">{{ _('Welcome') }}</p>
+          <h1 id="setup-heading">{{ _('Set up changedetection.io') }}</h1>
+          <p class="setup-lead">{{ _('A few quick steps and it is ready to use.') }}</p>
+          <div class="setup-actions">
+            <button type="submit" class="pure-button pure-button-primary setup-primary" autofocus>{{ _('Start') }}</button>
+          </div>
+        </form>
+
+{%- elif step == 'password' %}
+  {%- if password_done %}
+        <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="setup-eyebrow">{{ _('Password') }}</p>
+          <h1 id="setup-heading">{{ _('Your password is set.') }}</h1>
+          <p class="setup-lead">{{ _('Change or remove it in Settings after setup.') }}</p>
+          <div class="setup-actions">
+            <button type="submit" class="pure-button pure-button-primary setup-primary" autofocus>{{ _('Next') }}</button>
+          </div>
+        </form>
+  {%- else %}
+        <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}" id="setup-password-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="setup-eyebrow">{{ _('Security') }}</p>
+          <h1 id="setup-heading">{{ _('Set a password') }}</h1>
+          <p class="setup-lead">{{ _('Without one, anybody who finds this address can read and change everything here.') }}</p>
+
+          <label class="setup-label" for="setup-password">{{ _('Password') }}</label>
+          <div class="setup-field setup-password-field">
+            <input type="{{ 'text' if suggested_password else 'password' }}" id="setup-password" name="password" required
+                   value="{{ suggested_password }}" minlength="{{ password_min_length }}" pattern="{{ password_pattern }}"
+                   autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false"
+                   aria-describedby="setup-password-rule" title="{{ _('At least %(count)s characters, letters with a number or symbol.', count=password_min_length) }}" {% if not suggested_password %}autofocus{% endif %}
+                   data-alphabet="{{ generated_alphabet }}" data-length="{{ generated_length }}">
+            <button type="button" class="setup-icon-button js-only" id="setup-password-copy" title="{{ _('Copy') }}" aria-label="{{ _('Copy') }}" hidden>
+              <svg class="icon-copy" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+              <svg class="icon-done" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"></path></svg>
+            </button>
+          </div>
+          <div class="setup-strength" aria-hidden="true"><i id="setup-strength-bar"></i></div>
+          <p class="setup-hint{{ ' setup-error' if error }}" id="setup-password-rule" role="{{ 'alert' if error else 'note' }}">
+            {{- error or _('At least %(count)s characters, letters with a number or symbol.', count=password_min_length) -}}
+          </p>
+
+          <div class="setup-actions">
+            <button type="submit" class="pure-button pure-button-primary setup-primary">{{ _('Set password') }}</button>
+            {#- A link, so it works without the script: the page comes back with a suggestion in the field -#}
+            <a class="pure-button setup-secondary" id="setup-password-generate" href="{{ url_for('welcome_wizard.step', step=step, generate=1) }}">{{ _('Generate one for me') }}</a>
+          </div>
+          <p class="setup-footnote">{{ _('Remove password in settings after setup.') }}</p>
+        </form>
+  {%- endif %}
+
+{%- elif step == 'timezone' %}
+        <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="setup-eyebrow">{{ _('Scheduler') }}</p>
+          <h1 id="setup-heading">{{ _('Confirm your timezone') }}</h1>
+          <p class="setup-lead">{{ _('Used when you limit checks to certain hours or days.') }}</p>
+
+          <div class="setup-clock" id="setup-clock" data-saved="{{ 'true' if timezone_is_saved else 'false' }}">
+            <span class="setup-clock-time" id="setup-clock-time">{{ time_there }}</span>
+            <span class="setup-clock-zone" id="setup-clock-zone">{{ timezone }}</span>
+          </div>
+
+          <label class="setup-label" for="setup-timezone">{{ _('Timezone') }}</label>
+          <div class="setup-field">
+            <input type="text" id="setup-timezone" name="timezone" value="{{ timezone }}" list="setup-timezones"
+                   autocomplete="off" autocapitalize="off" spellcheck="false" {% if error %}aria-describedby="setup-timezone-error"{% endif %}>
+            <datalist id="setup-timezones">
+              {%- for name in available_timezones %}<option value="{{ name }}"></option>{% endfor -%}
+            </datalist>
+          </div>
+          {%- if error %}
+          <p class="setup-hint setup-error" id="setup-timezone-error" role="alert">{{ error }}</p>
+          {%- endif %}
+
+          <div class="setup-actions">
+            <button type="submit" class="pure-button pure-button-primary setup-primary" autofocus>{{ _('Confirm') }}</button>
+          </div>
+        </form>
+
+{%- else %}
+        <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="setup-eyebrow">{{ _('All set') }}</p>
+          <h1 id="setup-heading">{{ _('Setup is finished') }}</h1>
+          <p class="setup-lead">{{ _('Next, add the first web page to monitor.') }}</p>
+          <div class="setup-actions">
+            <button type="submit" class="pure-button pure-button-primary setup-primary" autofocus>{{ _('Add a page') }}</button>
+          </div>
+        </form>
+{%- endif %}
+      </section>
+
+      <nav class="setup-progress" aria-label="{{ _('Setup progress') }}">
+        {%- if back_url and step != 'done' %}
+        <a class="setup-back" href="{{ back_url }}">{{ _('Back') }}</a>
+        {%- endif %}
+        <ol>
+          {%- for name in steps %}
+          <li class="{{ 'is-current' if loop.index0 == position else ('is-done' if loop.index0 < position else '') }}"{% if loop.index0 == position %} aria-current="step"{% endif %}><span class="visually-hidden">{{ loop.index }} / {{ steps|length }}</span></li>
+          {%- endfor %}
+        </ol>
+      </nav>
+    </main>
+
+    <script src="{{ url_for('welcome_wizard.static', filename='welcome-wizard.js') }}" defer></script>
+  </body>
+</html>

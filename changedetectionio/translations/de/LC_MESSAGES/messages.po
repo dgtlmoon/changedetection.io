@@ -38,6 +38,7 @@ msgid "Add a new web page change detection watch"
 msgstr "Fügen Sie eine neue Überwachung zur Erkennung von Webseitenänderungen hinzu"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Start"
 msgstr "Start"
 
@@ -3208,6 +3209,7 @@ msgid "Previous"
 msgstr "Zurück"
 
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Next"
 msgstr "Nächste"
 
@@ -4974,6 +4976,7 @@ msgid "Must be between 0 and 100"
 msgstr "Muss zwischen 0 und 100 liegen"
 
 #: changedetectionio/forms.py changedetectionio/notification/apprise_form.py changedetectionio/templates/login.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Password"
 msgstr "Passwort"
 
@@ -6275,7 +6278,7 @@ msgstr "Sind Sie sicher?"
 msgid "<p>Are you sure you want to proceed?</p>"
 msgstr "<p>Möchten Sie wirklich fortfahren?</p>"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Confirm"
 msgstr "Bestätigen"
 
@@ -6889,6 +6892,112 @@ msgstr ""
 "Die API-Basis-URL verweist auf eine private, Loopback-, Link-Local- oder reservierte IP-Adresse und wurde zum Schutz "
 "vor SSRF blockiert. Um LLM-Endpunkte in privaten Netzen zu erlauben (z. B. einen lokalen Ollama-Server), setzen Sie "
 "die Umgebungsvariable ALLOW_IANA_RESTRICTED_ADDRESSES=true und starten Sie neu."
+
+#: changedetectionio/welcome_wizard/__init__.py
+#, python-format
+msgid "Use at least %(count)s characters."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/__init__.py
+msgid "Use letters together with at least one number or symbol."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/__init__.py
+msgid "Not a timezone name, choose one from the list."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Welcome"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Set up changedetection.io"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "A few quick steps and it is ready to use."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Your password is set."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Change or remove it in Settings after setup."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Security"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Set a password"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Without one, anybody who finds this address can read and change everything here."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+#, python-format
+msgid "At least %(count)s characters, letters with a number or symbol."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Copy"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Set password"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Generate one for me"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Remove password in settings after setup."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Scheduler"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Confirm your timezone"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Used when you limit checks to certain hours or days."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Timezone"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "All set"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Setup is finished"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Next, add the first web page to monitor."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Add a page"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Setup progress"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Back"
+msgstr ""
 
 #: changedetectionio/widgets/ternary_boolean.py
 msgid "Main settings"

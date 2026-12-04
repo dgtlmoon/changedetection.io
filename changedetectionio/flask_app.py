@@ -1193,6 +1193,23 @@ def changedetection_app(config=None, datastore_o=None):
             else:
                 return login_manager.unauthorized()
 
+    @app.before_request
+    def welcome_wizard_first():
+        """A brand-new install: every page leads to the setup pages until they are done (welcome_wizard).
+        After check_authentication() above, so with a password from the environment the login comes first."""
+        from changedetectionio import welcome_wizard
+        if not welcome_wizard.is_pending(datastore):
+            return None
+        # What the setup pages, the login page and other programs need
+        if request.blueprint in ('welcome_wizard', 'rss', 'mcp', 'mcp_oauth', 'pwa'):
+            return None
+        if request.endpoint in ('static_content', 'static_flags', 'skin_css', 'skin_asset', 'set_language',
+                                'ui.delete_locale_language_session_var_if_it_exists', 'login', 'logout'):
+            return None
+        if request.path.startswith('/api/') or request.path.startswith('/socket.io/'):
+            return None
+        return redirect(url_for('welcome_wizard.index'))
+
     # #4299: werkzeug's send_file() (via make_conditional) injects a Date
     # header into the WSGI response for conditional/static responses, and the
     # Werkzeug built-in server (allow_unsafe_werkzeug=True) then writes its own
@@ -1722,6 +1739,9 @@ def changedetection_app(config=None, datastore_o=None):
     )
 
     app.register_blueprint(construct_add_watch_ui_blueprint(datastore), url_prefix='/add-watch-ui')
+
+    from changedetectionio.welcome_wizard import construct_blueprint as construct_welcome_wizard_blueprint
+    app.register_blueprint(construct_welcome_wizard_blueprint(datastore), url_prefix='/setup')
 
     import changedetectionio.blueprint.price_data_follower as price_data_follower
 

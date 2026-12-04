@@ -311,6 +311,12 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         logger.info(f"Marking fresh install to schema version {latest_update_available}")
         self.__data['settings']['application']['schema_version'] = latest_update_available
 
+        # A brand-new install that somebody is about to open in a browser (the same case that gets the example
+        # watches, not a test or a batch run): it starts with the setup pages, welcome_wizard.
+        # No key at all means set up already, which is every install made before this.
+        if include_default_watches:
+            self.__data['settings']['application']['welcome_wizard_pending'] = True
+
         # Add default watches if requested
         if include_default_watches:
             self.add_watch(
