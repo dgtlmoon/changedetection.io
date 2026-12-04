@@ -36,6 +36,7 @@ msgid "Add a new web page change detection watch"
 msgstr "새 웹페이지 변경 감지 모니터링 추가"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Start"
 msgstr "시작"
 
@@ -515,6 +516,7 @@ msgstr "오류가 발생했습니다. 아래 내용을 확인해 주세요."
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Settings"
 msgstr "설정"
 
@@ -2334,6 +2336,7 @@ msgid "From the skins folder in your data store or from plugins."
 msgstr "데이터 저장소의 skins 폴더 또는 플러그인에서 가져옵니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 #, python-format
 msgid "<a href=\"%(url)s\">Find more themes</a>."
 msgstr "<a href=\"%(url)s\">더 많은 테마 찾기</a>."
@@ -3046,6 +3049,7 @@ msgid "Previous"
 msgstr "이전"
 
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/blueprint/ui/templates/preview.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Next"
 msgstr "다음"
 
@@ -4576,7 +4580,7 @@ msgstr "켜짐"
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
 #: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
-#: changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/templates/sidebar-nav.html changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Notifications"
 msgstr "알림"
 
@@ -4719,7 +4723,7 @@ msgid "Off"
 msgstr "꺼짐"
 
 #: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/forms.py changedetectionio/welcome_wizard/__init__.py
 msgid "Default"
 msgstr "기본값"
 
@@ -4772,6 +4776,7 @@ msgid "Must be between 0 and 100"
 msgstr "0에서 100 사이여야 합니다."
 
 #: changedetectionio/forms.py changedetectionio/notification/apprise_form.py changedetectionio/templates/login.html
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Password"
 msgstr "비밀번호"
 
@@ -6062,7 +6067,7 @@ msgstr "계속하시겠습니까?"
 msgid "<p>Are you sure you want to proceed?</p>"
 msgstr "<p>계속 진행하시겠습니까?</p>"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "Confirm"
 msgstr "확인"
 
@@ -6647,6 +6652,148 @@ msgid ""
 msgstr ""
 "API Base URL이 사설, 루프백, 링크 로컬 또는 예약된 IP 주소로 확인되어 SSRF 방지를 위해 차단되었습니다. 사설 네트워크의 LLM 엔드포인트(예: 로컬 Ollama 서버)를 허용하려면 환경 변수"
 " ALLOW_IANA_RESTRICTED_ADDRESSES=true를 설정하고 재시작하세요."
+
+#: changedetectionio/welcome_wizard/__init__.py
+#, python-format
+msgid "Use at least %(count)s characters."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/__init__.py
+msgid "Use letters together with at least one number or symbol."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/__init__.py
+msgid "Fresh and modern"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/__init__.py
+msgid "Not a timezone name, choose one from the list."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Welcome"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Web page change detection and notifications"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Set up changedetection.io"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "A few quick steps and it is ready to use."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Your password is set."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+#, python-format
+msgid "Change or remove it in %(settings)s after setup."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Security"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Set a password"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Without one, anybody who finds this address can read and change everything here."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+#, python-format
+msgid "At least %(count)s characters, letters with a number or symbol."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Copy"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Set password"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Generate one for me"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+#, python-format
+msgid "Remove password in %(settings)s after setup."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Appearance"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Choose a theme"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+#, python-format
+msgid "Change it at any time in %(settings)s."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Scheduler"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Confirm your timezone"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Used when you limit checks to certain hours or days."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Timezone"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Where should changes be sent?"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "A change can be sent by email, to chat apps and to many other services."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+#, python-format
+msgid "Nothing is sent until you set this up: after setup, open the %(notifications)s section and add where yours should go."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "All set"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Setup is finished"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "You will now get to add your first page watch."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Add a page"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Setup progress"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Back"
+msgstr ""
 
 #: changedetectionio/widgets/ternary_boolean.py
 msgid "Main settings"

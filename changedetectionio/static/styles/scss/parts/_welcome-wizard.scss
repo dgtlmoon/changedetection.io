@@ -1,0 +1,574 @@
+// First-run setup pages (welcome_wizard): one small card at a time on a page of its own, with none of the app
+// around it. Nothing here has a look of its own: the page, the card, the fields and the buttons are painted from
+// the same variables as the rest of the app (the login page's card, the forms' fields, .pure-button-primary), so a
+// skin and dark mode dress these pages as they dress every other. What is this file's own is the layout and
+// the movement.
+
+body.welcome-wizard {
+  --setup-on-page: var(--color-text-on-page);
+  --setup-accent: var(--color-link);
+  --setup-line: var(--color-border-input);
+  --setup-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  overflow-x: hidden;
+  color: var(--color-text);
+  font-family: var(--font-family-base);
+
+  // The app draws its coloured band with these two, the stage below is this page's whole background
+  &::before,
+  &::after {
+    content: none;
+  }
+
+  // ---- The stage: the app's own page gradient, filling the window, with its colours drifting slowly ----
+  .setup-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: var(--page-background-gradient);
+
+    i {
+      position: absolute;
+      width: 62vmax;
+      height: 62vmax;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.45;
+      animation: setup-drift 26s ease-in-out infinite alternate;
+    }
+    i:nth-child(1) { background: var(--color-background-gradient-first); top: -30vmax; left: -22vmax; }
+    i:nth-child(2) { background: var(--color-background-gradient-third); bottom: -34vmax; right: -20vmax; animation-duration: 32s; animation-delay: -8s; }
+    i:nth-child(3) { background: var(--color-background-gradient-second); top: 20%; left: 38%; width: 40vmax; height: 40vmax; opacity: 0.3; animation-duration: 38s; animation-delay: -15s; }
+  }
+
+  .setup-shell {
+    position: relative;
+    z-index: 1;
+    width: min(440px, calc(100vw - 2rem));
+    padding: 2rem 0 3rem;
+    // A little above the middle, where the eye rests
+    margin-bottom: 6vh;
+  }
+
+  .setup-brand {
+    margin: 0 0 1.4rem;
+    text-align: center;
+    letter-spacing: 0.02em;
+    color: var(--setup-on-page);
+    opacity: 0.85;
+
+    // One line, always: wider than the card on a desktop (centred over it), smaller on a phone
+    display: flex;
+    justify-content: center;
+    gap: 0.3em;
+    white-space: nowrap;
+    font-size: clamp(0.6rem, 2.85vw, 0.95rem);
+
+    b {
+      font-weight: 800;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+      text-underline-offset: 0.2em;
+
+      &:hover,
+      &:focus-visible {
+        text-decoration-color: currentColor;
+      }
+    }
+  }
+
+  // ---- The card: the login page's ----
+  .setup-card {
+    position: relative;
+    padding: 2.2rem 2rem 2rem;
+    border-radius: 16px;
+    background: var(--color-background);
+    border: 1px solid var(--color-border-panel);
+    box-shadow:
+      0 10px 40px rgba(0, 0, 0, 0.18),
+      0 2px 8px rgba(0, 0, 0, 0.08);
+    view-transition-name: setup-card;
+    animation: setup-card-in 0.55s var(--setup-ease) both;
+
+    // What is in the card arrives one after the other
+    form > * {
+      animation: setup-rise 0.6s var(--setup-ease) both;
+    }
+    @for $i from 1 through 10 {
+      form > *:nth-child(#{$i}) {
+        animation-delay: #{0.06 + $i * 0.055}s;
+      }
+    }
+  }
+
+  .setup-eyebrow {
+    margin: 0 0 0.7rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--setup-accent);
+  }
+
+  h1 {
+    margin: 0 0 0.7rem;
+    font-family: var(--font-family-heading);
+    // The longest of the headings ("Set up changedetection.io") stays on one line, down to a small phone
+    font-size: clamp(1.15rem, 5.3vw, 1.7rem);
+    font-weight: 700;
+    color: var(--color-text);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .setup-lead {
+    margin: 0 0 1.5rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    opacity: 0.85;
+    text-wrap: pretty;
+  }
+
+  // Something to remember, set off from the text above it
+  .setup-note {
+    margin: 0 0 0.2rem;
+    padding: 0.8rem 1rem;
+    border-radius: 12px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    background: color-mix(in srgb, var(--setup-accent) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--setup-accent) 28%, transparent);
+    text-wrap: pretty;
+  }
+
+  .setup-label {
+    display: block;
+    margin: 0 0 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+
+  // ---- Fields ----
+  .setup-field {
+    position: relative;
+
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      height: 3.1rem;
+      padding: 0 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--setup-line);
+      background: var(--color-background-input);
+      color: var(--color-text-input);
+      font: inherit;
+      font-size: 1rem;
+      box-shadow: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+
+      &:focus {
+        outline: none;
+        border-color: var(--setup-accent);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--setup-accent) 28%, transparent);
+      }
+    }
+  }
+
+  .setup-password-field input {
+    padding-inline-end: 3.2rem;
+    font-family: var(--font-family-mono);
+    letter-spacing: 0.04em;
+
+    &.is-generated {
+      color: var(--setup-accent);
+    }
+  }
+
+  .setup-icon-button {
+    position: absolute;
+    inset-inline-end: 0.4rem;
+    color: var(--color-text-input);
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 2.3rem;
+    height: 2.3rem;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, currentColor 14%, transparent);
+      outline: none;
+    }
+
+    svg {
+      grid-area: 1 / 1;
+      transition: transform 0.35s var(--setup-ease), opacity 0.2s;
+    }
+    .icon-done {
+      opacity: 0;
+      transform: scale(0.4) rotate(-40deg);
+      color: #1fa971;
+    }
+    &.is-copied {
+      .icon-copy { opacity: 0; transform: scale(0.4) rotate(40deg); }
+      .icon-done { opacity: 1; transform: none; }
+    }
+  }
+
+  // The bar under the password
+  .setup-strength {
+    height: 3px;
+    margin: 0.55rem 2px 0;
+    border-radius: 3px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    overflow: hidden;
+
+    i {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: #e5533d;
+      transition: width 0.3s var(--setup-ease), background 0.3s;
+
+      &[data-level="fair"] { background: #e0a100; }
+      &[data-level="strong"] { background: #1fa971; }
+    }
+  }
+
+  .setup-hint {
+    margin: 0.55rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--color-text-input-description);
+
+    &.setup-error {
+      color: var(--color-error, #d6402b);
+      font-weight: 600;
+    }
+  }
+
+  // ---- The theme step: a picture of the app in each skin, one of them chosen ----
+  .setup-themes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.8rem;
+    // Many skins: the list scrolls, the card stays a card
+    max-height: 24rem;
+    overflow-y: auto;
+    // Room for the chosen one's ring, which the scrolling would cut off
+    padding: 4px;
+    margin: 0 -4px;
+  }
+
+  .setup-theme {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    cursor: pointer;
+
+    // The picture is the radio button
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  .setup-theme-picture {
+    display: block;
+    aspect-ratio: 16 / 10;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--setup-line);
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    transition: box-shadow 0.2s, transform 0.2s var(--setup-ease), border-color 0.2s;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top left;
+    }
+  }
+
+  // A skin that brings no picture: its initial
+  .setup-theme-nopicture {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-family-heading);
+    font-size: 2.4rem;
+    font-weight: 700;
+    opacity: 0.35;
+  }
+
+  .setup-theme-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  // A few words about it (the skin's short_description)
+  .setup-theme-description {
+    margin-top: -0.2rem;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--color-text-input-description);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .setup-theme:hover .setup-theme-picture {
+    transform: translateY(-2px);
+  }
+
+  .setup-theme input:checked + .setup-theme-picture {
+    border-color: var(--setup-accent);
+    box-shadow: 0 0 0 3px var(--setup-accent);
+  }
+
+  .setup-theme input:focus-visible + .setup-theme-picture {
+    box-shadow: 0 0 0 3px var(--setup-accent), 0 0 0 6px color-mix(in srgb, var(--setup-accent) 35%, transparent);
+  }
+
+  .setup-theme input:checked ~ .setup-theme-name {
+    color: var(--setup-accent);
+  }
+
+  // "Settings" in a sentence, with the menu's cogwheel: kept together, never broken over two lines
+  .setup-settings {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    white-space: nowrap;
+    font-weight: 600;
+    vertical-align: bottom;
+
+    svg {
+      width: 1em;
+      height: 1em;
+      flex: none;
+    }
+  }
+
+  .setup-footnote a {
+    color: var(--setup-accent);
+  }
+
+  // ---- The timezone step's clock ----
+  .setup-clock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin: 0 0 1.4rem;
+    padding: 1.1rem 1.2rem;
+    border-radius: 12px;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+    transition: opacity 0.25s;
+
+    &.is-unknown {
+      opacity: 0.45;
+    }
+  }
+
+  .setup-clock-time {
+    font-size: clamp(2.2rem, 10vw, 2.9rem);
+    font-family: var(--font-family-heading);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .setup-clock-zone {
+    font-size: 0.85rem;
+    color: var(--setup-accent);
+    overflow-wrap: anywhere;
+  }
+
+  // ---- Buttons ----
+  .setup-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 1.6rem;
+  }
+
+  // The button is the app's own (.pure-button.pure-button-primary in the page), only made the card's size here
+  .setup-primary,
+  .setup-secondary {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 3rem;
+    margin: 0;
+    font-size: 1rem;
+    transition: transform 0.2s var(--setup-ease), filter 0.2s;
+
+    &:hover,
+    &:focus-visible {
+      transform: translateY(-1px);
+    }
+    &:active {
+      transform: translateY(1px);
+    }
+  }
+
+  .setup-primary {
+    font-weight: 700;
+  }
+
+  .setup-footnote {
+    margin: 1.1rem 0 0;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--color-text-input-description);
+  }
+
+  // ---- Where you are: a dot for each step, the current one drawn out ----
+  .setup-progress {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2rem;
+    margin-top: 1.3rem;
+
+    ol {
+      display: flex;
+      gap: 7px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      width: 7px;
+      height: 7px;
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--setup-on-page) 30%, transparent);
+      transition: width 0.4s var(--setup-ease), background 0.3s;
+
+      &.is-done {
+        background: color-mix(in srgb, var(--setup-on-page) 70%, transparent);
+      }
+      &.is-current {
+        width: 26px;
+        background: var(--setup-on-page);
+        animation: setup-dot 0.5s var(--setup-ease) both;
+      }
+    }
+  }
+
+  .setup-back {
+    position: absolute;
+    inset-inline-start: 0.3rem;
+    color: var(--setup-on-page);
+    font-size: 0.82rem;
+    text-decoration: none;
+    opacity: 0.65;
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+      text-decoration: underline;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .setup-card {
+      padding: 1.7rem 1.3rem 1.4rem;
+      border-radius: 18px;
+    }
+  }
+}
+
+// What only the script can do is not offered without it
+html:not(.js) body.welcome-wizard .js-only {
+  display: none;
+}
+
+// One page to the next: the old card leaves as the new one comes in. The page asks for it itself
+// (@view-transition in welcome-wizard.html, not here: in this stylesheet it would be every page of the app).
+// Browsers without it show the card's own arrival.
+::view-transition-old(setup-card) {
+  animation: setup-card-out 0.28s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(setup-card) {
+  animation: setup-card-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s both;
+}
+
+@keyframes setup-card-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes setup-card-out {
+  to { opacity: 0; transform: translateY(-14px) scale(0.98); }
+}
+
+@keyframes setup-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes setup-dot {
+  from { width: 7px; }
+  to { width: 26px; }
+}
+
+@keyframes setup-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(7vmax, 5vmax, 0) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.welcome-wizard {
+    .setup-stage i,
+    .setup-card,
+    .setup-card form > *,
+    .setup-progress li.is-current {
+      animation: none;
+    }
+  }
+
+  ::view-transition-old(setup-card),
+  ::view-transition-new(setup-card) {
+    animation: none;
+  }
+}
