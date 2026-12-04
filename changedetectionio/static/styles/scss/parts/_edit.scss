@@ -863,12 +863,16 @@ button.edit-pin {
   }
 }
 
-// The page's heading (section_title, drawn by base.html) and the content under it. As wide as the content
-// is and no wider, so in the centred page the heading starts where the content starts.
+// The column that sets how wide a page's main area is (its form, its tabs, its list), with the page's heading
+// (section_title, drawn by base.html) at the top of it. As wide as the content is, so in the centred page the
+// heading starts where the content starts.
 .section-column {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  // At least this wide on every page, so going from one to the next (Settings, Notifications, Backups, a
+  // watch's edit page) the main area does not jump between a narrow form and a wide one. Up to the width the
+  // Settings form has anyway, so on a very wide window a short form is not stretched right across.
+  min-width: min(75%, 1080px);
   max-width: 95%;
 
   > .edit-form {
