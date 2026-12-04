@@ -1269,6 +1269,10 @@ class globalSettingsApplicationUIForm(Form):
     sidebar_mode = SelectField(_l('Navigation sidebar'),
                                choices=MENU_SIDEBAR_ACTIONMODES,
                                default=MENU_SIDEBAR_ACTIONMODES_DEFAULT, validators=[validators.Optional()])
+    # Which way the page runs, see flask_app.page_direction
+    text_direction = SelectField(_l('Text direction'),
+                                 choices=[('auto', _l('Auto')), ('ltr', _l('Left to right')), ('rtl', _l('Right to left'))],
+                                 default='auto', validators=[validators.Optional()])
     # The installed skins are added by the settings view, see changedetectionio/skins
     skin = SelectField(_l('Skin'), choices=[('', _l('Default'))], default='', validators=[validators.Optional()])
 

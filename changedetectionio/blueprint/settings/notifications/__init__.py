@@ -185,6 +185,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         filter_watch = watches.get(filters['watch']) if filters['watch'] else None
         output = render_template('notification-queue.html',
                                  extra_title=f" - {gettext('Notifications')}",
+                                 section_title=gettext('Notifications: Activity / Queue'),
                                  days=days,
                                  total=total,
                                  page_number=page_number,
@@ -352,6 +353,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         return render_template(
             "apprise.html",
             extra_title=f" - {gettext('Settings')} - {gettext('Notifications')}",
+            section_title=gettext('Notifications'),
             form=form,
             emailprefix=os.getenv('NOTIFICATION_MAIL_BUTTON_PREFIX', False),
             extra_notification_token_placeholder_info=datastore.get_unique_notification_token_placeholders_available(),

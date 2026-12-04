@@ -117,8 +117,6 @@ msgid "Backup building in background, check back in a few minutes."
 msgstr "Cadangan sedang dibuat di latar belakang, periksa kembali beberapa menit lagi."
 
 #: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Backups"
 msgstr "Cadangan"
@@ -251,6 +249,10 @@ msgstr "Ganti monitor yang sudah ada dengan UUID yang sama?"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Import"
 msgstr "Impor"
+
+#: changedetectionio/blueprint/imports/__init__.py
+msgid "Import page watches"
+msgstr "Impor monitor halaman"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -522,8 +524,7 @@ msgstr "Terjadi kesalahan, silakan lihat di bawah."
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
 msgid "Settings"
 msgstr "Pengaturan"
 
@@ -1604,6 +1605,10 @@ msgid "Yesterday"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notifications: Activity / Queue"
+msgstr "Notifikasi: Aktivitas / Antrean"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "That notification is not there any more."
 msgstr ""
 
@@ -2426,6 +2431,14 @@ msgstr ""
 "diperluas\" membuat label tetap terlihat."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "\"Otomatis\" mengikuti bahasa yang dipilih."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Arah tetap berlaku untuk semua pengguna instalasi ini."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "Dari folder skins di penyimpanan data Anda atau dari plugin."
 
@@ -2522,8 +2535,7 @@ msgstr ""
 msgid "Tag not found"
 msgstr "Tag tidak ditemukan"
 
-#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
-#: changedetectionio/blueprint/watchlist/__init__.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "Grup: %(name)s"
@@ -2999,6 +3011,11 @@ msgstr "Monitor diperbarui - jeda dinonaktifkan!"
 msgid "Updated watch."
 msgstr "Monitor diperbarui."
 
+#: changedetectionio/blueprint/ui/edit.py
+#, python-format
+msgid "Edit watch: %(name)s"
+msgstr "Edit monitor: %(name)s"
+
 #: changedetectionio/blueprint/ui/preview.py
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr "Pratinjau tidak tersedia - Belum ada pengambilan/pemeriksaan selesai atau pemicu belum tercapai"
@@ -3242,11 +3259,6 @@ msgstr "Dari grup <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
 #, python-format
 msgid "Decided by %(name)s: %(value)s"
 msgstr "Ditentukan oleh %(name)s: %(value)s"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-#, python-format
-msgid "Watch: %(name)s"
-msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
@@ -4692,11 +4704,9 @@ msgstr "Aktif"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Notifikasi"
 
@@ -4846,6 +4856,22 @@ msgstr "Default"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Sidebar navigasi"
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Arah teks"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Otomatis"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Kiri ke kanan"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Kanan ke kiri"
 
 #: changedetectionio/forms.py
 msgid "Skin"

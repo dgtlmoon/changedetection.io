@@ -112,8 +112,6 @@ msgid "Backup building in background, check back in a few minutes."
 msgstr "Backup in creazione in background, riprova tra qualche minuto."
 
 #: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Backups"
 msgstr "Backup"
@@ -246,6 +244,10 @@ msgstr ""
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Import"
 msgstr "Importa"
+
+#: changedetectionio/blueprint/imports/__init__.py
+msgid "Import page watches"
+msgstr "Importa monitor di pagine"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -517,8 +519,7 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
 msgid "Settings"
 msgstr "Impostazioni"
 
@@ -1555,6 +1556,10 @@ msgid "Yesterday"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notifications: Activity / Queue"
+msgstr "Notifiche: Attività / Coda"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "That notification is not there any more."
 msgstr ""
 
@@ -2353,6 +2358,14 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "\"Auto\" segue la lingua selezionata."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Una direzione fissa vale per tutti gli utenti di questa installazione."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "Dalla cartella skins del tuo archivio dati o dai plugin."
 
@@ -2445,8 +2458,7 @@ msgstr ""
 msgid "Tag not found"
 msgstr ""
 
-#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
-#: changedetectionio/blueprint/watchlist/__init__.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "Gruppo: %(name)s"
@@ -2918,6 +2930,11 @@ msgstr ""
 msgid "Updated watch."
 msgstr ""
 
+#: changedetectionio/blueprint/ui/edit.py
+#, python-format
+msgid "Edit watch: %(name)s"
+msgstr "Modifica monitor: %(name)s"
+
 #: changedetectionio/blueprint/ui/preview.py
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr ""
@@ -3161,11 +3178,6 @@ msgstr "Dal gruppo <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
 #, python-format
 msgid "Decided by %(name)s: %(value)s"
 msgstr "Deciso da %(name)s: %(value)s"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-#, python-format
-msgid "Watch: %(name)s"
-msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
@@ -4598,11 +4610,9 @@ msgstr "Attivo"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Notifiche"
 
@@ -4752,6 +4762,22 @@ msgstr "Predefinito"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Direzione del testo"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Auto"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Da sinistra a destra"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Da destra a sinistra"
 
 #: changedetectionio/forms.py
 msgid "Skin"

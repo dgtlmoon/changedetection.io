@@ -339,11 +339,11 @@ def test_watch_edit_page_says_which_watch(client, live_server, measure_memory_us
         return res.data.split(b'<h2 class="edit-form-heading edit-form-heading-oneline"')[1].split(b'>', 1)[1].split(b'</h2>')[0]
 
     # No title of its own, the URL
-    assert heading() == b'Watch: ' + test_url.encode()
+    assert heading() == b'Edit watch: ' + test_url.encode()
 
     # Its own title, above the tabs, text and never markup
     watch['title'] = "Shops <b>&</b> more"
-    assert heading() == b'Watch: Shops &lt;b&gt;&amp;&lt;/b&gt; more'
+    assert heading() == b'Edit watch: Shops &lt;b&gt;&amp;&lt;/b&gt; more'
 
     delete_all_watches(client)
 

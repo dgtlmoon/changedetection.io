@@ -110,8 +110,6 @@ msgid "Backup building in background, check back in a few minutes."
 msgstr "Tworzenie kopii zapasowej przebiega w tle – spróbuj ponownie za kilka minut."
 
 #: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Backups"
 msgstr "Kopie zapasowe"
@@ -248,6 +246,10 @@ msgstr "Czy zastąpić wszystkie istniejące obserwacje o tym samym identyfikato
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Import"
 msgstr "Importuj"
+
+#: changedetectionio/blueprint/imports/__init__.py
+msgid "Import page watches"
+msgstr "Import monitorów stron"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -527,8 +529,7 @@ msgstr "Wystąpił błąd – proszę zapoznać się z poniższą informacją."
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
 msgid "Settings"
 msgstr "Ustawienia"
 
@@ -1616,6 +1617,10 @@ msgid "Yesterday"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notifications: Activity / Queue"
+msgstr "Powiadomienia: Aktywność / Kolejka"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "That notification is not there any more."
 msgstr ""
 
@@ -2456,6 +2461,14 @@ msgstr ""
 "kursorem; opcja „Zawsze rozwinięty” sprawia, że etykiety są zawsze widoczne."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "„Auto” podąża za wybranym językiem."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Stały kierunek dotyczy wszystkich użytkowników tej instalacji."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "Z folderu skins w magazynie danych lub z wtyczek."
 
@@ -2552,8 +2565,7 @@ msgstr ""
 msgid "Tag not found"
 msgstr "Nie znaleziono tagu"
 
-#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
-#: changedetectionio/blueprint/watchlist/__init__.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "Grupa: %(name)s"
@@ -3038,6 +3050,11 @@ msgstr "Zaktualizowano obserwację – wznowiono!"
 msgid "Updated watch."
 msgstr "Zaktualizowano obserwację."
 
+#: changedetectionio/blueprint/ui/edit.py
+#, python-format
+msgid "Edit watch: %(name)s"
+msgstr "Edytuj monitor: %(name)s"
+
 #: changedetectionio/blueprint/ui/preview.py
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr "Podgląd niedostępny — nie zakończono pobierania/sprawdzania lub nie osiągnięto wyzwalaczy"
@@ -3283,11 +3300,6 @@ msgstr "Z grupy <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
 #, python-format
 msgid "Decided by %(name)s: %(value)s"
 msgstr "Decyduje %(name)s: %(value)s"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-#, python-format
-msgid "Watch: %(name)s"
-msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
@@ -4746,15 +4758,13 @@ msgstr "Wyślij powiadomienie, gdy filtr nie będzie już widoczny na stronie"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
-msgstr "W dniu"
+msgstr "Wł."
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Powiadomienia"
 
@@ -4904,6 +4914,22 @@ msgstr "Domyślnie"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "Pasek nawigacyjny"
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Kierunek tekstu"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Auto"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Od lewej do prawej"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Od prawej do lewej"
 
 #: changedetectionio/forms.py
 msgid "Skin"

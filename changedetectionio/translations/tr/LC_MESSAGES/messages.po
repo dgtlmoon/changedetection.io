@@ -113,8 +113,6 @@ msgid "Backup building in background, check back in a few minutes."
 msgstr "Yedekleme arka planda oluşturuluyor, birkaç dakika sonra tekrar kontrol edin."
 
 #: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Backups"
 msgstr "Yedeklemeler"
@@ -251,6 +249,10 @@ msgstr "Aynı UUID'ye sahip mevcut izleyiciler değiştirilsin mi?"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Import"
 msgstr "İçe Aktar"
+
+#: changedetectionio/blueprint/imports/__init__.py
+msgid "Import page watches"
+msgstr "Sayfa izleyicilerini içe aktar"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -524,8 +526,7 @@ msgstr "Bir hata oluştu, lütfen aşağıya bakın."
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
 msgid "Settings"
 msgstr "Ayarlar"
 
@@ -1556,6 +1557,10 @@ msgid "Yesterday"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notifications: Activity / Queue"
+msgstr "Bildirimler: Etkinlik / Kuyruk"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "That notification is not there any more."
 msgstr ""
 
@@ -2378,6 +2383,14 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "\"Otomatik\" seçilen dili izler."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Sabit bir yön bu kurulumu kullanan herkes için geçerlidir."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "Veri deponuzdaki skins klasöründen veya eklentilerden."
 
@@ -2472,8 +2485,7 @@ msgstr ""
 msgid "Tag not found"
 msgstr "Etiket bulunamadı"
 
-#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
-#: changedetectionio/blueprint/watchlist/__init__.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "Grup: %(name)s"
@@ -2947,6 +2959,11 @@ msgstr "İzleyici güncellendi - duraklatma iptal edildi!"
 msgid "Updated watch."
 msgstr "İzleyici güncellendi."
 
+#: changedetectionio/blueprint/ui/edit.py
+#, python-format
+msgid "Edit watch: %(name)s"
+msgstr "İzleyiciyi düzenle: %(name)s"
+
 #: changedetectionio/blueprint/ui/preview.py
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr "Önizleme kullanılamıyor - Getirme/kontrol tamamlanmadı veya tetikleyicilere ulaşılamadı"
@@ -3190,11 +3207,6 @@ msgstr "<a href=\"%(url)s\">%(name)s</a> grubundan: <strong>%(value)s</strong>"
 #, python-format
 msgid "Decided by %(name)s: %(value)s"
 msgstr "%(name)s belirliyor: %(value)s"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-#, python-format
-msgid "Watch: %(name)s"
-msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
@@ -4634,11 +4646,9 @@ msgstr "Açık"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Bildirimler"
 
@@ -4788,6 +4798,22 @@ msgstr "Varsayılan"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Metin yönü"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Otomatik"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Soldan sağa"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Sağdan sola"
 
 #: changedetectionio/forms.py
 msgid "Skin"

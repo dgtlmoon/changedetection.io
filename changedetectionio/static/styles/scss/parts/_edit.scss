@@ -862,3 +862,34 @@ button.edit-pin {
     pointer-events: none;
   }
 }
+
+// The page's heading (section_title, drawn by base.html) and the content under it. As wide as the content
+// is and no wider, so in the centred page the heading starts where the content starts.
+.section-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 95%;
+
+  > .edit-form {
+    max-width: 100%;
+  }
+
+  // Narrow windows (the same as where styles.scss gives .edit-form the whole width plus a little padding, which
+  // makes it that much wider than the page and centred over it): the column is the whole width, the form is
+  // centred over it as it was over the page, and the heading has the room above it that the form's padding gave
+  @media only screen and (max-width: 760px), (min-device-width: 768px) and (max-device-width: $desktop-wide-breakpoint) {
+    width: 100%;
+    max-width: 100%;
+    align-items: center;
+
+    > .edit-form-heading {
+      align-self: stretch;
+      margin-top: 0.5rem;
+    }
+
+    > .edit-form {
+      padding-top: 0;
+    }
+  }
+}

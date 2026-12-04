@@ -112,8 +112,6 @@ msgid "Backup building in background, check back in a few minutes."
 msgstr "备份正在后台生成，请几分钟后再查看。"
 
 #: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Backups"
 msgstr "备份"
@@ -246,6 +244,10 @@ msgstr "替换 UUID 相同的现有监控项？"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Import"
 msgstr "导入"
+
+#: changedetectionio/blueprint/imports/__init__.py
+msgid "Import page watches"
+msgstr "导入页面监控"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -516,8 +518,7 @@ msgstr "发生错误，请查看下方详情。"
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
 msgid "Settings"
 msgstr "设置"
 
@@ -1509,6 +1510,10 @@ msgid "Yesterday"
 msgstr "昨天"
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notifications: Activity / Queue"
+msgstr "通知：活动 / 队列"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "That notification is not there any more."
 msgstr "该通知已不存在。"
 
@@ -2305,6 +2310,14 @@ msgid ""
 msgstr "“折叠图标栏”让左侧导航保持窄小，鼠标悬停时显示标签；“始终展开”则让标签一直可见。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "“自动”跟随所选语言。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "固定方向对此安装的所有用户生效。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "From the skins folder in your data store or from plugins."
 msgstr "来自数据目录中的 skins 文件夹或插件。"
 
@@ -2395,8 +2408,7 @@ msgstr "未设置 - 使用系统设置默认值"
 msgid "Tag not found"
 msgstr "未找到标签"
 
-#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
-#: changedetectionio/blueprint/watchlist/__init__.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "分组：%(name)s"
@@ -2864,6 +2876,11 @@ msgstr "监控项已更新并取消暂停！"
 msgid "Updated watch."
 msgstr "监控项已更新。"
 
+#: changedetectionio/blueprint/ui/edit.py
+#, python-format
+msgid "Edit watch: %(name)s"
+msgstr "编辑监控：%(name)s"
+
 #: changedetectionio/blueprint/ui/preview.py
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr "无法预览 - 尚未完成抓取/检查或未满足触发条件"
@@ -3107,11 +3124,6 @@ msgstr "来自分组 <a href=\"%(url)s\">%(name)s</a>：<strong>%(value)s</stron
 #, python-format
 msgid "Decided by %(name)s: %(value)s"
 msgstr "由 %(name)s 决定：%(value)s"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-#, python-format
-msgid "Watch: %(name)s"
-msgstr "监控项：%(name)s"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
@@ -4538,11 +4550,9 @@ msgstr "开启"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "通知"
 
@@ -4692,6 +4702,22 @@ msgstr "默认"
 #: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "导航侧边栏"
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "文字方向"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "自动"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "从左到右"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "从右到左"
 
 #: changedetectionio/forms.py
 msgid "Skin"

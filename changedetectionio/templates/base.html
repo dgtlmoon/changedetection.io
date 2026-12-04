@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ get_locale()|replace('_', '-') }}" data-darkmode="{{ get_darkmode_state() }}"
+<html lang="{{ get_locale()|replace('_', '-') }}" dir="{{ page_direction(get_locale()) }}" data-darkmode="{{ get_darkmode_state() }}"
 {%- set active_skin = get_active_skin() -%}
 {%- if active_skin %} data-skin="{{ active_skin.id }}"{% endif -%}
 {#- One class for each switch that is on (skins.LAYOUT_SWITCHES): the selected skin's, or the default look's own -#}
@@ -295,7 +295,19 @@
                 </li>
               </ul>
             {% endif %}
+            {#- section_title: what the page is, in words above its content (the tabs of a page alone do not
+                say). A view sets it beside extra_title, which is the browser tab's title. Given
+                section_title_tooltip as well, the heading is kept to one line and the whole of it is in the
+                tooltip (a watch's address can be long). The column around it is as wide as the content is,
+                so the heading starts where the content starts. -#}
+            {%- if section_title %}
+            <div class="section-column">
+              <h2 class="edit-form-heading{{ ' edit-form-heading-oneline' if section_title_tooltip }}"{% if section_title_tooltip %} title="{{ section_title_tooltip }}"{% endif %}>{{ section_title }}</h2>
+            {%- endif %}
             {% block content %}{% endblock %}
+            {%- if section_title %}
+            </div>
+            {%- endif %}
           </div>
         </div>
     </section>

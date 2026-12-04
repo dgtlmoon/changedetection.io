@@ -203,6 +203,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         output = render_template("settings.html",
                                 extra_title=f" - {gettext('Settings')}",
+                                section_title=gettext('Settings'),
                                 active_plugins=active_plugins,
                                 api_key=datastore.data['settings']['application'].get('api_access_token'),
                                 python_version=python_version,
