@@ -154,13 +154,24 @@
           </div>
         </form>
 
+{%- elif step == 'notifications' %}
+        <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="setup-eyebrow">{{ _('Notifications') }}</p>
+          <h1 id="setup-heading">{{ _('Where should changes be sent?') }}</h1>
+          <p class="setup-lead">{{ _('A change can be sent by email, to chat apps and to many other services.') }}</p>
+          <p class="setup-note">{{ _('Nothing is sent until you set this up: after setup, open the %(notifications)s section and add where yours should go.', notifications=notifications_word())|safe }}</p>
+          <div class="setup-actions">
+            <button type="submit" class="pure-button pure-button-primary setup-primary" autofocus>{{ _('Next') }}</button>
+          </div>
+        </form>
+
 {%- else %}
         <form method="POST" action="{{ url_for('welcome_wizard.step', step=step) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <p class="setup-eyebrow">{{ _('All set') }}</p>
           <h1 id="setup-heading">{{ _('Setup is finished') }}</h1>
           <p class="setup-lead">{{ _('You will now get to add your first page watch.') }}</p>
-          <p class="setup-note">{{ _("Don't forget to visit the %(notifications)s section and configure your notifications!", notifications=notifications_word())|safe }}</p>
           <div class="setup-actions">
             <button type="submit" class="pure-button pure-button-primary setup-primary" autofocus>{{ _('Add a page') }}</button>
           </div>

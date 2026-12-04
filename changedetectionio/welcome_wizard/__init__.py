@@ -1,6 +1,6 @@
 """First-run setup: a few small pages a brand-new install goes through before anything else.
 
-    welcome -> password -> theme -> timezone -> done
+    welcome -> password -> theme -> timezone -> notifications -> done
 
 (theme only when a skin is installed to choose from, see changedetectionio/skins)
 
@@ -73,7 +73,7 @@ def construct_blueprint(datastore):
         # Something to choose between: the default look alone is not a choice
         if theme_choices(with_pictures=False):
             names.append('theme')
-        return names + ['timezone', 'done']
+        return names + ['timezone', 'notifications', 'done']
 
     def theme_choices(with_pictures=True):
         """The installed skins as [{'id', 'name', 'description', 'screenshot', 'css', 'stylesheet'}], the default look first ('' is its
@@ -154,7 +154,8 @@ def construct_blueprint(datastore):
         if 'password' in names and names.index(step) > names.index('password') and not password_is_set():
             return redirect(url_of('password'))
 
-        if step == 'welcome':
+        # Pages that only say something: on to the next
+        if step in ('welcome', 'notifications'):
             if request.method == 'POST':
                 return redirect(url_of(following))
             return render(step)

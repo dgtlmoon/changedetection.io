@@ -113,8 +113,14 @@ def test_new_install_goes_through_setup(client, live_server, measure_memory_usag
     res = client.post(url_for("welcome_wizard.step", step='timezone'), data={'timezone': 'Mars/Olympus_Mons'})
     assert res.status_code == 200 and b'setup-error' in res.data
     res = client.post(url_for("welcome_wizard.step", step='timezone'), data={'timezone': 'Europe/Prague'})
-    assert res.status_code == 302 and res.location.endswith(url_for("welcome_wizard.step", step='done'))
+    assert res.status_code == 302 and res.location.endswith(url_for("welcome_wizard.step", step='notifications'))
     assert application.get('scheduler_timezone_default') == 'Europe/Prague'
+
+    # A word about notifications, with the name of the section and its bell
+    res = client.get(url_for("welcome_wizard.step", step='notifications'))
+    assert res.status_code == 200 and b'<span class="setup-settings">' in res.data and b'Notifications</span>' in res.data
+    res = client.post(url_for("welcome_wizard.step", step='notifications'))
+    assert res.status_code == 302 and res.location.endswith(url_for("welcome_wizard.step", step='done'))
 
     # Done: the app is the app again
     assert client.get(url_for("welcome_wizard.step", step='done')).status_code == 200
@@ -141,7 +147,7 @@ def test_somebody_else_cannot_carry_on_the_setup(client, live_server, measure_me
     client.post(url_for("welcome_wizard.step", step='password'), data={'password': 'a-Good-passw0rd'})
 
     stranger = live_server.app.test_client()
-    for step in ('welcome', 'password', 'timezone', 'done'):
+    for step in ('welcome', 'password', 'timezone', 'notifications', 'done'):
         _forget_cached_login()
         res = stranger.get(url_for("welcome_wizard.step", step=step))
         assert res.status_code == 302 and '/login' in res.location, step

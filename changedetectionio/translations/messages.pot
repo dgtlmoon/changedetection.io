@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 02:17+0100\n"
+"POT-Creation-Date: 2026-12-04 02:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6722,6 +6722,19 @@ msgid "Timezone"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "Where should changes be sent?"
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+msgid "A change can be sent by email, to chat apps and to many other services."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
+#, python-format
+msgid "Nothing is sent until you set this up: after setup, open the %(notifications)s section and add where yours should go."
+msgstr ""
+
+#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "All set"
 msgstr ""
 
@@ -6731,11 +6744,6 @@ msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
 msgid "You will now get to add your first page watch."
-msgstr ""
-
-#: changedetectionio/welcome_wizard/templates/welcome-wizard.html
-#, python-format
-msgid "Don't forget to visit the %(notifications)s section and configure your notifications!"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
