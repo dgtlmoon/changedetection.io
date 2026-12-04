@@ -113,13 +113,27 @@ def system_default_description(datastore):
     return str(dict(content_fetchers.available_fetchers()).get(system_backend, system_backend))
 
 
+def short_browser_label(description):
+    """A fetcher's description without the address of its driver at the end.
+
+    "Puppeteer/direct Chromium/Javascript via 'ws://host:3000?--some-flags=...'" names the browser in its
+    first words; the address after "via" can be any length and has nothing to break a line on, so in the
+    narrow options pane of the Add-Watch page it ran out of the pane. A description with no such ending is
+    returned as it is.
+    """
+    import re
+    description = str(description)
+    return re.sub(r"""\s+via\s+(['"]).*\1\s*$""", '', description) or description
+
+
 def radio_choices(datastore):
-    """(value, label) for the Add-Watch browser radio list, system default first when usable."""
+    """(value, label) for the Add-Watch browser radio list, system default first when usable. The labels are
+    the short ones (short_browser_label)."""
     from flask_babel import gettext
 
-    choices = list_visual_browser_choices(datastore)
+    choices = [(name, short_browser_label(label)) for name, label in list_visual_browser_choices(datastore)]
     if is_visual_capable(SYSTEM_DEFAULT, datastore):
-        described = system_default_description(datastore)
+        described = short_browser_label(system_default_description(datastore))
         system_label = gettext('System settings default (%(browser)s)', browser=described)
         return [(SYSTEM_DEFAULT, system_label)] + choices
     return choices

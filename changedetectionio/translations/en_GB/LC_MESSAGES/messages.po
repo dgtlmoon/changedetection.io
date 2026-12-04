@@ -36,8 +36,7 @@ msgid "Add a new web page change detection watch"
 msgstr ""
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-#: changedetectionio/blueprint/ui/templates/preview.html
-msgid "Go"
+msgid "Start"
 msgstr ""
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
@@ -3506,6 +3505,10 @@ msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/preview.html
 msgid "Select timestamp"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/preview.html
+msgid "Go"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/preview.html

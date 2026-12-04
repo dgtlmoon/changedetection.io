@@ -39,8 +39,7 @@ msgid "Add a new web page change detection watch"
 msgstr "Tambahkan monitor perubahan halaman web baru"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-#: changedetectionio/blueprint/ui/templates/preview.html
-msgid "Go"
+msgid "Start"
 msgstr "Mulai"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
@@ -3666,6 +3665,10 @@ msgstr "Kloning & Edit"
 #: changedetectionio/blueprint/ui/templates/preview.html
 msgid "Select timestamp"
 msgstr "Pilih stempel waktu"
+
+#: changedetectionio/blueprint/ui/templates/preview.html
+msgid "Go"
+msgstr "Mulai"
 
 #: changedetectionio/blueprint/ui/templates/preview.html
 #: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html

@@ -16,7 +16,7 @@
             <!-- TOP : enter the URL and fetch a live preview -->
             <div id="add-watch-url-row">
                 {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, class="pure-input-1") }}
-                <button type="button" id="add-watch-go" class="pure-button pure-button-primary">{{ _('Go') }}</button>
+                <button type="button" id="add-watch-go" class="pure-button pure-button-primary">{{ _('Start') }}</button>
             </div>
 
             <div id="add-watch-panes">
@@ -33,8 +33,13 @@
                         <span>{{ _('Enter a URL in the input box above to get started.') }}</span>
                     </div>
 
-                    <div id="add-watch-spinner" style="display: none;">
-                        <div class="spinner"></div>
+                    <div id="add-watch-spinner" style="display: none;" role="status" aria-live="polite">
+                        {#- A page being drawn in a browser window, in place of a spinner: this wait is a real
+                            browser opening the address, and it can take a while -#}
+                        <div class="fetch-preview" aria-hidden="true">
+                            <div class="fetch-preview-bar"><i></i><i></i><i></i><span></span></div>
+                            <div class="fetch-preview-body"><b></b><b></b><b></b><b></b><b></b></div>
+                        </div>
                         <span class="fetching-update-notice">{{ _('Fetching screenshot and element information…') }}</span>
                     </div>
 

@@ -38,9 +38,8 @@ msgid "Add a new web page change detection watch"
 msgstr "أضف مراقبة جديدة لكشف التغييرات في صفحة ويب"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-#: changedetectionio/blueprint/ui/templates/preview.html
-msgid "Go"
-msgstr "انتقل"
+msgid "Start"
+msgstr "ابدأ"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 msgid "Enter a URL to get started!"
@@ -3630,6 +3629,10 @@ msgstr "استنساخ وتعديل"
 #: changedetectionio/blueprint/ui/templates/preview.html
 msgid "Select timestamp"
 msgstr "اختر الطابع الزمني"
+
+#: changedetectionio/blueprint/ui/templates/preview.html
+msgid "Go"
+msgstr "انتقل"
 
 #: changedetectionio/blueprint/ui/templates/preview.html
 #: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
