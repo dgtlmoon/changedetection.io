@@ -40,6 +40,8 @@
 {%- set state_names = {'queued': _('Queued'), 'failed': _('Failed'), 'sent': _('Delivered')} -%}
 <script src="{{url_for('static_content', group='js', filename='notification-queue.js')}}" defer></script>
 <div class="edit-form notification-queue">
+    {#- What the page is, its tabs alone do not say (as on the Settings and Backups pages) #}
+    <h2 class="edit-form-heading">{{ _('Notifications') }}</h2>
     <div class="tabs collapsable">
         <ul>
             <li class="tab"><a href="{{ url_for('settings.notifications.apprise') }}">{{ _('Default Notifications') }}</a></li>
