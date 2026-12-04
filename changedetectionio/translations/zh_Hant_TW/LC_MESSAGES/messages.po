@@ -4166,6 +4166,11 @@ msgid "Login"
 msgstr "登入"
 
 #: changedetectionio/flask_app.py
+#, python-format
+msgid "Sorry, come back in at least %(seconds)s seconds"
+msgstr "請至少 %(seconds)s 秒後再試"
+
+#: changedetectionio/flask_app.py
 msgid "Incorrect password"
 msgstr "密碼錯誤"
 

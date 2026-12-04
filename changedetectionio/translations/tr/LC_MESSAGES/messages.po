@@ -4260,6 +4260,11 @@ msgid "Login"
 msgstr "Giriş Yap"
 
 #: changedetectionio/flask_app.py
+#, python-format
+msgid "Sorry, come back in at least %(seconds)s seconds"
+msgstr "Lütfen en az %(seconds)s saniye sonra tekrar deneyin"
+
+#: changedetectionio/flask_app.py
 msgid "Incorrect password"
 msgstr "Hatalı parola"
 

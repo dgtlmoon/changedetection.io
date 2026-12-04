@@ -4311,6 +4311,11 @@ msgid "Login"
 msgstr "تسجيل الدخول"
 
 #: changedetectionio/flask_app.py
+#, python-format
+msgid "Sorry, come back in at least %(seconds)s seconds"
+msgstr "عذرًا، عُد بعد %(seconds)s ثانية على الأقل"
+
+#: changedetectionio/flask_app.py
 msgid "Incorrect password"
 msgstr "كلمة المرور غير صحيحة"
 

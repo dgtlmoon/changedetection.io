@@ -77,6 +77,11 @@ services:
   #      - FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1
   #      - FLASKAPI_GUARD_ALLOWED_IPS=192.168.1.0/24
   #
+  #        Basic login flood protection, on by default: after 3 wrong passwords in a row the same address waits 10 seconds
+  #        before each further try. Behind a reverse proxy it needs USE_X_SETTINGS (above) to know the visitor's address.
+  #        Not used when FLASKAPI_GUARD_ENABLED is on, the guard's own login rate limit takes over.
+  #      - LOGIN_FLOOD_PROTECTION=off
+  #
   #        Hides the `Referer` header so that monitored websites can't see the changedetection.io hostname.
   #      - HIDE_REFERER=true
   #        
