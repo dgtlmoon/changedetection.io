@@ -3188,8 +3188,8 @@ msgstr "Tieni questo monitor in cima alla lista"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "Fissa in alto"
+msgid "Pin to top of list"
+msgstr "Fissa in cima alla lista"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html

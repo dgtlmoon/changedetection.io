@@ -3217,8 +3217,8 @@ msgstr "Bu izleyiciyi listenin başında tut"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "Üste sabitle"
+msgid "Pin to top of list"
+msgstr "Listenin başına sabitle"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html

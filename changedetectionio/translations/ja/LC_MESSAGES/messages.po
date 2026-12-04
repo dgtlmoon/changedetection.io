@@ -3153,8 +3153,8 @@ msgstr "このモニターをリストの先頭に固定"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "先頭に固定"
+msgid "Pin to top of list"
+msgstr "リストの先頭に固定"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html

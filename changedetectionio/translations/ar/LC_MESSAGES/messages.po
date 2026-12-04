@@ -3239,8 +3239,8 @@ msgstr "إبقاء هذا المراقِب أعلى القائمة"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "تثبيت في الأعلى"
+msgid "Pin to top of list"
+msgstr "تثبيت أعلى القائمة"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html

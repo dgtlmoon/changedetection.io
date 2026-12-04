@@ -3124,7 +3124,7 @@ msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
+msgid "Pin to top of list"
 msgstr ""
 
 #. FIXME: fragment msgids (#4074)

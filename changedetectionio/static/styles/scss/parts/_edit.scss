@@ -807,18 +807,15 @@ hr.settings-divider {
   }
 }
 
-// The pin at the top corner of the edit page's General tab: a checkbox drawn as the watch list's pin, saved
-// with the form. At the end of the line, which is the left on a right-to-left page.
-#general {
-  position: relative;
-}
-
+// The pin at the top of the edit page's General tab: a checkbox drawn as the watch list's pin, saved with
+// the form. In the flow of the page, at the end of its own line (the left on a right-to-left page), so it
+// can never lie over a field, at any width or in any language.
 label.edit-pin {
-  position: absolute;
-  top: 0.4rem;
-  inset-inline-end: 0.6rem;
-  z-index: 1;
-  display: inline-flex;
+  position: relative;
+  display: flex;
+  width: fit-content;
+  margin-inline-start: auto;
+  margin-bottom: 0.4rem;
   align-items: center;
   gap: 0.35em;
   padding: 0.25em 0.6em;

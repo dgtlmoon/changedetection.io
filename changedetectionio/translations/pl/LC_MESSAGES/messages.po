@@ -3310,8 +3310,8 @@ msgstr "Trzymaj ten monitor na górze listy"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "Przypnij u góry"
+msgid "Pin to top of list"
+msgstr "Przypnij na górze listy"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html

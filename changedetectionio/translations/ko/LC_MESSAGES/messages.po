@@ -3151,8 +3151,8 @@ msgstr "이 모니터를 목록 맨 위에 유지"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "맨 위에 고정"
+msgid "Pin to top of list"
+msgstr "목록 맨 위에 고정"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html

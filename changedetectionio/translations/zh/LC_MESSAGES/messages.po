@@ -3134,8 +3134,8 @@ msgstr "将此监控保持在列表顶部"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "置顶"
+msgid "Pin to top of list"
+msgstr "在列表中置顶"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html

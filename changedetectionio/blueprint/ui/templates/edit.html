@@ -99,7 +99,7 @@
                 {#- Not a field of the form's class: only a pinned watch carries 'pinned', see edit.py -#}
                 <label class="edit-pin" title="{{ _('Keep this monitor at the top of the list') }}">
                     <input type="checkbox" name="pinned" value="y" {% if watch.get('pinned') %}checked{% endif %}>
-                    {% include "svgs/pin-icon.svg" %}<span>{{ _('Pin to top') }}</span>
+                    {% include "svgs/pin-icon.svg" %}<span>{{ _('Pin to top of list') }}</span>
                 </label>
                 <fieldset>
                     <div class="pure-control-group">

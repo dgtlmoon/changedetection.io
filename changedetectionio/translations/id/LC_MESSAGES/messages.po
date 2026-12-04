@@ -3269,8 +3269,8 @@ msgstr "Pertahankan monitor ini di atas daftar"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "Sematkan di atas"
+msgid "Pin to top of list"
+msgstr "Sematkan di atas daftar"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html

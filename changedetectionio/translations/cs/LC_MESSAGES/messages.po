@@ -3178,8 +3178,8 @@ msgstr "Držet tento monitor nahoře v seznamu"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Pin to top"
-msgstr "Připnout nahoru"
+msgid "Pin to top of list"
+msgstr "Připnout nahoru v seznamu"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
