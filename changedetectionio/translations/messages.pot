@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 02:08+0100\n"
+"POT-Creation-Date: 2026-12-04 02:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6638,7 +6638,7 @@ msgid "Welcome"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
-msgid "Web page change detection and notification"
+msgid "Web page change detection and notifications"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html

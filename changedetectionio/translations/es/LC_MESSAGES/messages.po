@@ -6801,7 +6801,7 @@ msgid "Welcome"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html
-msgid "Web page change detection and notification"
+msgid "Web page change detection and notifications"
 msgstr ""
 
 #: changedetectionio/welcome_wizard/templates/welcome-wizard.html

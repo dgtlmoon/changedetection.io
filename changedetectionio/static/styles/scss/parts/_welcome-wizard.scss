@@ -59,12 +59,16 @@ body.welcome-wizard {
   .setup-brand {
     margin: 0 0 1.4rem;
     text-align: center;
-    font-size: 0.95rem;
     letter-spacing: 0.02em;
     color: var(--setup-on-page);
     opacity: 0.85;
 
-    text-wrap: balance;
+    // One line, always: wider than the card on a desktop (centred over it), smaller on a phone
+    display: flex;
+    justify-content: center;
+    gap: 0.3em;
+    white-space: nowrap;
+    font-size: clamp(0.6rem, 2.85vw, 0.95rem);
 
     b {
       font-weight: 800;
@@ -119,7 +123,8 @@ body.welcome-wizard {
   h1 {
     margin: 0 0 0.7rem;
     font-family: var(--font-family-heading);
-    font-size: clamp(1.7rem, 6vw, 2.15rem);
+    // The longest of the headings ("Set up changedetection.io") stays on one line, down to a small phone
+    font-size: clamp(1.15rem, 5.3vw, 1.7rem);
     font-weight: 700;
     color: var(--color-text);
     line-height: 1.08;
