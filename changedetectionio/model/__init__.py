@@ -129,6 +129,8 @@ class watch_base(dict):
         last_viewed (int): History snapshot key of last user view
         last_error (str|bool): Last error message or False if no error
         check_count (int): Total number of checks performed
+        check_error_count (int): Checks that ended with an error, only there once one did (not a default key below)
+        recent_checks_bits (int): Pass/fail of the latest checks, see Watch.add_recent_check() (not a default key below)
         fetch_time (float): Duration of last fetch in seconds
         consecutive_filter_failures (int): Counter for consecutive filter match failures
         previous_md5 (str|bool): MD5 hash of previous content

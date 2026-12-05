@@ -69,6 +69,23 @@ def time_between_check_to_seconds(value):
     return sum((value or {}).get(m) * n for m, n in mtable.items() if (value or {}).get(m))
 
 
+# How many of the latest checks are kept as pass/fail for the Stats tab, see add_recent_check()
+RECENT_CHECKS_KEPT = 32
+
+
+def add_recent_check(bits, had_error):
+    """The watch's 'recent_checks_bits' with one more check added.
+
+    The last RECENT_CHECKS_KEPT checks are kept in one int, one bit per check, the newest in the lowest bit and 1 when
+    that check ended with an error. A 1 above the oldest check marks where they start, so 1 (or nothing stored yet)
+    is no checks at all and 0b10 is one check without an error. An int, not a list, because every watch keeps it."""
+    bits = ((bits or 1) << 1) | bool(had_error)
+    if bits.bit_length() > RECENT_CHECKS_KEPT + 1:
+        # The oldest check falls off, the marker goes back above the ones that are kept
+        bits = (bits & ((1 << RECENT_CHECKS_KEPT) - 1)) | (1 << RECENT_CHECKS_KEPT)
+    return bits
+
+
 def validate_time_between_check_required(json_data):
     """
     Validate that at least one time interval is specified when not using default settings.
@@ -349,6 +366,13 @@ class model(EntityPersistenceMixin, watch_base):
     def has_unviewed(self):
         return int(self.newest_history_key) > int(self['last_viewed']) and self.__history_n >= 2
 
+    @property
+    def recent_checks(self):
+        """The latest checks (up to RECENT_CHECKS_KEPT), oldest first: True for one that ended with an error.
+        Read from 'recent_checks_bits', see add_recent_check(). Empty until the watch was checked."""
+        bits = self.get('recent_checks_bits') or 1
+        return [bool((bits >> i) & 1) for i in range(bits.bit_length() - 2, -1, -1)]
+
     def _resolve_link(self, url, flash_on_template_error=True):
         """Validate, Jinja2-render and de-'source:' a URL so it is safe to put in an href.
 
@@ -453,6 +477,10 @@ class model(EntityPersistenceMixin, watch_base):
 
         # Force the attr to recalculate
         bump = self.history
+
+        # The Stats tab starts again like check_count, popped not zeroed as only a checked watch has them
+        self.pop('check_error_count', None)
+        self.pop('recent_checks_bits', None)
 
         # Do this last because it will trigger a recheck due to last_checked being zero
         self.update({

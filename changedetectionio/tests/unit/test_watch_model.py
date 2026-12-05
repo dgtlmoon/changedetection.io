@@ -634,5 +634,41 @@ class TestLinkToOpen(unittest.TestCase):
         assert watch.open_link == 'https://example.com/page?id=2'
 
 
+class TestRecentChecks(unittest.TestCase):
+    """The Stats tab's pass/fail of the latest checks, kept in one int ('recent_checks_bits')"""
+
+    def _watch(self, **data):
+        mock_datastore = {'settings': {'application': {}}, 'watching': {}}
+        return Watch.model(datastore_path='/tmp', __datastore=mock_datastore, default=data)
+
+    def test_no_checks_yet(self):
+        assert self._watch().recent_checks == []
+        assert self._watch(recent_checks_bits=1).recent_checks == []
+        assert Watch.add_recent_check(None, False) == 0b10
+        assert Watch.add_recent_check(None, True) == 0b11
+
+    def test_oldest_first(self):
+        bits = None
+        for had_error in (False, True, False, False):
+            bits = Watch.add_recent_check(bits, had_error)
+        assert bits == 0b10100
+        assert self._watch(recent_checks_bits=bits).recent_checks == [False, True, False, False]
+
+    def test_only_the_latest_are_kept(self):
+        # This error is pushed out by the checks after it
+        bits = Watch.add_recent_check(None, True)
+        results = [i % 3 == 0 for i in range(Watch.RECENT_CHECKS_KEPT + 5)]
+        for had_error in results:
+            bits = Watch.add_recent_check(bits, had_error)
+        assert bits.bit_length() == Watch.RECENT_CHECKS_KEPT + 1
+        assert self._watch(recent_checks_bits=bits).recent_checks == results[-Watch.RECENT_CHECKS_KEPT:]
+
+    def test_storing_them_is_not_an_edit(self):
+        # The worker writes these after every check, as an edit they would turn off the "content is the same, skip" shortcut
+        watch = self._watch()
+        watch.update({'recent_checks_bits': 0b10, 'check_error_count': 1})
+        assert not watch.was_edited
+
+
 if __name__ == '__main__':
     unittest.main()

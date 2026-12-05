@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 01:51+0100\n"
+"POT-Creation-Date: 2026-12-05 06:49+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3420,6 +3420,25 @@ msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Check count"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Checks with an error"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Success rate"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "%(percent)s%% of the last check"
+msgid_plural "%(percent)s%% of the last %(num)d checks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Oldest first"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
