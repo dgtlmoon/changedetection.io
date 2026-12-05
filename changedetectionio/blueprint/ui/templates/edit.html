@@ -541,6 +541,20 @@ Math: {{ 1 + 1 }}") }}
                     #stats-table tr > td:first-child {
                         font-weight: bold;
                     }
+                    #stats-table .recent-checks {
+                        display: inline-flex;
+                        gap: 2px;
+                        margin-inline-start: 0.5em;
+                        vertical-align: middle;
+                    }
+                    #stats-table .recent-check {
+                        width: 0.5em;
+                        height: 1em;
+                        background: var(--color-background-button-success);
+                    }
+                    #stats-table .recent-check.error {
+                        background: var(--color-background-button-error);
+                    }
                     </style>
                     <table class="pure-table" id="stats-table">
                         <tbody>
@@ -548,6 +562,24 @@ Math: {{ 1 + 1 }}") }}
                             <td>{{ _('Check count') }}</td>
                             <td>{{ "{:,}".format( watch.check_count) }}</td>
                         </tr>
+                        {% set recent_checks = watch.recent_checks %}
+                        {% if recent_checks %}
+                        {% set recent_checks_ok = recent_checks|reject|list|length %}
+                        <tr>
+                            <td>{{ _('Checks with an error') }}</td>
+                            <td>{{ "{:,}".format(watch.get('check_error_count', 0)) }}</td>
+                        </tr>
+                        <tr>
+                            <td>{{ _('Success rate') }}</td>
+                            <td>{{ ngettext('%(percent)s%% of the last check', '%(percent)s%% of the last %(num)d checks', recent_checks|length, percent=(recent_checks_ok * 100 / recent_checks|length)|round|int) }}
+                                <span class="recent-checks" title="{{ _('Oldest first') }}">
+                                {%- for had_error in recent_checks -%}
+                                    <span class="recent-check{{ ' error' if had_error }}"></span>
+                                {%- endfor -%}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endif %}
                         <tr>
                             <td>{{ _('Consecutive filter failures') }}</td>
                             <td>{{ "{:,}".format( watch.consecutive_filter_failures) }}</td>
