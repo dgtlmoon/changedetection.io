@@ -435,6 +435,11 @@ Math: {{ 1 + 1 }}") }}
                     {{ render_checkbox_field(form.trim_text_whitespace) }}
                     <span class="pure-form-message-inline">{{ _('Remove any whitespace before and after each line of text') }}</span>
                 </fieldset>
+                <fieldset class="pure-control-group">
+                    {{ render_ternary_field(form.render_anchor_tag_content) }}
+                    <span class="pure-form-message-inline">{{ _('Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "Main settings" uses the choice in <a href="%(url)s">Settings</a>.', url=url_for('settings.settings_page') ~ '#filters')|safe }}<br>
+                    {{ _('Changing this will affect the comparison checksum which may trigger an alert') }}</span>
+                </fieldset>
                 {% include "edit/text-options.html" %}
                 </div>
               </div>
