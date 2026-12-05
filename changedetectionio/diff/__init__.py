@@ -181,32 +181,47 @@ def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool
         return ''.join(result_parts), has_changes
     else:
         # Inline changes within the line
+        if not include_change_type_prefix:
+            # Without placemarkers nothing marks where the old text ends and the new
+            # begins, and appending the tokens straight made "Price: 10 USD" ->
+            # "Price: 12 USD" come out as "Price: 1012 USD" (#4529). Keep the two
+            # versions on their own lines, like the whole-line branch above.
+            before_parts = []
+            after_parts = []
+            for op, text in diffs:
+                if op == 0:  # Equal
+                    before_parts.append(text)
+                    after_parts.append(text)
+                elif op == -1:  # Deletion
+                    before_parts.append(text)
+                elif op == 1:  # Insertion
+                    after_parts.append(text)
+
+            before_content = ''.join(before_parts)
+            after_content = ''.join(after_parts)
+            parts = [content for content in (before_content, after_content) if content]
+            return '\n'.join(parts), has_changes
+
         result_parts = []
         for op, text in diffs:
             if op == 0:  # Equal
                 result_parts.append(text)
             elif op == 1:  # Insertion
-                if not include_change_type_prefix:
-                    result_parts.append(text)
+                # Don't wrap empty content (e.g., whitespace-only tokens after rstrip)
+                content = text.rstrip()
+                trailing = text[len(content):] if len(text) > len(content) else ''
+                if content:
+                    result_parts.append(f'{ADDED_PLACEMARKER_OPEN}{content}{ADDED_PLACEMARKER_CLOSED}{trailing}')
                 else:
-                    # Don't wrap empty content (e.g., whitespace-only tokens after rstrip)
-                    content = text.rstrip()
-                    trailing = text[len(content):] if len(text) > len(content) else ''
-                    if content:
-                        result_parts.append(f'{ADDED_PLACEMARKER_OPEN}{content}{ADDED_PLACEMARKER_CLOSED}{trailing}')
-                    else:
-                        result_parts.append(trailing)
+                    result_parts.append(trailing)
             elif op == -1:  # Deletion
-                if not include_change_type_prefix:
-                    result_parts.append(text)
+                # Don't wrap empty content (e.g., whitespace-only tokens after rstrip)
+                content = text.rstrip()
+                trailing = text[len(content):] if len(text) > len(content) else ''
+                if content:
+                    result_parts.append(f'{REMOVED_PLACEMARKER_OPEN}{content}{REMOVED_PLACEMARKER_CLOSED}{trailing}')
                 else:
-                    # Don't wrap empty content (e.g., whitespace-only tokens after rstrip)
-                    content = text.rstrip()
-                    trailing = text[len(content):] if len(text) > len(content) else ''
-                    if content:
-                        result_parts.append(f'{REMOVED_PLACEMARKER_OPEN}{content}{REMOVED_PLACEMARKER_CLOSED}{trailing}')
-                    else:
-                        result_parts.append(trailing)
+                    result_parts.append(trailing)
 
         return ''.join(result_parts), has_changes
 
