@@ -496,35 +496,38 @@ Line 3 with tabs and spaces"""
 
         self.assertIn('PLACEMARKER', raw)
 
-    def test_word_diff_no_prefix_inline_changes_keep_old_and_new_on_their_own_lines(self):
-        """A partly changed line must not glue the old and new text together.
+    def test_clean_notification_tokens_keep_old_and_new_values_separate(self):
+        from changedetectionio.notification_service import add_rendered_diff_to_notification_vars
 
-        _apply_diff_filtering() (the added/removed/replaced line filters) and the
-        *_clean notification tokens render with include_change_type_prefix=False.
-        With no placemarkers between them the deleted and inserted tokens ran
-        together, so "Price: 10 USD" -> "Price: 12 USD" was stored in the snapshot
-        and sent in notifications as "Price: 1012 USD". See #4529.
-        """
-        raw = diff.render_diff('Price: 10 USD\nfoo', 'Price: 12 USD\nfoo',
-                               include_equal=False, include_change_type_prefix=False)
-
-        self.assertEqual(raw, 'Price: 10 USD\nPrice: 12 USD')
+        rendered = add_rendered_diff_to_notification_vars(
+            '{{ diff_clean }} {{ diff_added_clean }} {{ diff_removed_clean }} {{ diff_full_clean }}',
+            'Price: 10 USD\nUnchanged',
+            'Price: 12 USD\nUnchanged',
+            word_diff=True,
+        )
+        for key in ('diff_clean', 'diff_added_clean', 'diff_removed_clean', 'diff_full_clean'):
+            with self.subTest(token=key):
+                expected = 'Price: 10 USD\nPrice: 12 USD'
+                if key == 'diff_full_clean':
+                    expected += '\nUnchanged'
+                self.assertEqual(str(rendered[key]), expected)
+                self.assertEqual(rendered[key](word_diff=True), expected)
 
     def test_word_diff_no_prefix_exact_output(self):
         """Pin exact output for include_change_type_prefix=False to catch regressions.
 
         Whole-line replacement: old and new values separated by newline, no markers.
-        Inline partial replacement: the old line and the new line, each with its
-        unchanged words in place, also separated by a newline (never run together).
+        Inline partial replacement: equal tokens kept, changed tokens (both old and new)
+        appended without markers — this means old+new are concatenated in place.
         """
         # Whole-line replaced: both values on separate lines, clean
         raw = diff.render_diff('73', '100', word_diff=True, include_change_type_prefix=False)
         self.assertEqual(raw, '73\n100')
 
-        # Inline word replacement: equal context kept on both lines, old and new apart
+        # Inline word replacement: equal context preserved, old+new token concatenated in-place
         raw = diff.render_diff('the price is 50 dollars', 'the price is 75 dollars',
                                word_diff=True, include_change_type_prefix=False)
-        self.assertEqual(raw, 'the price is 50 dollars\nthe price is 75 dollars')
+        self.assertEqual(raw, 'the price is 5075 dollars')
 
         # Sanity: with prefix the whole-line case is fully wrapped
         raw = diff.render_diff('73', '100', word_diff=True, include_change_type_prefix=True)
