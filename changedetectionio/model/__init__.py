@@ -53,6 +53,7 @@ class watch_base(dict):
         uuid (str): Unique identifier for this watch (auto-generated)
         url (str): Target URL to monitor for changes
         title (str|None): Custom display name (overrides page_title if set)
+        notes (str): The user's own notes, not used for checking (not a default key below, only on a watch with notes)
         page_title (str|None): Title extracted from <title> tag of monitored page
         tags (List[str]): List of tag UUIDs for categorization
         tag (str): DEPRECATED - Old single-tag system, use tags instead

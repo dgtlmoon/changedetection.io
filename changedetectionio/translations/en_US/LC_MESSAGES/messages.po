@@ -3188,6 +3188,10 @@ msgid "Set to empty to use system settings default"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Your own notes about this watch, they are not used for checking it and not included when it is shared"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Connect using Bright Data and Oxylabs Proxies, find out more here."
 msgstr ""
 
@@ -4482,6 +4486,10 @@ msgstr ""
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Title"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Notes"
 msgstr ""
 
 #: changedetectionio/forms.py
