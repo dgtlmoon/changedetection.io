@@ -2156,7 +2156,8 @@ msgstr "각 줄을 별도로 처리하며, 일치하는 줄은 체크섬을 만�
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "줄 전체를 슬래시(/)로 감싸면 정규식을 사용할 수 있습니다."
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "이 값을 바꾸면 비교 체크섬이 달라져 알림이 발생할 수 있습니다."
 
@@ -3392,6 +3393,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "각 텍스트 줄 앞뒤 공백 제거"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr "AI 판단 기준 미리보기"
 
@@ -4537,6 +4545,10 @@ msgid "Strip ignored lines"
 msgstr "무시된 줄 제거"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "앵커 태그 콘텐츠 렌더링"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "텍스트 앞뒤 공백 제거"
 
@@ -4803,10 +4815,6 @@ msgstr "RSS \"System default\" 템플릿 재정의"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "비밀번호 제거"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "앵커 태그 콘텐츠 렌더링"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

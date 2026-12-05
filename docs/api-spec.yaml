@@ -586,6 +586,11 @@ components:
         strip_ignored_lines:
           type: [boolean, 'null']
           description: Remove lines matching ignore patterns
+        render_anchor_tag_content:
+          type: [boolean, 'null']
+          description: |
+            Render links in the text as `[link text](https://somesite.com)`, so a change of where a link points to is
+            also a change. `null` uses the system setting (Settings > Filters "Render anchor tag content").
 
         # Change Detection Filters
         filter_text_added:
