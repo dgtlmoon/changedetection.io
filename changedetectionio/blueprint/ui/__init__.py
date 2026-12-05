@@ -497,7 +497,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, worker_pool, 
             if k.startswith('notification_'):
                 del watch[k]
 
-        for r in['uuid', 'last_checked', 'last_changed']:
+        # (notes are the user's own, private like the notification settings)
+        for r in['uuid', 'last_checked', 'last_changed', 'notes']:
             if watch.get(r):
                 del (watch[r])
 
