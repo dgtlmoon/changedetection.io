@@ -338,6 +338,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             datastore.data['watching'][uuid].update({k: v for k, v in form.data.items() if k not in plugin_field_names})
             datastore.data['watching'][uuid].update(extra_update_obj)
 
+            # Only a watch that has notes carries the key, see the memory note in model/__init__.py
+            if not (datastore.data['watching'][uuid].get('notes') or '').strip():
+                datastore.data['watching'][uuid].pop('notes', None)
+
             if not datastore.data['watching'][uuid].get('tags'):
                 # Force it to be a list, because form.data['tags'] will be string if nothing found
                 # And del(form.data['tags'] ) wont work either for some reason

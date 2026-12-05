@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 01:51+0100\n"
+"POT-Creation-Date: 2026-12-05 07:05+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3187,6 +3187,10 @@ msgid "Set to empty to use system settings default"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Your own notes about this watch, they are not used for checking it and not included when it is shared"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Connect using Bright Data and Oxylabs Proxies, find out more here."
 msgstr ""
 
@@ -4481,6 +4485,10 @@ msgstr ""
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Title"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Notes"
 msgstr ""
 
 #: changedetectionio/forms.py

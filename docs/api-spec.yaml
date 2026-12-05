@@ -367,6 +367,10 @@ components:
           type: [string, 'null']
           description: Custom title for the web page change monitor (watch), not to be confused with page_title
           maxLength: 5000
+        notes:
+          type: [string, 'null']
+          description: Your own notes about this web page change monitor (watch), they are not used for checking it
+          maxLength: 5000
         tag:
           type: string
           deprecated: true

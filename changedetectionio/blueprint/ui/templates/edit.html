@@ -175,6 +175,10 @@
                         {{ _('Set to empty to use system settings default') }}
                         </span>
                     </div>
+                    <div class="pure-control-group">
+                        {{ render_field(form.notes, class="pure-input-1") }}
+                        <span class="pure-form-message-inline">{{ _('Your own notes about this watch, they are not used for checking it and not included when it is shared') }}</span>
+                    </div>
 
                 </fieldset>
             </div>
