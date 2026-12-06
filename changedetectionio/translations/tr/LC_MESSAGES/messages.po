@@ -3531,6 +3531,24 @@ msgid "Check count"
 msgstr "Kontrol sayısı"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Checks with an error"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Success rate"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "%(percent)s%% of the last check"
+msgid_plural "%(percent)s%% of the last %(num)d checks"
+msgstr[0] ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Oldest first"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Consecutive filter failures"
 msgstr "Ardışık filtre hataları"
 

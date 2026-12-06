@@ -809,6 +809,19 @@ components:
               type: integer
               description: Total number of checks performed
               readOnly: true
+            check_error_count:
+              type: integer
+              description: |
+                Number of checks that ended with an error (`last_error` set). Only present once a check had an error,
+                and cleared with the watch's history, like `check_count`.
+              readOnly: true
+            recent_checks_bits:
+              type: integer
+              description: |
+                The result of the latest checks (up to 32) as the bits of one integer: the newest check is the lowest
+                bit, and a 1 is a check that ended with an error. The highest 1 bit only marks where the checks start,
+                so `1` is no checks yet and `2` (`0b10`) is one check without an error.
+              readOnly: true
             fetch_time:
               type: number
               description: Duration of last fetch in seconds

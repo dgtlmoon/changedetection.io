@@ -6,6 +6,7 @@ from changedetectionio import html_tools
 from changedetectionio import worker_pool
 from changedetectionio.queuedWatchMetaData import PrioritizedItem
 from changedetectionio.pluggy_interface import apply_update_handler_alter, apply_update_finalize
+from changedetectionio.model.Watch import add_recent_check
 from changedetectionio import gc_debounce
 
 import asyncio
@@ -652,6 +653,13 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                 final_updates = {'fetch_time': round(time.time() - fetch_start_time, 3),
                                                                   'check_count': count,
                                                                   }
+                # Pass or fail for the Stats tab, an error is whatever this check left in last_error (the same as the
+                # watch list's "With errors"). The error count is only stored once there is an error, so a watch that
+                # never fails doesn't carry the key
+                had_error = bool(watch.get('last_error'))
+                final_updates['recent_checks_bits'] = add_recent_check(watch.get('recent_checks_bits'), had_error)
+                if had_error:
+                    final_updates['check_error_count'] = watch.get('check_error_count', 0) + 1
                 # Record server header
                 try:
                     server_header = str(update_handler.fetcher.get_all_headers().get('server', '') or "").strip().lower()[:255]
