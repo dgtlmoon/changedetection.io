@@ -424,13 +424,22 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     if not n_object.get('notification_urls'):
         return None
 
+    word_diff = requested_output_format_original != 'text'
+    watch = datastore.data['watching'].get(n_object['uuid'])
+    processor_name = watch.get('processor') if watch else None
+    if processor_name:
+        from changedetectionio.processors import get_processor_module
+        processor_module = get_processor_module(processor_name)
+        processor_class = getattr(processor_module, 'perform_site_check', None)
+        preferred_diff_mode = getattr(processor_class, 'preferred_diff_mode', None)
+        if preferred_diff_mode in ('line', 'word'):
+            word_diff = preferred_diff_mode == 'word'
+
     n_object.update(add_rendered_diff_to_notification_vars(
         notification_scan_text=n_object.get('notification_body', '')+n_object.get('notification_title', ''),
         current_snapshot=n_object.get('current_snapshot'),
         prev_snapshot=n_object.get('prev_snapshot'),
-        # Should always be false for 'text' mode or its too hard to read
-        # But otherwise, this could be some setting
-        word_diff=False if requested_output_format_original == 'text' else True,
+        word_diff=word_diff,
         # HTML-format notifications must escape diff content (GHSA-q8xq-qg4x-wphg).
         # FormattableDiff/Extract escape internally so {{ diff(...) }} stays callable —
         # the post-Jinja escape loop below would otherwise convert them to plain str.
