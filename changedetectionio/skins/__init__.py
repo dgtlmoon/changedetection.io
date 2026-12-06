@@ -40,6 +40,12 @@ And its own branding, for an install that goes by another name. The images (.svg
       logo_small: mark.svg      # the minimized sidebar
       favicon: favicon.png      # the browser tab
 
+A picture of the app in the skin and a few words about it, for where a skin is chosen from pictures (the
+welcome pages of a new install). The picture is an image in the same folder, 16:10 (640x400 is plenty):
+
+    screenshot: screenshot.png
+    short_description: Quiet paper and ink     # 60 characters at most
+
 Only a declared file is ever served (skin_asset_path), see the checks there. Images are only
 ever shown with <img>, and are sent with a sandboxing Content-Security-Policy: an SVG is a
 document that can carry script, this way it never runs, not even when its address is opened.
@@ -145,7 +151,7 @@ _Tokens = Dict[Annotated[str, Field(pattern=r'^[a-z0-9-]{1,80}$')], Optional[Uni
 
 class SkinFont(BaseModel):
     """One font file of the skin, written out by skin_css() as an @font-face rule."""
-    model_config = ConfigDict(extra='forbid', strict=True)
+    model_config = ConfigDict(extra='ignore', strict=True)
 
     family: str = Field(pattern=r'^[A-Za-z0-9][A-Za-z0-9 _-]{0,49}$')
     file: str = Field(pattern=FONT_FILE_RE.pattern)
@@ -169,7 +175,7 @@ _Image = Optional[Annotated[str, Field(pattern=IMAGE_FILE_RE.pattern)]]
 
 class SkinBrand(BaseModel):
     """The install's own name and images, in place of ours."""
-    model_config = ConfigDict(extra='forbid', strict=True)
+    model_config = ConfigDict(extra='ignore', strict=True)
 
     # Shown as text (escaped by the templates), so no markup and nothing unprintable in it either
     name: Optional[str] = Field(default=None, pattern=r'^[^<>&"\x00-\x1f\x7f]{1,40}$')
@@ -196,14 +202,18 @@ _LAYOUT_NAME_RE = re.compile(r'^[a-z][a-z0-9_]{0,59}$')
 
 
 class SkinFile(BaseModel):
-    """The shape of a skin file. extra='forbid': a key that is not declared here refuses the file."""
-    model_config = ConfigDict(extra='forbid', strict=True)
+    """The shape of a skin file. extra='ignore': a key that is not declared here is left out, never read and never
+    passed on, and the skin loads without it (load_skin() says which in the log). A skin made for a later
+    version, with a key this one does not have yet, still works here: refusing it kept skins from being used."""
+    model_config = ConfigDict(extra='ignore', strict=True)
 
     id: str = Field(pattern=SKIN_ID_RE.pattern)
     name: str = Field(min_length=1, max_length=60)
     # Not Literal[1], which lets `true` through (True == 1). Strict int does not take a bool
     skin_format: int = Field(ge=SKIN_FORMAT, le=SKIN_FORMAT)
     description: Optional[str] = Field(default=None, max_length=300)
+    # A few words, for under the skin's picture where a skin is chosen
+    short_description: Optional[str] = Field(default=None, max_length=60)
     author: Optional[str] = Field(default=None, max_length=100)
     homepage: Optional[str] = Field(default=None, max_length=300, pattern=r'^https?://')
     tokens: _Tokens = Field(default_factory=dict, max_length=500)
@@ -211,6 +221,8 @@ class SkinFile(BaseModel):
     dark: _Tokens = Field(default_factory=dict, max_length=500)
     fonts: List[SkinFont] = Field(default_factory=list, max_length=24)
     brand: Optional[SkinBrand] = None
+    # A picture of the app in this skin, in the skin's folder
+    screenshot: _Image = None
     # A stylesheet of its own, in the skin's folder. Only from a package, see load_skin() and check_stylesheet()
     stylesheet: Optional[Annotated[str, Field(pattern=STYLESHEET_FILE_RE.pattern)]] = None
     # Checked in load_skin(), where a switch this version does not know is dropped instead of refused
@@ -265,6 +277,10 @@ def known_tokens():
         return set(re.findall(r'--([a-z0-9-]+)\s*:', f.read()))
 
 
+# (path, mtime, size) of the skin files whose unknown keys were already said in the log
+_warned_unknown_keys = set()
+
+
 def load_skin(skin_id):
     """Read and check a skin. Returns its dict, or raises SkinError saying what is wrong with it."""
     path = skin_path(skin_id)
@@ -281,6 +297,18 @@ def load_skin(skin_id):
             skin = yaml.safe_load(f)
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
         raise SkinError(f"{skin_id}: not readable as YAML ({e})") from e
+
+    # A key this version does not know (a later version's, or a typo) is ignored and not an error. Said once for
+    # each state of the file, at a level its author will see
+    if isinstance(skin, dict):
+        unknown = sorted(str(k) for k in skin if k not in SkinFile.model_fields)
+        if unknown:
+            st = os.stat(path)
+            seen = (path, st.st_mtime_ns, st.st_size)
+            if seen not in _warned_unknown_keys:
+                _warned_unknown_keys.add(seen)
+                from loguru import logger
+                logger.warning(f"Skin {skin_id}: ignored, not a key of this version: {', '.join(unknown)}")
 
     try:
         skin = SkinFile.model_validate(skin).model_dump()
@@ -426,6 +454,17 @@ def skin_asset_etag(skin_id, filename):
     return f'{skin_id}-{st.st_mtime_ns:x}-{st.st_size:x}'
 
 
+def skin_screenshot(skin_id):
+    """{'file', 'etag'} of the picture a skin declares (`screenshot:`), None when it has none, the file is not
+    there, or the skin does not pass its checks. The default look's own (id 'default') is asked for the same way."""
+    try:
+        filename = load_skin(skin_id).get('screenshot')
+    except SkinError:
+        return None
+    etag = skin_asset_etag(skin_id, filename) if filename else None
+    return {'file': filename, 'etag': etag} if etag else None
+
+
 def skin_asset_path(skin_id, filename):
     """(directory, filename, mimetype) of a font, image or stylesheet the skin declares, or raises SkinError.
 
@@ -442,6 +481,8 @@ def skin_asset_path(skin_id, filename):
     declared.update(v for k, v in (skin.get('brand') or {}).items() if k not in ('name', 'short_name') and v)
     if skin.get('stylesheet'):
         declared.add(skin['stylesheet'])
+    if skin.get('screenshot'):
+        declared.add(skin['screenshot'])
     if filename not in declared:
         raise SkinError(f"{skin_id}: '{filename}' is not one of the skin's fonts, images or its stylesheet")
     if filename.endswith('.css'):

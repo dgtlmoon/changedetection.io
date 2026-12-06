@@ -110,7 +110,6 @@ def test_values_that_are_not_a_colour_or_size_are_refused(tmp_path, value):
 @pytest.mark.parametrize('body, why', [
     (MINIMAL + 'light:\n  not-a-variable-of-ours: "#fff"\n', "not a variable"),
     (MINIMAL + 'light:\n  color-text: #fff\n', "needs quotes"),
-    (MINIMAL + 'templates:\n  login: "<b>hi</b>"\n', "templates: Extra inputs are not permitted"),
     ('id: mine\nname: Mine\nskin_format: 2\n', "skin_format"),
     ('id: other\nname: Mine\nskin_format: 1\n', "does not match the file name"),
     ('name: Mine\nskin_format: 1\n', "id: Field required"),
@@ -130,6 +129,36 @@ def test_files_that_are_not_a_skin_are_refused(tmp_path, body, why):
         skins.load_skin('mine')
     # ...and such a file is simply not offered
     assert 'mine' not in dict(skins.available_skins())
+
+
+def test_a_key_this_version_does_not_know_is_ignored(tmp_path):
+    """A skin made for a later version (or with a typo in it) still loads: what is not known is left out, never
+    read and never passed on. Refusing the whole skin for it kept skins from being used."""
+    write_skin(tmp_path, 'mine', MINIMAL + (
+        'templates:\n  login: "<b>hi</b>"\n'
+        'a_key_of_next_year: 3\n'
+        'light:\n  color-text: "#123456"\n'
+        'fonts:\n  - family: Reading\n    file: reading.woff2\n    weight: "400"\n    style: normal\n    variation: wide\n'
+        'brand:\n  name: Acme\n  mascot: owl.svg\n'
+    ))
+    skin = skins.load_skin('mine')
+    assert 'templates' not in skin and 'a_key_of_next_year' not in skin
+    assert 'variation' not in skin['fonts'][0] and 'mascot' not in skin['brand']
+    # What it does know is all there, and none of the rest reaches the stylesheet
+    assert skin['light'] == {'color-text': '#123456'} and skin['brand']['name'] == 'Acme'
+    css = skins.skin_css(skin)
+    assert '#123456' in css and '<b>' not in css and 'owl' not in css and 'next_year' not in css
+    assert 'mine' in dict(skins.available_skins())
+
+    # The two optional keys of the welcome pages: with or without them, a skin is a skin
+    write_skin(tmp_path, 'mine', MINIMAL)
+    assert skins.load_skin('mine').get('short_description') is None
+    write_skin(tmp_path, 'mine', MINIMAL + 'short_description: A few words\nscreenshot: shot.png\n')
+    assert skins.load_skin('mine')['short_description'] == 'A few words'
+    # A value that is wrong for a key it does know is still refused
+    write_skin(tmp_path, 'mine', MINIMAL + 'short_description: ' + 'x' * 61 + '\n')
+    with pytest.raises(skins.SkinError, match='short_description'):
+        skins.load_skin('mine')
 
 
 @pytest.mark.parametrize('skin_id', ['../secret', 'Mine', 'mine.yml', '', None, 'a/b', 'x' * 41, 'evil" onload="alert(1)'])
@@ -218,7 +247,6 @@ def test_font_names_are_not_taken_by_other_variables(tmp_path):
     'family: Reading\n    file: reading.woff2\n    weight: 0',
     'family: Reading\n    file: reading.woff2\n    weight: true',
     'family: Reading\n    file: reading.woff2\n    style: oblique',
-    'family: Reading\n    file: reading.woff2\n    src: "url(x)"',
     'file: reading.woff2',
 ])
 def test_font_declarations_that_are_refused(tmp_path, font):
@@ -269,7 +297,8 @@ def test_font_file_that_is_too_large_or_broken_skin(tmp_path, monkeypatch):
         skins.skin_asset_path('mine', 'reading.woff2')
 
     monkeypatch.setattr(skins, 'MAX_ASSET_BYTES', 1024)
-    write_skin(str(tmp_path), 'mine', FONT_SKIN + 'templates: nope\n')
+    # A skin that does not pass its checks serves none of its files
+    write_skin(str(tmp_path), 'mine', FONT_SKIN + 'homepage: "javascript:alert(1)"\n')
     with pytest.raises(skins.SkinError):
         skins.skin_asset_path('mine', 'reading.woff2')
 
@@ -313,7 +342,6 @@ def test_a_skin_brings_its_own_name_and_images(tmp_path):
     'logo: reading.woff2',
     'favicon: favicon.ico',
     'favicon: sub/favicon.png',
-    'link: "https://elsewhere/"',
     'logo: [logo.svg]',
 ])
 def test_brand_declarations_that_are_refused(tmp_path, brand):
