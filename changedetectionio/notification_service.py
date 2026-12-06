@@ -259,9 +259,6 @@ class FormattableDiff(str):
     Being a str subclass means it is natively JSON serializable.
     """
     def __new__(cls, prev_snapshot, current_snapshot, escape_output=False, **base_kwargs):
-        if not base_kwargs.get('include_change_type_prefix', True):
-            # Without markers, inline rendering joins old and new values together.
-            base_kwargs['word_diff'] = False
         if prev_snapshot or current_snapshot:
             from changedetectionio import diff as diff_module
             rendered = diff_module.render_diff(prev_snapshot, current_snapshot, **base_kwargs)
@@ -291,7 +288,7 @@ class FormattableDiff(str):
             kwargs['include_added'] = False
         if context:
             kwargs['context_lines'] = int(context)
-        if word_diff is not None and kwargs.get('include_change_type_prefix', True):
+        if word_diff is not None:
             kwargs['word_diff'] = bool(word_diff)
         if case_insensitive:
             kwargs['case_insensitive'] = True
