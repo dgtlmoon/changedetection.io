@@ -12,6 +12,20 @@
     text-align: left;
   }
 
+  // The notification URLs, one to a line: each is an address, so the list is left to right and its placeholder
+  // ("Examples:") keeps its colon at the end
+  textarea[name="notification_urls"] {
+    direction: ltr;
+    text-align: start;
+  }
+
+  // The name of a watch at the top of its edit page is cut off and faded at its end. On a left-to-right page the
+  // end is on the right (the gradient goes to the right); on this page the end is on the left
+  .edit-form-heading-oneline {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--heading-fade)), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - var(--heading-fade)), transparent);
+  }
+
   // Inside a line of the page's language it is also kept in one piece
   .watch-title.title-is-url {
     unicode-bidi: isolate;
