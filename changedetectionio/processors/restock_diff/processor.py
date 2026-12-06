@@ -407,6 +407,7 @@ def is_between(number, lower=None, upper=None):
 
 
 class perform_site_check(difference_detection_processor):
+    preferred_diff_mode = 'line'
     screenshot = None
     xpath_data = None
 
