@@ -63,6 +63,18 @@ def test_import_url_with_jinja2_whitespace(client, live_server, measure_memory_u
     res = client.get( url_for("watchlist.index"))
     res = client.get( url_for("watchlist.index"))
 
+def test_skipped_url_import_keeps_tags(client, live_server, measure_memory_usage, datastore_path):
+    from bs4 import BeautifulSoup
+
+    row = 'htps://example.com release notes, follow up'
+    res = client.post(url_for('imports.import_page'), data={'urls': row})
+
+    assert res.status_code == 200
+    assert b'1 Skipped' in res.data
+    textarea = BeautifulSoup(res.data, 'html.parser').find('textarea', attrs={'name': 'urls'})
+    assert textarea.get_text().strip() == row
+
+
 def xtest_import_skip_url(client, live_server, measure_memory_usage, datastore_path):
 
 
