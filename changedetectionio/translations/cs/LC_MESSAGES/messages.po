@@ -2175,7 +2175,8 @@ msgstr "Každá řádka zpracována samostatně, odpovídající řádky budou i
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Podpora regulárních výrazů, ohraničit celé řádky lomítkem"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Změna této hodnoty ovlivní porovnávací kontrolní součet, což může spustit upozornění"
 
@@ -3419,6 +3420,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "Odstraňte všechny mezery před a za každým řádkem textu"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr ""
 
@@ -4580,6 +4588,10 @@ msgid "Strip ignored lines"
 msgstr "Odstranit ignorované řádky"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Vykreslit obsah kotvící značky"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Odstranit všechny mezery před a za každým řádkem textu"
 
@@ -4846,10 +4858,6 @@ msgstr "Úprava \"Systémové výchozí\" RSS šablony"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Odebrat heslo"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Vykreslit obsah kotvící značky"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
