@@ -1077,6 +1077,7 @@ class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettin
     extract_text = StringListField(_l('Extract text'), [ValidateListRegex()])
 
     title = StringField(_l('Title'), default='')
+    notes = TextAreaField(_l('Notes'), validators=[validators.Optional(), validators.Length(max=5000)], render_kw={"rows": "3"})
 
     ignore_text = StringListField(_l('Ignore lines containing'), [ValidateListRegex()])
     headers = StringDictKeyValue('Request headers')
