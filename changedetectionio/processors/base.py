@@ -23,6 +23,7 @@ class difference_detection_processor():
     xpath_data = None
     preferred_proxy = None
     screenshot_format = SCREENSHOT_FORMAT_JPEG
+    preferred_diff_mode = None  # 'line', 'word', or None for the notification format default
     last_raw_content_checksum = None
     worker_id = None
     # The 'item' dict this check was queued with ({'uuid': .., plus any one-shot options such as
