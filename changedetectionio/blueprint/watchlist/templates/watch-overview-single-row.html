@@ -89,6 +89,9 @@
                                 {{ watch.list_label }}
                                 <a class="external" target="_blank" rel="noopener" href="{{ open_link }}" title="{{ open_link }}"><i data-feather="external-link"></i></a>
                             </span>
+                            {%- if watch['processor'] == 'restock_diff' and watch.get('restock') and watch['restock'].get('sku') -%}
+                            <span class="restock-sku" title="{{ _('Product SKU') }}">{{ watch['restock']['sku'] }}</span>
+                            {%- endif -%}
 
                             {#- Each label carries its group's colours itself: the rules for them in the page's <style> are
                                 from when the page was loaded, and this row is sent to open pages again later (a group

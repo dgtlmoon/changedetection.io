@@ -638,3 +638,88 @@ def test_restock_edit_has_ai_llm_section(client, live_server, measure_memory_usa
     assert b'llm-intent-section' in res.data
 
     delete_all_watches(client)
+
+
+def test_restock_sku_stored_without_triggering_change(client, live_server, measure_memory_usage, datastore_path):
+    """Issue #4764: SKU from JSON-LD is stored on first check and when added later,
+    without triggering a change or queuing a notification, and appears in UI & API."""
+    test_url = url_for('test_endpoint', _external=True)
+    notification_url = url_for('test_notification_endpoint', _external=True).replace('http://', 'post://')
+    datastore = client.application.config['DATASTORE']
+
+    # Case 1: Product page already has "sku" in JSON-LD on the very first check
+    set_original_response(props_markup=instock_props[1], price="149.00", datastore_path=datastore_path)
+    client.post(
+        url_for("ui.ui_views.form_quick_watch_add"),
+        data={"url": test_url, "tags": '', 'processor': 'restock_diff'},
+        follow_redirects=True,
+    )
+    wait_for_all_checks(client)
+    uuid = extract_UUID_from_client(client)
+    watch = datastore.data['watching'][uuid]
+    assert watch['restock'].get('sku') == 'UX'
+    assert watch.history_n == 1
+
+    # Shown on watch overview next to title
+    res = client.get(url_for("watchlist.index"))
+    assert b'class="restock-sku"' in res.data and b'>UX<' in res.data
+
+    # Exposed in REST API processor_state_restock_diff
+    api_key = datastore.data['settings']['application'].get('api_access_token')
+    res = client.get(url_for("watch", uuid=uuid), headers={'x-api-key': api_key})
+    assert res.status_code == 200
+    assert res.json['processor_state_restock_diff']['sku'] == 'UX'
+
+    # Trigger a price change so diff_history_page renders (requires >= 2 snapshots) and verify header shows SKU
+    set_original_response(props_markup=instock_props[1], price="129.00", datastore_path=datastore_path)
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+    res = client.get(url_for("ui.ui_diff.diff_history_page", uuid=uuid))
+    assert res.status_code == 200
+    assert b'class="restock-sku"' in res.data and b'>UX<' in res.data
+
+    delete_all_watches(client)
+
+    # Case 2: Page initially has NO SKU; adding SKU later must NOT change last_changed or notify
+    no_sku_markup = (
+        '<script type="application/ld+json">'
+        '{"@context":"https://schema.org","@type":"Product","name":"Widget",'
+        '"offers":{"@type":"Offer","price":$$PRICE$$,"priceCurrency":"USD","availability":"https://schema.org/InStock"}}'
+        '</script>'
+    )
+    with_sku_markup = (
+        '<script type="application/ld+json">'
+        '{"@context":"https://schema.org","@type":"Product","name":"Widget","sku":"SKU-ADDED-42",'
+        '"offers":{"@type":"Offer","price":$$PRICE$$,"priceCurrency":"USD","availability":"https://schema.org/InStock"}}'
+        '</script>'
+    )
+    set_original_response(props_markup=no_sku_markup, price="99.00", datastore_path=datastore_path)
+    client.post(
+        url_for("ui.ui_views.form_quick_watch_add"),
+        data={"url": test_url, "tags": '', 'processor': 'restock_diff'},
+        follow_redirects=True,
+    )
+    wait_for_all_checks(client)
+    uuid = extract_UUID_from_client(client)
+    watch = datastore.data['watching'][uuid]
+    # Configure a notification URL so any false-positive change would queue a notification
+    watch['notification_urls'] = [notification_url]
+    watch['notification_body'] = 'SKU={{restock.sku}} Price={{restock.price}}'
+    assert watch['restock'].get('sku') is None
+    last_changed_before = watch.last_changed
+    history_n_before = watch.history_n
+    notif_log = os.path.join(datastore_path, "notification.txt")
+    if os.path.isfile(notif_log):
+        os.unlink(notif_log)
+
+    # Now add the SKU to the page while keeping price and availability identical
+    set_original_response(props_markup=with_sku_markup, price="99.00", datastore_path=datastore_path)
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    assert watch['restock'].get('sku') == 'SKU-ADDED-42'
+    assert watch.last_changed == last_changed_before
+    assert watch.history_n == history_n_before
+    assert not os.path.isfile(notif_log), "Adding a SKU must not queue or send a notification"
+
+    delete_all_watches(client)

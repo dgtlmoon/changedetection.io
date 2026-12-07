@@ -89,6 +89,158 @@ class OpenGraphExtractor(HTMLParser):
                     self.og_data[prop] = content
 
 
+_GTIN_PRIORITY = ('gtin', 'gtin14', 'gtin13', 'gtin12', 'gtin8')
+
+
+def _clean_identifier(value):
+    """Normalise a structured-data product identifier (SKU / MPN / GTIN / productID) to a trimmed string."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, list):
+        for item in value:
+            cleaned = _clean_identifier(item)
+            if cleaned:
+                return cleaned
+        return None
+    if isinstance(value, (str, int)):
+        text = str(value).strip()
+        return text or None
+    return None
+
+
+def _identifier_key_rank(key):
+    """Return (tier, sub_rank) for a schema.org product identifier property name, or None.
+
+    Preference order matches schema.org Product conventions (#4764):
+    sku -> mpn -> gtin* -> productID.
+    """
+    if not isinstance(key, str):
+        return None
+    lower = key.strip().lower()
+    if lower == 'sku':
+        return (0, 0)
+    if lower == 'mpn':
+        return (1, 0)
+    if lower.startswith('gtin'):
+        sub = _GTIN_PRIORITY.index(lower) if lower in _GTIN_PRIORITY else len(_GTIN_PRIORITY)
+        return (2, sub)
+    if lower == 'productid':
+        return (3, 0)
+    return None
+
+
+def _is_product_type(type_value) -> bool:
+    """True when a JSON-LD @type or microdata type represents schema.org Product."""
+    if not type_value:
+        return False
+    types = type_value if isinstance(type_value, list) else [type_value]
+    for entry in types:
+        if not isinstance(entry, str):
+            continue
+        cleaned = re.sub(r'^https?://schema\.org/', '', entry.strip(), flags=re.IGNORECASE).lower()
+        if cleaned == 'product':
+            return True
+    return False
+
+
+def _iter_jsonld_dicts(obj):
+    """Yield every dict node inside a parsed JSON-LD document (including @graph and nested lists)."""
+    if isinstance(obj, dict):
+        yield obj
+        for value in obj.values():
+            if isinstance(value, (dict, list)):
+                yield from _iter_jsonld_dicts(value)
+    elif isinstance(obj, list):
+        for item in obj:
+            if isinstance(item, (dict, list)):
+                yield from _iter_jsonld_dicts(item)
+
+
+def _collect_identifiers_from_mapping(mapping, source_rank, best):
+    """Update best = (rank_tuple, value) from a dict of schema.org properties."""
+    if not isinstance(mapping, dict):
+        return best
+    for key, raw_val in mapping.items():
+        key_rank = _identifier_key_rank(key)
+        if key_rank is None:
+            continue
+        cleaned = _clean_identifier(raw_val)
+        if not cleaned:
+            continue
+        candidate_rank = (key_rank[0], source_rank, key_rank[1])
+        if best is None or candidate_rank < best[0]:
+            best = (candidate_rank, cleaned)
+    return best
+
+
+def _extract_from_offers(offers, source_rank, best):
+    """Scan nested Offer dict(s) inside a Product's `offers` property for identifiers."""
+    if isinstance(offers, dict):
+        props = offers.get('properties') if isinstance(offers.get('properties'), dict) else offers
+        best = _collect_identifiers_from_mapping(props, source_rank, best)
+    elif isinstance(offers, list):
+        for offer in offers:
+            if isinstance(offer, dict):
+                props = offer.get('properties') if isinstance(offer.get('properties'), dict) else offer
+                best = _collect_identifiers_from_mapping(props, source_rank, best)
+    return best
+
+
+def extract_product_sku_from_jsonld(jsonld_blocks):
+    """Extract the best product identifier (sku > mpn > gtin* > productID) from JSON-LD blocks."""
+    if not jsonld_blocks:
+        return None
+
+    best_product = None
+    best_fallback = None
+
+    for block in jsonld_blocks:
+        for node in _iter_jsonld_dicts(block):
+            if _is_product_type(node.get('@type')):
+                best_product = _collect_identifiers_from_mapping(node, source_rank=0, best=best_product)
+                for offer_key in ('offers', 'Offers'):
+                    if offer_key in node:
+                        best_product = _extract_from_offers(node[offer_key], source_rank=1, best=best_product)
+            else:
+                best_fallback = _collect_identifiers_from_mapping(node, source_rank=2, best=best_fallback)
+
+    winner = best_product if best_product is not None else best_fallback
+    return winner[1] if winner is not None else None
+
+
+def extract_product_sku_from_microdata_list(microdata_items):
+    """Extract the best product identifier (sku > mpn > gtin* > productID) from extruct microdata items."""
+    if not microdata_items:
+        return None
+
+    best_product = None
+    best_fallback = None
+
+    def _walk(item):
+        nonlocal best_product, best_fallback
+        if isinstance(item, list):
+            for entry in item:
+                _walk(entry)
+            return
+        if not isinstance(item, dict):
+            return
+        props = item.get('properties')
+        if isinstance(props, dict):
+            if _is_product_type(item.get('type')):
+                best_product = _collect_identifiers_from_mapping(props, source_rank=0, best=best_product)
+                if 'offers' in props:
+                    best_product = _extract_from_offers(props['offers'], source_rank=1, best=best_product)
+            else:
+                best_fallback = _collect_identifiers_from_mapping(props, source_rank=2, best=best_fallback)
+            for value in props.values():
+                if isinstance(value, (dict, list)):
+                    _walk(value)
+
+    _walk(microdata_items)
+    winner = best_product if best_product is not None else best_fallback
+    return winner[1] if winner is not None else None
+
+
 class MicrodataExtractor(HTMLParser):
     """
     Extract basic microdata attributes from HTML.
@@ -101,7 +253,10 @@ class MicrodataExtractor(HTMLParser):
     def __init__(self):
         super().__init__()
         self.microdata = {}
+        self.microdata_identifiers = {}
         self.current_itemprop = None
+        self._current_identifier_prop = None
+        self._current_identifier_text = []
 
     def handle_starttag(self, tag, attrs):
         attrs_dict = dict(attrs)
@@ -131,6 +286,16 @@ class MicrodataExtractor(HTMLParser):
                 else:
                     self.current_itemprop = 'availability'
 
+            elif _identifier_key_rank(itemprop) is not None:
+                prop_lower = itemprop.strip().lower()
+                if 'content' in attrs_dict:
+                    cleaned = _clean_identifier(attrs_dict['content'])
+                    if cleaned and prop_lower not in self.microdata_identifiers:
+                        self.microdata_identifiers[prop_lower] = cleaned
+                else:
+                    self._current_identifier_prop = prop_lower
+                    self._current_identifier_text = []
+
     def handle_data(self, data):
         # Capture text content for itemprop elements
         if self.current_itemprop == 'price':
@@ -150,8 +315,16 @@ class MicrodataExtractor(HTMLParser):
             availability = data.strip()
             if availability:
                 self.microdata['availability'] = availability
+        elif self._current_identifier_prop:
+            self._current_identifier_text.append(data)
 
     def handle_endtag(self, tag):
+        if self._current_identifier_prop:
+            cleaned = _clean_identifier(''.join(self._current_identifier_text))
+            if cleaned and self._current_identifier_prop not in self.microdata_identifiers:
+                self.microdata_identifiers[self._current_identifier_prop] = cleaned
+            self._current_identifier_prop = None
+            self._current_identifier_text = []
         # Reset current itemprop after closing tag
         self.current_itemprop = None
 
@@ -200,6 +373,9 @@ def extract_metadata_pure_python(html_content):
     try:
         microdata_extractor = MicrodataExtractor()
         microdata_extractor.feed(html_content)
+        best_microdata_id = _collect_identifiers_from_mapping(microdata_extractor.microdata_identifiers, source_rank=0, best=None)
+        if best_microdata_id is not None:
+            microdata_extractor.microdata['sku'] = best_microdata_id[1]
         result['microdata'] = microdata_extractor.microdata
         if result['microdata']:
             logger.trace(f"Pure Python: Found microdata: {result['microdata']}")
@@ -284,6 +460,13 @@ def query_price_availability(extracted_data):
         result['currency'] = microdata['currency']
     if not result.get('availability') and 'availability' in microdata:
         result['availability'] = microdata['availability']
+
+    # Extract product identifier (sku > mpn > gtin* > productID) from JSON-LD first, then microdata.
+    sku = extract_product_sku_from_jsonld(extracted_data.get('json-ld', []))
+    if not sku and microdata.get('sku'):
+        sku = microdata['sku']
+    if sku:
+        result['sku'] = sku
 
     # result['price'] could be float or str here, depending on the website, for example it might contain "1,00" commas, etc.
     # using something like babel you need to know the locale of the website and even then it can be problematic

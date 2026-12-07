@@ -57,7 +57,8 @@ class Restock(dict):
             'in_stock': None,
             'price': None,
             'currency': None,
-            'last_price': None  # price at the previous check - drives the % threshold and the watch-list up/down arrow
+            'last_price': None,  # price at the previous check - drives the % threshold and the watch-list up/down arrow
+            'sku': None,
         }
 
         # Initialize the dictionary with default values
@@ -110,7 +111,11 @@ def get_price_from_history_str(history_str):
 class Watch(BaseWatch):
     def __init__(self, *arg, **kw):
         super().__init__(*arg, **kw)
-        self['restock'] = Restock(kw['default']['restock']) if kw.get('default') and kw['default'].get('restock') else Restock()
+        raw_restock = kw['default'].get('restock') if kw.get('default') else None
+        self['restock'] = Restock(raw_restock) if raw_restock else Restock()
+        # Existing watches saved before SKU extraction shipped need one reprocess pass
+        # so the SKU gets populated even when the raw page HTML has not changed.
+        self._sku_backfill_needed = bool(isinstance(raw_restock, dict) and 'sku' not in raw_restock)
 
 
     def clear_watch(self):
@@ -145,6 +150,7 @@ class Watch(BaseWatch):
         values.append(('restock.in_stock', "In stock status"))
         values.append(('restock.last_price', "Price at the previous check"))
         values.append(('restock.previous_price', "Previous price in history"))
+        values.append(('restock.sku', "Product SKU (or MPN / GTIN / productID) detected"))
 
         return values
 

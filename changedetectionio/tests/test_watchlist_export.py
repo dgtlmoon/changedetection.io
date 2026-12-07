@@ -17,7 +17,7 @@ def test_export_selected_watches(client):
     first = datastore.add_watch(url='https://example.com/first', extras={
         'paused': True, 'title': '商品, "A"\nSecond line',
         'last_error': 'HTTP 503, retry later',
-        'restock': {'in_stock': False, 'price': 0, 'currency': 'EUR'},
+        'restock': {'in_stock': False, 'price': 0, 'currency': 'EUR', 'sku': 'SKU-123'},
     })
     # add_watch intentionally drops runtime timestamps from imported settings.
     datastore.data['watching'][first]['last_checked'] = 1750000000
@@ -36,7 +36,7 @@ def test_export_selected_watches(client):
     # Line 1: the label in column A, the timezone in column B, nothing else on that line
     assert note == ['Timezone of all dates is', 'GMT+0']
     # People-readable columns first, the uuid last
-    assert header == ['url', 'title', 'last_error', 'last_checked', 'in_stock', 'price', 'currency', 'uuid']
+    assert header == ['url', 'title', 'last_error', 'last_checked', 'in_stock', 'price', 'currency', 'sku', 'uuid']
     assert [row['uuid'] for row in rows] == [second, first]
     assert rows[1]['title'] == '商品, "A"\nSecond line'
     assert rows[1]['last_error'] == 'HTTP 503, retry later'
@@ -47,7 +47,9 @@ def test_export_selected_watches(client):
     assert rows[1]['in_stock'] == 'False'
     assert rows[1]['price'] == '0'
     assert rows[1]['currency'] == 'EUR'
+    assert rows[1]['sku'] == 'SKU-123'
     assert rows[0]['in_stock'] == ''
+    assert rows[0]['sku'] == ''
     assert len(datastore.data['watching']) == 3
     assert datastore.data['watching'][first]['last_error'] == 'HTTP 503, retry later'
 

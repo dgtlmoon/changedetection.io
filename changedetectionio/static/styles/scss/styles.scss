@@ -1279,6 +1279,15 @@ ul {
   }
 }
 
+.restock-sku {
+  display: inline-block;
+  font-family: var(--font-family-url);
+  font-size: 0.75rem;
+  color: var(--color-watch-table-quiet-text);
+  margin-inline-start: 0.35rem;
+  opacity: 0.85;
+}
+
 a.chrome-extension-link {
   img {
     height: 21px;
