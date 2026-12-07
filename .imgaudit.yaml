@@ -1,0 +1,7 @@
+# Advisory container image audit; see .github/workflows/imgaudit.yml.
+fail-on: none
+
+# The project publishes this image itself, so external tag/age checks on it
+# are not meaningful.
+ignore-images:
+  - ghcr.io/dgtlmoon/changedetection.io*
