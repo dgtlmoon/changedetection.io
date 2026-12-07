@@ -196,6 +196,7 @@ class Import(Resource):
         urls = request.get_data().decode('utf8').splitlines()
         # Clean and validate URLs upfront
         urls_to_import = []
+        seen_urls = set()
         for url in urls:
             url = url.strip()
             if not len(url):
@@ -206,8 +207,11 @@ class Import(Resource):
                 return f"Invalid or unsupported URL - {url}", 400
 
             # Check for duplicates if dedupe is enabled
-            if dedupe and self.datastore.url_exists(url):
-                continue
+            if dedupe:
+                url_key = url.lower()
+                if url_key in seen_urls or self.datastore.url_exists(url):
+                    continue
+                seen_urls.add(url_key)
 
             urls_to_import.append(url)
 
