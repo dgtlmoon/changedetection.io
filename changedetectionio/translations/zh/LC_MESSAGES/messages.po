@@ -3403,12 +3403,12 @@ msgid "tab. Use"
 msgstr "选项卡中。使用"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Shift+Click"
-msgstr "Shift+点击"
+msgid "Ctrl+Click"
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "to select multiple items."
-msgstr "以选择多个项。"
+msgid "to add or remove items from the selection."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Selection Mode:"

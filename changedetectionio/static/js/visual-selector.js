@@ -31,7 +31,6 @@ window.initVisualSelector = function (opts) {
     let selectionEnabled = opts.enableSelection !== false;
     let currentSelections = [];
     let currentSelection = null;
-    let appendToList = false;
     let c, xctx, ctx;
     let xScale = 1, yScale = 1;
     let selectorImage, selectorImageRect, selectorData;
@@ -85,15 +84,9 @@ window.initVisualSelector = function (opts) {
         });
     }
 
-    $(document).on('keydown keyup', (event) => {
-        if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
-            appendToList = event.type === 'keydown';
-        }
-
-        if (event.type === 'keydown') {
-            if ($selectorBackgroundElem.is(":visible") && event.key === "Escape") {
-                clearReset();
-            }
+    $(document).on('keydown', (event) => {
+        if ($selectorBackgroundElem.is(":visible") && event.key === "Escape") {
+            clearReset();
         }
     });
 
@@ -184,7 +177,7 @@ window.initVisualSelector = function (opts) {
         $fetchingUpdateNoticeElem.fadeOut();
     }
 
-    function updateFiltersText() {
+    function updateFiltersText(clearWhenEmpty = false) {
         // Assuming currentSelections is already defined and contains the selections
         let uniqueSelections = new Set(currentSelections.map(sel => (sel[0] === '/' ? `xpath:${sel.xpath}` : sel.xpath)));
 
@@ -192,6 +185,8 @@ window.initVisualSelector = function (opts) {
             // Convert the Set back to an array and join with newline characters
             let textboxFilterText = Array.from(uniqueSelections).join("\n");
             $includeFiltersElem.val(textboxFilterText);
+        } else if (clearWhenEmpty) {
+            $includeFiltersElem.val('');
         }
     }
 
@@ -268,11 +263,27 @@ window.initVisualSelector = function (opts) {
         ctx.fillRect(sel.left * xScale, sel.top * yScale, sel.width * xScale, sel.height * yScale);
     }
 
-    function handleMouseDown() {
-        // If we are in 'appendToList' mode, grow the list, if not, just 1
-        currentSelections = appendToList ? [...currentSelections, currentSelection] : [currentSelection];
+    function handleMouseDown(e) {
+        if ((e && typeof e.button === 'number' && e.button !== 0) || !currentSelection) {
+            return;
+        }
+
+        // Ctrl+Click (Cmd+Click on macOS, or Shift+Click for backwards compatibility) toggles
+        // the element in the current selection; plain click selects only the clicked element.
+        const isToggleSelect = !!(e && (e.ctrlKey || e.metaKey || e.shiftKey));
+        if (isToggleSelect) {
+            const isAlreadySelected = currentSelections.some(sel => sel.xpath === currentSelection.xpath);
+            if (isAlreadySelected) {
+                currentSelections = currentSelections.filter(sel => sel.xpath !== currentSelection.xpath);
+            } else {
+                currentSelections = [...currentSelections, currentSelection];
+            }
+        } else {
+            currentSelections = [currentSelection];
+        }
+
         highlightCurrentSelected();
-        updateFiltersText();
+        updateFiltersText(true);
     }
 
     function reflowSelector() {

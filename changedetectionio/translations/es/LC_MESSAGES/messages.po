@@ -3529,12 +3529,12 @@ msgid "tab. Use"
 msgstr "pestaña. Usar"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Shift+Click"
-msgstr "Mayús+clic"
+msgid "Ctrl+Click"
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "to select multiple items."
-msgstr "para seleccionar varios elementos."
+msgid "to add or remove items from the selection."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Selection Mode:"
