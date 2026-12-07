@@ -6,6 +6,7 @@ Extracted from update_worker.py to provide standalone notification functionality
 for both sync and async workers
 """
 import datetime
+import re
 
 import pytz
 from loguru import logger
@@ -241,6 +242,84 @@ class FormattableExtract(str):
         return instance
 
 
+def _truncate_diff_chars(text: str, max_chars: int) -> str:
+    """
+    Truncate a rendered diff string to at most ``max_chars`` visible characters,
+    appending ``'...'`` within the character limit only when truncation occurs.
+
+    Internal diff placemarker tokens (``@added_PLACEMARKER_OPEN``, etc.) are
+    excluded from the character count, never split mid-token, and any open
+    placemarker is closed before ``'...'`` so downstream HTML/Markdown
+    formatters receive balanced tags.
+    """
+    if max_chars <= 0:
+        return ''
+    if not text:
+        return text
+
+    # Fast path: no placemarkers present (e.g. *_clean or diff_patch)
+    if '_PLACEMARKER_' not in text:
+        if len(text) <= max_chars:
+            return text
+        if max_chars <= 3:
+            return '.' * max_chars
+        return text[:max_chars - 3] + '...'
+
+    from changedetectionio import diff as diff_module
+    open_to_close = {
+        diff_module.REMOVED_PLACEMARKER_OPEN: diff_module.REMOVED_PLACEMARKER_CLOSED,
+        diff_module.ADDED_PLACEMARKER_OPEN: diff_module.ADDED_PLACEMARKER_CLOSED,
+        diff_module.CHANGED_PLACEMARKER_OPEN: diff_module.CHANGED_PLACEMARKER_CLOSED,
+        diff_module.CHANGED_INTO_PLACEMARKER_OPEN: diff_module.CHANGED_INTO_PLACEMARKER_CLOSED,
+    }
+    close_markers = set(open_to_close.values())
+    all_markers = list(open_to_close.keys()) + list(close_markers)
+
+    marker_re = re.compile('(' + '|'.join(re.escape(m) for m in all_markers) + ')')
+    parts = marker_re.split(text)
+
+    visible_len = sum(
+        len(part) for part in parts
+        if part and part not in open_to_close and part not in close_markers
+    )
+    if visible_len <= max_chars:
+        return text
+    if max_chars <= 3:
+        return '.' * max_chars
+
+    budget = max_chars - 3
+    out = []
+    open_stack = []
+
+    for part in parts:
+        if not part:
+            continue
+        if part in open_to_close:
+            if budget == 0:
+                break
+            out.append(part)
+            open_stack.append(open_to_close[part])
+        elif part in close_markers:
+            out.append(part)
+            if open_stack and open_stack[-1] == part:
+                open_stack.pop()
+        else:
+            if len(part) <= budget:
+                out.append(part)
+                budget -= len(part)
+            else:
+                if budget > 0:
+                    out.append(part[:budget])
+                    budget = 0
+                break
+
+    while open_stack:
+        out.append(open_stack.pop())
+
+    out.append('...')
+    return ''.join(out)
+
+
 class FormattableDiff(str):
     """
     A str subclass representing a rendered diff. As a plain string it renders
@@ -249,12 +328,13 @@ class FormattableDiff(str):
 
         {{ diff }}                                    → default diff output
         {{ diff(lines=5) }}                           → truncate to 5 lines
+        {{ diff(chars=1500) }}                        → truncate to 1500 chars (with '...' if truncated)
         {{ diff(added_only=true) }}                   → only show added lines
         {{ diff(removed_only=true) }}                 → only show removed lines
         {{ diff(context=3) }}                         → 3 lines of context around changes
         {{ diff(word_diff=false) }}                   → line-level diff instead of word-level
         {{ diff(lines=10, added_only=true) }}         → combine args
-        {{ diff_added(lines=5) }}                     → works on any diff_* variant too
+        {{ diff_added(lines=5, context=2, chars=1500) }} → works on any diff_* variant too
 
     Being a str subclass means it is natively JSON serializable.
     """
@@ -278,7 +358,7 @@ class FormattableDiff(str):
         return instance
 
     def __call__(self, lines=None, added_only=False, removed_only=False, context=0,
-                 word_diff=None, case_insensitive=False, ignore_junk=False):
+                 word_diff=None, case_insensitive=False, ignore_junk=False, chars=None):
         from changedetectionio import diff as diff_module
         kwargs = dict(self._base_kwargs)
 
@@ -299,6 +379,9 @@ class FormattableDiff(str):
 
         if lines is not None:
             result = '\n'.join(result.splitlines()[:int(lines)])
+
+        if chars is not None:
+            result = _truncate_diff_chars(result, int(chars))
 
         if self._escape_output and result:
             from markupsafe import escape as html_escape
