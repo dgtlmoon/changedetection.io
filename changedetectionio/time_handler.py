@@ -123,7 +123,9 @@ def is_within_schedule(time_schedule_limit, default_tz="UTC"):
 
         # Get current day name in the target timezone
         now_day_name_in_tz = arrow.now(tz_name.strip()).format('dddd')
-        selected_day_schedule = time_schedule_limit.get(now_day_name_in_tz.lower())
+        # A day the schedule leaves out is not a day it is switched on for: the REST API and
+        # older saved data do not have to name all seven.
+        selected_day_schedule = time_schedule_limit.get(now_day_name_in_tz.lower()) or {}
         if not selected_day_schedule.get('enabled'):
             return False
 
