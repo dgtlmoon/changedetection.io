@@ -6,6 +6,9 @@
         product stands now -#}
     <div id="restock-diff-header">
         <h1 id="restock-diff-title">{{ _('Price & stock history') }}</h1>
+        {% if restock_sku %}
+            <span class="restock-sku" title="{{ _('Product SKU') }}">{{ restock_sku }}</span>
+        {% endif %}
         {% if restock_latest %}
             {% if restock_latest.price is not none %}
                 <span class="restock-latest-price">{{ restock_latest.price|format_price(restock_currency) if restock_latest.price is number else restock_currency ~ restock_latest.price }}</span>

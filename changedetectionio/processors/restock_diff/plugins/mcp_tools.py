@@ -37,7 +37,12 @@ def _rules(datastore, watch):
 
 def _state(watch):
     restock = watch.get('restock') or {}
-    return {'in_stock': restock.get('in_stock'), 'price': restock.get('price'), 'currency': restock.get('currency')}
+    return {
+        'in_stock': restock.get('in_stock'),
+        'price': restock.get('price'),
+        'currency': restock.get('currency'),
+        'sku': restock.get('sku'),
+    }
 
 
 def _price_history(watch):
@@ -77,7 +82,8 @@ def _describe_history(h):
 def _describe(state):
     stock = {True: 'in stock', False: 'out of stock'}.get(state['in_stock'], 'stock not known yet')
     price = f", {state['price']} {state['currency'] or ''}".rstrip() if state['price'] is not None else ''
-    return stock + price
+    sku = f" | SKU {state['sku']}" if state.get('sku') else ''
+    return stock + price + sku
 
 
 def restock_status(ctx, args, watch):
@@ -92,7 +98,13 @@ def restock_status(ctx, args, watch):
         watches = [watch]
     search = (args.get('search') or '').strip().lower()
     if search:
-        watches = [w for w in watches if search in (w.label or '').lower() or search in (w.get('url') or '').lower()]
+        watches = [w for w in watches
+                   if search in (w.label or '').lower()
+                   or search in (w.get('url') or '').lower()
+                   or search in ((_state(w).get('sku') or '').lower())]
+    sku_filter = (args.get('sku') or '').strip().lower()
+    if sku_filter:
+        watches = [w for w in watches if sku_filter in ((_state(w).get('sku') or '').lower())]
     if args.get('in_stock') is not None:
         watches = [w for w in watches if _state(w)['in_stock'] is args['in_stock']]
     watches.sort(key=lambda w: (w.label or '').lower())
@@ -162,7 +174,8 @@ def register_mcp_tools():
                         "or one monitor, and in_stock=true/false. Sorted by name. Only product (restock) monitors; "
                         "for other monitors' settings or latest change, use get_watch.",
          'input_schema': {'tag': {'type': 'string', 'description': 'Only monitors in this tag/group (name or uuid)'},
-                          'search': {'type': 'string', 'description': 'Only monitors whose title or URL contains this'},
+                          'search': {'type': 'string', 'description': 'Only monitors whose title, URL, or SKU contains this'},
+                          'sku': {'type': 'string', 'description': 'Only monitors whose product SKU (or MPN/GTIN) matches this'},
                           'watch': WATCH_ARGUMENT,
                           'in_stock': {'type': 'boolean', 'description': 'Only the ones in stock (true) or out of stock (false)'}},
          'processor': PROCESSOR, 'handler': restock_status},

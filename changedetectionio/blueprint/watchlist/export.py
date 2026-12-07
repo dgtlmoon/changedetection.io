@@ -77,7 +77,7 @@ def selected_watches_csv(datastore, uuids):
         # Line 1: column A the label, column B the timezone. The column names are on line 2.
         yield encode((TIMEZONE_LABEL, _timezone_description(tz, tz_name)))
         # uuid goes last: it is for machines, the columns a person reads come first
-        yield encode(('url', 'title', 'last_error', 'last_checked', 'in_stock', 'price', 'currency', 'uuid'))
+        yield encode(('url', 'title', 'last_error', 'last_checked', 'in_stock', 'price', 'currency', 'sku', 'uuid'))
         for uuid in uuids:
             watch = datastore.data['watching'].get(uuid)
             # A selection can contain a watch deleted in another tab while the
@@ -93,6 +93,7 @@ def selected_watches_csv(datastore, uuids):
                 restock.get('in_stock'),
                 restock.get('price'),
                 restock.get('currency'),
+                restock.get('sku'),
                 uuid,
             ))
 

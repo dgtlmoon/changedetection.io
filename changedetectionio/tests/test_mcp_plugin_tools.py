@@ -31,18 +31,18 @@ def _tools(client, read_only=False):
     return {t['name']: t for t in _rpc(client, 'tools/list', read_only=read_only).json['result']['tools']}
 
 
-def _product(datastore, title, in_stock, price, tags=None):
+def _product(datastore, title, in_stock, price, tags=None, sku=None):
     uuid = datastore.add_watch(url=f'https://shop.example.com/{title.lower().replace(" ", "-")}',
                                extras={'title': title, 'processor': 'restock_diff', 'paused': True, 'tags': tags or []})
-    datastore.data['watching'][uuid]['restock'] = {'in_stock': in_stock, 'price': price, 'currency': 'AUD'}
+    datastore.data['watching'][uuid]['restock'] = {'in_stock': in_stock, 'price': price, 'currency': 'AUD', 'sku': sku}
     return uuid
 
 
 def test_restock_tools(client, live_server, measure_memory_usage, datastore_path):
     datastore = client.application.config['DATASTORE']
     wishlist = datastore.add_tag('wishlist')
-    headphones = _product(datastore, 'Sony WH-1000XM6', True, 429.0, [wishlist])
-    camera = _product(datastore, 'Fuji X100VI', False, 2799.0, [wishlist])
+    headphones = _product(datastore, 'Sony WH-1000XM6', True, 429.0, [wishlist], sku='WH1000XM6-BLK')
+    camera = _product(datastore, 'Fuji X100VI', False, 2799.0, [wishlist], sku='FUJI-X100VI')
     _product(datastore, 'Kettle', True, 79.0)
     page = datastore.add_watch(url='https://example.com/news', extras={'title': 'News page', 'paused': True})
 
@@ -58,7 +58,13 @@ def test_restock_tools(client, live_server, measure_memory_usage, datastore_path
     result = _call(client, 'restock_status', tag='wishlist', in_stock=True)
     assert result['isError'] is False
     assert [m['title'] for m in result['structuredContent']['monitors']] == ['Sony WH-1000XM6']
-    assert 'Sony WH-1000XM6 | in stock, 429.0 AUD' in result['content'][0]['text']
+    assert result['structuredContent']['monitors'][0]['sku'] == 'WH1000XM6-BLK'
+    assert 'Sony WH-1000XM6 | in stock, 429.0 AUD | SKU WH1000XM6-BLK' in result['content'][0]['text']
+    # Filter by SKU directly or via search
+    sku_result = _call(client, 'restock_status', sku='fuji-x100vi')
+    assert [m['title'] for m in sku_result['structuredContent']['monitors']] == ['Fuji X100VI']
+    search_sku = _call(client, 'restock_status', search='WH1000XM6-BLK')
+    assert [m['title'] for m in search_sku['structuredContent']['monitors']] == ['Sony WH-1000XM6']
     everything = _call(client, 'restock_status')['structuredContent']
     assert everything['total'] == 3, "only restock_diff monitors, not the news page"
 

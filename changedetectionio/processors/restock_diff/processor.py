@@ -386,6 +386,17 @@ def get_itemprop_availability(html_content) -> Restock:
             value['availability'] = re.sub(r'(?i)^(https|http)://schema.org/', '',
                                            value.get('availability').strip(' "\'').lower())
             value['availability'] = re.sub(r'\s+', '', value['availability'])
+
+        # Extract product identifier (sku > mpn > gtin* > productID) from JSON-LD or microdata.
+        from .pure_python_extractor import (
+            extract_product_sku_from_jsonld,
+            extract_product_sku_from_microdata_list,
+        )
+        sku = extract_product_sku_from_jsonld(data.get('json-ld', []))
+        if not sku:
+            sku = extract_product_sku_from_microdata_list(data.get('microdata', []))
+        if sku:
+            value['sku'] = sku
     logger.trace(f"Processed with Extruct in {time.time()-now:.3f}s")
 
     return value
@@ -471,13 +482,16 @@ class perform_site_check(difference_detection_processor):
             f"last='{self.last_raw_content_checksum}' current='{current_raw_document_checksum}' "
             f"changed={raw_changed} (was_edited={watch.was_edited}, force_reprocess={force_reprocess})"
         )
-        # Skip processing only if BOTH conditions are true:
+        # Skip processing only if ALL conditions are true:
         # 1. HTML content unchanged (checksum matches last saved checksum)
         # 2. Watch configuration was not edited (including trigger_text, filters, etc.)
+        # 3. No one-time SKU backfill is pending for a watch saved before SKU support existed
         # The was_edited flag handles all watch configuration changes, so we don't need
         # separate checks for trigger_text or other processing rules.
+        sku_backfill_needed = getattr(watch, '_sku_backfill_needed', False)
         if (not force_reprocess and
             not watch.was_edited and
+            not sku_backfill_needed and
             self.last_raw_content_checksum and
             not raw_changed):
             logger.debug(f"{watch.get('uuid')} restock - raw document unchanged since last fetch, skipping reprocessing")
@@ -582,6 +596,9 @@ class perform_site_check(difference_detection_processor):
 
                     # Only use plugin data if it's actually better than what we have
                     if plugin_has_price or plugin_has_availability:
+                        # Keep any structured SKU already extracted if the plugin didn't return one
+                        if not plugin_availability.get('sku') and itemprop_availability.get('sku'):
+                            plugin_availability['sku'] = itemprop_availability['sku']
                         itemprop_availability = plugin_availability
                         logger.info(f"Using plugin-provided availability data for fetcher '{fetcher_name}' (built-in had price={has_price}, availability={has_availability}; plugin has price={plugin_has_price}, availability={plugin_has_availability})")
                 if not plugin_availability:
@@ -632,6 +649,13 @@ class perform_site_check(difference_detection_processor):
                     update_obj['restock']['in_stock'] = True
                 else:
                     update_obj['restock']['in_stock'] = False
+
+        # Preserve any extracted SKU even when stock/price came solely from JS scraping
+        if itemprop_availability.get('sku') and not update_obj['restock'].get('sku'):
+            update_obj['restock']['sku'] = itemprop_availability['sku']
+
+        if sku_backfill_needed:
+            watch._sku_backfill_needed = False
 
         # Main detection method
         fetched_md5 = None

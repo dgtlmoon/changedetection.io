@@ -48,6 +48,9 @@ components:
         last_price:
           type: [number, 'null']
           description: The price before the most recent price change
+        sku:
+          type: [string, 'null']
+          description: Product identifier (SKU, MPN, GTIN, or productID) extracted from structured page data
 
 paths:
   /watch:
