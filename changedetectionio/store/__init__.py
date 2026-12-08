@@ -1229,6 +1229,10 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         matching_uuids = []
         query = query.lower().strip()
         tag = self.tag_exists_by_name(tag_limit) if tag_limit else False
+        # A tag name that matches no tag cannot match any watch, so the filter yields no
+        # results. Without this the loop below calls .get() on None and answers with a 500.
+        if tag_limit and not tag:
+            return []
 
         for uuid, watch in self.data['watching'].items():
             # Filter by tag if requested
