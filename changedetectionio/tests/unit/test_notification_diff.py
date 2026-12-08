@@ -505,6 +505,49 @@ Line 3 with tabs and spaces"""
         self.assertNotIn(CHANGED_PLACEMARKER_OPEN, raw)
         self.assertTrue(raw.startswith(f'1 {REMOVED_PLACEMARKER_OPEN}Mango{REMOVED_PLACEMARKER_CLOSED}{ADDED_PLACEMARKER_OPEN}Banana{ADDED_PLACEMARKER_CLOSED}'))
 
+    def test_word_diff_ignore_junk_preserves_column_alignment(self):
+        """ignore_junk must only stop whitespace-only *differences* from being highlighted; it must
+        not collapse the column padding that is identical on both sides. The changed value is still
+        highlighted and the runs of spaces around it survive unchanged."""
+        before = "Stock     100     OK"
+        after  = "Stock     250     OK"
+
+        raw = diff.render_diff(before, after, word_diff=True, ignore_junk=True)
+
+        self.assertEqual(
+            raw,
+            f'Stock     {REMOVED_PLACEMARKER_OPEN}100{REMOVED_PLACEMARKER_CLOSED}'
+            f'{ADDED_PLACEMARKER_OPEN}250{ADDED_PLACEMARKER_CLOSED}     OK')
+        # Identical whitespace, so turning ignore_junk off renders exactly the same.
+        self.assertEqual(raw, diff.render_diff(before, after, word_diff=True, ignore_junk=False))
+
+    def test_word_diff_reordered_rows_fall_back_via_move_detection(self):
+        """When two rows swap position, the before line across from each after line is a *different*
+        row (TeamA is now where TeamB was). Even though the two share enough text to clear the
+        similarity floor, each one matches its real partner elsewhere in the block better, so the
+        block keeps the old-rows-then-new-rows view instead of mashing two different rows together."""
+        before = "rank 1 TeamA score 50\nrank 2 TeamB score 60"
+        after  = "rank 1 TeamB score 61\nrank 2 TeamA score 51"
+
+        raw = diff.render_diff(before, after, word_diff=True)
+
+        self.assertNotIn(ADDED_PLACEMARKER_OPEN, raw, "No inline word-diff: the rows moved")
+        self.assertEqual(raw.split("\n"), [
+            f'{CHANGED_PLACEMARKER_OPEN}rank 1 TeamA score 50{CHANGED_PLACEMARKER_CLOSED}',
+            f'{CHANGED_PLACEMARKER_OPEN}rank 2 TeamB score 60{CHANGED_PLACEMARKER_CLOSED}',
+            f'{CHANGED_INTO_PLACEMARKER_OPEN}rank 1 TeamB score 61{CHANGED_INTO_PLACEMARKER_CLOSED}',
+            f'{CHANGED_INTO_PLACEMARKER_OPEN}rank 2 TeamA score 51{CHANGED_INTO_PLACEMARKER_CLOSED}',
+        ])
+
+    def test_word_diff_pairing_independent_of_ignore_junk(self):
+        """The move/similarity decision collapses whitespace itself, so a reordered block renders
+        the same whether or not the "Ignore Whitespace" display option is on."""
+        before = "rank 1 TeamA score 50\nrank 2 TeamB score 60"
+        after  = "rank 1 TeamB score 61\nrank 2 TeamA score 51"
+
+        self.assertEqual(diff.render_diff(before, after, word_diff=True, ignore_junk=True),
+                         diff.render_diff(before, after, word_diff=True, ignore_junk=False))
+
     @staticmethod
     def _rows(prefix, count, suffix, width=100):
         """`count` lines of exactly `width` characters, e.g. 'item 000007 old xxxx...'"""

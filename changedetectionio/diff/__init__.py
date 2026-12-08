@@ -52,9 +52,20 @@ WHITESPACE_NORMALIZE_RE = re.compile(r'\s+')
 # keeps the worst case bounded however many or however long the lines are. ~200k characters is about
 # 1,000 table rows or 10 lines of 10k characters. Single replaced lines don't count against it.
 WORD_DIFF_MAX_PAIRED_CHARS = 200_000
-# A paired line is only word-diffed when it still resembles the line it replaced; otherwise
-# (e.g. a row inserted at the top and another dropped at the bottom) the lines are unrelated.
+# A paired line is only word-diffed when it still resembles the line it replaced. Below this floor
+# the two lines are unrelated (a row inserted at the top, a dropped row) and word-diffing them just
+# mashes two different rows together, which reads worse than the whole old-line / new-line view.
+# Similarity is always measured with whitespace collapsed, so pairing doesn't depend on the
+# "Ignore Whitespace" display setting.
 WORD_DIFF_MIN_LINE_SIMILARITY = 0.5
+# Above this a pair is treated as the same line changed in place and word-diffed without the
+# (more expensive) moved-row check below.
+WORD_DIFF_SAME_LINE_SIMILARITY = 0.9
+# For a pair in between, we look this many lines either side for a better partner. If the before
+# line matches some other after line in the block better than the one across from it, the row moved
+# (a reorder), so we keep the block view instead of word-diffing two different rows. The window
+# keeps the check O(n·W) instead of O(n²); realistic reorders move a row only a few places.
+WORD_DIFF_MOVE_SCAN_WINDOW = 25
 
 # Regexes built from the constants above — no brittle hardcoded strings
 _EXTRACT_REMOVED_RE = re.compile(
@@ -87,6 +98,36 @@ def extract_changed_to(raw_diff: str) -> str:
     return '\n'.join(next((g for g in m.groups() if g is not None), '') for m in _EXTRACT_ADDED_RE.finditer(raw_diff))
 
 
+def _drop_whitespace_only_changes(diffs: list) -> list:
+    """With ignore_junk, a whitespace difference is not a real change. Keep the new line's spacing
+    but don't highlight it: drop removed whitespace, keep added whitespace as plain (equal) text,
+    and peel whitespace off the edges of a mixed change chunk so a stray padding space next to a
+    real change (e.g. "Value:  100" -> "Value: 200") doesn't get wrapped in with the changed word.
+    Whitespace that is identical on both sides is already op==0 and passes through untouched, which
+    is what preserves column alignment."""
+    out = []
+    for op, text in diffs:
+        if op == 0:
+            out.append((0, text))
+            continue
+        core = text.strip()
+        if not core:
+            # Whole chunk is whitespace: drop a deletion, keep an insertion as the new spacing.
+            if op == 1:
+                out.append((0, text))
+            continue
+        lead = text[:len(text) - len(text.lstrip())]
+        trail = text[len(text.rstrip()):]
+        # Edge whitespace is padding, not part of the change: keep it (as equal) for an insertion so
+        # the new spacing survives; drop it for a deletion.
+        if op == 1 and lead:
+            out.append((0, lead))
+        out.append((op, core))
+        if op == 1 and trail:
+            out.append((0, trail))
+    return out
+
+
 def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool = False, markdown_style: str = None, tokenizer: str = 'words_and_html', include_change_type_prefix: bool = True) -> tuple[str, bool]:
     """
     Render word-level differences between two lines inline using diff-match-patch library.
@@ -101,15 +142,6 @@ def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool
     Returns:
         tuple[str, bool]: (diff output with inline word-level highlighting, has_changes flag)
     """
-    # Normalize whitespace if ignore_junk is enabled
-    if ignore_junk:
-        # Normalize whitespace: replace multiple spaces/tabs with single space
-        before_normalized = WHITESPACE_NORMALIZE_RE.sub(' ', before_line)
-        after_normalized = WHITESPACE_NORMALIZE_RE.sub(' ', after_line)
-    else:
-        before_normalized = before_line
-        after_normalized = after_line
-
     # Use diff-match-patch with word-level tokenization
     # Strategy: Use linesToChars to treat words as atomic units
     dmp = dmp_module.diff_match_patch()
@@ -117,9 +149,12 @@ def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool
     # Get the tokenizer function from the registry
     tokenizer_func = TOKENIZERS.get(tokenizer, tokenize_words_and_html)
 
-    # Tokenize both lines using the selected tokenizer
-    before_tokens = tokenizer_func(before_normalized)
-    after_tokens = tokenizer_func(after_normalized or ' ')
+    # Always tokenize the ORIGINAL text so the output keeps the real spacing and column
+    # alignment. With ignore_junk we still don't want whitespace-only differences to show as
+    # changes, but that's handled below by neutralising whitespace-only diff ops, not by
+    # normalising the text we emit (which would collapse the padding between columns).
+    before_tokens = tokenizer_func(before_line)
+    after_tokens = tokenizer_func(after_line or ' ')
 
     # Create mappings for linesToChars (using it for word-mode)
     # Join tokens with newline so each "line" is a token
@@ -142,6 +177,9 @@ def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool
     # DON'T apply semantic cleanup here - it would break token boundaries
     # (e.g., "63" -> "66" would become "6" + "3" vs "6" + "6")
     # We want to preserve the tokenizer's word boundaries
+
+    if ignore_junk:
+        diffs = _drop_whitespace_only_changes(diffs)
 
     # Check if there are any changes
     has_changes = any(op != 0 for op, _ in diffs)
@@ -367,6 +405,14 @@ def customSequenceMatcher(
             line = WHITESPACE_NORMALIZE_RE.sub(' ', line)
         return line
 
+    # Key used only to score how alike a paired-up before/after line are. Whitespace is always
+    # collapsed here (independent of ignore_junk) so that column padding never inflates the score
+    # and the pairing decision is the same whether or not "Ignore Whitespace" is on.
+    def similarity_key(line):
+        if case_insensitive:
+            line = line.lower()
+        return WHITESPACE_NORMALIZE_RE.sub(' ', line).strip()
+
     compare_before = [prepare_line(line) for line in before]
     compare_after = [prepare_line(line) for line in after]
 
@@ -426,15 +472,40 @@ def customSequenceMatcher(
             if word_diff and len(before_lines) == len(after_lines) and block_chars <= paired_chars_budget:
                 paired_chars_budget -= block_chars
                 paired = []
+                # Similarity keys for the whole block, computed once (whitespace always collapsed).
+                before_keys = [similarity_key(line) for line in before_lines]
+                after_keys = [similarity_key(line) for line in after_lines]
+
+                def _word_diff_this_pair(i: int) -> bool:
+                    """Whether before_lines[i] / after_lines[i] are the same line changed in place
+                    (word-diff them) rather than two different rows that landed across from each
+                    other because a block was reordered (keep the block view)."""
+                    if len(before_lines) == 1:
+                        return True  # a single replaced line is always word-diffed, as before
+                    own = normalized_similarity(before_keys[i], after_keys[i])
+                    if own < WORD_DIFF_MIN_LINE_SIMILARITY:
+                        return False  # unrelated
+                    if own >= WORD_DIFF_SAME_LINE_SIMILARITY:
+                        return True   # clearly the same line
+                    # Ambiguous: if either side has a better partner nearby, this is a moved row.
+                    lo = max(0, i - WORD_DIFF_MOVE_SCAN_WINDOW)
+                    hi = min(len(before_lines), i + WORD_DIFF_MOVE_SCAN_WINDOW + 1)
+                    for j in range(lo, hi):
+                        if j == i:
+                            continue
+                        if normalized_similarity(before_keys[i], after_keys[j]) > own:
+                            return False
+                        if normalized_similarity(after_keys[i], before_keys[j]) > own:
+                            return False
+                    return True
+
                 # Consecutive pairs that don't resemble each other, kept in the old-lines-then-new-lines view
                 unrelated_before = []
                 unrelated_after = []
-                for before_line, after_line in zip(before_lines, after_lines):
+                for i, (before_line, after_line) in enumerate(zip(before_lines, after_lines)):
                     compare_before_line = prepare_line(before_line)
                     compare_after_line = prepare_line(after_line)
-                    # A single replaced line is always word-diffed, as before
-                    if (len(before_lines) > 1 and compare_before_line != compare_after_line
-                            and normalized_similarity(compare_before_line, compare_after_line) < WORD_DIFF_MIN_LINE_SIMILARITY):
+                    if compare_before_line != compare_after_line and not _word_diff_this_pair(i):
                         unrelated_before.append(before_line)
                         unrelated_after.append(after_line)
                         continue
