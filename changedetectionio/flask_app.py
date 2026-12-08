@@ -1441,10 +1441,13 @@ def changedetection_app(config=None, datastore_o=None):
 
     @app.before_request
     def before_request_handle_cookie_x_settings():
-        # Set the auth cookie path if we're running as X-settings/X-Forwarded-Prefix
-        if os.getenv('USE_X_SETTINGS') and 'X-Forwarded-Prefix' in request.headers:
-            app.config['REMEMBER_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']
-            app.config['SESSION_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']
+        # Set the auth cookie path if we're running as X-settings/X-Forwarded-Prefix, and back to the root when a
+        # request arrives without it. Keeping the prefix of an earlier request scopes the cookies of every later
+        # request to that path, so a browser that reaches the app by another address (a name the proxy serves it on,
+        # while a visit through a sub-path such as Home Assistant's ingress came first) never sends them back.
+        prefix = request.headers.get('X-Forwarded-Prefix') if os.getenv('USE_X_SETTINGS') else None
+        app.config['REMEMBER_COOKIE_PATH'] = prefix or '/'
+        app.config['SESSION_COOKIE_PATH'] = prefix or '/'
         return None
 
     @app.route("/static/flags/<path:flag_path>", methods=['GET'])
