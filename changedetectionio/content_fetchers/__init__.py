@@ -132,6 +132,13 @@ def fetch_backend_exists(backend_name, datastore):
     return get_fetcher_by_name(backend_name) is not None
 
 
+def _selenium_cannot_connect(browser_connection_url):
+    """True when the system browser is Selenium and `browser_connection_url` is a ws:// or wss:// (CDP) address."""
+    from urllib.parse import urlparse
+    selenium_is_the_browser = html_webdriver.__module__.endswith('.webdriver_selenium')
+    return selenium_is_the_browser and urlparse(browser_connection_url.strip()).scheme.lower() in ('ws', 'wss')
+
+
 def resolve_content_fetcher(watch, datastore):
     """Single source of truth for resolving which content fetcher a watch should use.
 
@@ -143,6 +150,7 @@ def resolve_content_fetcher(watch, datastore):
     Also collapses the special backend forms into a concrete fetcher:
       - 'system'                    -> global application default
       - 'extra_browser_<key>'       -> html_webdriver + custom connection URL
+                                       (playwright when it is ws:// or wss:// and html_webdriver is selenium)
       - is_pdf watch                -> html_requests, unless the fetcher has supports_pdf
       - html_webdriver + browser_steps -> playwright override (puppeteer steps incomplete)
 
@@ -180,6 +188,13 @@ def resolve_content_fetcher(watch, datastore):
             logger.warning(
                 "Using playwright fetcher override for possible puppeteer request in browsersteps, "
                 "because puppetteer:browser steps is incomplete.")
+            from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
+            fetcher_obj = playwright_fetcher
+        elif custom_browser_connection_url and _selenium_cannot_connect(custom_browser_connection_url):
+            # A ws:// or wss:// extra browser is a Chrome DevTools (CDP) endpoint (Bright Data Scraping Browser,
+            # browserless, sockpuppetbrowser...), Selenium only talks WebDriver over http(s)
+            # https://github.com/dgtlmoon/changedetection.io/issues/2538
+            logger.debug("Using the Playwright fetcher for a ws:// or wss:// extra browser, Selenium can't connect to it")
             from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
             fetcher_obj = playwright_fetcher
         else:
