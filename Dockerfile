@@ -167,6 +167,16 @@ COPY docs/api-spec.yaml /app/docs/api-spec.yaml
 # Starting wrapper
 COPY changedetection.py /app/changedetection.py
 
+# The app is copied in above, not pip installed, so pip does not know that it is here: a plugin from
+# EXTRA_PACKAGES that depends on "changedetection.io>=x" made pip download a second copy from PyPI.
+# This is the app's pip metadata, beside the other packages (pip looks in PYTHONPATH, not in /app).
+# A plugin that asks for a newer app than this image still gets a copy from PyPI, the one in /app is what runs.
+RUN CDIO_VERSION=$(sed -n "s/^__version__ = '\(.*\)'.*/\1/p" /app/changedetectionio/__init__.py) && \
+    [ -n "$CDIO_VERSION" ] && \
+    mkdir "/usr/local/changedetection_io-${CDIO_VERSION}.dist-info" && \
+    printf 'Metadata-Version: 2.1\nName: changedetection.io\nVersion: %s\n' "$CDIO_VERSION" > "/usr/local/changedetection_io-${CDIO_VERSION}.dist-info/METADATA" && \
+    echo docker-image > "/usr/local/changedetection_io-${CDIO_VERSION}.dist-info/INSTALLER"
+
 # Github Action test purpose(test-only.yml).
 # On production, it is effectively LOGGER_LEVEL=''.
 ARG LOGGER_LEVEL=''
