@@ -2709,7 +2709,7 @@ msgstr "{} 件のモニターを固定しました"
 msgid "{} watches unpinned"
 msgstr "{} 件のモニターの固定を解除しました"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} 件のウォッチをミュートしました"

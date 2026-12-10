@@ -2693,7 +2693,7 @@ msgstr "已置顶 {} 个监控"
 msgid "{} watches unpinned"
 msgstr "已取消置顶 {} 个监控"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "已静音 {} 个监控项"

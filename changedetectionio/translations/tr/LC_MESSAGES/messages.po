@@ -2776,7 +2776,7 @@ msgstr "{} izleyici sabitlendi"
 msgid "{} watches unpinned"
 msgstr "{} izleyicinin sabitlemesi kaldırıldı"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} izleyici sessize alındı"

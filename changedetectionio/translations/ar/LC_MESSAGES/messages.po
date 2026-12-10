@@ -2786,7 +2786,7 @@ msgstr "تم تثبيت {} من المراقبات"
 msgid "{} watches unpinned"
 msgstr "تم إلغاء تثبيت {} من المراقبات"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "تم كتم {} مراقبة"
