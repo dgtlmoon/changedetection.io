@@ -2768,7 +2768,7 @@ msgstr "{} monitores fixados"
 msgid "{} watches unpinned"
 msgstr "{} monitores desafixados"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} monitoramentos silenciados"

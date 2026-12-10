@@ -2862,7 +2862,7 @@ msgstr "{} moniteurs épinglés"
 msgid "{} watches unpinned"
 msgstr "{} moniteurs désépinglés"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} moniteurs en sourdine"

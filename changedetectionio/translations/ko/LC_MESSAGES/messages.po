@@ -2709,7 +2709,7 @@ msgstr "모니터 {}개 고정됨"
 msgid "{} watches unpinned"
 msgstr "모니터 {}개 고정 해제됨"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{}개 모니터링이 음소거되었습니다."

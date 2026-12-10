@@ -2754,7 +2754,7 @@ msgstr "Закріплено моніторів: {}"
 msgid "{} watches unpinned"
 msgstr "Відкріплено моніторів: {}"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} завдань заглушено (без сповіщень)"
