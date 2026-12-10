@@ -205,6 +205,16 @@ def replace_placemarkers_in_text(text, url, requested_output_format):
         text = text.replace(CHANGED_PLACEMARKER_CLOSED, '')
         text = text.replace(CHANGED_INTO_PLACEMARKER_OPEN, f'{SLACK_ADDED_MARK} (into) ')
         text = text.replace(CHANGED_INTO_PLACEMARKER_CLOSED, '')
+    elif url.startswith('pover://') and requested_output_format == 'htmlcolor':
+        # Apprise preserves font colors for Pushover but strips CSS spans.
+        text = text.replace(REMOVED_PLACEMARKER_OPEN, '<font color="#b30000">')
+        text = text.replace(REMOVED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(ADDED_PLACEMARKER_OPEN, '<font color="#406619">')
+        text = text.replace(ADDED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(CHANGED_PLACEMARKER_OPEN, '<font color="#b30000">')
+        text = text.replace(CHANGED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(CHANGED_INTO_PLACEMARKER_OPEN, '<font color="#406619">')
+        text = text.replace(CHANGED_INTO_PLACEMARKER_CLOSED, '</font>')
     elif requested_output_format == 'htmlcolor':
         # https://github.com/dgtlmoon/changedetection.io/issues/821#issuecomment-1241837050
         text = text.replace(REMOVED_PLACEMARKER_OPEN, f'<span style="{HTML_REMOVED_STYLE}" role="deletion" aria-label="Removed text" title="Removed text">')
