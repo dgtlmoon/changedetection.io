@@ -462,6 +462,13 @@ def _fingerprint_static_urls(endpoint, values):
             values['v'] = token
 
 
+def forwarded_prefix():
+    """The sub-path this request was served under (X-Forwarded-Prefix, only with USE_X_SETTINGS), or ''."""
+    if os.getenv('USE_X_SETTINGS'):
+        return request.headers.get('X-Forwarded-Prefix', '')
+    return ''
+
+
 class PublicStaticAssetSessionInterface(SecureCookieSessionInterface):
     """Keeps "Vary: Cookie" and the session cookie refresh off public static asset responses.
 
@@ -474,6 +481,13 @@ class PublicStaticAssetSessionInterface(SecureCookieSessionInterface):
     "Vary: Cookie" would then miss its cache on every asset of every page load - the immutable
     caching would never be used at all. Nothing in those groups depends on the session.
     """
+
+    def get_cookie_path(self, app):
+        # Served under a sub-path, the cookie belongs to that path. Asked of each request and never kept in
+        # app.config: one instance can be reached at several addresses (through a sub-path and by a name at its
+        # root), and a path kept from one request would be given to the cookies of the others, whose browsers
+        # then never send them back - signing in fails there with a missing CSRF token.
+        return forwarded_prefix() or super().get_cookie_path(app)
 
     def save_session(self, app, session, response):
         public_asset = g.get('public_static_asset', False)
@@ -1441,13 +1455,11 @@ def changedetection_app(config=None, datastore_o=None):
 
     @app.before_request
     def before_request_handle_cookie_x_settings():
-        # Set the auth cookie path if we're running as X-settings/X-Forwarded-Prefix, and back to the root when a
-        # request arrives without it. Keeping the prefix of an earlier request scopes the cookies of every later
-        # request to that path, so a browser that reaches the app by another address (a name the proxy serves it on,
-        # while a visit through a sub-path such as Home Assistant's ingress came first) never sends them back.
-        prefix = request.headers.get('X-Forwarded-Prefix') if os.getenv('USE_X_SETTINGS') else None
-        app.config['REMEMBER_COOKIE_PATH'] = prefix or '/'
-        app.config['SESSION_COOKIE_PATH'] = prefix or '/'
+        # flask_login only reads the path of its "remember me" cookie from the config, which every request shares:
+        # set it for this request, and back to the root when there is no prefix, or the prefix of an earlier
+        # request scopes the cookie of every later one. (The session cookie takes its path from the request
+        # itself, see get_cookie_path() of the session interface.)
+        app.config['REMEMBER_COOKIE_PATH'] = forwarded_prefix() or '/'
         return None
 
     @app.route("/static/flags/<path:flag_path>", methods=['GET'])

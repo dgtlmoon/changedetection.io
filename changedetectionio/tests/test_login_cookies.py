@@ -34,13 +34,16 @@ def test_cookie_path_does_not_stick_to_a_previous_prefix(app, monkeypatch):
     """A visit through a sub-path must not scope the cookies of later requests from another address to it."""
     monkeypatch.setenv('USE_X_SETTINGS', '1')
     c = app.test_client()
-    prefix = '/api/hassio_ingress/abc'
+    prefix = '/some/sub-path'
 
     def session_cookie(res):
         return {h.split('=', 1)[0]: h for h in res.headers.getlist('Set-Cookie')}['session']
 
-    # Opened from the Home Assistant panel, the cookie belongs under the panel's path
+    # Opened through a sub-path, the cookie belongs under that path
     assert f'Path={prefix};' in session_cookie(c.get(url_for("login"), headers={'X-Forwarded-Prefix': prefix}))
 
     # Reached by a name the app is served on at its root, it goes back to the root, or the login fails there
     assert 'Path=/;' in session_cookie(c.get(url_for("login")))
+
+    # Never by way of the config, which the requests of every address share
+    assert app.config.get('SESSION_COOKIE_PATH') is None
