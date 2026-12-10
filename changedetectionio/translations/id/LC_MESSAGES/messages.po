@@ -2252,7 +2252,8 @@ msgstr "Setiap baris diproses secara terpisah, setiap baris yang cocok akan diab
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Dukungan Regular Expression, bungkus seluruh baris dengan garis miring"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Mengubah ini akan memengaruhi checksum perbandingan yang mungkin memicu peringatan"
 
@@ -3520,6 +3521,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "Hapus spasi apa pun sebelum dan sesudah setiap baris teks"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr "Pratinjau Intent AI"
 
@@ -4675,6 +4683,10 @@ msgid "Strip ignored lines"
 msgstr "Hapus baris yang diabaikan"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Render konten tag anchor"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Pangkas spasi sebelum dan sesudah teks"
 
@@ -4941,10 +4953,6 @@ msgstr "Penimpaan template \"Default sistem\" RSS"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Hapus kata sandi"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Render konten tag anchor"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

@@ -290,6 +290,10 @@ def create_tag(datastore, data):
     if colour_error:
         raise ApiError(colour_error)
 
+    # Same Apprise URL check update_tag runs, so a tag can't be created with URLs a PUT would refuse
+    if 'notification_urls' in data:
+        validate_notification_urls(data.get('notification_urls', []))
+
     from changedetectionio.model.Tag import group_name_has_separator
     if group_name_has_separator(title) and not datastore.tag_uuid_for_title(title):
         raise ApiError("title: a group name cannot have a comma in it, commas are what goes between several groups")

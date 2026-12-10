@@ -2208,7 +2208,8 @@ msgstr "Her satır ayrı ayrı işlenir, eşleşen herhangi bir satır yoksayıl
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Düzenli İfade desteği, tüm satırı eğik çizgi içine alın"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Bunu değiştirmek, bir uyarıyı tetikleyebilecek karşılaştırma sağlama toplamını etkiler"
 
@@ -3468,6 +3469,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "Her metin satırından önceki ve sonraki tüm boşlukları kaldırın"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr ""
 
@@ -4617,6 +4625,10 @@ msgid "Strip ignored lines"
 msgstr "Yoksayılan satırları çıkar"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Bağlantı etiketi içeriğini oluştur"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Metinden önceki ve sonraki boşlukları kırp"
 
@@ -4883,10 +4895,6 @@ msgstr "RSS \"Sistem varsayılanı\" şablonunu geçersiz kılma"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Parolayı kaldır"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Bağlantı etiketi içeriğini oluştur"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

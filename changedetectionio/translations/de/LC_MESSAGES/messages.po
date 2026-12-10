@@ -2287,7 +2287,8 @@ msgstr "Jede Zeile wird einzeln verarbeitet; jede passende Zeile wird ignoriert 
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Reguläre Ausdrücke werden unterstützt: die ganze Zeile in Schrägstriche setzen"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Eine Änderung hier beeinflusst die Vergleichsprüfsumme, was einen Alarm auslösen kann"
 
@@ -3574,6 +3575,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "Entfernen Sie alle Leerzeichen vor und nach jeder Textzeile"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr "Vorschau der KI-Absicht"
 
@@ -4738,6 +4746,10 @@ msgid "Strip ignored lines"
 msgstr "Entfernen Sie ignorierte Zeilen"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Rendern Sie den Inhalt des Ankertags"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Entfernen Sie alle Leerzeichen vor und nach jeder Textzeile"
 
@@ -5005,10 +5017,6 @@ msgstr "RSS-Vorlage „Systemstandard“ überschreiben"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Passwort entfernen"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Rendern Sie den Inhalt des Ankertags"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

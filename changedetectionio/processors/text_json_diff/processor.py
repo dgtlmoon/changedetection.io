@@ -470,7 +470,10 @@ class ContentProcessor:
 
     def extract_text_from_html(self, html_content, stream_content_type):
         """Convert HTML to plain text."""
-        do_anchor = self.datastore.data["settings"]["application"].get("render_anchor_tag_content", False)
+        # The watch's own choice, None (not set, or "Main settings" on the edit page) uses the system setting
+        do_anchor = self.watch.get('render_anchor_tag_content')
+        if do_anchor is None:
+            do_anchor = self.datastore.data["settings"]["application"].get("render_anchor_tag_content", False)
 
         return html_tools.html_to_text(
             html_content=html_content,
