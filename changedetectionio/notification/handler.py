@@ -457,8 +457,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         )
     )
 
-    # {{ raw_diff }} always holds the actual diff regardless of AI Change Summary
-    n_object['raw_diff'] = n_object.get('diff', '')
+    # {{ raw_diff }} always holds the actual diff regardless of AI Change Summary. It is rendered
+    # on its own when the template uses it, otherwise fall back to the template's {{ diff }} value.
+    n_object['raw_diff'] = n_object.get('raw_diff') or n_object.get('diff', '')
 
     # AI Change Summary: optionally replace {{ diff }} with the AI summary
     _llm_change_summary = (n_object.get('_llm_change_summary') or '').strip()
