@@ -2277,7 +2277,8 @@ msgstr ""
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Obsługa wyrażeń regularnych – cała linia powinna być otoczona ukośnikami"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Zmiana tej wartości wpłynie na sumę kontrolną służącą do porównania, co może spowodować wygenerowanie ostrzeżenia"
 
@@ -2861,7 +2862,7 @@ msgstr "Przypięto monitorów: {}"
 msgid "{} watches unpinned"
 msgstr "Odpięto monitorów: {}"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "Wyciszono {} obserwacji"
@@ -3563,6 +3564,13 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "Usuń wszelkie spacje przed i po każdym wierszu tekstu"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4734,6 +4742,10 @@ msgid "Strip ignored lines"
 msgstr "Usuń ignorowane wiersze"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Wyświetl zawartość tagu kotwicy"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Usuń spacje przed i po tekście"
 
@@ -5001,10 +5013,6 @@ msgstr "RSS – nadpisanie szablonu „Domyślny dla systemu”"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Usuń hasło"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Wyświetl zawartość tagu kotwicy"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

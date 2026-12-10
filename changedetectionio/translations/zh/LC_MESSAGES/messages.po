@@ -2144,7 +2144,8 @@ msgstr "每行单独处理，匹配的行会被忽略（在生成校验和前移
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "支持正则表达式，整行用斜杠 / 包裹"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "更改此项会影响对比校验和，可能触发警报"
 
@@ -2693,7 +2694,7 @@ msgstr "已置顶 {} 个监控"
 msgid "{} watches unpinned"
 msgstr "已取消置顶 {} 个监控"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "已静音 {} 个监控项"
@@ -3375,6 +3376,13 @@ msgstr "有助于减少因行顺序变化导致的变更，可结合下方的“
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "移除每行文本前后的空白"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4522,6 +4530,10 @@ msgid "Strip ignored lines"
 msgstr "去除忽略的行"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "渲染 a 标签内容"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "去除文本前后空白"
 
@@ -4789,10 +4801,6 @@ msgstr "RSS “系统默认”模板覆盖"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "移除密码"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "渲染 a 标签内容"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

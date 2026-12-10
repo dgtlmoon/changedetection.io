@@ -2145,7 +2145,8 @@ msgstr "每行獨立處理，任何符合的行都將被忽略（在建立總和
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "支援正規表示式（Regular Expression），請將整行包裹在斜線 / 中"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "變更此項將會影響比對的總和檢查碼（Checksum），這可能會觸發警報"
 
@@ -2694,7 +2695,7 @@ msgstr "已置頂 {} 個監控"
 msgid "{} watches unpinned"
 msgstr "已取消置頂 {} 個監控"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} 個監測任務已靜音"
@@ -3377,6 +3378,13 @@ msgstr "有助於減少因網站重新排列行而檢測到的變更，結合下
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "移除每行文字前後的所有空白"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4524,6 +4532,10 @@ msgid "Strip ignored lines"
 msgstr "移除被忽略的行"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "渲染錨點標籤內容"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "移除文字前後的空白"
 
@@ -4791,10 +4803,6 @@ msgstr "RSS「系統預設」範本覆寫"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "移除密碼"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "渲染錨點標籤內容"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

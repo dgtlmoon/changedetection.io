@@ -2192,7 +2192,8 @@ msgstr ""
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr ""
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr ""
 
@@ -2745,7 +2746,7 @@ msgstr "{} monitor fissati"
 msgid "{} watches unpinned"
 msgstr "{} monitor rimossi dai fissati"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr ""
@@ -3427,6 +3428,13 @@ msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -4582,6 +4590,10 @@ msgid "Strip ignored lines"
 msgstr "Rimuovi righe ignorate"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Renderizza contenuto tag anchor"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Rimuovi spazi prima e dopo il testo"
 
@@ -4849,10 +4861,6 @@ msgstr ""
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Rimuovi password"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Renderizza contenuto tag anchor"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

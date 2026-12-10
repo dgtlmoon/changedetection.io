@@ -2157,7 +2157,8 @@ msgstr "各行は個別に処理され、一致する行は無視されます（
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "正規表現をサポートしています。行全体をスラッシュで囲んでください。"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "これを変更すると比較チェックサムに影響し、アラートが発生する可能性があります"
 
@@ -2709,7 +2710,7 @@ msgstr "{} 件のモニターを固定しました"
 msgid "{} watches unpinned"
 msgstr "{} 件のモニターの固定を解除しました"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} 件のウォッチをミュートしました"
@@ -3397,6 +3398,13 @@ msgstr "サイトが行を並べ替えることで発生する不要な変更検
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "各テキスト行の前後の空白を削除"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4548,6 +4556,10 @@ msgid "Strip ignored lines"
 msgstr "無視する行を除外"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "アンカータグのコンテンツをレンダリング"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "テキストの前後の空白を除去"
 
@@ -4815,10 +4827,6 @@ msgstr "RSS「システムデフォルト」テンプレートの上書き"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "パスワードを削除"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "アンカータグのコンテンツをレンダリング"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

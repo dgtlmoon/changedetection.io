@@ -2219,7 +2219,8 @@ msgstr "تُعالج كل سطر على حدة، وسيُتجاهل أي سطر 
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "يدعم التعبيرات النمطية (Regular Expression)، ضع السطر كاملًا بين شرطتين مائلتين /"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "تغيير هذا سيؤثر على المجموع الاختباري للمقارنة، وقد يؤدي إلى تنبيه"
 
@@ -2786,7 +2787,7 @@ msgstr "تم تثبيت {} من المراقبات"
 msgid "{} watches unpinned"
 msgstr "تم إلغاء تثبيت {} من المراقبات"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "تم كتم {} مراقبة"
@@ -3487,6 +3488,13 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "إزالة أي مسافات قبل كل سطر من النص وبعده"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4669,6 +4677,10 @@ msgid "Strip ignored lines"
 msgstr "حذف الأسطر المتجاهلة"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "عرض محتوى وسم الرابط"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "تقليم المسافات البيضاء قبل النص وبعده"
 
@@ -4936,10 +4948,6 @@ msgstr "تجاوز قالب RSS \"الافتراضي للنظام\""
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "إزالة كلمة المرور"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "عرض محتوى وسم الرابط"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

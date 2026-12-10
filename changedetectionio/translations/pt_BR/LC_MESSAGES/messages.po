@@ -2199,7 +2199,8 @@ msgstr "Cada linha processada separadamente, qualquer linha correspondente será
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Suporte a Expressão Regular, envolva a linha inteira em barras (/)"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Alterar isso afetará o checksum de comparação, o que pode disparar um alerta"
 
@@ -2769,7 +2770,7 @@ msgstr "{} monitores fixados"
 msgid "{} watches unpinned"
 msgstr "{} monitores desafixados"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} monitoramentos silenciados"
@@ -3466,6 +3467,13 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "Remover qualquer espaço em branco antes e depois de cada linha de texto"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4624,6 +4632,10 @@ msgid "Strip ignored lines"
 msgstr "Remover linhas ignoradas"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Renderizar conteúdo da tag âncora"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Remover espaços antes e depois do texto"
 
@@ -4891,10 +4903,6 @@ msgstr "Substituição do modelo \"Padrão do sistema\" do RSS"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Remover senha"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Renderizar conteúdo da tag âncora"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"

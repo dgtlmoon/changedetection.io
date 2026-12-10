@@ -580,21 +580,26 @@ def init_socketio(app, datastore):
         # so we can send the feedback toast only back to them, not broadcast to everyone.
         from flask import request
         sid = getattr(request, 'sid', None)
+        # And their display language: flask_babel reads it from the request, so without one the toast
+        # would always be in English.
+        from flask_babel import force_locale, get_locale
+        locale = str(get_locale())
 
         def run_operation():
             """Run the operation in a background thread to avoid blocking the socket.io event loop"""
             try:
-                result = _handle_operations(
-                    op=data.get('op'),
-                    uuids=data.get('uuids'),
-                    datastore=datastore,
-                    extra_data=data.get('extra_data'),
-                    worker_pool=worker_pool,
-                    update_q=update_q,
-                    queuedWatchMetaData=queuedWatchMetaData,
-                    watch_check_update=watch_check_update,
-                    emit_flash=False
-                )
+                with app.app_context(), force_locale(locale):
+                    result = _handle_operations(
+                        op=data.get('op'),
+                        uuids=data.get('uuids'),
+                        datastore=datastore,
+                        extra_data=data.get('extra_data'),
+                        worker_pool=worker_pool,
+                        update_q=update_q,
+                        queuedWatchMetaData=queuedWatchMetaData,
+                        watch_check_update=watch_check_update,
+                        emit_flash=False
+                    )
                 # Server-driven feedback: tell the requesting client what happened (real count / errors)
                 if result and result.get('message') and sid:
                     socketio.emit('toast', {'message': result['message'], 'type': result.get('type', 'success')}, to=sid)
