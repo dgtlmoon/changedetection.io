@@ -541,30 +541,25 @@ class TestIsWithinSchedule(unittest.TestCase):
         self.assertTrue(self._is_within_schedule_at(monday_only, '2024-01-01 12:00:00'))
         self.assertFalse(self._is_within_schedule_at(monday_only, '2024-01-02 12:00:00'))
 
-    def test_schedule_day_without_start_time_or_duration(self):
-        """A day with only the switch runs the whole day: from 00:00 for 24 hours."""
-        schedule = {'enabled': True, 'monday': {'enabled': True}}
-        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-01 00:00:00'))
-        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-01 23:59:00'))
+    def test_schedule_day_stored_with_a_missing_value_says_which(self):
+        """
+        The API refuses such a day now, but one stored earlier must not surface as a bare
+        "'NoneType' object has no attribute 'get'": the error names the day and what it lacks.
+        """
+        incomplete_days = [
+            ({'enabled': True}, 'start_time, duration.hours, duration.minutes'),
+            ({'enabled': True, 'start_time': '09:00'}, 'duration.hours, duration.minutes'),
+            ({'enabled': True, 'start_time': '09:00', 'duration': {'hours': '2'}}, 'duration.minutes'),
+            ({'enabled': True, 'start_time': '09:00', 'duration': {'minutes': '30'}}, 'duration.hours'),
+            ({'enabled': True, 'duration': {'hours': '2', 'minutes': '0'}}, 'start_time'),
+        ]
+        for day, missing in incomplete_days:
+            with self.assertRaises(ValueError) as raised:
+                self._is_within_schedule_at({'enabled': True, 'monday': day}, '2024-01-01 12:00:00')
+            self.assertEqual(str(raised.exception), f"Schedule for Monday has no {missing}")
 
-    def test_schedule_day_without_duration(self):
-        """Only a start time: 24 hours from then."""
-        schedule = {'enabled': True, 'tuesday': {'enabled': True, 'start_time': '09:00'}}
-        self.assertFalse(self._is_within_schedule_at(schedule, '2024-01-02 08:59:00'))
-        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-02 09:00:00'))
-        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-02 23:59:00'))
-
-    def test_schedule_day_with_part_of_a_duration(self):
-        """Only the hours or only the minutes: from 00:00 for just that long, the other part is zero."""
-        schedule = {
-            'enabled': True,
-            'wednesday': {'enabled': True, 'duration': {'hours': '2'}},
-            'thursday': {'enabled': True, 'duration': {'minutes': '30'}},
-        }
-        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-03 01:59:00'))
-        self.assertFalse(self._is_within_schedule_at(schedule, '2024-01-03 02:01:00'))
-        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-04 00:29:00'))
-        self.assertFalse(self._is_within_schedule_at(schedule, '2024-01-04 00:31:00'))
+        # Switched off, so what it lacks does not matter
+        self.assertFalse(self._is_within_schedule_at({'enabled': True, 'monday': {'enabled': False}}, '2024-01-01 12:00:00'))
 
     def test_schedule_with_default_timezone(self):
         """Test schedule without timezone uses default."""

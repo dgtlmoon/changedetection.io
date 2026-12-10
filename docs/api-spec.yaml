@@ -746,6 +746,12 @@ components:
 
     DaySchedule:
       type: object
+      description: >-
+        One day of the weekly schedule. A day that is left out of the schedule is a day no checks
+        run on. A day that is given must carry its start time and both parts of its duration.
+      required:
+        - start_time
+        - duration
       properties:
         enabled:
           type: boolean
@@ -753,17 +759,13 @@ components:
         start_time:
           type: string
           pattern: '^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$'
-          default: '00:00'
-          description: Start time in HH:MM format
+          description: Start time in HH:MM format, e.g. `00:00`
         duration:
           type: object
-          description: >-
-            How long the day's window lasts from the start time. Left out, it lasts 24 hours.
-            When only hours or only minutes is given the other counts as zero, so
-            `{"minutes": "30"}` is 30 minutes.
-          default:
-            hours: '24'
-            minutes: '00'
+          description: How long the day's window lasts from the start time, e.g. 24 hours and 0 minutes for the whole day
+          required:
+            - hours
+            - minutes
           properties:
             hours:
               type: string
