@@ -1708,7 +1708,8 @@ msgid "Not paused"
 msgstr "غير متوقف مؤقتًا"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "متوقف مؤقتًا"
 
@@ -4704,6 +4705,11 @@ msgstr "الوكيل"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "إرسال إشعار عندما لم يعد المرشّح موجودًا في الصفحة"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "مكتوم"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "تشغيل"
@@ -4715,10 +4721,6 @@ msgstr "تشغيل"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "الإشعارات"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "مكتوم"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
