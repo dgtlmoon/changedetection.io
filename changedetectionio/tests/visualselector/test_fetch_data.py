@@ -317,3 +317,160 @@ def test_visual_selector_xpath_carries_no_page_markup(client, live_server, measu
         url_for("ui.form_delete", uuid="all"),
         follow_redirects=True
     )
+
+
+def _browser_can_reach(test_url):
+    """CI's Chrome container reaches this process as cdio. A driver on this host does not."""
+    driver = os.getenv('PLAYWRIGHT_DRIVER_URL', '')
+    if '127.0.0.1' in driver or 'localhost' in driver:
+        return test_url
+    return test_url.replace('localhost.localdomain', 'cdio').replace('localhost', 'cdio')
+
+
+def _click_xy_page(height, smooth):
+    # Buttons record their own click. #decoy is never the target: it is where a click that
+    # treats document coordinates as viewport coordinates can land.
+    scroll = 'smooth' if smooth else 'auto'
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html {{ scroll-behavior: {scroll}; }}
+html, body {{ margin: 0; padding: 0; }}
+body {{ height: {height}px; }}
+button {{ width: 160px; height: 36px; }}
+#below {{ position: absolute; left: 24px; top: 6000px; }}
+#first {{ position: absolute; left: 24px; top: 180px; }}
+#decoy {{ position: absolute; left: 420px; top: 2000px; }}
+#lower {{ position: fixed; left: 24px; bottom: 90px; }}
+#banner {{ position: fixed; left: 240px; bottom: 0; height: 40px; width: 180px; }}
+</style></head><body>
+<button id="below" onclick="hit('below')">below the fold</button>
+<button id="first" onclick="hit('first')">first screen</button>
+<button id="decoy" onclick="hit('decoy')">decoy</button>
+<button id="lower" onclick="hit('lower')">lower half</button>
+<button id="banner" onclick="hit('banner')">cookie banner</button>
+<script>function hit(name) {{
+  var mark = document.createElement('p');
+  mark.id = 'clicked-' + name;
+  mark.textContent = 'CLICKED-' + name.toUpperCase();
+  document.body.appendChild(mark);
+}}</script></body></html>"""
+
+
+def _element_center(xpath_data, element_id):
+    wanted = {f'#{element_id}', f'//*[@id="{element_id}"]'}
+    for el in xpath_data.get('size_pos') or []:
+        if el.get('xpath') in wanted:
+            return el['left'] + el['width'] // 2, el['top'] + el['height'] // 2, el['top']
+    have = [el.get('xpath') for el in xpath_data.get('size_pos') or []]
+    raise AssertionError(f"element map has no #{element_id}: {have}")
+
+
+def _run_click_xy(client, live_server, datastore_path, height, smooth, targets):
+    """Fetch the page, click the element-map center of each target, return the preview."""
+    import json
+    import zlib
+
+    assert os.getenv('PLAYWRIGHT_DRIVER_URL'), "Needs PLAYWRIGHT_DRIVER_URL set for this test"
+    previous_delay = os.environ.get('WEBDRIVER_DELAY_BEFORE_CONTENT_READY')
+    # The click itself is synchronous. The default extra wait is 5s and this test fetches twice.
+    os.environ['WEBDRIVER_DELAY_BEFORE_CONTENT_READY'] = '0'
+    try:
+        client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
+        test_url = _browser_can_reach(url_for('test_endpoint', content=_click_xy_page(height, smooth), _external=True))
+
+        res = client.post(
+            url_for("ui.ui_views.form_quick_watch_add"),
+            data={"url": test_url, "tags": '', 'edit_and_watch_submit_button': 'Edit > Watch'},
+            follow_redirects=True
+        )
+        assert b"Watch added in Paused state, saving will unpause" in res.data
+        uuid = next(iter(live_server.app.config['DATASTORE'].data['watching']))
+
+        # A step runs capture_full_page_async before the action. On a page taller than the
+        # chunk size that leaves the page scrolled, so the element map (scraped after the
+        # step) is the one a Click X,Y is aimed with. Under the chunk size the capture
+        # enlarges the viewport and scroll stays at 0.
+        prime = {}
+        if height > 10000:
+            prime = {
+                'browser_steps-0-operation': 'Execute JS',
+                'browser_steps-0-selector': '',
+                'browser_steps-0-optional_value': '1',
+            }
+        res = client.post(
+            url_for("ui.ui_edit.edit_page", uuid=uuid, unpause_on_save=1),
+            data={
+                "url": test_url,
+                "tags": "",
+                'fetch_backend': "html_webdriver",
+                "time_between_check_use_default": "y",
+                **prime,
+            },
+            follow_redirects=True
+        )
+        assert b"unpaused" in res.data
+        wait_for_all_checks(client)
+        assert live_server.app.config['DATASTORE'].data['watching'][uuid].history_n >= 1, "First fetch did not complete"
+
+        with open(os.path.join(datastore_path, uuid, 'elements.deflate'), 'rb') as f:
+            xpath_data = json.loads(zlib.decompress(f.read()).decode('utf-8'))
+
+        steps = {
+            "url": test_url,
+            "tags": "",
+            'fetch_backend': "html_webdriver",
+            "time_between_check_use_default": "y",
+        }
+        centers = {}
+        for i, element_id in enumerate(targets):
+            x, y, top = _element_center(xpath_data, element_id)
+            centers[element_id] = (x, y, top)
+            steps[f'browser_steps-{i}-operation'] = 'Click X,Y'
+            steps[f'browser_steps-{i}-selector'] = ''
+            steps[f'browser_steps-{i}-optional_value'] = f'{x},{y}'
+
+        res = client.post(
+            url_for("ui.ui_edit.edit_page", uuid=uuid),
+            data=steps,
+            follow_redirects=True
+        )
+        assert b"Updated watch" in res.data
+        wait_for_all_checks(client)
+
+        res = client.get(url_for("ui.ui_preview.preview_page", uuid=uuid), follow_redirects=True)
+        return centers, res.data
+    finally:
+        if previous_delay is None:
+            os.environ.pop('WEBDRIVER_DELAY_BEFORE_CONTENT_READY', None)
+        else:
+            os.environ['WEBDRIVER_DELAY_BEFORE_CONTENT_READY'] = previous_delay
+        client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
+
+
+def test_click_xy_hits_visible_points_and_below_fold(client, live_server, measure_memory_usage, datastore_path):
+    # Shorter than the 10000px capture chunk, so the screenshot before the click does not
+    # scroll. The fixed banner and the lower-half button are already in the viewport and
+    # must be clicked without moving the page. The button at 6000px is not.
+    centers, body = _run_click_xy(
+        client, live_server, datastore_path,
+        height=8000, smooth=True, targets=('banner', 'lower', 'below'),
+    )
+    assert centers['banner'][2] < 1400, f"banner should be in the first viewport, top={centers['banner'][2]}"
+    assert centers['below'][1] > 6000, f"below-fold point should be under 6000px, got {centers['below']}"
+    assert b'CLICKED-BANNER' in body
+    assert b'CLICKED-LOWER' in body
+    assert b'CLICKED-BELOW' in body
+    assert b'CLICKED-DECOY' not in body
+
+
+def test_click_xy_hits_after_tall_page_capture(client, live_server, measure_memory_usage, datastore_path):
+    # Taller than the capture chunk, so the screenshot taken before the click leaves the
+    # page scrolled. The fixed banner's element-map point is in that scrolled viewport and
+    # must be clicked without scrolling again. The first-screen button is then above it.
+    centers, body = _run_click_xy(
+        client, live_server, datastore_path,
+        height=16000, smooth=False, targets=('banner', 'first'),
+    )
+    assert centers['banner'][2] > 1500, f"capture should have left the page scrolled, banner top={centers['banner'][2]}"
+    assert b'CLICKED-BANNER' in body
+    assert b'CLICKED-FIRST' in body
+    assert b'CLICKED-DECOY' not in body

@@ -233,9 +233,37 @@ class steppable_browser_interface():
             x, y = value.strip().split(',')
             x = int(float(x.strip()))
             y = int(float(y.strip()))
-            
-            await self.page.mouse.click(x=x, y=y, delay=randint(200, 500))
-                
+
+            # The element map and the screenshot the user clicks are document coordinates.
+            # page.mouse.click() is viewport-relative, and a tall-page capture can leave
+            # the page scrolled. Scroll only when the point is outside the current viewport:
+            # a fixed banner (a cookie dialog) is already on screen and must not move.
+            # behavior 'instant' so a page with scroll-behavior:smooth cannot leave
+            # scrollY mid-animation when it is read back for the click.
+            point = await self.page.evaluate(
+                """([x, y]) => {
+                    const left = window.scrollX;
+                    const top = window.scrollY;
+                    const right = left + window.innerWidth;
+                    const bottom = top + window.innerHeight;
+                    let nextLeft = left;
+                    let nextTop = top;
+                    if (x < left || x >= right) {
+                        nextLeft = Math.max(0, x - Math.floor(window.innerWidth / 2));
+                    }
+                    if (y < top || y >= bottom) {
+                        nextTop = Math.max(0, y - Math.floor(window.innerHeight / 2));
+                    }
+                    if (nextLeft !== left || nextTop !== top) {
+                        window.scrollTo({left: nextLeft, top: nextTop, behavior: 'instant'});
+                    }
+                    return {x: x - window.scrollX, y: y - window.scrollY};
+                }""",
+                [x, y],
+            )
+            logger.debug(f"Click X,Y document {x},{y} -> viewport {point['x']},{point['y']}")
+            await self.page.mouse.click(x=point['x'], y=point['y'], delay=randint(200, 500))
+
         except Exception as e:
             logger.error(f"Error parsing x,y coordinates: {str(e)}")
 
