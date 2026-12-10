@@ -1736,7 +1736,8 @@ msgid "Not paused"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "Dijeda"
 
@@ -4723,6 +4724,11 @@ msgstr "Proksi"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "Kirim notifikasi saat filter tidak lagi ditemukan di halaman"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "Dibisukan"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "Aktif"
@@ -4734,10 +4740,6 @@ msgstr "Aktif"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Notifikasi"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "Dibisukan"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"

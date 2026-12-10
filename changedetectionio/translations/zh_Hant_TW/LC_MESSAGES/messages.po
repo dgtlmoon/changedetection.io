@@ -1638,7 +1638,8 @@ msgid "Not paused"
 msgstr "未暫停"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "已暫停"
 
@@ -4571,6 +4572,11 @@ msgstr "代理伺服器"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "當頁面上找不到過濾器時發送通知"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "已靜音"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "開啟"
@@ -4582,10 +4588,6 @@ msgstr "開啟"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "通知"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "已靜音"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
