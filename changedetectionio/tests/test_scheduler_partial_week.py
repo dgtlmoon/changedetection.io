@@ -24,7 +24,9 @@ PARTIAL_SCHEDULE = {
     'tuesday': {'enabled': True, 'start_time': '09:00'},
     # No start time and no minutes
     'wednesday': {'enabled': True, 'duration': {'hours': '2'}},
-    # Thursday to Sunday are not named at all
+    # No start time and no hours
+    'thursday': {'enabled': True, 'duration': {'minutes': '30'}},
+    # Friday to Sunday are not named at all
 }
 
 

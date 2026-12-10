@@ -129,12 +129,11 @@ def is_within_schedule(time_schedule_limit, default_tz="UTC"):
         if not selected_day_schedule.get('enabled'):
             return False
 
-        # The REST API does not require a start time or a duration either, a part that is left
-        # out takes the default the API documents: from 00:00, for 24 hours and 00 minutes.
-        duration = selected_day_schedule.get('duration') or {}
-        hours = duration.get('hours')
-        minutes = duration.get('minutes')
-        selected_day_run_duration_m = int(24 if hours is None else hours) * 60 + int(0 if minutes is None else minutes)
+        # The REST API does not require a start time or a duration either. Without a start time the
+        # day starts at 00:00, without a duration it lasts 24 hours. A duration that gives only its
+        # hours or only its minutes is just that long: {'minutes': '30'} is 30 minutes.
+        duration = selected_day_schedule.get('duration') or {'hours': 24}
+        selected_day_run_duration_m = int(duration.get('hours') or 0) * 60 + int(duration.get('minutes') or 0)
 
         is_valid = am_i_inside_time(day_of_week=now_day_name_in_tz,
                                     time_str=selected_day_schedule.get('start_time') or '00:00',

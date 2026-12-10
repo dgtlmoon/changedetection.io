@@ -757,15 +757,20 @@ components:
           description: Start time in HH:MM format
         duration:
           type: object
+          description: >-
+            How long the day's window lasts from the start time. Left out, it lasts 24 hours.
+            When only hours or only minutes is given the other counts as zero, so
+            `{"minutes": "30"}` is 30 minutes.
+          default:
+            hours: '24'
+            minutes: '00'
           properties:
             hours:
               type: string
               pattern: '^[0-9]+$'
-              default: '24'
             minutes:
               type: string
               pattern: '^[0-9]+$'
-              default: '00'
 
     Watch:
       allOf:

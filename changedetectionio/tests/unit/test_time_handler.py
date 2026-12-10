@@ -555,10 +555,16 @@ class TestIsWithinSchedule(unittest.TestCase):
         self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-02 23:59:00'))
 
     def test_schedule_day_with_part_of_a_duration(self):
-        """Only the hours: from 00:00 for that long, with no minutes on top."""
-        schedule = {'enabled': True, 'wednesday': {'enabled': True, 'duration': {'hours': '2'}}}
+        """Only the hours or only the minutes: from 00:00 for just that long, the other part is zero."""
+        schedule = {
+            'enabled': True,
+            'wednesday': {'enabled': True, 'duration': {'hours': '2'}},
+            'thursday': {'enabled': True, 'duration': {'minutes': '30'}},
+        }
         self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-03 01:59:00'))
         self.assertFalse(self._is_within_schedule_at(schedule, '2024-01-03 02:01:00'))
+        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-04 00:29:00'))
+        self.assertFalse(self._is_within_schedule_at(schedule, '2024-01-04 00:31:00'))
 
     def test_schedule_with_default_timezone(self):
         """Test schedule without timezone uses default."""
