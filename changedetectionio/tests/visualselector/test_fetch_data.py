@@ -385,17 +385,18 @@ def _run_click_xy(client, live_server, datastore_path, height, smooth, targets):
         assert b"Watch added in Paused state, saving will unpause" in res.data
         uuid = next(iter(live_server.app.config['DATASTORE'].data['watching']))
 
-        # A step runs capture_full_page_async before the action. On a page taller than the
-        # chunk size that leaves the page scrolled, so the element map (scraped after the
-        # step) is the one a Click X,Y is aimed with. Under the chunk size the capture
-        # enlarges the viewport and scroll stays at 0.
-        prime = {}
-        if height > 10000:
-            prime = {
-                'browser_steps-0-operation': 'Execute JS',
-                'browser_steps-0-selector': '',
-                'browser_steps-0-optional_value': '1',
-            }
+        # A watch with browser steps is always fetched by playwright, also under
+        # FAST_PUPPETEER_CHROME_FETCHER. A no-op step here makes the element map come from the
+        # same browser, with the same viewport, as the one that replays the clicks.
+        # A step also runs capture_full_page_async before the action. On a page taller than the
+        # chunk size that leaves the page scrolled, so the element map (scraped after the step)
+        # is the one a Click X,Y is aimed with. Under the chunk size the capture enlarges the
+        # viewport and scroll stays at 0.
+        prime = {
+            'browser_steps-0-operation': 'Execute JS',
+            'browser_steps-0-selector': '',
+            'browser_steps-0-optional_value': '1',
+        }
         res = client.post(
             url_for("ui.ui_edit.edit_page", uuid=uuid, unpause_on_save=1),
             data={
