@@ -129,8 +129,18 @@ def is_within_schedule(time_schedule_limit, default_tz="UTC"):
         if not selected_day_schedule.get('enabled'):
             return False
 
-        duration = selected_day_schedule.get('duration')
-        selected_day_run_duration_m = int(duration.get('hours')) * 60 + int(duration.get('minutes'))
+        # The edit form always saves a start time and both parts of the duration, and the API
+        # refuses a day without them. A day stored before the API checked this can still lack
+        # one: say which, the caller logs it and skips the check.
+        duration = selected_day_schedule.get('duration') or {}
+        missing = [name for name, value in (('start_time', selected_day_schedule.get('start_time')),
+                                            ('duration.hours', duration.get('hours')),
+                                            ('duration.minutes', duration.get('minutes')))
+                   if value in (None, '')]
+        if missing:
+            raise ValueError(f"Schedule for {now_day_name_in_tz} has no {', '.join(missing)}")
+
+        selected_day_run_duration_m = int(duration['hours']) * 60 + int(duration['minutes'])
 
         is_valid = am_i_inside_time(day_of_week=now_day_name_in_tz,
                                     time_str=selected_day_schedule['start_time'],
