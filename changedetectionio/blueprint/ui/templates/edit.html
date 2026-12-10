@@ -350,7 +350,8 @@ Math: {{ 1 + 1 }}") }}
                          {{ _('Sends a notification when the filter can no longer be seen on the page, good for knowing when the page changed and your filter will not work anymore.') }}
                         </span>
                     </div>
-                    <div class="field-group" id="notification-field-group">
+                    {#- With system-wide URLs an empty list here still sends (to those), so there is something to test: notifications.js keeps "Send test notification" -#}
+                    <div class="field-group" id="notification-field-group"{% if has_default_notification_urls %} data-empty-list-still-sends="true"{% endif %}>
                         {% if has_default_notification_urls %}
                         <div class="inline-warning">
                             <img class="inline-warning-icon" src="{{url_for('static_content', group='images', filename='notice.svg')}}" alt="{{ _('Look out!') }}" title="{{ _('Lookout!') }}" >
