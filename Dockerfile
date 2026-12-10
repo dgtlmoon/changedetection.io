@@ -49,6 +49,9 @@ ARG TARGETPLATFORM
 # --only-binary litellm: never compile litellm's Rust extension from the sdist. Under QEMU that takes
 # hours and then fails, this makes a platform without a wheel fail in seconds instead (see requirements.txt)
 # piwheels / ARM-software only carry ARM wheels, on amd64 they're just an extra lookup per package.
+# --excludes: a skin in requirements.txt depends on changedetection.io itself (see there). The app is
+# copied into the image further down, not installed from PyPI: without this the last release of it
+# would be installed here as well, and its pinned requirements would have to agree with this file's.
 # unsafe-best-match keeps pip's behaviour of picking the best version across all indexes,
 # uv's default is to stop at the first index that has the package at all.
 RUN --mount=type=cache,id=uv,sharing=locked,target=/tmp/uv-cache \
@@ -56,10 +59,12 @@ RUN --mount=type=cache,id=uv,sharing=locked,target=/tmp/uv-cache \
     linux/arm*) EXTRA_INDEXES="--extra-index-url https://www.piwheels.org/simple --extra-index-url https://pypi.anaconda.org/ARM-software/simple" ;; \
     *) EXTRA_INDEXES="" ;; \
   esac && \
+  echo 'changedetection.io' > /tmp/uv-excludes.txt && \
   uv pip install \
   --index-strategy unsafe-best-match \
   $EXTRA_INDEXES \
   --only-binary litellm \
+  --excludes /tmp/uv-excludes.txt \
   --target=/dependencies \
   -r /requirements.txt
 

@@ -187,6 +187,13 @@ pytest-xdist
 # For skin files
 pyyaml>=6.0,<7.0
 
+# The Bookstyle skin, part of the app (Settings > UI Options > Skin). It is a package of its own, and
+# as every skin it names the oldest changedetection.io it works with: a release can change what a
+# skin may set. So it depends on this package, which depends on it. pip is fine with that when the
+# app itself is what is installed ("pip install ." or from PyPI). Where only this file is installed,
+# the app has to be left out of the resolution, as the Dockerfile does with uv's --excludes.
+changedetection.io-skin-bookstyle>=0.1.2
+
 # QR code for the "install on your phone" PWA hand-off in Settings > General.
 # BSD-3-Clause and dependency-free. Chosen over `qrcode`, which ships both a BSD and an
 # "Other/Proprietary" trove classifier - ambiguity we don't want in an Apache-2.0 tree.
