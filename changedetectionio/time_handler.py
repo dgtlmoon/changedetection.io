@@ -129,11 +129,15 @@ def is_within_schedule(time_schedule_limit, default_tz="UTC"):
         if not selected_day_schedule.get('enabled'):
             return False
 
-        duration = selected_day_schedule.get('duration')
-        selected_day_run_duration_m = int(duration.get('hours')) * 60 + int(duration.get('minutes'))
+        # The REST API does not require a start time or a duration either, a part that is left
+        # out takes the default the API documents: from 00:00, for 24 hours and 00 minutes.
+        duration = selected_day_schedule.get('duration') or {}
+        hours = duration.get('hours')
+        minutes = duration.get('minutes')
+        selected_day_run_duration_m = int(24 if hours is None else hours) * 60 + int(0 if minutes is None else minutes)
 
         is_valid = am_i_inside_time(day_of_week=now_day_name_in_tz,
-                                    time_str=selected_day_schedule['start_time'],
+                                    time_str=selected_day_schedule.get('start_time') or '00:00',
                                     timezone_str=tz_name,
                                     duration=selected_day_run_duration_m)
 

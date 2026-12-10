@@ -526,6 +526,40 @@ class TestIsWithinSchedule(unittest.TestCase):
         result = time_handler.is_within_schedule(time_schedule_limit)
         self.assertFalse(result, "3 hours ago with 1 hour duration should be False")
 
+    def _is_within_schedule_at(self, time_schedule_limit, when):
+        """Ask is_within_schedule() as if it were `when` (UTC). 2024-01-01 is a Monday."""
+        now = arrow.get(when, 'YYYY-MM-DD HH:mm:ss').replace(tzinfo='UTC')
+        with unittest.mock.patch('arrow.now', return_value=now):
+            return time_handler.is_within_schedule(time_schedule_limit, default_tz='UTC')
+
+    def test_schedule_day_left_out_is_skipped(self):
+        """A day the schedule does not name is a day it is not switched on for, it must not raise."""
+        monday_only = {
+            'enabled': True,
+            'monday': {'enabled': True, 'start_time': '00:00', 'duration': {'hours': '24', 'minutes': '00'}},
+        }
+        self.assertTrue(self._is_within_schedule_at(monday_only, '2024-01-01 12:00:00'))
+        self.assertFalse(self._is_within_schedule_at(monday_only, '2024-01-02 12:00:00'))
+
+    def test_schedule_day_without_start_time_or_duration(self):
+        """A day with only the switch runs the whole day: from 00:00 for 24 hours."""
+        schedule = {'enabled': True, 'monday': {'enabled': True}}
+        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-01 00:00:00'))
+        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-01 23:59:00'))
+
+    def test_schedule_day_without_duration(self):
+        """Only a start time: 24 hours from then."""
+        schedule = {'enabled': True, 'tuesday': {'enabled': True, 'start_time': '09:00'}}
+        self.assertFalse(self._is_within_schedule_at(schedule, '2024-01-02 08:59:00'))
+        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-02 09:00:00'))
+        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-02 23:59:00'))
+
+    def test_schedule_day_with_part_of_a_duration(self):
+        """Only the hours: from 00:00 for that long, with no minutes on top."""
+        schedule = {'enabled': True, 'wednesday': {'enabled': True, 'duration': {'hours': '2'}}}
+        self.assertTrue(self._is_within_schedule_at(schedule, '2024-01-03 01:59:00'))
+        self.assertFalse(self._is_within_schedule_at(schedule, '2024-01-03 02:01:00'))
+
     def test_schedule_with_default_timezone(self):
         """Test schedule without timezone uses default."""
         now = arrow.now('America/New_York')
