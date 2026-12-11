@@ -328,19 +328,37 @@ def _settings_endpoint_allowed(url, override_env, what):
     return True, ''
 
 
-def _settings_endpoint_refusal_message(override_env, what):
-    return (f"This {what} is at a private or reserved address, which is not allowed. "
+def _settings_endpoint_refusal_message(override_env, what, name=None):
+    """name: what it is called in Settings, so the message says which one. Never its URL."""
+    which = f'The {what} "{name}" (added in Settings)' if name else f"This {what}"
+    return (f"{which} is at a private or reserved address, which is not allowed. "
             f"Set {override_env}=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which allows "
             f"it for everything) and restart.")
 
 
-def settings_proxy_refusal_message():
+def settings_proxy_refusal_message(name=None):
     """What a watch says (last_error) when its proxy from Settings turned out to be at a private address."""
-    return _settings_endpoint_refusal_message('ALLOW_PROXIES_IANA_PRIVATE', 'proxy')
+    return _settings_endpoint_refusal_message('ALLOW_PROXIES_IANA_PRIVATE', 'proxy', name)
 
 
-def settings_browser_refusal_message():
-    return _settings_endpoint_refusal_message('ALLOW_BROWSERS_IANA_PRIVATE', 'browser')
+def settings_browser_refusal_message(name=None):
+    return _settings_endpoint_refusal_message('ALLOW_BROWSERS_IANA_PRIVATE', 'browser', name)
+
+
+def settings_endpoints_refused(requests_settings):
+    """The refusal message for every proxy and browser saved in Settings that a check may not use, by its name.
+    These were saved before the private address limit (or before the address became a private one), a check
+    that uses one is refused. Looks hostnames up, so for the settings page only, never per watch."""
+    refused = []
+    for list_key, name_key, url_key, is_allowed, refusal_message in (
+            ('extra_proxies', 'proxy_name', 'proxy_url', is_settings_proxy_url_allowed, settings_proxy_refusal_message),
+            ('extra_browsers', 'browser_name', 'browser_connection_url', is_settings_browser_url_allowed,
+             settings_browser_refusal_message)):
+        for entry in requests_settings.get(list_key) or []:
+            name, url = (entry.get(name_key) or '').strip(), (entry.get(url_key) or '').strip()
+            if name and url and not is_allowed(url)[0]:
+                refused.append(refusal_message(name))
+    return refused
 
 
 def settings_proxies_may_be_private():

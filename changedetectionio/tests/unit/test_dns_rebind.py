@@ -241,7 +241,7 @@ class TestDNSRebind(unittest.TestCase):
 
         # Public for the check, the internal address right after: refused, never handed to the browser
         refusal, handed_proxy, _ = checked(datastore, 'ui-2rebind', None)
-        self.assertIn('This proxy is at a private or reserved address', refusal)
+        self.assertIn('The proxy "rebind" (added in Settings) is at a private or reserved address', refusal)
         self.assertIsNone(handed_proxy)
         self.assertGreaterEqual(self.dns.lookups, 2)
         with self.assertRaises(RestrictedAddressRefused):

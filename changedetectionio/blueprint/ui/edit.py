@@ -142,15 +142,6 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             flash(gettext("No watch with the UUID {} found.").format(uuid), "error")
             return redirect(url_for('watchlist.index'))
 
-        switch_processor = request.args.get('switch_processor')
-        if switch_processor:
-            for p in processors.available_processors():
-                if p[0] == switch_processor:
-                    datastore.data['watching'][uuid]['processor'] = switch_processor
-                    flash(gettext("Switched to mode - {}.").format(p[1]))
-                    datastore.clear_watch_history(uuid)
-                    redirect(url_for('ui_edit.edit_page', uuid=uuid))
-
         # be sure we update with a copy instead of accidently editing the live object by reference
         default = None
         while not default:
@@ -525,7 +516,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         watch = datastore.data['watching'].get(uuid)
         if watch and watch.history.keys() and os.path.isdir(watch.data_dir):
             latest_filename = list(watch.history.keys())[-1]
-            html_fname = os.path.join(watch.data_dir, f"{latest_filename}.html.br")
+            # Never a file outside the watch's directory, whatever the history index says
+            html_fname = watch.safe_data_path(f"{latest_filename}.html.br")
+            if not html_fname:
+                abort(404)
             with open(html_fname, 'rb') as f:
                 if html_fname.endswith('.br'):
                     # Read and decompress the Brotli file
