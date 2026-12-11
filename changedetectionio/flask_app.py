@@ -96,8 +96,24 @@ app = Flask(__name__, static_url_path="", static_folder="static", template_folde
 # Will be initialized in changedetection_app
 socketio_server = None
 
-# Enable CORS, especially useful for the Chrome extension to operate from anywhere
-CORS(app)
+# Registered before CORS() so that it runs after it: with the API key switched off the API takes anybody's
+# request, and with CORS headers on top any web page somebody visits could work it through their browser.
+@app.after_request
+def no_cors_for_an_api_without_a_key(response):
+    if request.path.startswith('/api/') and 'Access-Control-Allow-Origin' in response.headers:
+        datastore = app.config.get('DATASTORE')
+        if datastore and not datastore.data['settings']['application'].get('api_access_token_enabled'):
+            for header in [h for h in response.headers.keys() if h.lower().startswith('access-control-')]:
+                del response.headers[header]
+    return response
+
+
+# Other sites' pages may read (in a visitor's browser) only what is made for it: the API, which needs its key
+# with every request (the browser extension adds watches this way, from anywhere), and the RSS feeds, which
+# need their token. Never the pages of the UI: the settings page has the API key in it (GHSA-99fm-f725-xw79).
+# send_wildcard: a plain "*", not the asking site's own address echoed back. Cookies are never allowed with it.
+_cors_any_site = {"origins": "*", "send_wildcard": True, "supports_credentials": False}
+CORS(app, resources={r"/api/*": _cors_any_site, r"/rss*": _cors_any_site})
 from uuid import UUID
 
 from werkzeug.routing import BaseConverter, ValidationError

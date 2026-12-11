@@ -325,6 +325,43 @@ def test_xss_watch_last_error(client, live_server, measure_memory_usage, datasto
     assert b"https://foobar" in res.data # this text should be there
 
 
+def test_ghsa_xjq7_46h5_gcv2_invalid_url_flash_is_escaped(client, live_server, measure_memory_usage, datastore_path):
+    """The "URL is invalid" message must show the watch's URL as text, never as markup."""
+    datastore = client.application.config.get('DATASTORE')
+
+    # The markup sits in a string literal that renders to nothing, so the check of the rendered URL never sees
+    # it, and the division raises on about half of the renders: the URL can be added and still fail later.
+    payload = "<img src=x onerror=alert(document.domain) alt=flash-test>"
+    url = url_for('test_endpoint', _external=True) + "?{{'" + payload + "'[:0]}}{{1//([0,1]|random)}}"
+
+    uuid = None
+    for _ in range(200):
+        # Paused, nothing is fetched
+        uuid = datastore.add_watch(url=url, extras={'paused': True})
+        if uuid:
+            break
+    assert uuid, "The URL should get through validation on one of the tries"
+
+    # The message is flashed while the list is rendered, so it shows on a later load
+    flashed = None
+    for _ in range(200):
+        res = client.get(url_for("watchlist.index"))
+        assert res.status_code == 200
+        assert payload.encode() not in res.data
+        m = re.search(rb'<li class="error">(.+?is invalid and cannot be used.+?)</li>', res.data, re.DOTALL)
+        if m:
+            flashed = m.group(1)
+            break
+    assert flashed, "The invalid URL message should have been shown"
+
+    # The link to the edit page still works, the URL inside it is text
+    assert f'<a href="{url_for("ui.ui_edit.edit_page", uuid=uuid)}#general">'.encode() in flashed
+    assert b'&lt;img src=x onerror=alert(document.domain) alt=flash-test&gt;' in flashed
+    assert b'<img' not in flashed
+
+    delete_all_watches(client)
+
+
 def test_login_redirect_safe_urls(client, live_server, measure_memory_usage, datastore_path):
     """
     Test that safe redirect URLs work correctly in login flow.
