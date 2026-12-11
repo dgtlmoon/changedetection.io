@@ -2862,11 +2862,6 @@ msgstr "找不到 UUID 為 {} 的監測任務。"
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "已切換至模式 - {}。"
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
 msgid "Could not load '{}' processor, processor plugin might be missing. Please select a different processor."
 msgstr "無法載入「{}」處理器，可能缺少處理器外掛程式。請選擇不同的處理器。"
 

@@ -3036,11 +3036,6 @@ msgstr "Keine Überwachung mit der UUID {} gefunden."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "In den Modus {} gewechselt."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
 msgid "Could not load '{}' processor, processor plugin might be missing. Please select a different processor."
 msgstr ""
 "Prozessor „{}“ konnte nicht geladen werden, möglicherweise fehlt das Prozessor-Plugin. Bitte wählen Sie einen anderen"

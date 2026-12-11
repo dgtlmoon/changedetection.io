@@ -1167,6 +1167,32 @@ def test_ghsa_8757_69j2_hx56_backup_restore_history_path_traversal(client, live_
         "Preview must not serve arbitrary local files from a malicious history entry"
 
 
+def test_ghsa_c72h_r65p_xp48_get_does_not_switch_processor_or_clear_history(client, live_server, measure_memory_usage, datastore_path):
+    """GET /edit/<uuid>?switch_processor=<name> set the watch's processor and deleted its history - a GET, so
+    without a CSRF token, and 'first' in place of the UUID meant the newest watch. A link was enough to wipe it."""
+    set_original_response(datastore_path=datastore_path)
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+    set_modified_response(datastore_path=datastore_path)
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    watch = datastore.data['watching'][uuid]
+    history_before = dict(watch.history)
+    assert len(history_before) == 2
+
+    for target in (uuid, 'first'):
+        res = client.get(url_for("ui.ui_edit.edit_page", uuid=target, switch_processor='restock_diff'))
+        assert res.status_code == 200
+        assert watch.get('processor') == 'text_json_diff', "A GET must not change the processor"
+        assert dict(watch.history) == history_before, "A GET must not delete the history"
+        assert all(os.path.isfile(path) for path in history_before.values())
+
+    delete_all_watches(client)
+
+
 def _restore_zip_and_wait(client, datastore, zip_bytes, uuid):
     res = client.post(
         url_for("backups.restore.backups_restore_start"),
