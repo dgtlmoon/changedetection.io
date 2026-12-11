@@ -8,7 +8,7 @@ import pickle
 import unittest
 from copy import deepcopy
 
-import orjson
+import meteorjson as orjson
 
 from changedetectionio.model import Watch, Tag
 from changedetectionio.model.frozen import FrozenDict, intern_frozen, thaw
