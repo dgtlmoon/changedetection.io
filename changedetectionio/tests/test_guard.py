@@ -285,8 +285,8 @@ def test_real_server_use_x_settings_and_guard_trust_same_proxies(datastore_path,
         else:
             # (the readiness probe in run_server() already used one request of the 4)
             assert codes[:3] == [200] * 3 and set(codes[3:]) == {429}, codes
-            # the rejection keeps the CORS header flask_cors adds
-            assert results[-1][1].get('Access-Control-Allow-Origin') == '*'
+            # a page of the UI has no CORS header, rejected or not (only the API and the RSS feeds have one)
+            assert results[-1][1].get('Access-Control-Allow-Origin') is None
     finally:
         proc.terminate()
         proc.wait(timeout=20)
