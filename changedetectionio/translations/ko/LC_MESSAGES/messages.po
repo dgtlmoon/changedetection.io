@@ -2449,6 +2449,18 @@ msgid "Instead of the watch's choice"
 msgstr "모니터링의 선택 대신"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Don't use this group's conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only when a watch has none of its own"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of a watch's own conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Activate for individual watches in this tag/group?"
 msgstr "이 태그/그룹의 개별 모니터링에도 활성화할까요?"
 
@@ -2513,6 +2525,10 @@ msgid "Use this group's recheck time"
 msgstr "이 그룹의 확인 간격 사용"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Tag name"
 msgstr "태그 이름"
 
@@ -2527,6 +2543,10 @@ msgstr "필터 및 트리거"
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Request"
 msgstr "가져오기"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "Conditions"
+msgstr "조건"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid ""
@@ -2577,6 +2597,13 @@ msgstr "각 확인 사이의 간격/시간입니다."
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Leave empty to keep the system default and only use the time schedule below."
 msgstr "비워 두면 시스템 기본 간격을 유지하고 아래 일정만 사용합니다."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Not used until it is switched on, so it can be set up ahead of time. The fetch method, proxy and recheck time of a "
+"watch in several groups take the first group that is switched on; conditions are the exception, two groups that set "
+"different ones are refused when the group is saved instead of one of them being picked."
+msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "The last two send this group's notification separately, with the title, body and format set here."
@@ -3155,10 +3182,6 @@ msgstr "브라우저 단계"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Visual Filter Selector"
 msgstr "시각적 필터 선택기"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Conditions"
-msgstr "조건"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"

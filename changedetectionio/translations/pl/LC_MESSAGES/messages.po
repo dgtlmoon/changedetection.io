@@ -2593,6 +2593,18 @@ msgid "Instead of the watch's choice"
 msgstr "Zamiast wyboru obserwacji"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Don't use this group's conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only when a watch has none of its own"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of a watch's own conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Activate for individual watches in this tag/group?"
 msgstr "Czy włączyć tę opcję dla poszczególnych obserwacji w tym tagu/grupie?"
 
@@ -2657,6 +2669,10 @@ msgid "Use this group's recheck time"
 msgstr "Użyj czasu sprawdzania tej grupy"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Tag name"
 msgstr "Nazwa tagu"
 
@@ -2671,6 +2687,10 @@ msgstr "Filtry i wyzwalacze"
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Request"
 msgstr "Żądanie"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "Conditions"
+msgstr "Warunki"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid ""
@@ -2723,6 +2743,13 @@ msgstr "Odstęp czasowy między kolejnymi sprawdzeniami."
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Leave empty to keep the system default and only use the time schedule below."
 msgstr "Pozostaw puste, aby zachować ustawienie systemowe i użyć tylko harmonogramu poniżej."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Not used until it is switched on, so it can be set up ahead of time. The fetch method, proxy and recheck time of a "
+"watch in several groups take the first group that is switched on; conditions are the exception, two groups that set "
+"different ones are refused when the group is saved instead of one of them being picked."
+msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "The last two send this group's notification separately, with the title, body and format set here."
@@ -3314,10 +3341,6 @@ msgstr "Kroki w przeglądarce"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Visual Filter Selector"
 msgstr "Wizualny selektor filtrów"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Conditions"
-msgstr "Warunki"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"

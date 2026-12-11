@@ -2437,6 +2437,18 @@ msgid "Instead of the watch's choice"
 msgstr "取代監測任務的選擇"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Don't use this group's conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only when a watch has none of its own"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of a watch's own conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Activate for individual watches in this tag/group?"
 msgstr "是否為此標籤 / 群組中的個別監測任務啟用？"
 
@@ -2501,6 +2513,10 @@ msgid "Use this group's recheck time"
 msgstr "使用此群組的檢查間隔"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's conditions"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Tag name"
 msgstr "標籤名稱"
 
@@ -2515,6 +2531,10 @@ msgstr "過濾器與觸發器"
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Request"
 msgstr "請求"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "Conditions"
+msgstr "條件"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid ""
@@ -2563,6 +2583,13 @@ msgstr "每次檢查之間的間隔 / 時間量。"
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Leave empty to keep the system default and only use the time schedule below."
 msgstr "留空則維持系統預設間隔，僅使用下方的排程。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Not used until it is switched on, so it can be set up ahead of time. The fetch method, proxy and recheck time of a "
+"watch in several groups take the first group that is switched on; conditions are the exception, two groups that set "
+"different ones are refused when the group is saved instead of one of them being picked."
+msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "The last two send this group's notification separately, with the title, body and format set here."
@@ -3139,10 +3166,6 @@ msgstr "瀏覽器步驟"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Visual Filter Selector"
 msgstr "視覺過濾選擇器"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Conditions"
-msgstr "條件"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
