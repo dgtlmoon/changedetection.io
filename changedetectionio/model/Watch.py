@@ -31,6 +31,7 @@ from changedetectionio.validate_url import is_safe_valid_url
 from changedetectionio.strtobool import strtobool
 from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
 from changedetectionio import gc_debounce
+from changedetectionio.processors import is_plain_processor_name
 from . import watch_base
 from .persistence import EntityPersistenceMixin
 import os
@@ -423,10 +424,16 @@ class model(EntityPersistenceMixin, watch_base):
     def history_index_filename(self):
         # So that you dont try to view different histories in different 'diff' setups, can confuse cdio.
         processor = self.get('processor')
-        if not processor or self.get('processor') == 'text_json_diff':
+        if not processor or processor == 'text_json_diff':
             return 'history.txt'
-        else:
-            return f'history-{processor}.txt'
+
+        # Every reader and writer joins this onto the watch's directory, so it must never hold a path.
+        # Loading a watch already refuses such a name, this is for whatever sets it afterwards.
+        if not is_plain_processor_name(processor):
+            logger.error(f"{self.get('uuid')} - Processor name {processor!r} is not a plain name, using the default history index")
+            return 'history.txt'
+
+        return f'history-{processor}.txt'
 
     def clear_watch(self):
         import pathlib
