@@ -5154,6 +5154,11 @@ msgstr "%s년 전"
 msgid "in %syr"
 msgstr "%s년 후"
 
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
+
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
 msgstr "사용자 지정 이메일"

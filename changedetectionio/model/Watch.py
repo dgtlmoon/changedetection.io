@@ -373,9 +373,14 @@ class model(EntityPersistenceMixin, watch_base):
                 from flask import has_request_context
                 if flash_on_template_error and has_request_context():
                     from flask import flash, url_for
+                    from flask_babel import gettext
                     from markupsafe import Markup
-                    message = Markup('<a href="{}#general">The URL {} is invalid and cannot be used, click to edit</a>'.format(
-                        url_for('ui.ui_edit.edit_page', uuid=self.get('uuid')), url))
+                    # The URL is whatever was saved: % on the Markup escapes it, formatting the plain
+                    # string first would put it in the page as markup
+                    message = Markup(gettext('<a href="%(url)s">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>')) % {
+                        'url': url_for('ui.ui_edit.edit_page', uuid=self.get('uuid')) + '#general',
+                        'watch_url': url,
+                    }
                     flash(message, 'error')
                 return ''
 
