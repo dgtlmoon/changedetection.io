@@ -512,6 +512,10 @@ msgstr "설정이 업데이트되었습니다."
 msgid "An error occurred, please see below."
 msgstr "오류가 발생했습니다. 아래 내용을 확인해 주세요."
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -5144,6 +5148,11 @@ msgstr "%s년 전"
 #, python-format
 msgid "in %syr"
 msgstr "%s년 후"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

@@ -325,6 +325,43 @@ def test_xss_watch_last_error(client, live_server, measure_memory_usage, datasto
     assert b"https://foobar" in res.data # this text should be there
 
 
+def test_ghsa_xjq7_46h5_gcv2_invalid_url_flash_is_escaped(client, live_server, measure_memory_usage, datastore_path):
+    """The "URL is invalid" message must show the watch's URL as text, never as markup."""
+    datastore = client.application.config.get('DATASTORE')
+
+    # The markup sits in a string literal that renders to nothing, so the check of the rendered URL never sees
+    # it, and the division raises on about half of the renders: the URL can be added and still fail later.
+    payload = "<img src=x onerror=alert(document.domain) alt=flash-test>"
+    url = url_for('test_endpoint', _external=True) + "?{{'" + payload + "'[:0]}}{{1//([0,1]|random)}}"
+
+    uuid = None
+    for _ in range(200):
+        # Paused, nothing is fetched
+        uuid = datastore.add_watch(url=url, extras={'paused': True})
+        if uuid:
+            break
+    assert uuid, "The URL should get through validation on one of the tries"
+
+    # The message is flashed while the list is rendered, so it shows on a later load
+    flashed = None
+    for _ in range(200):
+        res = client.get(url_for("watchlist.index"))
+        assert res.status_code == 200
+        assert payload.encode() not in res.data
+        m = re.search(rb'<li class="error">(.+?is invalid and cannot be used.+?)</li>', res.data, re.DOTALL)
+        if m:
+            flashed = m.group(1)
+            break
+    assert flashed, "The invalid URL message should have been shown"
+
+    # The link to the edit page still works, the URL inside it is text
+    assert f'<a href="{url_for("ui.ui_edit.edit_page", uuid=uuid)}#general">'.encode() in flashed
+    assert b'&lt;img src=x onerror=alert(document.domain) alt=flash-test&gt;' in flashed
+    assert b'<img' not in flashed
+
+    delete_all_watches(client)
+
+
 def test_login_redirect_safe_urls(client, live_server, measure_memory_usage, datastore_path):
     """
     Test that safe redirect URLs work correctly in login flow.
@@ -975,6 +1012,87 @@ def test_ghsa_rph4_96w6_q594_urlparse_urllib3_parser_differential_ssrf(client, l
                 request_body=None,
                 request_method='GET',
             )
+
+
+def test_ghsa_7437_6jgc_3r98_backup_restore_history_key_path_traversal(client, live_server, measure_memory_usage, datastore_path):
+    """
+    GHSA-7437-6jgc-3r98: the left side of a history index line (the timestamp) is used to build
+    "{timestamp}.html.br", a restored backup with a path there must not get a file outside the
+    watch's directory served, and a key that is not a number must not break the pages that sort by it.
+    """
+    import brotli
+
+    set_original_response(datastore_path=datastore_path)
+    datastore = live_server.app.config['DATASTORE']
+    api_key = datastore.data['settings']['application'].get('api_access_token')
+    marker = b'OUTSIDE_WATCH_DIR_MARKER_7437'
+
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    client.post(url_for("backups.request_backup"), follow_redirects=True)
+    time.sleep(4)
+    res = client.get(url_for("backups.download_backup", filename="latest"), follow_redirects=True)
+    assert res.content_type == "application/zip"
+
+    # The file the crafted index points at, next to the watch directories
+    with open(os.path.join(datastore_path, 'outside-snapshot.html.br'), 'wb') as f:
+        f.write(brotli.compress(b'<html><body>' + marker + b'</body></html>'))
+
+    original_zip = ZipFile(io.BytesIO(res.data))
+    tampered_buf = io.BytesIO()
+    with ZipFile(tampered_buf, 'w', ZIP_DEFLATED) as new_zip:
+        for item in original_zip.infolist():
+            data = original_zip.read(item.filename)
+            if item.filename.endswith('history.txt') and uuid in item.filename:
+                # Keep the real snapshot filename so the lines pass the existing filename checks
+                snapshot_fname = data.decode().strip().splitlines()[-1].split(',', 1)[1]
+                data = f'SECRETKEY,{snapshot_fname}\n../outside-snapshot,{snapshot_fname}\n'.encode()
+            new_zip.writestr(item, data)
+        # A sub-directory that the "*.*" glob of Clear History picks up
+        new_zip.writestr(f'{uuid}/history-../', '')
+
+    res = client.post(
+        url_for("backups.restore.backups_restore_start"),
+        data={
+            'zip_file': (io.BytesIO(tampered_buf.getvalue()), 'malicious_backup.zip'),
+            'include_watches': 'y',
+            'include_watches_replace_existing': 'y',
+        },
+        content_type='multipart/form-data',
+        follow_redirects=True
+    )
+    assert res.status_code == 200
+    time.sleep(2)
+
+    watch = datastore.data['watching'][uuid]
+    with open(os.path.join(watch.data_dir, 'history.txt')) as f:
+        assert '../outside-snapshot,' in f.read(), "The crafted index should have been restored"
+    assert os.path.isdir(os.path.join(watch.data_dir, 'history-..'))
+    assert watch.history == {}, "Lines whose key is not a timestamp must be ignored"
+
+    res = client.get(url_for("ui.ui_edit.watch_get_latest_html", uuid=uuid))
+    assert marker not in res.data, "get-html served a file from outside the watch directory"
+
+    res = client.post(url_for("ui.ui_edit.watch_get_preview_rendered", uuid=uuid), data={'include_filters': ''})
+    assert marker not in res.data, "Filter preview served a file from outside the watch directory"
+
+    res = client.get(url_for("watchsinglehistory", uuid=uuid, timestamp='latest') + '?html=1', headers={'x-api-key': api_key})
+    assert marker not in res.data, "API snapshot HTML served a file from outside the watch directory"
+
+    res = client.get(url_for("watchhistory", uuid=uuid), headers={'x-api-key': api_key})
+    assert b'outside-snapshot' not in res.data and b'SECRETKEY' not in res.data
+
+    # int() of the newest key was a 500 here
+    res = client.get(url_for("watchlist.index"))
+    assert res.status_code == 200
+
+    # unlink() of the sub-directory was a 500 here
+    res = client.post(url_for("ui.clear_watch_history", uuid=uuid), follow_redirects=True)
+    assert res.status_code == 200
+    assert not os.path.isfile(os.path.join(watch.data_dir, 'history.txt'))
+    assert os.path.isfile(os.path.join(datastore_path, 'outside-snapshot.html.br'))
 
 
 def test_ghsa_8757_69j2_hx56_backup_restore_history_path_traversal(client, live_server, measure_memory_usage, datastore_path):
