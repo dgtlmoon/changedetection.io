@@ -524,6 +524,10 @@ msgstr "PARAMÈTRES"
 msgid "An error occurred, please see below."
 msgstr "Une erreur s'est produite, voir ci-dessous."
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -1758,7 +1762,8 @@ msgid "Not paused"
 msgstr "Pas en pause"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "En pause"
 
@@ -2284,7 +2289,8 @@ msgstr ""
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Expressions régulières prises en charge, entourez toute la ligne de barres obliques"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Modifier ceci affectera la somme de contrôle de comparaison, ce qui peut déclencher une alerte"
 
@@ -2497,6 +2503,13 @@ msgid ""
 msgstr ""
 "Les proxys SOCKS5 avec authentification ne sont pris en charge qu'avec la récupération « requêtes simples » ; pour "
 "les autres méthodes, autorisez plutôt l'accès par IP (liste blanche)"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
@@ -2862,7 +2875,7 @@ msgstr "{} moniteurs épinglés"
 msgid "{} watches unpinned"
 msgstr "{} moniteurs désépinglés"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} moniteurs en sourdine"
@@ -3024,11 +3037,6 @@ msgstr "Aucun moniteur à modifier"
 #, python-brace-format
 msgid "No watch with the UUID {} found."
 msgstr "Aucun moniteur trouvé avec l'UUID {}."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "Passage au mode - {}."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -3563,6 +3571,13 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "Supprimez tout espace avant et après chaque ligne de texte"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4731,6 +4746,10 @@ msgid "Strip ignored lines"
 msgstr "Supprimer les lignes ignorées"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Afficher le contenu de la balise d'ancrage"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Supprimez tout espace avant et après chaque ligne de texte"
 
@@ -4767,6 +4786,11 @@ msgstr "Proxy"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "Envoyer une notification lorsque le filtre n'est plus trouvé sur la page"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "Muet"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "Activé"
@@ -4778,10 +4802,6 @@ msgstr "Activé"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Notifications"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "Muet"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
@@ -4997,10 +5017,6 @@ msgstr "Ecraser le template RSS par défaut"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Enlever le mot de passe"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Afficher le contenu de la balise d'ancrage"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
@@ -5333,6 +5349,11 @@ msgstr "il y a %sans"
 #, python-format
 msgid "in %syr"
 msgstr "dans %sans"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

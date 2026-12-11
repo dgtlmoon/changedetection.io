@@ -25,15 +25,16 @@ from blinker import signal
 
 from ..model.Tags import TagsDict
 
-# Try to import orjson for faster JSON serialization
+# Faster JSON serialization, stdlib json is used when it is missing.
+# meteorjson is the maintained fork of orjson with the same API. Never import the original orjson here
 try:
-    import orjson
+    import meteorjson as orjson
 
     HAS_ORJSON = True
 except ImportError:
     HAS_ORJSON = False
 
-from ..processors import get_custom_watch_obj_for_processor, find_processors
+from ..processors import get_custom_watch_obj_for_processor, find_processors, is_plain_processor_name
 
 # Import the base class and helpers
 from .file_saving_datastore import (FileSavingDataStore, load_all_watches, load_all_tags, load_watch_from_file,
@@ -338,10 +339,17 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         entity['uuid'] = uuid
 
         if processor_override:
-            watch_class = get_custom_watch_obj_for_processor(processor_override)
             entity['processor'] = processor_override
-        else:
-            watch_class = get_custom_watch_obj_for_processor(entity.get('processor'))
+
+        # A watch.json from a restored backup or edited on disk can hold anything here, and the name is
+        # used in filenames. Only its shape is checked: a plugin processor that is not installed right now
+        # keeps its name (and with it its history).
+        processor = entity.get('processor')
+        if processor is not None and not is_plain_processor_name(processor):
+            logger.warning(f"Watch {uuid} has a processor name that is not a plain name {processor!r}, using 'text_json_diff'")
+            entity['processor'] = 'text_json_diff'
+
+        watch_class = get_custom_watch_obj_for_processor(entity.get('processor'))
 
         if entity.get('processor') != 'text_json_diff':
             logger.trace(f"Loading Watch object '{watch_class.__module__}.{watch_class.__name__}' for UUID {uuid}")
@@ -1229,6 +1237,10 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         matching_uuids = []
         query = query.lower().strip()
         tag = self.tag_exists_by_name(tag_limit) if tag_limit else False
+        # A tag name that matches no tag cannot match any watch, so the filter yields no
+        # results. Without this the loop below calls .get() on None and answers with a 500.
+        if tag_limit and not tag:
+            return []
 
         for uuid, watch in self.data['watching'].items():
             # Filter by tag if requested

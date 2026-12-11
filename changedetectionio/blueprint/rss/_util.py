@@ -93,7 +93,12 @@ def add_watch_categories(fe, watch, datastore):
 def build_notification_context(watch, timestamp_from, timestamp_to, watch_label,
                                n_body_template, rss_content_format):
     """Build the notification context object."""
+    from markupsafe import escape
+    # A feed reader shows the item's body as HTML in every content format, so the label (the watch's title, or the
+    # page's own <title>) is escaped here and the rest by the notification render (body_is_html)
+    watch_label = str(escape(watch_label))
     return NotificationContextData(initial_data={
+        'body_is_html': True,
         'notification_urls': ['null://just-sending-a-null-test-for-the-render-in-RSS'],
         'notification_body': n_body_template,
         'timestamp_to': timestamp_to,
