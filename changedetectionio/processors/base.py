@@ -425,15 +425,15 @@ class difference_detection_processor():
                                                     settings_browser_refusal_message, settings_proxy_refusal_message,
                                                     _private_addresses_allowed_by)
 
-        def checked(url, is_allowed, override_env, refusal_message):
-            ok, reason = is_allowed(url)
+        def checked(url, is_allowed, override_env, refusal_message, name):
+            ok, _ = is_allowed(url)
             if not ok or _private_addresses_allowed_by(override_env):
-                return (None if ok else reason), url
+                return (None if ok else refusal_message(name)), url
             try:
                 return None, pin_to_checked_address(url)
             except RestrictedAddressRefused:
                 # Public a moment ago for the check above, private now
-                return refusal_message(), url
+                return refusal_message(name), url
             except (socket.gaierror, UnicodeError):
                 # Does not resolve: left for the connection to fail on with its own error
                 return None, url
@@ -442,12 +442,17 @@ class difference_detection_processor():
         proxy_url = proxy.get('url') if proxy else None
         if proxy_url and proxy.get('from_settings'):
             refusal, proxy_url = checked(proxy_url, is_settings_proxy_url_allowed, 'ALLOW_PROXIES_IANA_PRIVATE',
-                                         settings_proxy_refusal_message)
+                                         settings_proxy_refusal_message, proxy.get('label'))
             if refusal:
                 return refusal, None, None
         if extra_browser_connection_url:
+            # Its name in Settings, the caller only has the address
+            saved_browsers = (getattr(datastore, 'data', None) or {}).get('settings', {}).get('requests', {}).get('extra_browsers') or []
+            browser_name = next((b.get('browser_name') for b in saved_browsers
+                                 if b.get('browser_connection_url') == extra_browser_connection_url), None)
             refusal, extra_browser_connection_url = checked(extra_browser_connection_url, is_settings_browser_url_allowed,
-                                                            'ALLOW_BROWSERS_IANA_PRIVATE', settings_browser_refusal_message)
+                                                            'ALLOW_BROWSERS_IANA_PRIVATE', settings_browser_refusal_message,
+                                                            browser_name)
             if refusal:
                 return refusal, None, None
         return None, proxy_url, extra_browser_connection_url
@@ -462,6 +467,7 @@ class difference_detection_processor():
         """An instance of fetcher_obj set up for this watch: proxy, browser steps, render delay, JS to run."""
         proxy_url = None
         proxy_may_be_private = True
+        proxy_name_in_settings = None
         if preferred_proxy_id:
             # Custom browser endpoints should NOT have a proxy added
             if not backend_name.startswith('extra_browser_'):
@@ -474,6 +480,7 @@ class difference_detection_processor():
                 if proxy.get('from_settings'):
                     from changedetectionio.validate_url import settings_proxies_may_be_private
                     proxy_may_be_private = settings_proxies_may_be_private()
+                    proxy_name_in_settings = proxy.get('label')
                 logger.debug(f"Selected proxy key '{preferred_proxy_id}' as proxy URL '{redact_proxy_url(proxy_url)}' for {self.watch.link}")
             else:
                 logger.debug("Skipping adding proxy data when custom Browser endpoint is specified. ")
@@ -496,6 +503,8 @@ class difference_detection_processor():
         # False: the address its proxy really connects to is checked too (a hostname can answer with a public
         # address when it is checked and a private one when it is connected to)
         fetcher.proxy_may_be_private = proxy_may_be_private
+        # For saying which proxy it was when it is refused there
+        fetcher.proxy_name_in_settings = proxy_name_in_settings
         fetcher.watch_data_dir = self.watch.data_dir
         fetcher.queued_metadata = self.queued_metadata
 

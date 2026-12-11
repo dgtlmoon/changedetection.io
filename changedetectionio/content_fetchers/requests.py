@@ -190,7 +190,7 @@ class fetcher(Fetcher):
             refused = refusal_in(e)
             if refused and self.proxy_override and refused.hostname.lower() == (urlparse(self.proxy_override).hostname or '').lower():
                 from changedetectionio.validate_url import settings_proxy_refusal_message
-                raise Exception(settings_proxy_refusal_message()) from e
+                raise Exception(settings_proxy_refusal_message(getattr(self, 'proxy_name_in_settings', None))) from e
             if proxies and 'SOCKSHTTPSConnectionPool' in msg:
                 msg = f"Proxy connection failed? {msg}"
             raise Exception(msg) from e
