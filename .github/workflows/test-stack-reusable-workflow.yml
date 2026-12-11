@@ -762,6 +762,47 @@ jobs:
           done
           echo "✓ MCP OAuth discovery works at root and through the subpath"
 
+      - name: Test auth cookie path and sign-in through reverse proxy, at root and subpath
+        run: |
+          echo "=== Auth cookies when the same app is reached at / and at /changedet-sub/ ==="
+          # Needs the password ('test') that the MCP step above put in the datastore
+          fail() { echo "ERROR: $1"; exit 1; }
+          session_cookie_path() {
+            curl -s -o /dev/null -D - "$1" | tr -d '\r' | grep -i '^Set-Cookie: session=' | grep -o -i 'Path=[^;]*'
+          }
+
+          # The sub-path first: its prefix must not be kept for the request to the root that follows, and the other way round
+          for PREFIX in "/changedet-sub" "" "/changedet-sub" ""; do
+            GOT=$(session_cookie_path "http://localhost:8080${PREFIX}/login")
+            [ "$GOT" = "Path=${PREFIX:-/}" ] || fail "session cookie of '${PREFIX}/login' has '${GOT}', expected 'Path=${PREFIX:-/}'"
+            echo "✓ ${PREFIX}/login sets its session cookie with ${GOT}"
+          done
+
+          # A real sign-in at each address, each with its own cookie jar (curl honours a cookie's Path as a browser does),
+          # always straight after a request to the other address
+          for PREFIX in "" "/changedet-sub"; do
+            BASE="http://localhost:8080${PREFIX}"
+            [ -z "$PREFIX" ] && OTHER="http://localhost:8080/changedet-sub" || OTHER="http://localhost:8080"
+            JAR=$(mktemp)
+
+            curl -s -o /dev/null "${OTHER}/login"
+            TOKEN=$(curl -s -c "$JAR" -b "$JAR" "${BASE}/login" | grep -o 'name="csrf_token" value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//')
+            [ -n "$TOKEN" ] || fail "no csrf_token in ${PREFIX}/login"
+
+            curl -s -o /dev/null "${OTHER}/login"
+            STATUS=$(curl -s -c "$JAR" -b "$JAR" -o /tmp/login-post.html -D /tmp/login-post.txt -w '%{http_code}' \
+              --data-urlencode "csrf_token=${TOKEN}" --data-urlencode "password=test" "${BASE}/login")
+            [ "$STATUS" = 302 ] || fail "sign-in at ${PREFIX}/login gave ${STATUS}: $(head -c 300 /tmp/login-post.html)"
+            LOCATION=$(tr -d '\r' < /tmp/login-post.txt | grep -i '^Location:' | sed 's/^[^:]*: *//; s#^https\?://[^/]*##')
+            [ "$LOCATION" = "${PREFIX}/" ] || fail "sign-in at ${PREFIX}/login was sent to '${LOCATION}', expected '${PREFIX}/'"
+
+            curl -s -o /dev/null "${OTHER}/login"
+            curl -s -c "$JAR" -b "$JAR" "${BASE}/" | grep -q 'checkbox-uuid' \
+              || fail "signed in at ${PREFIX}/login but ${PREFIX}/ isn't the watch list"
+            echo "✓ signed in at ${PREFIX}/login and stayed signed in at ${PREFIX}/"
+          done
+          echo "✓ Auth cookies follow the address of each request"
+
       - name: Cleanup nginx test
         if: always()
         run: |
