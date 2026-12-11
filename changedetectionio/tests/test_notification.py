@@ -941,6 +941,14 @@ def test_raw_diff_token_without_diff_token(client, live_server, measure_memory_u
     )
     assert b"Updated watch." in res.data
 
+    # The settings the check reads come from the watch, so make sure they are on it before the change
+    res = client.get(url_for("ui.ui_edit.edit_page", uuid="first"))
+    assert notification_url.encode() in res.data
+    assert b"Raw:" in res.data
+    datastore = live_server.app.config['DATASTORE']
+    watch = list(datastore.data['watching'].values())[0]
+    assert notification_url in watch.get('notification_urls'), watch.get('notification_urls')
+
     set_modified_response(datastore_path=datastore_path)
     client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
     wait_for_all_checks(client)
