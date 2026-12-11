@@ -5193,6 +5193,11 @@ msgstr "před %sr"
 msgid "in %syr"
 msgstr "za %sr"
 
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
+
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
 msgstr "Vlastní e-mail"
