@@ -23,7 +23,7 @@ tool, or changing what one means, would get a /mcp/v2 (keeping old names as alia
 Connect, for example:
     claude mcp add --transport http changedetection http://localhost:5000/mcp/v1 --header "Authorization: Bearer YOUR_MCP_TOKEN"
 What an assistant may do is its token's own None / Read / Write grid (see tools.permissions()): monitors, tags,
-notifications and system info. Use
+notifications, browser steps & JavaScript (to see them as well as to change them) and system info. Use
 http://localhost:5000/mcp/v1?readonly=1 for a connector that may only look, never change anything.
 """
 import hmac
@@ -293,7 +293,7 @@ def construct_blueprint(datastore, update_q=None):
             started = time.monotonic()
             try:
                 # The token's groups, if it's limited to some: every tool then only sees those monitors
-                result = tools.call(ctx.scoped(g.mcp_token.get('tags')), name, arguments)
+                result = tools.call(ctx.scoped(g.mcp_token.get('tags'), perms), name, arguments)
                 logger.debug(f"MCP tool '{name}' took {time.monotonic() - started:.2f}s"
                              + (" (tool error)" if result.get('isError') else ''))
                 return _result(msg_id, result)
