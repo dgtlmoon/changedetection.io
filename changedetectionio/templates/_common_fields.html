@@ -59,8 +59,11 @@
                 <td>{{ _('The diff output - only changes, additions, and removals') }}<br>
                     <small>
                         {# TRANSLATORS: FIXME: fragment msgids (#4074) #}
-                        {{ _('All diff variants accept') }} <code>lines=</code>, <code>context=</code>, <code>word_diff=</code>, <code>ignore_junk=</code> {{ _('args, e.g.') }}
-                        <code>{{ '{{diff(lines=10)}}' }}</code>, <code>{{ '{{diff_added(lines=5, context=2)}}' }}</code>
+                        {{ _('All diff variants accept') }} <code>lines=</code>, <code>context=</code>, <code>word_diff=</code>, <code>ignore_junk=</code>, <code>chars=</code> {{ _('args, e.g.') }}
+                        <code>{{ '{{diff(lines=10)}}' }}</code>, <code>{{ '{{diff_added(lines=5, context=2, chars=1500)}}' }}</code><br>
+                        {{ _('Use <code>%(chars_arg)s</code> to truncate with an ellipsis, or slice any token directly with <code>%(slice_example)s</code>.',
+                             chars_arg='chars=1500',
+                             slice_example='{{diff_full[:3000]}}') | safe }}
                     </small>
                 </td>
             </tr>
