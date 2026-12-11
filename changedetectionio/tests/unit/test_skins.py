@@ -22,7 +22,7 @@ MINIMAL = 'id: mine\nname: Mine\nskin_format: 1\n'
 
 # Skins that come with the app as packages of requirements.txt. They are offered when their package is
 # installed, which it is wherever the app's requirements are (CI, the Docker image) and may not be elsewhere.
-SHIPPED_SKINS = {'bookstyle'}
+SHIPPED_SKINS = {'bookstyle', 'catppuccin-mocha', 'catppuccin-macchiato', 'catppuccin-frappe'}
 
 
 def skins_not_shipped():

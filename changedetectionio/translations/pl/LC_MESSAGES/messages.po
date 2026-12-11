@@ -526,6 +526,10 @@ msgstr "Ustawienia zostały zaktualizowane."
 msgid "An error occurred, please see below."
 msgstr "Wystąpił błąd – proszę zapoznać się z poniższą informacją."
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -2501,6 +2505,13 @@ msgstr ""
 "w przypadku innych modułów pobierających należy zamiast tego dodać adres IP do białej listy"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
 msgstr "Czas sprawności:"
 
@@ -3028,11 +3039,6 @@ msgstr "Brak obserwacji do edycji"
 #, python-brace-format
 msgid "No watch with the UUID {} found."
 msgstr "Nie znaleziono obserwacji o identyfikatorze UUID {}."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "Przełączono do trybu – {}."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -5345,6 +5351,11 @@ msgstr "%syr temu"
 #, python-format
 msgid "in %syr"
 msgstr "w %syr"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

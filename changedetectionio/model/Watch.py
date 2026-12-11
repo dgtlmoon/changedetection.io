@@ -31,6 +31,7 @@ from changedetectionio.validate_url import is_safe_valid_url
 from changedetectionio.strtobool import strtobool
 from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
 from changedetectionio import gc_debounce
+from changedetectionio.processors import is_plain_processor_name
 from . import watch_base
 from .persistence import EntityPersistenceMixin
 import os
@@ -43,6 +44,8 @@ from ..html_tools import TRANSLATE_WHITESPACE_TABLE
 
 FAVICON_RESAVE_THRESHOLD_SECONDS=86400
 BROTLI_COMPRESS_SIZE_THRESHOLD = int(os.getenv('SNAPSHOT_BROTLI_COMPRESSION_THRESHOLD', 1024*20))
+# History index keys are unix timestamps; 20 digits is past nanoseconds and far below where int() refuses a string
+HISTORY_KEY_MAX_DIGITS = 20
 
 # Module-level favicon filename cache: data_dir → basename (or None)
 # Keyed by data_dir so it survives Watch object recreation, deepcopy, and concurrent requests.
@@ -370,9 +373,14 @@ class model(EntityPersistenceMixin, watch_base):
                 from flask import has_request_context
                 if flash_on_template_error and has_request_context():
                     from flask import flash, url_for
+                    from flask_babel import gettext
                     from markupsafe import Markup
-                    message = Markup('<a href="{}#general">The URL {} is invalid and cannot be used, click to edit</a>'.format(
-                        url_for('ui.ui_edit.edit_page', uuid=self.get('uuid')), url))
+                    # The URL is whatever was saved: % on the Markup escapes it, formatting the plain
+                    # string first would put it in the page as markup
+                    message = Markup(gettext('<a href="%(url)s">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>')) % {
+                        'url': url_for('ui.ui_edit.edit_page', uuid=self.get('uuid')) + '#general',
+                        'watch_url': url,
+                    }
                     flash(message, 'error')
                 return ''
 
@@ -423,10 +431,16 @@ class model(EntityPersistenceMixin, watch_base):
     def history_index_filename(self):
         # So that you dont try to view different histories in different 'diff' setups, can confuse cdio.
         processor = self.get('processor')
-        if not processor or self.get('processor') == 'text_json_diff':
+        if not processor or processor == 'text_json_diff':
             return 'history.txt'
-        else:
-            return f'history-{processor}.txt'
+
+        # Every reader and writer joins this onto the watch's directory, so it must never hold a path.
+        # Loading a watch already refuses such a name, this is for whatever sets it afterwards.
+        if not is_plain_processor_name(processor):
+            logger.error(f"{self.get('uuid')} - Processor name {processor!r} is not a plain name, using the default history index")
+            return 'history.txt'
+
+        return f'history-{processor}.txt'
 
     def clear_watch(self):
         import pathlib
@@ -445,6 +459,9 @@ class model(EntityPersistenceMixin, watch_base):
         for item in pathlib.Path(str(self.data_dir)).glob("*.*"):
             # Skip processor config files
             if item.name in processor_config_files:
+                continue
+            # A restored backup can bring a sub-directory with a dot in its name, unlink() raises on those
+            if item.is_dir() and not item.is_symlink():
                 continue
             # A save or check running now may rename its .tmp file away between glob() and here
             item.unlink(missing_ok=True)
@@ -636,7 +653,15 @@ class model(EntityPersistenceMixin, watch_base):
             with open(fname, "r", encoding='utf-8') as f:
                 for i in f.readlines():
                     if ',' in i:
-                        k, v = i.strip().split(',', 2)
+                        k, v = i.strip().split(',', 1)
+
+                        # The key ends up in snapshot filenames and in int(), and a restored backup can hold
+                        # anything there. The app only ever writes a unix timestamp, take nothing else.
+                        if not (k.isdigit() and k.isascii() and len(k) <= HISTORY_KEY_MAX_DIGITS):
+                            k = k.strip()
+                            if not (k.isdigit() and k.isascii() and len(k) <= HISTORY_KEY_MAX_DIGITS):
+                                logger.warning(f"Skipping history entry of {self.get('uuid')}, its key is not a timestamp: {k[:80]!r}")
+                                continue
 
                         snapshot_fname = os.path.basename(v.strip())
                         entry = dir_entries.get(snapshot_fname)
@@ -723,6 +748,25 @@ class model(EntityPersistenceMixin, watch_base):
 
         # When the 'last viewed' timestamp is less than the oldest snapshot, return oldest
         return sorted_keys[-1]
+
+    def safe_data_path(self, filename):
+        """Path of `filename` directly in this watch's directory, None when it would be anywhere else.
+
+        The name is often built from a snapshot timestamp, which can come from a request or a restored
+        history index, so a path in it (or a symlink under that name) must not lead out of the directory.
+        """
+        filename = str(filename)
+        if not filename or filename in ('.', '..') or '/' in filename or '\\' in filename or '\x00' in filename:
+            logger.warning(f"Refusing filename with a path in it for watch {self.get('uuid')}: {filename[:80]!r}")
+            return None
+
+        base = os.path.realpath(self.data_dir)
+        filepath = os.path.realpath(os.path.join(base, filename))
+        if os.path.dirname(filepath) != base:
+            logger.warning(f"Refusing path outside the watch directory for watch {self.get('uuid')}: {filename[:80]!r}")
+            return None
+
+        return filepath
 
     def get_history_snapshot(self, timestamp=None, filepath=None):
         """
@@ -1272,8 +1316,9 @@ class model(EntityPersistenceMixin, watch_base):
         automatically produces a cache miss and triggers regeneration.
         """
         prompt_hash = self._llm_summary_prompt_hash(prompt)
-        fname = os.path.join(self.data_dir, f'change-summary-{from_version}-to-{to_version}-{prompt_hash}.txt')
-        if not os.path.isfile(fname):
+        # The versions come from request arguments
+        fname = self.safe_data_path(f'change-summary-{from_version}-to-{to_version}-{prompt_hash}.txt')
+        if not fname or not os.path.isfile(fname):
             logger.debug(f"LLM cached diff summary '{fname}' NOT found")
             return ''
         with open(fname, 'r', encoding='utf-8') as f:
@@ -1284,7 +1329,9 @@ class model(EntityPersistenceMixin, watch_base):
         """Persist the AI Change Summary keyed by version pair + prompt hash."""
         self.ensure_data_dir_exists()
         prompt_hash = self._llm_summary_prompt_hash(prompt)
-        fname = os.path.join(self.data_dir, f'change-summary-{from_version}-to-{to_version}-{prompt_hash}.txt')
+        fname = self.safe_data_path(f'change-summary-{from_version}-to-{to_version}-{prompt_hash}.txt')
+        if not fname:
+            return
         tmp = fname + '.tmp'
         try:
             with open(tmp, 'w', encoding='utf-8') as f:
@@ -1649,17 +1696,17 @@ class model(EntityPersistenceMixin, watch_base):
 
     def save_last_fetched_html(self, timestamp, contents):
         self.ensure_data_dir_exists()
-        snapshot_fname = f"{timestamp}.html.br"
-        filepath = os.path.join(self.data_dir, snapshot_fname)
+        filepath = self.safe_data_path(f"{timestamp}.html.br")
+        if not filepath:
+            return
         _brotli_save(contents, filepath, mode=None, fallback_uncompressed=True)
         self._prune_last_fetched_html_snapshots()
 
     def get_fetched_html(self, timestamp):
         import brotli
 
-        snapshot_fname = f"{timestamp}.html.br"
-        filepath = os.path.join(self.data_dir, snapshot_fname)
-        if os.path.isfile(filepath):
+        filepath = self.safe_data_path(f"{timestamp}.html.br")
+        if filepath and os.path.isfile(filepath):
             with open(filepath, 'rb') as f:
                 return (brotli.decompress(f.read()).decode('utf-8'))
 
@@ -1672,12 +1719,15 @@ class model(EntityPersistenceMixin, watch_base):
         if not isinstance(contents, bytes) or b'%PDF' not in contents[:1024]:
             return
         self.ensure_data_dir_exists()
-        self._write_atomic(os.path.join(self.data_dir, f"{timestamp}.pdf"), contents)
+        filepath = self.safe_data_path(f"{timestamp}.pdf")
+        if not filepath:
+            return
+        self._write_atomic(filepath, contents)
         self._prune_last_fetched_pdf_snapshots()
 
     def get_fetched_pdf(self, timestamp):
-        filepath = os.path.join(self.data_dir, f"{timestamp}.pdf")
-        if os.path.isfile(filepath):
+        filepath = self.safe_data_path(f"{timestamp}.pdf")
+        if filepath and os.path.isfile(filepath):
             with open(filepath, 'rb') as f:
                 return f.read()
 
@@ -1689,7 +1739,8 @@ class model(EntityPersistenceMixin, watch_base):
         # (Binary history snapshots are named by md5, so a digits-only name is always ours)
         keep = set(str(k) for k in list(self.history.keys())[-2:])
         for f in Path(self.data_dir).glob('*.pdf'):
-            if f.stem.isdigit() and f.stem not in keep:
+            # is_file(): a restored backup can bring a directory under such a name, unlink() raises on those
+            if f.stem.isdigit() and f.stem not in keep and f.is_file():
                 f.unlink(missing_ok=True)
 
     def _prune_last_fetched_html_snapshots(self):
