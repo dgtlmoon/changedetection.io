@@ -2993,11 +2993,6 @@ msgstr "Часы с UUID {} ​​не найдены."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "Переключился в режим - {}."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
 msgid "Could not load '{}' processor, processor plugin might be missing. Please select a different processor."
 msgstr "Не удалось загрузить процессор «{}», возможно, отсутствует плагин процессора. Пожалуйста, выберите другой процессор."
 

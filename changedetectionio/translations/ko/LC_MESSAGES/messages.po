@@ -2874,11 +2874,6 @@ msgstr "UUID {}에 해당하는 모니터링을 찾을 수 없습니다."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "{} 모드로 전환되었습니다."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
 msgid "Could not load '{}' processor, processor plugin might be missing. Please select a different processor."
 msgstr "'{}' 프로세서를 불러올 수 없습니다. 프로세서 플러그인이 없을 수 있습니다. 다른 프로세서를 선택해 주세요."
 

@@ -2962,11 +2962,6 @@ msgstr "لم يُعثر على مراقبة بالمعرّف UUID {}."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "تم التبديل إلى الوضع - {}."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
 msgid "Could not load '{}' processor, processor plugin might be missing. Please select a different processor."
 msgstr "تعذّر تحميل معالج '{}'، ربما تكون إضافة المعالج مفقودة. يُرجى اختيار معالج آخر."
 

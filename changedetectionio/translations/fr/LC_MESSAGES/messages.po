@@ -3029,11 +3029,6 @@ msgstr "Aucun moniteur trouvé avec l'UUID {}."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "Passage au mode - {}."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
 msgid "Could not load '{}' processor, processor plugin might be missing. Please select a different processor."
 msgstr "Impossible de charger le processeur '{}', le plugin est peut-être manquant. Veuillez choisir un autre processeur."
 
