@@ -56,6 +56,33 @@ def test_example_check_stats_plugin(client, live_server, measure_memory_usage, d
     delete_all_watches(client)
 
 
+def test_plugin_static_filename_is_settled_before_the_filesystem_is_asked(client, live_server, measure_memory_usage,
+                                                                         datastore_path, check_stats_plugin, monkeypatch):
+    """GHSA-w586-hcjq-33q6 - /static/plugin/ needs no login, and on Windows a name with a backslash or a drive
+    letter made os.path.join() drop the plugin's directory, so os.path.isfile() was asked about \\\\host\\share\\x
+    (a connection out to that host) or a local path, before send_from_directory() got to refuse it."""
+    import os.path
+
+    asked = []
+    real_isfile = os.path.isfile
+
+    def recording_isfile(path):
+        asked.append(str(path))
+        return real_isfile(path)
+
+    monkeypatch.setattr(os.path, 'isfile', recording_isfile)
+
+    for name in ('%5C%5C192.0.2.99%5Cshare%5Casset.css', 'C:%5CWindows%5Cwin.ini', '..%5C..%5Csecret.txt',
+                 'C:secret.txt', '..', 'asset.css%00.png'):
+        asked.clear()
+        res = client.get(f'/static/plugin/{name}')
+        assert res.status_code == 404, name
+        assert not asked, f"'{name}' should be refused by its name alone, the filesystem was asked about {asked}"
+
+    # The plugin's own file is still served
+    assert client.get('/static/plugin/cdio_example_check_stats.css').status_code == 200
+
+
 def test_watch_list_extra_text_is_escaped(client, live_server, measure_memory_usage, datastore_path):
     """watch_list_extra_text is plain text, a plugin can't inject HTML into the watch list."""
     from changedetectionio.pluggy_interface import plugin_manager, hookimpl
