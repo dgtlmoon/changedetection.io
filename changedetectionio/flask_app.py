@@ -1662,16 +1662,25 @@ def changedetection_app(config=None, datastore_o=None):
             # Serve files from plugin static directories
             import os as os_check
 
+            from werkzeug.security import safe_join
+
             from changedetectionio.pluggy_interface import plugin_manager
+
+            # Nobody has to be logged in for this one, so the name is settled before the filesystem is asked
+            # about it: on Windows a backslash or a drive letter in it makes os.path.join() drop the plugin's
+            # directory, and "is this a file" on \\host\share\x is then a connection out to that host
+            # (GHSA-w586-hcjq-33q6)
+            if any(c in filename for c in ('\\', ':', '\x00')):
+                abort(404)
 
             for plugin_name, plugin_obj in plugin_manager.list_name_plugin():
                 if hasattr(plugin_obj, 'plugin_static_path'):
                     try:
                         static_path = plugin_obj.plugin_static_path()
                         if static_path and os_check.path.isdir(static_path):
-                            # Check if file exists in plugin's static directory
-                            plugin_file_path = os_check.path.join(static_path, filename)
-                            if os_check.path.isfile(plugin_file_path):
+                            # Check if file exists in plugin's static directory, None when it would be outside it
+                            plugin_file_path = safe_join(static_path, filename)
+                            if plugin_file_path and os_check.path.isfile(plugin_file_path):
                                 # Found the file in a plugin
                                 response = make_response(send_from_directory(static_path, filename))
                                 response.headers['Cache-Control'] = (

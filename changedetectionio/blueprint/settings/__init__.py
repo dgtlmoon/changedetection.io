@@ -78,6 +78,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         skin_field = form.application.form.ui.form.skin
         skin_field.choices = list(skin_field.choices) + available_skins()
 
+        settings_saved = False
         if request.method == 'POST':
             # Password unset is a GET, but we can lock the session to a salted env password to always need the password
             if form.application.form.data.get('removepassword_button', False):
@@ -171,9 +172,20 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                         save_plugin_settings(datastore.datastore_path, plugin_id, plugin_form.data)
 
                 flash(gettext("Settings updated."))
+                settings_saved = True
 
             else:
                 flash(gettext("An error occurred, please see below."), "error")
+
+        # A proxy or browser that is saved at a private address that is not allowed (it is from before that limit):
+        # checks that use it are refused, say so here by its name. Only these few, and only on this page.
+        from changedetectionio.validate_url import settings_endpoints_refused
+        refused_note = gettext("Until then, checks that use it are refused.")
+        private_endpoint_warnings = [f"{reason} {refused_note}"
+                                     for reason in settings_endpoints_refused(datastore.data['settings']['requests'])]
+        if request.method == 'POST' and settings_saved:
+            for warning in private_endpoint_warnings:
+                flash(warning, 'warning')
 
         # Convert to ISO 8601 format, all date/time relative events stored as UTC time
         utc_time = datetime.now(ZoneInfo("UTC")).isoformat()
@@ -221,6 +233,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                 utc_time=utc_time,
                                 plugin_tabs=plugin_tabs,
                                 plugin_forms=plugin_forms,
+                                private_endpoint_warnings=private_endpoint_warnings,
                                 )
 
         return output

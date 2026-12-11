@@ -7,6 +7,17 @@ import os
 import pkgutil
 import re
 
+# The only characters a processor name is made of. The name ends up in filenames ('{name}.json',
+# 'history-{name}.txt'), so anything else (a slash, a dot, ..) could point outside of the watch's directory.
+_PLAIN_PROCESSOR_NAME_RE = re.compile(r'[A-Za-z0-9_-]+')
+
+
+def is_plain_processor_name(name):
+    """True when `name` has the shape of a processor name. It does not have to be installed:
+    a watch keeps the name of a plugin processor that is missing right now."""
+    return isinstance(name, str) and _PLAIN_PROCESSOR_NAME_RE.fullmatch(name) is not None
+
+
 def find_sub_packages(package_name):
     """
     Find all sub-packages within the given package.
@@ -485,7 +496,7 @@ def save_processor_config(datastore, watch_uuid, config_data):
         # write path (/imports/import accepts it verbatim), so treat it as untrusted: a value
         # like '../../../../tmp/pwned' would otherwise escape the watch directory.
         # update_extra_watch_config() also contains the path, this is the second layer.
-        if not re.fullmatch(r'[A-Za-z0-9_-]+', processor_name or ''):
+        if not is_plain_processor_name(processor_name):
             logger.error(f"Refusing to save processor config: unsafe processor name {processor_name!r} "
                          f"on watch {watch_uuid}")
             return False
@@ -527,7 +538,7 @@ def get_resolved_processor_config(datastore, watch):
 
     config = {}
     # Same untrusted-name guard as save_processor_config(), the name becomes a filename
-    if watch.data_dir and re.fullmatch(r'[A-Za-z0-9_-]+', processor_name):
+    if watch.data_dir and is_plain_processor_name(processor_name):
         config_path = os.path.join(watch.data_dir, f'{processor_name}.json')
         if os.path.isfile(config_path):
             try:
