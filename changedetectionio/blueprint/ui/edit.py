@@ -525,7 +525,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         watch = datastore.data['watching'].get(uuid)
         if watch and watch.history.keys() and os.path.isdir(watch.data_dir):
             latest_filename = list(watch.history.keys())[-1]
-            html_fname = os.path.join(watch.data_dir, f"{latest_filename}.html.br")
+            # Never a file outside the watch's directory, whatever the history index says
+            html_fname = watch.safe_data_path(f"{latest_filename}.html.br")
+            if not html_fname:
+                abort(404)
             with open(html_fname, 'rb') as f:
                 if html_fname.endswith('.br'):
                     # Read and decompress the Brotli file
