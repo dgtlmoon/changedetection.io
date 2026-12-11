@@ -2363,6 +2363,13 @@ msgid ""
 msgstr "認証付きSOCKS5プロキシは「プレーンリクエスト」フェッチャーのみサポートしています。他のフェッチャーではIPアクセスをホワイトリストに登録してください。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
 msgstr "稼働時間："
 
