@@ -521,6 +521,10 @@ msgstr "Pengaturan diperbarui."
 msgid "An error occurred, please see below."
 msgstr "Terjadi kesalahan, silakan lihat di bawah."
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -1736,7 +1740,8 @@ msgid "Not paused"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "Dijeda"
 
@@ -2252,7 +2257,8 @@ msgstr "Setiap baris diproses secara terpisah, setiap baris yang cocok akan diab
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Dukungan Regular Expression, bungkus seluruh baris dengan garis miring"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Mengubah ini akan memengaruhi checksum perbandingan yang mungkin memicu peringatan"
 
@@ -2467,6 +2473,13 @@ msgid ""
 msgstr ""
 "Proksi SOCKS5 dengan autentikasi hanya didukung dengan pengambil 'plain requests'; untuk pengambil lain, sebaiknya "
 "masukkan akses IP ke daftar putih"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
@@ -2827,7 +2840,7 @@ msgstr "{} monitor disematkan"
 msgid "{} watches unpinned"
 msgstr "{} monitor dilepas"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} monitor dibisukan"
@@ -2987,11 +3000,6 @@ msgstr "Tidak ada monitor untuk diedit"
 #, python-brace-format
 msgid "No watch with the UUID {} found."
 msgstr "Tidak ditemukan monitor dengan UUID {}."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "Beralih ke mode - {}."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -3518,6 +3526,13 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "Hapus spasi apa pun sebelum dan sesudah setiap baris teks"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4675,6 +4690,10 @@ msgid "Strip ignored lines"
 msgstr "Hapus baris yang diabaikan"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Render konten tag anchor"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Pangkas spasi sebelum dan sesudah teks"
 
@@ -4711,6 +4730,11 @@ msgstr "Proksi"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "Kirim notifikasi saat filter tidak lagi ditemukan di halaman"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "Dibisukan"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "Aktif"
@@ -4722,10 +4746,6 @@ msgstr "Aktif"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Notifikasi"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "Dibisukan"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
@@ -4941,10 +4961,6 @@ msgstr "Penimpaan template \"Default sistem\" RSS"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Hapus kata sandi"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Render konten tag anchor"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
@@ -5277,6 +5293,11 @@ msgstr "%sth lalu"
 #, python-format
 msgid "in %syr"
 msgstr "dalam %sth"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

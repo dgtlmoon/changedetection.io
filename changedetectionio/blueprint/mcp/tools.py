@@ -50,16 +50,24 @@ class Context:
     changes and creates monitors in one of them, e.g. one group per case or customer. Set per request from the token
     (scoped()), so the same rule holds whichever way the token was issued. Every core tool finds its monitors and
     tags through in_scope() / watches() / _resolve_watch() / _resolve_tag(), and so should plugin tools.
+
+    permissions: the token's {row: level} grid (permissions()), None for a caller inside the app that isn't a token.
+    A read tool of one row that also shows what another row guards asks can_read() for that row first.
     """
-    def __init__(self, datastore, update_q=None, tags=None):
+    def __init__(self, datastore, update_q=None, tags=None, permissions=None):
         self.datastore = datastore
         self.update_q = update_q
         # An empty list is "not limited"; a list whose tags have all been deleted since still limits (to nothing)
         self.tags = frozenset(tags) if tags else None
+        self.permissions = dict(permissions) if permissions is not None else None
 
-    def scoped(self, tags):
-        """This context for a token limited to `tags` (None or [] for every monitor)."""
-        return Context(self.datastore, self.update_q, tags)
+    def scoped(self, tags, permissions=None):
+        """This context for a token limited to `tags` (None or [] for every monitor), with its permissions grid."""
+        return Context(self.datastore, self.update_q, tags, permissions)
+
+    def can_read(self, area):
+        """Whether the token has at least read access to this row of the grid."""
+        return self.permissions is None or self.permissions.get(area, NONE) in (READ, WRITE_ACCESS)
 
     @property
     def limited(self):
@@ -321,10 +329,35 @@ def _watch_notes(watch, keys):
     return notes
 
 
+def _browser_steps_of(watch):
+    """The browser steps that are set, without the empty rows the edit form leaves behind."""
+    return [s for s in watch.get('browser_steps') or [] if s.get('operation') not in (None, '', 'Choose one')]
+
+
+def _browser_settings(ctx, watch):
+    """({fields for get_watch}, note or None). Browser steps can hold the username and password typed into a login
+    form and the JavaScript can hold tokens, so both are only shown with access to the browser row, the same row that
+    writing them needs. Without it: how much there is, never what it is."""
+    steps = _browser_steps_of(watch)
+    code = watch.get('webdriver_js_execute_code') or ''
+    if ctx.can_read('browser'):
+        return {'browser_steps': steps, 'webdriver_js_execute_code': code}, None
+    fields = {'browser_steps_count': len(steps),
+              'webdriver_js_execute_code': f"[hidden, {len(code)} characters]" if code else ''}
+    if not steps and not code:
+        return fields, None
+    has = ' and '.join(filter(None, [f"{len(steps)} browser step{'s' if len(steps) != 1 else ''}" if steps else '',
+                                     'JavaScript that runs on the page' if code else '']))
+    return fields, (f"This monitor has {has}, hidden from this connection (they can hold logins): seeing them needs "
+                    f"access to '{area_label('browser')}', which the user can give an access token on the 'Access "
+                    f"tokens' sub-tab of the 'MCP Server' settings, or they can look in the UI.")
+
+
 def get_watch(ctx, args):
     datastore = ctx.datastore
     watch = _resolve_watch(ctx, args.get('watch'))
     info = _summary(ctx, watch)
+    browser, browser_note = _browser_settings(ctx, watch)
     keys = sorted(int(k) for k in (watch.history or {}).keys())
     info.update({
         'snapshots': len(keys),
@@ -339,9 +372,8 @@ def get_watch(ctx, args):
         'conditions': watch.get('conditions') or [],
         'conditions_match_logic': watch.get('conditions_match_logic') if watch.get('conditions') else None,
         'llm_intent': watch.get('llm_intent') or '',
-        'browser_steps': [s for s in watch.get('browser_steps') or [] if s.get('operation') not in (None, '', 'Choose one')],
         'webdriver_delay': watch.get('webdriver_delay'),
-        'webdriver_js_execute_code': watch.get('webdriver_js_execute_code') or '',
+        **browser,
         # How many, never the URLs themselves: they hold tokens and passwords
         'notification_urls_count': len(watch.get('notification_urls') or []),
         **{k: watch.get(k) for k in ('notification_title', 'notification_body', 'notification_format') if watch.get(k)},
@@ -363,7 +395,7 @@ def get_watch(ctx, args):
             lines = lines[:LATEST_CHANGE_MAX_LINES] + [f"... {len(lines) - LATEST_CHANGE_MAX_LINES} more lines, use get_diff"]
         latest = {'from': _iso(keys[-2]), 'to': _iso(keys[-1]), 'diff': '\n'.join(lines), 'truncated': truncated}
     info['latest_change'] = latest
-    notes = _watch_notes(watch, keys)
+    notes = _watch_notes(watch, keys) + ([browser_note] if browser_note else [])
     if notes:
         info['notes'] = notes
 
@@ -371,8 +403,8 @@ def get_watch(ctx, args):
     for key in ('tags', 'processor', 'paused', 'notification_muted', 'last_checked', 'last_changed', 'last_error',
                 'snapshots', 'first_snapshot', 'fetch_backend', 'effective_fetcher', 'proxy', 'effective_proxy',
                 'include_filters', 'ignore_text', 'trigger_text', 'conditions', 'conditions_match_logic', 'llm_intent',
-                'browser_steps', 'webdriver_delay', 'webdriver_js_execute_code', 'notification_urls_count',
-                'notification_title', 'notification_body', 'notification_format', *processor_fields):
+                'browser_steps', 'browser_steps_count', 'webdriver_delay', 'webdriver_js_execute_code',
+                'notification_urls_count', 'notification_title', 'notification_body', 'notification_format', *processor_fields):
         if info.get(key) not in (None, [], {}, '', False):
             out.append(f"{key}: {info[key]}")
     if info['recent_snapshots']:
@@ -942,6 +974,9 @@ def get_network_log(ctx, args):
                       response_body_truncated=False)
         lines = [head, f"Request {n}: {row['method']} {row['url']}", "Request headers:"] + _header_lines(request_headers)
         post = (request.get('postData') or {}).get('text')
+        if post and not ctx.can_read('browser') and (_browser_steps_of(watch) or watch.get('webdriver_js_execute_code')):
+            # What the browser steps typed into a form (a login) is sent in a request body
+            post = f"[hidden, {len(post)} characters: needs access to '{area_label('browser')}']"
         if post:
             detail['request_body'] = post[:2000]
             lines += ["Request body:", post[:2000] + ('... (cut)' if len(post) > 2000 else '')]
@@ -1951,7 +1986,8 @@ TOOLS = {
                  'limit': _limit(500, 50, 'monitors'), 'offset': _OFFSET})),
     'get_watch': (get_watch, READ_ONLY, 'Monitor details',
         "One monitor's settings, status, last error, price/stock if it has one, and its latest change as a diff. "
-        "Answers 'what changed on X?' in one call.",
+        "Answers 'what changed on X?' in one call. Its browser steps and JavaScript are only shown to a connection "
+        "with access to 'Browser steps & JavaScript', otherwise only how many there are.",
         _schema({'watch': _WATCH}, ['watch'])),
     'list_tags': (list_tags, READ_ONLY, 'List tags/groups',
         "List every tag (group) with its uuid, how many monitors it has and whether its notifications are muted. A "
@@ -2074,7 +2110,8 @@ TOOLS = {
         "request with its status, type and size, for 'why is this page blocked / empty / different here?' - a 403, "
         "a challenge script, an API call behind the page that failed or came back empty. Lists the requests "
         "(narrow with url_contains or only_errors), then request=<number> gives one request's headers and response "
-        "body. Cookie and authorization values are hidden. Nothing is recorded until asked: first call "
+        "body. Cookie and authorization values are hidden, and without access to 'Browser steps & JavaScript' so are "
+        "the request bodies of a monitor that has browser steps or JavaScript. Nothing is recorded until asked: first call "
         "recheck_watches with record_network=true and wait=true. Only the latest recording is kept.",
         _schema({'watch': _WATCH,
                  'url_contains': {'type': 'string', 'description': 'Only requests whose URL contains this'},
@@ -2328,6 +2365,7 @@ TOOL_AREAS = {'list_tags': 'tags', 'create_tag': 'tags', 'update_tag': 'tags', '
 # - notifications: what changes where alerts go, what they say, or whether they're sent. A page an assistant reads
 #   could try to get it to send alerts, and the page text in them, somewhere else, or to mute them.
 # - browser: browser steps and JavaScript, which run in the browser fetcher and can do anything a user there could.
+#   Reading them needs the row too (Context.can_read('browser')): steps can hold a login typed into a form.
 _NOTIFY = {k: 'notifications' for k in ('notification_muted', 'notification_title', 'notification_body',
                                          'notification_format')}
 _BROWSER = {k: 'browser' for k in ('browser_steps', 'webdriver_js_execute_code')}

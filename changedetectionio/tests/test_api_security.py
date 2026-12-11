@@ -104,6 +104,64 @@ def test_api_path_traversal_in_uuids(client, live_server, measure_memory_usage, 
     delete_all_watches(client)
 
 
+def test_ghsa_99fm_f725_xw79_cors_is_for_the_api_and_rss_only(client, live_server, measure_memory_usage, datastore_path):
+    """Every route answered with Access-Control-Allow-Origin: *, the pages of the UI included. A web page that
+    somebody visits could read /settings through their browser, take the API key out of it and work the API
+    of an install that has no password."""
+    from .util import extract_rss_token_from_UI
+
+    datastore = client.application.config.get('DATASTORE')
+    settings = datastore.data['settings']['application']
+    api_key = settings.get('api_access_token')
+    rss_token = extract_rss_token_from_UI(client)
+    other_site = {'Origin': 'https://other-site.test'}
+
+    def cors_headers(res):
+        return {k: v for k, v in res.headers.items() if k.lower().startswith('access-control-')}
+
+    # No page of the UI can be read from another site, the one with the API key in it least of all
+    for page in (url_for("watchlist.index"), url_for("settings.settings_page"), url_for("ui.ui_views.form_quick_watch_add"),
+                 '/static/styles/styles.css'):
+        res = client.get(page, headers=other_site)
+        assert not cors_headers(res), f"{page} should have no CORS headers, got {cors_headers(res)}"
+    res = client.get(url_for("settings.settings_page"), headers=other_site)
+    assert api_key.encode() in res.data, "The settings page is where the key is shown, this is the page that matters"
+
+    # The API still can, that is how the browser extension adds a watch from any site: with the key ...
+    res = client.get(url_for("createwatch"), headers={**other_site, 'x-api-key': api_key})
+    assert res.status_code == 200 and res.headers.get('Access-Control-Allow-Origin') == '*'
+    # ... which a browser asks leave to send first
+    res = client.options(url_for("createwatch"), headers={**other_site, 'Access-Control-Request-Method': 'POST',
+                                                          'Access-Control-Request-Headers': 'x-api-key, content-type'})
+    assert res.headers.get('Access-Control-Allow-Origin') == '*'
+    assert 'x-api-key' in res.headers.get('Access-Control-Allow-Headers', '').lower()
+    # Without the key it is refused as before, CORS or not
+    assert client.get(url_for("createwatch"), headers=other_site).status_code == 403
+
+    # The RSS feeds too (a feed reader that runs in a browser), they need their token
+    res = client.get(url_for("rss.feed", token=rss_token), headers=other_site, follow_redirects=True)
+    assert res.status_code == 200 and res.headers.get('Access-Control-Allow-Origin') == '*'
+    # Everything under /rss, whatever it answers (a redirect has to carry it as well, for a browser to follow it)
+    for feed in ('/rss?token=' + rss_token, '/rss/?token=' + rss_token, '/rss/tag/00000000-0000-0000-0000-000000000000?token=' + rss_token):
+        assert client.get(feed, headers=other_site).headers.get('Access-Control-Allow-Origin') == '*', feed
+    assert client.get(url_for("rss.feed", token='wrong'), headers=other_site).status_code == 403
+
+    # With the API key switched off the API takes anybody's request, so no other site's page may use it
+    settings['api_access_token_enabled'] = False
+    try:
+        res = client.get(url_for("createwatch"), headers=other_site)
+        assert res.status_code == 200, "The API answers without a key when the key is switched off"
+        assert not cors_headers(res)
+        res = client.options(url_for("createwatch"), headers={**other_site, 'Access-Control-Request-Method': 'POST',
+                                                              'Access-Control-Request-Headers': 'content-type'})
+        assert not cors_headers(res), "The preflight is refused too, so a browser sends nothing"
+    finally:
+        settings['api_access_token_enabled'] = True
+
+    res = client.get(url_for("createwatch"), headers={**other_site, 'x-api-key': api_key})
+    assert res.headers.get('Access-Control-Allow-Origin') == '*'
+
+
 def test_api_injection_via_headers_and_proxy(client, live_server, measure_memory_usage, datastore_path):
     """
     Test that injection attacks via headers and proxy fields are properly sanitized.

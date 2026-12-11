@@ -78,7 +78,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install flake8 pytest
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          # The app itself, with its requirements: a skin in requirements.txt depends on changedetection.io,
+          # which this checkout then is. "pip install -r requirements.txt" alone would fetch the last release for it.
+          pip install .
 
       - name: Create release metadata
         run: |

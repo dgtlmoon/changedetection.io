@@ -49,6 +49,9 @@ ARG TARGETPLATFORM
 # --only-binary litellm: never compile litellm's Rust extension from the sdist. Under QEMU that takes
 # hours and then fails, this makes a platform without a wheel fail in seconds instead (see requirements.txt)
 # piwheels / ARM-software only carry ARM wheels, on amd64 they're just an extra lookup per package.
+# --excludes: a skin in requirements.txt depends on changedetection.io itself (see there). The app is
+# copied into the image further down, not installed from PyPI: without this the last release of it
+# would be installed here as well, and its pinned requirements would have to agree with this file's.
 # unsafe-best-match keeps pip's behaviour of picking the best version across all indexes,
 # uv's default is to stop at the first index that has the package at all.
 RUN --mount=type=cache,id=uv,sharing=locked,target=/tmp/uv-cache \
@@ -56,10 +59,12 @@ RUN --mount=type=cache,id=uv,sharing=locked,target=/tmp/uv-cache \
     linux/arm*) EXTRA_INDEXES="--extra-index-url https://www.piwheels.org/simple --extra-index-url https://pypi.anaconda.org/ARM-software/simple" ;; \
     *) EXTRA_INDEXES="" ;; \
   esac && \
+  echo 'changedetection.io' > /tmp/uv-excludes.txt && \
   uv pip install \
   --index-strategy unsafe-best-match \
   $EXTRA_INDEXES \
   --only-binary litellm \
+  --excludes /tmp/uv-excludes.txt \
   --target=/dependencies \
   -r /requirements.txt
 
@@ -166,6 +171,16 @@ COPY docs/api-spec.yaml /app/docs/api-spec.yaml
 
 # Starting wrapper
 COPY changedetection.py /app/changedetection.py
+
+# The app is copied in above, not pip installed, so pip does not know that it is here: a plugin from
+# EXTRA_PACKAGES that depends on "changedetection.io>=x" made pip download a second copy from PyPI.
+# This is the app's pip metadata, beside the other packages (pip looks in PYTHONPATH, not in /app).
+# A plugin that asks for a newer app than this image still gets a copy from PyPI, the one in /app is what runs.
+RUN CDIO_VERSION=$(sed -n "s/^__version__ = '\(.*\)'.*/\1/p" /app/changedetectionio/__init__.py) && \
+    [ -n "$CDIO_VERSION" ] && \
+    mkdir "/usr/local/changedetection_io-${CDIO_VERSION}.dist-info" && \
+    printf 'Metadata-Version: 2.1\nName: changedetection.io\nVersion: %s\n' "$CDIO_VERSION" > "/usr/local/changedetection_io-${CDIO_VERSION}.dist-info/METADATA" && \
+    echo docker-image > "/usr/local/changedetection_io-${CDIO_VERSION}.dist-info/INSTALLER"
 
 # Github Action test purpose(test-only.yml).
 # On production, it is effectively LOGGER_LEVEL=''.

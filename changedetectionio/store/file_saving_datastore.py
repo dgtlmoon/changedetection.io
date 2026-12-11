@@ -16,9 +16,10 @@ from loguru import logger
 from .base import DataStore
 from .. import strtobool
 
-# Try to import orjson for faster JSON serialization
+# Faster JSON serialization, stdlib json is used when it is missing.
+# meteorjson is the maintained fork of orjson with the same API. Never import the original orjson here
 try:
-    import orjson
+    import meteorjson as orjson
     HAS_ORJSON = True
 except ImportError:
     HAS_ORJSON = False

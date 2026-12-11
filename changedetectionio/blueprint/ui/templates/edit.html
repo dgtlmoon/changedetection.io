@@ -350,7 +350,8 @@ Math: {{ 1 + 1 }}") }}
                          {{ _('Sends a notification when the filter can no longer be seen on the page, good for knowing when the page changed and your filter will not work anymore.') }}
                         </span>
                     </div>
-                    <div class="field-group" id="notification-field-group">
+                    {#- With system-wide URLs an empty list here still sends (to those), so there is something to test: notifications.js keeps "Send test notification" -#}
+                    <div class="field-group" id="notification-field-group"{% if has_default_notification_urls %} data-empty-list-still-sends="true"{% endif %}>
                         {% if has_default_notification_urls %}
                         <div class="inline-warning">
                             <img class="inline-warning-icon" src="{{url_for('static_content', group='images', filename='notice.svg')}}" alt="{{ _('Look out!') }}" title="{{ _('Lookout!') }}" >
@@ -434,6 +435,11 @@ Math: {{ 1 + 1 }}") }}
                 <fieldset class="pure-control-group">
                     {{ render_checkbox_field(form.trim_text_whitespace) }}
                     <span class="pure-form-message-inline">{{ _('Remove any whitespace before and after each line of text') }}</span>
+                </fieldset>
+                <fieldset class="pure-control-group">
+                    {{ render_ternary_field(form.render_anchor_tag_content) }}
+                    <span class="pure-form-message-inline">{{ _('Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "Main settings" uses the choice in <a href="%(url)s">Settings</a>.', url=url_for('settings.settings_page') ~ '#filters')|safe }}<br>
+                    {{ _('Changing this will affect the comparison checksum which may trigger an alert') }}</span>
                 </fieldset>
                 {% include "edit/text-options.html" %}
                 </div>

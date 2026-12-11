@@ -205,6 +205,16 @@ def replace_placemarkers_in_text(text, url, requested_output_format):
         text = text.replace(CHANGED_PLACEMARKER_CLOSED, '')
         text = text.replace(CHANGED_INTO_PLACEMARKER_OPEN, f'{SLACK_ADDED_MARK} (into) ')
         text = text.replace(CHANGED_INTO_PLACEMARKER_CLOSED, '')
+    elif url.startswith('pover://') and requested_output_format == 'htmlcolor':
+        # Apprise preserves font colors for Pushover but strips CSS spans.
+        text = text.replace(REMOVED_PLACEMARKER_OPEN, '<font color="#b30000">')
+        text = text.replace(REMOVED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(ADDED_PLACEMARKER_OPEN, '<font color="#406619">')
+        text = text.replace(ADDED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(CHANGED_PLACEMARKER_OPEN, '<font color="#b30000">')
+        text = text.replace(CHANGED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(CHANGED_INTO_PLACEMARKER_OPEN, '<font color="#406619">')
+        text = text.replace(CHANGED_INTO_PLACEMARKER_CLOSED, '</font>')
     elif requested_output_format == 'htmlcolor':
         # https://github.com/dgtlmoon/changedetection.io/issues/821#issuecomment-1241837050
         text = text.replace(REMOVED_PLACEMARKER_OPEN, f'<span style="{HTML_REMOVED_STYLE}" role="deletion" aria-label="Removed text" title="Removed text">')
@@ -435,6 +445,11 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         if preferred_diff_mode in ('line', 'word'):
             word_diff = preferred_diff_mode == 'word'
 
+    # 'body_is_html': whoever asked for this render shows the body as HTML whatever the format is called, an RSS
+    # item's description is ('text' is that text in a <pre>), so what the page and the watch hold is escaped for it
+    body_is_html = bool(n_object.get('body_is_html'))
+    escape_page_content = 'html' in requested_output_format or body_is_html
+
     n_object.update(add_rendered_diff_to_notification_vars(
         notification_scan_text=n_object.get('notification_body', '')+n_object.get('notification_title', ''),
         current_snapshot=n_object.get('current_snapshot'),
@@ -443,7 +458,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         # HTML-format notifications must escape diff content (GHSA-q8xq-qg4x-wphg).
         # FormattableDiff/Extract escape internally so {{ diff(...) }} stays callable —
         # the post-Jinja escape loop below would otherwise convert them to plain str.
-        escape_output='html' in requested_output_format,
+        escape_output=escape_page_content,
         )
     )
 
@@ -474,10 +489,13 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     # variable values so it stays untouched. Diff placemarkers contain no HTML chars,
     # so they survive escape and are still replaced with <span> tags later.
     title_parameters = notification_parameters
-    if 'html' in requested_output_format:
+    if escape_page_content:
         from markupsafe import escape as html_escape
         from changedetectionio.notification_service import FormattableDiff, FormattableExtract
         _page_content_keys = {'raw_diff', 'current_snapshot', 'prev_snapshot', 'triggered_text'}
+        if body_is_html:
+            # Typed in by whoever may edit a watch, which is anybody when no password is set (GHSA-5j55-mrw9-6cw2)
+            _page_content_keys |= {'watch_url', 'watch_open_url', 'watch_tag'}
         for key in [k for k in notification_parameters if k.startswith('diff') or k in _page_content_keys]:
             value = notification_parameters.get(key)
             if not value:
