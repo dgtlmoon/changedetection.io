@@ -6,16 +6,6 @@ body:has(#visualselector:target) .section-column {
   min-width: 80%;
 }
 
-body:has(#browser-steps:target) .edit-form {
-  width: 100%;
-  max-width: var(--browser-steps-max-width, 100%);
-}
-
-body:has(#visualselector:target) .edit-form {
-  width: 100%;
-  max-width: var(--visualselector-max-width, 100%);
-}
-
 #selector-wrapper {
   height: 100%;
   text-align: center;
