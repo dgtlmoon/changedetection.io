@@ -1,6 +1,7 @@
 import io
 import os
 import re
+import shutil
 import time
 import pytest
 
@@ -1072,3 +1073,136 @@ def test_ghsa_c72h_r65p_xp48_get_does_not_switch_processor_or_clear_history(clie
         assert all(os.path.isfile(path) for path in history_before.values())
 
     delete_all_watches(client)
+
+
+def _restore_zip_and_wait(client, datastore, zip_bytes, uuid):
+    res = client.post(
+        url_for("backups.restore.backups_restore_start"),
+        data={
+            'zip_file': (io.BytesIO(zip_bytes), 'backup.zip'),
+            'include_watches': 'y',
+            'include_watches_replace_existing': 'y',
+        },
+        content_type='multipart/form-data',
+        follow_redirects=True
+    )
+    assert res.status_code == 200
+    # The restore runs in a thread
+    for _ in range(50):
+        if uuid in datastore.data['watching']:
+            break
+        time.sleep(0.2)
+    assert uuid in datastore.data['watching'], "The watch in the zip should have been restored"
+    time.sleep(0.5)
+
+
+def test_ghsa_hpjf_fmwg_9rwq_backup_restore_processor_name_path_traversal(client, live_server, measure_memory_usage, datastore_path):
+    """
+    GHSA-hpjf-fmwg-9rwq: the history index filename is built from the watch's processor name
+    (history-{processor}.txt), and a restored watch.json kept whatever name it came with.
+
+    'history-../..' only resolves when a directory called 'history-..' exists in the watch's
+    directory, the restore copies the whole directory from the zip so the zip supplies it.
+    """
+    import json
+    import uuid as uuid_builder
+
+    datastore = live_server.app.config['DATASTORE']
+    set_original_response(datastore_path=datastore_path)
+    uuid = str(uuid_builder.uuid4())
+    watch_url = url_for('test_endpoint', _external=True)
+
+    # A directory beside the watch directories, with an index file the watch must never use
+    outside_dir = os.path.join(datastore_path, 'hpjf-outside')
+    os.makedirs(outside_dir)
+    outside_index = os.path.join(outside_dir, 'idx.txt')
+    outside_content = "1700000000,planted.txt\n1700000001,planted.txt\n"
+    with open(outside_index, 'w') as f:
+        f.write(outside_content)
+
+    # {watch dir}/history-../../../hpjf-outside/idx.txt -> {datastore}/hpjf-outside/idx.txt
+    bad_processor = '../../../hpjf-outside/idx'
+
+    buf = io.BytesIO()
+    with ZipFile(buf, 'w', ZIP_DEFLATED) as zf:
+        zf.writestr(f"{uuid}/watch.json", json.dumps({'url': watch_url, 'processor': bad_processor, 'paused': True}))
+        zf.writestr(f"{uuid}/history-../placeholder", "")
+        zf.writestr(f"{uuid}/planted.txt", "planted")
+
+    try:
+        _restore_zip_and_wait(client, datastore, buf.getvalue(), uuid)
+        watch = datastore.data['watching'][uuid]
+
+        assert watch.get('processor') == 'text_json_diff', "A processor name with a path in it must not be kept"
+        with open(os.path.join(datastore_path, uuid, 'watch.json')) as f:
+            assert json.load(f).get('processor') == 'text_json_diff', "Nor saved to disk"
+
+        assert watch.history_index_filename == 'history.txt'
+
+        # Read: the outside file must not be taken as this watch's history index
+        assert not watch.has_history
+        assert '1700000000' not in watch.history
+        res = client.get(url_for("watchlist.index"))
+        assert res.status_code == 200
+        api_key = datastore.data['settings']['application'].get('api_access_token')
+        res = client.get(url_for("watchhistory", uuid=uuid), headers={'x-api-key': api_key})
+        assert '1700000000' not in res.get_data(as_text=True)
+
+        # Write: a check, a snapshot written straight to the watch and a trim must stay in the watch directory
+        watch['paused'] = False
+        client.get(url_for("ui.form_watch_checknow"), follow_redirects=True)
+        wait_for_all_checks(client)
+        watch.save_history_blob(contents="hello", timestamp=1700000100, snapshot_id="hpjf-a")
+        watch.save_history_blob(contents="hello again", timestamp=1700000101, snapshot_id="hpjf-b")
+        watch.history_trim(newest_n_items=1)
+        assert os.path.isfile(os.path.join(datastore_path, uuid, 'history.txt'))
+
+        with open(outside_index) as f:
+            assert f.read() == outside_content, "The file outside the watch directory must be untouched"
+        assert os.listdir(outside_dir) == ['idx.txt'], "Nothing may be created outside the watch directory"
+    finally:
+        shutil.rmtree(outside_dir, ignore_errors=True)
+        delete_all_watches(client)
+
+
+def test_ghsa_hpjf_fmwg_9rwq_processor_that_is_not_installed_is_kept(client, live_server, measure_memory_usage, datastore_path):
+    """Only the shape of the name is checked: a watch of a plugin processor that is not installed
+    right now keeps its processor (and so its history-{processor}.txt), through a restore too."""
+    import json
+    import uuid as uuid_builder
+
+    datastore = live_server.app.config['DATASTORE']
+    watch_url = url_for('test_endpoint', _external=True)
+
+    watch = datastore.rehydrate_entity(str(uuid_builder.uuid4()), {'url': watch_url, 'processor': 'not_installed-processor2'})
+    assert watch.get('processor') == 'not_installed-processor2'
+    assert watch.history_index_filename == 'history-not_installed-processor2.txt'
+
+    # Nothing given at all stays the default
+    watch = datastore.rehydrate_entity(str(uuid_builder.uuid4()), {'url': watch_url})
+    assert watch.get('processor') == 'text_json_diff'
+
+    # The override is checked the same way
+    watch = datastore.rehydrate_entity(str(uuid_builder.uuid4()), {'url': watch_url}, processor_override='restock_diff')
+    assert watch.get('processor') == 'restock_diff'
+    watch = datastore.rehydrate_entity(str(uuid_builder.uuid4()), {'url': watch_url, 'processor': 'restock_diff'},
+                                       processor_override='../../x')
+    assert watch.get('processor') == 'text_json_diff'
+
+    for bad in ('../../x', '/etc/x', 'a/b', 'a\\b', '..', 'a.b', '', ' ', 'a\n', ['restock_diff'], {'a': 1}, 5):
+        watch = datastore.rehydrate_entity(str(uuid_builder.uuid4()), {'url': watch_url, 'processor': bad})
+        assert watch.get('processor') == 'text_json_diff', f"{bad!r} must not be kept"
+
+    uuid = str(uuid_builder.uuid4())
+    buf = io.BytesIO()
+    with ZipFile(buf, 'w', ZIP_DEFLATED) as zf:
+        zf.writestr(f"{uuid}/watch.json", json.dumps({'url': watch_url, 'processor': 'not_installed_processor', 'paused': True}))
+        zf.writestr(f"{uuid}/history-not_installed_processor.txt", "1700000000,snap.txt\n")
+        zf.writestr(f"{uuid}/snap.txt", "snapshot")
+    try:
+        _restore_zip_and_wait(client, datastore, buf.getvalue(), uuid)
+        watch = datastore.data['watching'][uuid]
+        assert watch.get('processor') == 'not_installed_processor'
+        assert list(watch.history.keys()) == ['1700000000']
+    finally:
+        delete_all_watches(client)
