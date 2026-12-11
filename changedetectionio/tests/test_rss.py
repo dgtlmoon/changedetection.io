@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import email.utils
 import os
+import xml.etree.ElementTree as ET
 import time
 import pytest
 from flask import url_for
@@ -410,3 +411,47 @@ def test_rss_pubdate_is_utc_regardless_of_local_timezone(tz_name):
     assert email.utils.parsedate_to_datetime(pub_date).timestamp() == timestamp, \
         f"With TZ={tz_name} the feed said {pub_date}, expected the instant {timestamp}"
 
+
+
+@pytest.mark.parametrize("rss_content_format", ["text", "html", "htmlcolor"])
+def test_ghsa_5j55_mrw9_6cw2_rss_item_body_is_escaped(client, live_server, measure_memory_usage, datastore_path, rss_content_format):
+    """The item's <description> is HTML to a feed reader in every 'RSS Content format', the 'text' one included
+    (it is wrapped in <pre>). The watch's title and the page's own text went into it as they were, so
+    <img onerror=...> in either was live markup for every subscriber of the feed."""
+    payload = '<img src=x onerror=alert(document.domain)>'
+    escaped_payload = '&lt;img src=x onerror=alert(document.domain)&gt;'
+    page = "<html><body><p>some text</p><p>{}</p></body></html>"
+
+    datastore = client.application.config.get('DATASTORE')
+    datastore.data['settings']['application']['rss_content_format'] = rss_content_format
+    rss_token = extract_rss_token_from_UI(client)
+
+    with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as f:
+        f.write(page.format("first version"))
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'title': f'label {payload}'})
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    # The page shows the markup as text, so it is in the snapshot as "<img ...>"
+    with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as f:
+        f.write(page.format(f"page {escaped_payload}"))
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+    assert len(datastore.data['watching'][uuid].history) == 2
+
+    tag_uuid = datastore.add_tag('rss-escape-test')
+    datastore.data['watching'][uuid]['tags'] = [tag_uuid]
+
+    for feed in (url_for("rss.feed", token=rss_token),
+                 url_for("rss.rss_single_watch", uuid=uuid, token=rss_token),
+                 url_for("rss.rss_tag_feed", tag_uuid=tag_uuid, token=rss_token)):
+        res = client.get(feed)
+        assert res.status_code == 200, feed
+        description = ET.fromstring(res.data).find('.//item/description').text
+        assert 'label ' in description and 'page ' in description, f"Label and changed text should be in {feed}"
+        assert '<img' not in description, f"Raw markup from the title or the page in {feed}: {description}"
+        assert f'label {escaped_payload}' in description
+        assert f'page {escaped_payload}' in description
+
+    datastore.data['settings']['application']['rss_content_format'] = 'text'
+    delete_all_watches(client)
