@@ -557,6 +557,10 @@ msgid "API Key was regenerated."
 msgstr "تمت إعادة إنشاء مفتاح API."
 
 #: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "تم تسجيل الخروج من كل الجلسات."
+
+#: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
 msgstr "تم إيقاف الجدولة التلقائية مؤقتًا، لن تُضاف عمليات الفحص إلى قائمة الانتظار."
 
@@ -1201,6 +1205,7 @@ msgid "Connected"
 msgstr "متصل"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "فشل"
@@ -1724,6 +1729,22 @@ msgid "Queued"
 msgstr "في الانتظار"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr "الإشعار الذي تعذّر إرساله تُعاد محاولته <strong>%(times)s</strong> مرات (بعد %(delays)s)، ثم يُدرج هنا."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "الإشعار الذي تعذّر إرساله لا تُعاد محاولته، ويُدرج هنا مباشرة."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "يُحتفظ به لمدة <strong>%(days)s</strong> يومًا، لإعادة إرساله أو تعديله أو حذفه."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr "إرسال الإشعارات"
 
@@ -1887,6 +1908,10 @@ msgid "Attempt %(number)s"
 msgstr "المحاولة %(number)s"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "لا شيء في قائمة الإشعارات الفاشلة."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr "لا توجد إشعارات تطابق هذه المرشّحات."
 
@@ -1935,8 +1960,9 @@ msgid "Edit and send again"
 msgstr "عدّل وأعد الإرسال"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
-msgstr "هذه المراقبة فقط"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "كل إشعارات المراقبة UUID %(uuid)s"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Attempts"
@@ -2088,6 +2114,35 @@ msgstr "الحماية بكلمة المرور مفعّلة."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "مسح سجل اللقطات"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "كل متصفح مسجّل الدخول سيحتاج إلى تسجيل الدخول مجددًا بكلمة المرور، وهذا المتصفح أيضًا. كلمة المرور تبقى كما هي."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "متصفح غير معروف"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "هذا المتصفح"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "سُجّل الدخول %(since)s، آخر ظهور %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "تسجيل الخروج من كل الجلسات؟"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "تسجيل خروج الكل"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "تسجيل الخروج من كل الجلسات"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"

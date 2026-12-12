@@ -548,6 +548,10 @@ msgid "API Key was regenerated."
 msgstr "API Key 已重新生成。"
 
 #: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "所有会话已退出。"
+
+#: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
 msgstr "自动调度已暂停 - 检查任务不会入队。"
 
@@ -1154,6 +1158,7 @@ msgid "Connected"
 msgstr "已连接"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "失败"
@@ -1651,6 +1656,22 @@ msgid "Queued"
 msgstr "队列中"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr "无法发送的通知会重试 <strong>%(times)s</strong> 次（分别在 %(delays)s 之后），之后列在这里。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "无法发送的通知不会重试，会立即列在这里。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "保留 <strong>%(days)s</strong> 天，可重新发送、编辑或删除。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr "通知发送"
 
@@ -1814,6 +1835,10 @@ msgid "Attempt %(number)s"
 msgstr "第 %(number)s 次尝试"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "失败队列中没有内容。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr "没有符合这些筛选条件的通知。"
 
@@ -1862,8 +1887,9 @@ msgid "Edit and send again"
 msgstr "编辑并重新发送"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
-msgstr "仅此监控项"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "监控项 UUID %(uuid)s 的所有通知"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Attempts"
@@ -2013,6 +2039,35 @@ msgstr "密码已锁定。"
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "清除快照历史"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "所有已登录的浏览器（包括当前浏览器）都需要用密码重新登录。密码保持不变。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "未知浏览器"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "当前浏览器"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "登录于 %(since)s，最近活动 %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "退出所有会话？"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "全部退出"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "退出所有会话"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"

@@ -183,6 +183,12 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             selected['watch_label'] = selected_watch.label if selected_watch else None
 
         filter_watch = watches.get(filters['watch']) if filters['watch'] else None
+        # The "Failed" tab is this list with only what failed, and above it how a notification gets there
+        failed_view = filters['state'] == ['failed']
+        retry_policy = handler.retry_policy() if handler and failed_view else None
+        if retry_policy:
+            from changedetectionio.flask_app import _jinja2_filter_format_duration
+            retry_policy['delays_label'] = ', '.join(_jinja2_filter_format_duration(seconds) for seconds in retry_policy['delays'])
         output = render_template('notification-queue.html',
                                  extra_title=f" - {gettext('Notifications')}",
                                  section_title=gettext('Notifications: Activity / Queue'),
@@ -205,6 +211,8 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
                                  settings_application=datastore.data['settings']['application'],
                                  rendered=rendered,
                                  paused=paused,
+                                 failed_view=failed_view,
+                                 retry_policy=retry_policy,
                                  can_pause=bool(handler and handler.can_pause),
                                  updated_at=datetime.datetime.now().strftime('%H:%M:%S'),
                                  list_message=handler.list_message() if handler else None)
@@ -232,7 +240,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         if not handler or not handler.get_item(item_id):
             flash(gettext("That notification is not there any more."), 'error')
             return redirect(url_for('settings.notifications.queue'))
-        return redirect(url_for('settings.notifications.queue', id=item_id))
+        return redirect(url_for('settings.notifications.queue', id=item_id, _anchor=f'nq-item-{item_id}'))
 
     @notifications_blueprint.route("/queue/pause", methods=['POST'])
     @login_optionally_required
@@ -270,7 +278,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
                 flash(gettext("Notification changed."))
         else:
             flash(gettext("That notification cannot be changed: it is being sent, or was sent already."), 'error')
-        return redirect(url_for('settings.notifications.queue', id=item_id))
+        return redirect(url_for('settings.notifications.queue', id=item_id, _anchor=f'nq-item-{item_id}'))
 
     @notifications_blueprint.route("/queue/item/<string:item_id>/replay", methods=['POST'])
     @login_optionally_required

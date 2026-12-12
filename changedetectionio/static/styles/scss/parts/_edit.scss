@@ -129,6 +129,15 @@ hr.settings-divider {
     background: var(--color-background-table-thead);
     border-radius: var(--common-round-border);
   }
+  // The "Failed" tab: how a notification gets into the list
+  .nq-failed-info {
+    margin: 0 0 1em 0;
+    font-size: 0.85rem;
+    color: var(--color-text-input-description);
+    strong {
+      color: var(--color-text);
+    }
+  }
   .nq-muted,
   .notification-queue-index,
   .notification-queue-empty {
@@ -504,6 +513,8 @@ hr.settings-divider {
     align-items: center;
     border-bottom: 1px solid var(--color-border-table-cell);
     border-radius: 6px;
+    // A link to a notification ends in #nq-item-<id>: the row comes into view with some of the list above it
+    scroll-margin-top: 25vh;
     &:hover {
       background: var(--color-background-table-thead);
     }
