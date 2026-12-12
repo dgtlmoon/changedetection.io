@@ -537,6 +537,10 @@ msgid "API Key was regenerated."
 msgstr "تمت إعادة إنشاء مفتاح API."
 
 #: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "تم تسجيل الخروج من كل الجلسات."
+
+#: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
 msgstr "تم إيقاف الجدولة التلقائية مؤقتًا، لن تُضاف عمليات الفحص إلى قائمة الانتظار."
 
@@ -2068,6 +2072,35 @@ msgstr "الحماية بكلمة المرور مفعّلة."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "مسح سجل اللقطات"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "كل متصفح مسجّل الدخول سيحتاج إلى تسجيل الدخول مجددًا بكلمة المرور، وهذا المتصفح أيضًا. كلمة المرور تبقى كما هي."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "متصفح غير معروف"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "هذا المتصفح"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "سُجّل الدخول %(since)s، آخر ظهور %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "تسجيل الخروج من كل الجلسات؟"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "تسجيل خروج الكل"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "تسجيل الخروج من كل الجلسات"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.3\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 18:40+0100\n"
+"POT-Creation-Date: 2026-12-12 11:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -521,6 +521,10 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/__init__.py
@@ -1981,6 +1985,35 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html

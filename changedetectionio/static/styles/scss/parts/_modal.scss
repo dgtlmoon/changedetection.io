@@ -99,6 +99,80 @@
     }
   }
 
+  // "Log out all sessions" (settings): the browsers that are logged in, one quiet card each
+  .login-sessions {
+    margin: 0.875rem 0 0 0;
+    padding: 0;
+    list-style: none;
+    max-height: 16.5rem;
+    overflow-y: auto;
+    border: 1px solid var(--color-border-table-cell);
+    border-radius: 12px;
+  }
+
+  .login-session {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.875rem;
+
+    & + & {
+      border-top: 1px solid var(--color-border-table-cell);
+    }
+
+    &.is-current {
+      background: color-mix(in srgb, var(--color-link) 6%, transparent);
+    }
+  }
+
+  .login-session-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: 9px;
+    color: var(--color-text-input-description);
+    background: color-mix(in srgb, currentColor 12%, transparent);
+
+    svg {
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+  }
+
+  .login-session-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+  }
+
+  .login-session-device {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .login-session-when {
+    font-size: 0.78rem;
+    color: var(--color-text-input-description);
+  }
+
+  .login-session-pill {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    vertical-align: 0.08em;
+    color: var(--color-link);
+    background: color-mix(in srgb, var(--color-link) 14%, transparent);
+  }
+
   .modal-footer {
     display: flex;
     justify-content: flex-end;
