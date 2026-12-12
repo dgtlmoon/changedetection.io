@@ -81,15 +81,13 @@ class import_url_list(Importer):
         if (len(urls) > 5000):
             flash(gettext("Importing 5,000 of the first URLs from your list, the rest can be imported again."))
 
-        for idx, url in enumerate(urls):
-            url = url.strip()
-            if not len(url):
+        for idx, line in enumerate(urls):
+            line = line.strip()
+            if not line:
                 continue
 
-            tags = ""
-
             # 'tags' should be a csv list after the URL
-            url, tags = split_url_and_tags(url)
+            url, tags = split_url_and_tags(line)
 
             # Flask wtform validators wont work with basic auth, use validators package
             # Up to 5000 per batch so we dont flood the server
@@ -112,10 +110,8 @@ class import_url_list(Importer):
                     good += 1
                     continue
 
-            # Worked past the 'continue' above, append it to the bad list
-            if self.remaining_data is None:
-                self.remaining_data = []
-            self.remaining_data.append(url)
+            # Keep the tags so correcting the URL does not change what gets imported.
+            self.remaining_data.append(line)
 
         flash(gettext("{count} Imported from list in {duration}s, {skipped_count} Skipped.").format(count=good, duration=f"{time.time() - now:.2f}", skipped_count=len(self.remaining_data)))
 
