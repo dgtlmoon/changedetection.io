@@ -173,7 +173,7 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert failed['id'].encode() in res.data
     assert b'<li class="tab active"><a href="/settings/notifications/queue?state=failed" id="nq-failed-tab">Failed (1)</a>' in res.data
     assert b'tried again <strong>2</strong> times (after 0 seconds, 1 hour)' in res.data
-    assert b'kept for <strong>15</strong> days' in res.data
+    assert b'kept for <strong>31</strong> days' in res.data
     assert b'id="nq-failed-tab">Failed (1)</a>' in client.get(url_for('settings.notifications.apprise')).data
     res = client.get(url_for('settings.notifications.queue'))
     assert b'id="nq-failed-info"' not in res.data and b'<li class="tab"><a href="/settings/notifications/queue?state=failed"' in res.data
