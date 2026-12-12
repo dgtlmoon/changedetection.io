@@ -4,10 +4,12 @@
 {#- Notification activity: every notification that is waiting, failed or was delivered, newest first, in one list.
     The list on the left, the selected notification on the right. Everything is in the address (filters, page,
     ?id= of the selected one), so it works without JavaScript; notification-queue.js opens the filters as a
-    dialog, closes the row menus and copies an ID. See notification_delivery/ #}
+    dialog, closes the row menus and copies an ID. A link to a notification also ends in #nq-item-<id>, the
+    id of its row, so that the browser brings the row into view in the list. See notification_delivery/ #}
 {%- macro nq_url() -%}
     {{- url_for('settings.notifications.queue', state=kwargs.get('state', filters.state), type=kwargs.get('type', filters.type),
-                watch=kwargs.get('watch', filters.watch), page=kwargs.get('page'), id=kwargs.get('id'), per_page=kwargs.get('per_page')) -}}
+                watch=kwargs.get('watch', filters.watch), page=kwargs.get('page'), id=kwargs.get('id'), per_page=kwargs.get('per_page'), edit=kwargs.get('edit'),
+                _anchor=('nq-item-' ~ kwargs.get('id')) if kwargs.get('id') else None) -}}
 {%- endmacro -%}
 {#- A long text is cut off (faded out) at 200px by notification-queue.js, which then shows this to open it up.
     Without JavaScript the text is in the page whole and this stays hidden. #}
@@ -181,7 +183,7 @@
                     <h4 class="nq-day">{{ day.label }}</h4>
                     <ul class="nq-rows">
                         {%- for item in day['items'] %}
-                        <li class="nq-row{{ ' selected' if selected and selected.id == item.id }}" data-id="{{ item.id }}" data-state="{{ item.state }}">
+                        <li class="nq-row{{ ' selected' if selected and selected.id == item.id }}" id="nq-item-{{ item.id }}" data-id="{{ item.id }}" data-state="{{ item.state }}">
                             <a class="nq-row-link" href="{{ nq_url(page=page_number, id=item.id) }}">
                                 <span class="nq-row-state">{{ state_pill(item.state, item) }}</span>
                                 <span class="nq-row-service"><span class="notification-queue-type">{{ item.type }}</span> <span class="notification-queue-index">#{{ item.index }}</span></span>
@@ -194,7 +196,7 @@
                                     <li><a href="{{ nq_url(page=page_number, id=item.id) }}"><i data-feather="file-text"></i>{{ _('View logs') }}</a></li>
                                     <li><button type="button" data-nq-copy="{{ item.id }}" data-copied="{{ _('Copied') }}"><i data-feather="copy"></i><span>{{ _('Copy ID') }}</span></button></li>
                                     {%- if item.state == 'failed' or (item.state == 'queued' and not item.sending) %}
-                                    <li><a href="{{ nq_url(page=page_number, id=item.id) }}&amp;edit=1" class="nq-edit-link"><i data-feather="edit-3"></i>{{ _('Edit') }}</a></li>
+                                    <li><a href="{{ nq_url(page=page_number, id=item.id, edit=1) }}" class="nq-edit-link"><i data-feather="edit-3"></i>{{ _('Edit') }}</a></li>
                                     {%- endif %}
                                     {%- if not item.sending %}
                                     <li>
@@ -286,7 +288,7 @@
                             <button type="submit" class="pure-button pure-button-primary button-small" id="notification-retry"><i data-feather="repeat"></i> {{ _('Send again') if selected.state == 'failed' else _('Replay') }}</button>
                         </form>
                         {%- if selected.state == 'failed' %}
-                        <a class="pure-button button-small" id="notification-edit" href="{{ nq_url(page=page_number, id=selected.id) }}&amp;edit=1"><i data-feather="edit-3"></i> {{ _('Edit and send again') }}</a>
+                        <a class="pure-button button-small" id="notification-edit" href="{{ nq_url(page=page_number, id=selected.id, edit=1) }}"><i data-feather="edit-3"></i> {{ _('Edit and send again') }}</a>
                         <form method="POST" action="{{ url_for('settings.notifications.queue_item_delete', item_id=selected.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="pure-button button-error button-small" id="notification-delete">{{ _('Delete') }}</button>
@@ -296,7 +298,7 @@
                     {%- endif %}
                     {%- if can_edit_selected and selected.state == 'queued' %}
                     <div class="notification-queue-item-actions">
-                        <a class="pure-button button-small" id="notification-edit" href="{{ nq_url(page=page_number, id=selected.id) }}&amp;edit=1"><i data-feather="edit-3"></i> {{ _('Edit') }}</a>
+                        <a class="pure-button button-small" id="notification-edit" href="{{ nq_url(page=page_number, id=selected.id, edit=1) }}"><i data-feather="edit-3"></i> {{ _('Edit') }}</a>
                     </div>
                     {%- endif %}
                     <dl class="nq-summary">

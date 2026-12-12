@@ -504,6 +504,8 @@ hr.settings-divider {
     align-items: center;
     border-bottom: 1px solid var(--color-border-table-cell);
     border-radius: 6px;
+    // A link to a notification ends in #nq-item-<id>: the row comes into view with some of the list above it
+    scroll-margin-top: 25vh;
     &:hover {
       background: var(--color-background-table-thead);
     }

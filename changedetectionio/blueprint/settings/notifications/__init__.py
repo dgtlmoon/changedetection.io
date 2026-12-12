@@ -232,7 +232,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
         if not handler or not handler.get_item(item_id):
             flash(gettext("That notification is not there any more."), 'error')
             return redirect(url_for('settings.notifications.queue'))
-        return redirect(url_for('settings.notifications.queue', id=item_id))
+        return redirect(url_for('settings.notifications.queue', id=item_id, _anchor=f'nq-item-{item_id}'))
 
     @notifications_blueprint.route("/queue/pause", methods=['POST'])
     @login_optionally_required
@@ -270,7 +270,7 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
                 flash(gettext("Notification changed."))
         else:
             flash(gettext("That notification cannot be changed: it is being sent, or was sent already."), 'error')
-        return redirect(url_for('settings.notifications.queue', id=item_id))
+        return redirect(url_for('settings.notifications.queue', id=item_id, _anchor=f'nq-item-{item_id}'))
 
     @notifications_blueprint.route("/queue/item/<string:item_id>/replay", methods=['POST'])
     @login_optionally_required

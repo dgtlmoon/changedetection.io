@@ -156,12 +156,17 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert res.status_code == 200 and failed['id'].encode() in res.data
     assert b'Still refused' in res.data
     assert b'hunter2secret' not in res.data, "Where it goes is only shown masked"
+    # Its row in the list is what the links to it end in, so the browser brings it into view
+    anchor = f"nq-item-{failed['id']}"
+    assert f'id="{anchor}"'.encode() in res.data
+    assert f"id={failed['id']}#{anchor}".encode() in res.data
     assert b'id="notification-failed-count"' not in res.data, "Seen now"
     assert handler.failed_count() == 0 and len(handler.list_failed()) == 1, "Still in the list"
     assert b'id="notification-failed-count"' not in client.get(url_for('watchlist.index')).data
     # The addresses the lists had
     assert client.get(url_for('settings.notifications.queue_failed')).status_code == 302
     assert client.get(url_for('settings.notifications.queue_item', item_id=failed['id']), follow_redirects=True).status_code == 200
+    assert client.get(url_for('settings.notifications.queue_item', item_id=failed['id'])).headers['Location'].endswith(f"#{anchor}")
     # Filtered to nothing
     res = client.get(url_for('settings.notifications.queue', state='sent'))
     assert b'id="notification-queue-empty"' in res.data and failed['id'].encode() not in res.data
