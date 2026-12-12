@@ -1,4 +1,4 @@
-"""A group can choose the fetch method (browser), the proxy and the recheck time for its watches.
+"""A group can choose the fetch method (browser), the proxy, the recheck time and the conditions for its watches.
 
 For each of them, the group says how its choice relates to the watch's own:
 
@@ -31,6 +31,8 @@ FETCH_BACKEND_GROUP_MODE_FIELD = 'fetch_backend_group_mode'
 PROXY_GROUP_MODE_FIELD = 'proxy_group_mode'
 # One mode for the interval and the time schedule together, a watch also has one switch for both
 RECHECK_TIME_GROUP_MODE_FIELD = 'time_between_check_group_mode'
+# A group's ruleset, with the group's conditions_match_logic, instead of the watch's own
+CONDITIONS_GROUP_MODE_FIELD = 'conditions_group_mode'
 
 
 class GroupChoice(NamedTuple):
@@ -61,7 +63,9 @@ class SwitchedOnGroups(NamedTuple):
 
 def _switched_on_groups(datastore, mode_field, has_value, value_of) -> Optional[SwitchedOnGroups]:
     """The groups that are switched on for this setting and have something to give, None when there are none."""
-    all_groups = datastore.data['settings']['application'].get('tags') or {}
+    # .get() rather than [] all the way down: the conditions preview runs against a datastore with no settings
+    application = ((getattr(datastore, 'data', datastore) or {}).get('settings') or {}).get('application') or {}
+    all_groups = application.get('tags') or {}
     choices = {}
     for uuid, group in all_groups.items():
         mode = group.get(mode_field)
@@ -174,6 +178,47 @@ def recheck_time_group_choice(watch, candidates: Optional[SwitchedOnGroups]) -> 
     return choice
 
 
+def is_conditions_set(group) -> bool:
+    """A ruleset with at least one rule that has an operator, a field and a value, the same test the rule engine
+    uses, so a group that only has empty rows is not switched on."""
+    from changedetectionio.conditions import filter_complete_rules
+    return bool(filter_complete_rules(group.get('conditions') or []))
+
+
+def group_conditions_value(group):
+    """What the group decides, for comparing two groups: the complete rules and the match logic."""
+    import json
+    from changedetectionio.conditions import filter_complete_rules
+    return json.dumps(filter_complete_rules(group.get('conditions') or []), sort_keys=True), group.get('conditions_match_logic')
+
+
+def conditions_group_choice(watch, datastore) -> Optional[GroupChoice]:
+    """The group that decides this watch's conditions, None when they stay the watch's own.
+
+    .value is the group's ruleset and .group has the conditions_match_logic that goes with it."""
+    candidates = _switched_on_groups(datastore, CONDITIONS_GROUP_MODE_FIELD,
+                                     has_value=is_conditions_set,
+                                     value_of=lambda group: group.get('conditions'))
+    if not candidates:
+        return None
+    choice = _first_choice(watch, candidates)
+    if choice and not choice.replaces_watch and is_conditions_set(watch):
+        return None
+    return choice
+
+
+def effective_conditions(watch, datastore):
+    """The (rules, match logic) the rule engine should run for this watch: the group's when one decides them,
+    else the watch's own. ([], None) when there are none."""
+    from changedetectionio.conditions import filter_complete_rules
+    if not watch:
+        return [], None
+    choice = conditions_group_choice(watch, datastore)
+    if choice:
+        return filter_complete_rules(choice.value or []), (choice.group.get('conditions_match_logic') or 'ALL')
+    return filter_complete_rules(watch.get('conditions') or []), watch.get('conditions_match_logic')
+
+
 def _changed_by(choice: GroupChoice):
     return {
         'label': choice.group.get('title'),
@@ -197,7 +242,8 @@ def fetch_route_alter(watch, datastore, route):
 
 
 class WatchConfigConflict(Exception):
-    """Several groups of a watch decide the same setting (fetch method, proxy or recheck time) differently."""
+    """Several groups of a watch decide the same setting (fetch method, proxy, recheck time or conditions)
+    differently."""
 
     def __init__(self, setting, groups, watch=None):
         self.setting = setting
@@ -248,6 +294,9 @@ def _conflict_for_watch(watch, groups, proxy_list) -> Optional[WatchConfigConfli
         ('recheck time', RECHECK_TIME_GROUP_MODE_FIELD,
          is_recheck_time_set, _recheck_time_value,
          not watch.get('time_between_check_use_default')),
+        ('conditions', CONDITIONS_GROUP_MODE_FIELD,
+         is_conditions_set, group_conditions_value,
+         is_conditions_set(watch)),
     )
     for setting, mode_field, has_value, value_of, watch_has_its_own in settings:
         replacing = [g for g in applies if g.get(mode_field) == GROUP_SETTING_MODE_REPLACE and has_value(g)]
@@ -260,8 +309,8 @@ def _conflict_for_watch(watch, groups, proxy_list) -> Optional[WatchConfigConfli
 
 
 def watch_check_conflict_proxy_request_timecheck(watch_uuid, datastore=None):
-    """Raises WatchConfigConflict when this watch is in several groups that decide its fetch method, proxy or
-    recheck time differently. Nothing happens for a watch that is in one group or none."""
+    """Raises WatchConfigConflict when this watch is in several groups that decide its fetch method, proxy,
+    recheck time or conditions differently. Nothing happens for a watch that is in one group or none."""
     if datastore is None:
         from changedetectionio import flask_app
         datastore = flask_app.datastore
@@ -283,7 +332,8 @@ def check_group_change_for_conflicts(datastore, group_uuid, changes):
     groups = dict(datastore.data['settings']['application'].get('tags') or {})
     candidate = {**(groups.get(group_uuid) or {}), **(changes or {})}
     if not any(candidate.get(field) in (GROUP_SETTING_MODE_FALLBACK, GROUP_SETTING_MODE_REPLACE)
-               for field in (FETCH_BACKEND_GROUP_MODE_FIELD, PROXY_GROUP_MODE_FIELD, RECHECK_TIME_GROUP_MODE_FIELD)):
+               for field in (FETCH_BACKEND_GROUP_MODE_FIELD, PROXY_GROUP_MODE_FIELD, RECHECK_TIME_GROUP_MODE_FIELD,
+                             CONDITIONS_GROUP_MODE_FIELD)):
         return
     groups[group_uuid or '(new group)'] = candidate
     if len(groups) < 2:

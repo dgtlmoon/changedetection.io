@@ -39,6 +39,12 @@ $(document).ready(function () {
         $(".verifyRuleRow").on("click", function(e) {
             e.preventDefault();
             
+            // The group page has no snapshot of its own to try a rule against, see tags/templates/edit-tag.html
+            if (typeof verify_condition_rule_url === 'undefined' || !verify_condition_rule_url) {
+                alert("Verifying a rule needs a watch and its last snapshot - open one of this group's watches to try it there.");
+                return;
+            }
+
             let row = $(this).closest(".fieldlist-row");
             let field = row.find("select[name$='field']").val();
             let operator = row.find("select[name$='operator']").val();

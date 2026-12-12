@@ -40,6 +40,14 @@ GROUP_SETTING_MODE_CHOICES = [
     (GROUP_SETTING_MODE_REPLACE, _l("Instead of the watch's choice")),
 ]
 
+# The same three answers for the conditions, worded for rules rather than for a setting a watch has one of. The
+# stored values are the same, only the text differs.
+CONDITIONS_GROUP_MODE_CHOICES = [
+    (GROUP_SETTING_MODE_OFF, _l("Don't use this group's conditions")),
+    (GROUP_SETTING_MODE_FALLBACK, _l("Only when a watch has none of its own")),
+    (GROUP_SETTING_MODE_REPLACE, _l("Instead of a watch's own conditions")),
+]
+
 
 class group_restock_settings_form(restock_settings_form):
     overrides_watch = BooleanField(_l('Activate for individual watches in this tag/group?'), default=False)
@@ -113,6 +121,12 @@ class group_restock_settings_form(restock_settings_form):
     time_between_check_group_mode = SelectField(
         _l("Use this group's recheck time"),
         choices=GROUP_SETTING_MODE_CHOICES,
+        default=GROUP_SETTING_MODE_OFF,
+    )
+    # Covers conditions and conditions_match_logic together, the rules themselves are the watch's own fields
+    conditions_group_mode = SelectField(
+        _l("Use this group's conditions"),
+        choices=CONDITIONS_GROUP_MODE_CHOICES,
         default=GROUP_SETTING_MODE_OFF,
     )
 
