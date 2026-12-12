@@ -341,6 +341,50 @@ def test_interrupted_send_and_hard_fail(client, live_server, measure_memory_usag
     assert handler.list_queued() == []
     assert len(handler.list_failed()) == 2
 
+    # What it needs is usually changed with a restart: it is tried once more when the application starts. The
+    # one that ran out of attempts stays failed.
+    blocked_id = FILENAME_RE.match(item['spool_file']).group('id')
+    refused = NotificationHardFail('Not allowed', user_message='That address is not allowed')
+
+    def start_again():
+        """The application starts: (the handler, what it put on the queue for another try or None)"""
+        started = notification_mechanism_create(handler)
+        return started, (None if started.notification_q.empty() else started.notification_q.get())
+
+    started, again = start_again()
+    assert FILENAME_RE.match(again['spool_file']).group('id') == blocked_id
+    assert FILENAME_RE.match(again['spool_file']).group('attempts') == '1', "Its attempts are kept"
+    assert started.notification_q.empty(), "Only the hard failed one"
+    assert [i['id'] for i in started.list_queued()] == [blocked_id] and len(started.list_failed()) == 1
+    assert started.failed_count() == 1
+
+    # Still refused: failed again, and tried at 3 starts in all (NOTIFICATION_HARD_FAIL_START_RETRIES)
+    for start in (1, 2, 3):
+        started.load(again)
+        started.failed(again, refused)
+        assert len(started.list_failed()) == 2 and started.list_queued() == []
+        assert len(started.get_item(blocked_id)['attempts_log']) == start + 1
+        started, again = start_again()
+        assert (again is not None) == (start < 3), f"Start {start + 1}"
+    # Given up on: a failed one like the other, there for a Replay by hand
+    assert len(started.list_failed()) == 2 and started.list_queued() == []
+    assert start_again()[1] is None
+    assert started.replay(blocked_id)
+    again = started.notification_q.get()
+    started.load(again)
+    started.sent(again)
+    assert len(started.list_failed()) == 1 and [i['id'] for i in started.list_sent()] == [blocked_id]
+
+    # One that goes out at its first start after is simply sent, and NOTIFICATION_HARD_FAIL_START_RETRIES=0 is never
+    handler.put(_n_object(None, ['json://blocked.example/']))
+    item = handler.notification_q.get()
+    handler.load(item)
+    handler.failed(item, refused)
+    monkeypatch.setenv('NOTIFICATION_HARD_FAIL_START_RETRIES', '0')
+    assert start_again()[1] is None
+    monkeypatch.delenv('NOTIFICATION_HARD_FAIL_START_RETRIES')
+    assert start_again()[1] is None, "Given up on at that start, for good"
+
     # One line per attempt, with the time and its UTC offset, and of the URL only the service and the host
     with open(os.path.join(handler.base_path, 'notifications.log')) as f:
         log = f.read()
