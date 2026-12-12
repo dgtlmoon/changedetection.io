@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.3\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-12 14:08+0100\n"
+"POT-Creation-Date: 2026-12-12 14:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -23,6 +23,24 @@ msgstr ""
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Add watch"
+msgstr ""
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr ""
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr ""
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr ""
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
 msgstr ""
 
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py

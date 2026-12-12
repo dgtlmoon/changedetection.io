@@ -1,11 +1,12 @@
 import os
 
-from flask import Blueprint, render_template, request, jsonify, make_response, flash, redirect, url_for
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
 from flask_babel import gettext
 from loguru import logger
 
 from changedetectionio import forms, strtobool
 from changedetectionio.auth_decorator import login_optionally_required
+from changedetectionio.blueprint import plaintext_response
 from . import browser_config
 from changedetectionio.store import ChangeDetectionStore
 from changedetectionio.validate_url import is_fetch_url_allowed
@@ -83,6 +84,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         # backslash/parser-differential rejection of GHSA-rph4-96w6-q594 (GHSA-56fq-63vj-9992).
         # Note this fetch never reaches difference_detection_processor.call_browser(), so it gets
         # no gating from there - it has to validate for itself.
+        # Why there is no preview is answered as text and nothing else (GHSA-pggv-vxjf-c8rh): it can hold the URL
+        # that was asked for, or what a browser answered
         url = (request.form.get('url') or '').strip()
         if not url.lower().startswith('http'):
             url='https://' + url
@@ -90,7 +93,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         ok, reason = is_fetch_url_allowed(url)
         if not ok:
             logger.warning(f"Add-watch snapshot: refused '{url}' - {reason}")
-            return make_response(reason, 400)
+            return plaintext_response(reason, 400)
 
         # Which browser to preview with. The page posts the one picked in its browser list;
         # with nothing asked for we fall back to whatever it would have preselected.
@@ -100,8 +103,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         fetcher_name = (request.form.get('fetch_backend') or '').strip() or browser_config.default_visual_browser(datastore)
         if not fetcher_name or not browser_config.is_visual_capable(fetcher_name, datastore):
             logger.warning(f"Add-watch snapshot: refused browser '{fetcher_name}' for '{url}'")
-            return make_response('No interactive browser available that can render a live preview '
-                                 '(needs screenshots + element data)', 400)
+            return plaintext_response(gettext('No interactive browser available that can render a live preview '
+                                               '(needs screenshots + element data)'), 400)
 
         # acquire_browser_for_fetcher() looks the name up as a fetcher class, so 'system'
         # has to be collapsed to the real backend first or a fetcher that launches its own
@@ -137,12 +140,12 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         except Exception as e:
             logger.error(f"Add-watch snapshot fetch failed for {url}: {e}")
             if 'ECONNREFUSED' in str(e):
-                return make_response('Unable to start the Playwright Browser session, is sockpuppetbrowser running? '
-                                     'The live preview needs a fetcher that supports Javascript and screenshots.', 502)
-            return make_response(str(e).splitlines()[0] if str(e) else 'Could not fetch the page', 502)
+                return plaintext_response(gettext('Unable to start the Playwright Browser session, is sockpuppetbrowser running? '
+                                                   'The live preview needs a fetcher that supports Javascript and screenshots.'), 502)
+            return plaintext_response(str(e).splitlines()[0] if str(e) else gettext('Could not fetch the page'), 502)
 
         if not screenshot:
-            return make_response('Could not capture a screenshot for that URL', 502)
+            return plaintext_response(gettext('Could not capture a screenshot for that URL'), 502)
 
         # Park the freshly-fetched data in final watch on-disk format so that, if the user
         # clicks Watch / Edit & Watch, we can promote it into a real watch with a single

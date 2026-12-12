@@ -26,6 +26,24 @@ msgstr "使用瀏覽器新增監測任務需要互動式瀏覽器（螢幕截圖
 msgid "Add watch"
 msgstr "新增監測任務"
 
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "沒有可用來呈現即時預覽的互動式瀏覽器（需要螢幕截圖 + 元素資料）"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr "無法啟動 Playwright 瀏覽器工作階段，sockpuppetbrowser 是否正在執行？即時預覽需要支援 Javascript 和螢幕截圖的擷取器。"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "無法取得該頁面"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "無法為該 URL 擷取螢幕截圖"
+
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"

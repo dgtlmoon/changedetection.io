@@ -26,6 +26,24 @@ msgstr "브라우저로 모니터링을 추가하려면 대화형 브라우저(�
 msgid "Add watch"
 msgstr "모니터링 추가"
 
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "실시간 미리보기를 표시할 수 있는 대화형 브라우저가 없습니다 (스크린샷 + 요소 데이터 필요)"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr "Playwright 브라우저 세션을 시작할 수 없습니다. sockpuppetbrowser가 실행 중인가요? 실시간 미리보기에는 Javascript와 스크린샷을 지원하는 페처가 필요합니다."
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "페이지를 가져올 수 없습니다"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "해당 URL의 스크린샷을 캡처할 수 없습니다"
+
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"
