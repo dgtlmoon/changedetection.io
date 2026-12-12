@@ -18,6 +18,8 @@
             {#- Everything that is waiting, failed or was delivered (notification-queue.html) #}
             {%- set queued_n = notification_queued_count() %}
             <li class="tab"><a href="{{ url_for('settings.notifications.queue') }}" id="nq-activity-tab">{{ _('Activity') }}{% if queued_n %} ({{ queued_n|format_int_locale }}){% endif %}{% if notification_failed_count %} <span class="tab-count tab-count--failed">{{ notification_failed_count|format_int_locale }}</span>{% endif %}</a></li>
+            {#- The same list, only what failed #}
+            <li class="tab"><a href="{{ url_for('settings.notifications.queue', state='failed') }}" id="nq-failed-tab">{{ _('Failed') }} ({{ notification_failed_total()|format_int_locale }})</a></li>
         </ul>
     </div>
     <div class="box-wrap inner">

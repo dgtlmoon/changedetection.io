@@ -847,6 +847,12 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
     def queued_count(self):
         return len(self._names(QUEUE_DIR))
 
+    def failed_total(self):
+        return len(self._names(FAIL_DIR))
+
+    def retry_policy(self):
+        return {'delays': retry_delays(), 'keep_days': failed_keep_days()}
+
     def failed_count(self):
         return self._failed_count
 

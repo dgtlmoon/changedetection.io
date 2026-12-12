@@ -1201,6 +1201,7 @@ msgid "Connected"
 msgstr "Connecté"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "Échec"
@@ -1758,6 +1759,24 @@ msgid "Queued"
 msgstr "En file d'attente"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr ""
+"Une notification qui n'a pas pu être envoyée est retentée <strong>%(times)s</strong> fois (après %(delays)s), puis "
+"elle est listée ici."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "Une notification qui n'a pas pu être envoyée n'est pas retentée, elle est listée ici immédiatement."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "Elle est conservée <strong>%(days)s</strong> jours, pour être renvoyée, modifiée ou supprimée."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr "Envoi des notifications"
 
@@ -1923,6 +1942,10 @@ msgid "Attempt %(number)s"
 msgstr "Tentative %(number)s"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "Rien dans la file des échecs."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr "Aucune notification ne correspond à ces filtres."
 
@@ -1971,8 +1994,9 @@ msgid "Edit and send again"
 msgstr "Modifier et renvoyer"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
-msgstr "ce moniteur uniquement"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "Toutes les notifications du moniteur UUID %(uuid)s"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Attempts"

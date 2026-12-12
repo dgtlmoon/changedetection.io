@@ -156,12 +156,27 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert res.status_code == 200 and failed['id'].encode() in res.data
     assert b'Still refused' in res.data
     assert b'hunter2secret' not in res.data, "Where it goes is only shown masked"
+    # Its row in the list is what the links to it end in, so the browser brings it into view
+    anchor = f"nq-item-{failed['id']}"
+    assert f'id="{anchor}"'.encode() in res.data
+    assert f"id={failed['id']}#{anchor}".encode() in res.data
     assert b'id="notification-failed-count"' not in res.data, "Seen now"
     assert handler.failed_count() == 0 and len(handler.list_failed()) == 1, "Still in the list"
     assert b'id="notification-failed-count"' not in client.get(url_for('watchlist.index')).data
     # The addresses the lists had
     assert client.get(url_for('settings.notifications.queue_failed')).status_code == 302
     assert client.get(url_for('settings.notifications.queue_item', item_id=failed['id']), follow_redirects=True).status_code == 200
+    assert client.get(url_for('settings.notifications.queue_item', item_id=failed['id'])).headers['Location'].endswith(f"#{anchor}")
+    assert b'id="nq-watch-all"' not in res.data, "It has no watch"
+    # The "Failed" tab: the same list with only what failed, how many, and how a notification gets there
+    res = client.get(url_for('settings.notifications.queue', state='failed'))
+    assert failed['id'].encode() in res.data
+    assert b'<li class="tab active"><a href="/settings/notifications/queue?state=failed" id="nq-failed-tab">Failed (1)</a>' in res.data
+    assert b'tried again <strong>2</strong> times (after 0 seconds, 1 hour)' in res.data
+    assert b'kept for <strong>31</strong> days' in res.data
+    assert b'id="nq-failed-tab">Failed (1)</a>' in client.get(url_for('settings.notifications.apprise')).data
+    res = client.get(url_for('settings.notifications.queue'))
+    assert b'id="nq-failed-info"' not in res.data and b'<li class="tab"><a href="/settings/notifications/queue?state=failed"' in res.data
     # Filtered to nothing
     res = client.get(url_for('settings.notifications.queue', state='sent'))
     assert b'id="notification-queue-empty"' in res.data and failed['id'].encode() not in res.data
@@ -197,6 +212,9 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     res = client.post(url_for('settings.notifications.queue_item_delete', item_id=handler.list_failed()[0]['id']), follow_redirects=True)
     assert b'Deleted.' in res.data
     assert handler.list_failed() == [] and handler.failed_count() == 0
+    res = client.get(url_for('settings.notifications.queue', state='failed'))
+    assert b'id="nq-failed-tab">Failed (0)</a>' in res.data and b'Nothing in the failed queue.' in res.data
+    assert b'is not tried again' in res.data, "No delays set: said so"
 
 
 def test_minimum_handler_is_the_plain_queue(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
@@ -496,6 +514,12 @@ def test_query_pages_filters_and_replay(client, live_server, measure_memory_usag
     for endpoint in ('settings.notifications.queue', 'settings.notifications.apprise'):
         tab = client.get(url_for(endpoint)).get_data(as_text=True).split('id="nq-activity-tab">')[1].split('</a>')[0]
         assert 'Activity (5)' in tab
+
+    # From a selected one to everything of its watch: the list with only the watch's UUID as its filter
+    of_watch = handler.query(NotificationQuery(watch_uuid=watch_uuid, states=('failed',))).items[0]
+    res = client.get(url_for('settings.notifications.queue', state='failed', id=of_watch['id']))
+    assert f'id="nq-watch-all" href="/settings/notifications/queue?watch={watch_uuid}">All notifications for watch UUID {watch_uuid}</a>'.encode() in res.data
+    assert client.get(url_for('settings.notifications.queue', watch=watch_uuid)).data.count(b'<li class="nq-row') == 6
 
     # The page: its own "Items per page", remembered, and the pager
     res = client.get(url_for('settings.notifications.queue', per_page=25))

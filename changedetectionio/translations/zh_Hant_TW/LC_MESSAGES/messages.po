@@ -1141,6 +1141,7 @@ msgid "Connected"
 msgstr "已連線"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "失敗"
@@ -1638,6 +1639,22 @@ msgid "Queued"
 msgstr "已排程"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr "無法傳送的通知會重試 <strong>%(times)s</strong> 次（分別在 %(delays)s 之後），之後列在這裡。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "無法傳送的通知不會重試，會立即列在這裡。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "保留 <strong>%(days)s</strong> 天，可重新傳送、編輯或刪除。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr "通知發送"
 
@@ -1801,6 +1818,10 @@ msgid "Attempt %(number)s"
 msgstr "第 %(number)s 次嘗試"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "失敗佇列中沒有內容。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr "沒有符合這些篩選條件的通知。"
 
@@ -1849,8 +1870,9 @@ msgid "Edit and send again"
 msgstr "編輯並重新發送"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
-msgstr "僅此監測任務"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "監測任務 UUID %(uuid)s 的所有通知"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Attempts"
