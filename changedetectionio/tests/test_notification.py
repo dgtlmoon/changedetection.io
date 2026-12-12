@@ -908,3 +908,60 @@ def test_page_title_and_llm_summary_escaped_in_html_notification_body(client, li
     assert text['title'] == f'Changed: {page_title}'
 
     client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
+
+
+def test_raw_diff_token_without_diff_token(client, live_server, measure_memory_usage, datastore_path):
+    """{{raw_diff}} must carry the diff on its own. It is documented as the token to use when the AI
+    Change Summary replaces {{diff}}, but it was only filled from {{diff}}, so a body that used it
+    alone rendered empty."""
+    set_original_response(datastore_path=datastore_path)
+    test_url = url_for('test_endpoint', _external=True)
+    notification_url = url_for('test_notification_endpoint', _external=True).replace('http', 'json') + "?status_code=204"
+
+    res = client.post(
+        url_for("ui.ui_views.form_quick_watch_add"),
+        data={"url": test_url, "tags": ''},
+        follow_redirects=True
+    )
+    assert b"Watch added" in res.data
+    wait_for_all_checks(client)
+
+    res = client.post(
+        url_for("ui.ui_edit.edit_page", uuid="first"),
+        data={
+            "url": test_url,
+            "fetch_backend": "html_requests",
+            "time_between_check_use_default": "y",
+            "notification_urls": notification_url,
+            "notification_title": "raw token",
+            "notification_body": "Raw:\n{{raw_diff}}",
+            "notification_format": "text",
+        },
+        follow_redirects=True
+    )
+    assert b"Updated watch." in res.data
+
+    # The settings the check reads come from the watch, so make sure they are on it before the change
+    res = client.get(url_for("ui.ui_edit.edit_page", uuid="first"))
+    assert notification_url.encode() in res.data
+    assert b"Raw:" in res.data
+    datastore = live_server.app.config['DATASTORE']
+    watch = list(datastore.data['watching'].values())[0]
+    assert notification_url in watch.get('notification_urls'), watch.get('notification_urls')
+
+    set_modified_response(datastore_path=datastore_path)
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+    assert wait_for_notification_endpoint_output(datastore_path=datastore_path), "no notification was sent"
+
+    with open(os.path.join(datastore_path, "notification.txt")) as f:
+        notification_submission = f.read()
+    os.unlink(os.path.join(datastore_path, "notification.txt"))
+
+    assert "Raw:" in notification_submission
+    assert "Which is across multiple lines" in notification_submission, \
+        f"{{{{raw_diff}}}} was empty: {notification_submission!r}"
+    assert "which has this one new line" in notification_submission, \
+        f"{{{{raw_diff}}}} did not include the new value: {notification_submission!r}"
+
+    client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)

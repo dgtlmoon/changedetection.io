@@ -412,6 +412,10 @@ def add_rendered_diff_to_notification_vars(notification_scan_text:str, prev_snap
     # on the FormattableDiff object, so {{ diff(lines=5) }} overrides on top of them
     diff_specs = {
         'diff': {'word_diff': word_diff},
+        # The raw diff is a token of its own: it must render even when {{ diff }} is not in the
+        # template, otherwise a body that uses it alone (the documented way to keep the diff when
+        # the AI Change Summary replaces {{ diff }}) gets an empty string.
+        'raw_diff': {'word_diff': word_diff},
         'diff_clean': {'word_diff': word_diff, 'include_change_type_prefix': False},
         'diff_added': {'word_diff': word_diff, 'include_removed': False},
         'diff_added_clean': {'word_diff': word_diff, 'include_removed': False, 'include_change_type_prefix': False},
@@ -432,7 +436,7 @@ def add_rendered_diff_to_notification_vars(notification_scan_text:str, prev_snap
     rendered_count = 0
     # Only create FormattableDiff/FormattableExtract objects for diff keys actually used in the notification text
     for key in NotificationContextData().keys():
-        if not key.startswith('diff'):
+        if not (key.startswith('diff') or key == 'raw_diff'):
             continue
         pattern = rf"(?<![A-Za-z0-9_]){re.escape(key)}(?![A-Za-z0-9_])"
         if not re.search(pattern, notification_scan_text, re.IGNORECASE):
