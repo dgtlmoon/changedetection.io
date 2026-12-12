@@ -115,7 +115,12 @@ def watch_changes(watch, from_ts, to_ts, mode='net_change', context=1, max_lines
     truncated = False
     if max_lines and len(lines) > max_lines:
         hidden = len(lines) - max_lines
-        lines = lines[:max_lines] + [f"... {hidden} more lines, see /api/v1/watch/{watch.get('uuid')}/difference/{baseline}/{in_range[-1]}"]
+        if mode == 'each':
+            # The baseline-to-final diff cannot recover intermediate changes.
+            hint = 'raise max_lines_per_watch or use a narrower date range'
+        else:
+            hint = f"see /api/v1/watch/{watch.get('uuid')}/difference/{baseline}/{in_range[-1]}"
+        lines = lines[:max_lines] + [f"... {hidden} more lines, {hint}"]
         truncated = True
 
     return {
