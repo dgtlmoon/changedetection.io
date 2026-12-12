@@ -514,6 +514,10 @@ msgstr "設定を更新しました。"
 msgid "An error occurred, please see below."
 msgstr "エラーが発生しました。以下をご確認ください。"
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -2359,6 +2363,13 @@ msgid ""
 msgstr "認証付きSOCKS5プロキシは「プレーンリクエスト」フェッチャーのみサポートしています。他のフェッチャーではIPアクセスをホワイトリストに登録してください。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
 msgstr "稼働時間："
 
@@ -2897,11 +2908,6 @@ msgstr "編集するウォッチがありません"
 #, python-brace-format
 msgid "No watch with the UUID {} found."
 msgstr "UUID {} のウォッチが見つかりません。"
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "モードを {} に切り替えました。"
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -5182,6 +5188,11 @@ msgstr "%s年前"
 #, python-format
 msgid "in %syr"
 msgstr "%s年後"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

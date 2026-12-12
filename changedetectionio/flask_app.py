@@ -96,8 +96,24 @@ app = Flask(__name__, static_url_path="", static_folder="static", template_folde
 # Will be initialized in changedetection_app
 socketio_server = None
 
-# Enable CORS, especially useful for the Chrome extension to operate from anywhere
-CORS(app)
+# Registered before CORS() so that it runs after it: with the API key switched off the API takes anybody's
+# request, and with CORS headers on top any web page somebody visits could work it through their browser.
+@app.after_request
+def no_cors_for_an_api_without_a_key(response):
+    if request.path.startswith('/api/') and 'Access-Control-Allow-Origin' in response.headers:
+        datastore = app.config.get('DATASTORE')
+        if datastore and not datastore.data['settings']['application'].get('api_access_token_enabled'):
+            for header in [h for h in response.headers.keys() if h.lower().startswith('access-control-')]:
+                del response.headers[header]
+    return response
+
+
+# Other sites' pages may read (in a visitor's browser) only what is made for it: the API, which needs its key
+# with every request (the browser extension adds watches this way, from anywhere), and the RSS feeds, which
+# need their token. Never the pages of the UI: the settings page has the API key in it (GHSA-99fm-f725-xw79).
+# send_wildcard: a plain "*", not the asking site's own address echoed back. Cookies are never allowed with it.
+_cors_any_site = {"origins": "*", "send_wildcard": True, "supports_credentials": False}
+CORS(app, resources={r"/api/*": _cors_any_site, r"/rss*": _cors_any_site})
 from uuid import UUID
 
 from werkzeug.routing import BaseConverter, ValidationError
@@ -1662,16 +1678,25 @@ def changedetection_app(config=None, datastore_o=None):
             # Serve files from plugin static directories
             import os as os_check
 
+            from werkzeug.security import safe_join
+
             from changedetectionio.pluggy_interface import plugin_manager
+
+            # Nobody has to be logged in for this one, so the name is settled before the filesystem is asked
+            # about it: on Windows a backslash or a drive letter in it makes os.path.join() drop the plugin's
+            # directory, and "is this a file" on \\host\share\x is then a connection out to that host
+            # (GHSA-w586-hcjq-33q6)
+            if any(c in filename for c in ('\\', ':', '\x00')):
+                abort(404)
 
             for plugin_name, plugin_obj in plugin_manager.list_name_plugin():
                 if hasattr(plugin_obj, 'plugin_static_path'):
                     try:
                         static_path = plugin_obj.plugin_static_path()
                         if static_path and os_check.path.isdir(static_path):
-                            # Check if file exists in plugin's static directory
-                            plugin_file_path = os_check.path.join(static_path, filename)
-                            if os_check.path.isfile(plugin_file_path):
+                            # Check if file exists in plugin's static directory, None when it would be outside it
+                            plugin_file_path = safe_join(static_path, filename)
+                            if plugin_file_path and os_check.path.isfile(plugin_file_path):
                                 # Found the file in a plugin
                                 response = make_response(send_from_directory(static_path, filename))
                                 response.headers['Cache-Control'] = (

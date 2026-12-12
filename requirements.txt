@@ -33,8 +33,8 @@ chardet>=7.7.0
 wtforms~=3.3
 jsonpath-ng~=1.16.0
 
-# Fast JSON serialization for better performance
-orjson~=3.13
+# Fast JSON serialization (orjson fork)
+meteorjson>=3.13,<4
 
 # dnspython - Used by paho-mqtt for MQTT broker resolution  
 # Version pin removed since eventlet (which required the specific 2.6.1 pin) has been eliminated
@@ -194,7 +194,7 @@ pyyaml>=6.0,<7.0
 # the app has to be left out of the resolution, as the Dockerfile does with uv's --excludes.
 changedetection.io-skin-bookstyle>=0.1.2
 # The Catppuccin skins, the same way
-changedetection.io-skin-catppuccin>=0.1.0
+changedetection.io-skin-catppuccin>=0.1.4
 
 # QR code for the "install on your phone" PWA hand-off in Settings > General.
 # BSD-3-Clause and dependency-free. Chosen over `qrcode`, which ships both a BSD and an

@@ -21,7 +21,8 @@ To change an interned value, modify a thaw()'d copy and assign it back:
 """
 import weakref
 
-import orjson
+# meteorjson is the maintained fork of orjson with the same API. Never import the original orjson here
+import meteorjson as orjson
 
 # Keys whose values are interned when set on a watch_base. Only add a key after confirming
 # nothing mutates its value in place (grep for watch['key'][...] = / .update( / .append( etc.)
