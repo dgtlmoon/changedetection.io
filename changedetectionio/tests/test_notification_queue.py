@@ -394,6 +394,26 @@ def test_interrupted_send_and_hard_fail(client, live_server, measure_memory_usag
     assert all(re.match(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d{4} (SENT|FAILED) ', line) for line in log.splitlines())
 
 
+def test_failed_is_kept_for_31_days(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '')
+    fail_dir = os.path.join(handler.base_path, 'fail')
+    for days_ago in (20, 32):
+        handler.put(_n_object(None, ['json://down.example/']))
+        item = handler.notification_q.get()
+        handler.load(item)
+        handler.failed(item, Exception('Connection refused'))
+        # Failed that long ago, which is only what its name says
+        name = [n for n in os.listdir(fail_dir) if n.startswith(FILENAME_RE.match(item['spool_file']).group('id'))][0]
+        parsed = FILENAME_RE.match(name)
+        os.rename(os.path.join(fail_dir, name),
+                  os.path.join(fail_dir, f"{parsed.group('id')}.a1.t{int(time.time()) - days_ago * 86400}.json"))
+
+    # Looked at when the application starts
+    assert len(notification_mechanism_create(handler).list_failed()) == 1, "The one of 32 days ago is gone"
+    monkeypatch.setenv('NOTIFICATION_FAILED_KEEP_DAYS', '15')
+    assert notification_mechanism_create(handler).list_failed() == []
+
+
 def test_notification_log_has_only_the_host_of_the_url_and_is_rotated(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
     log_path = os.path.join(handler.base_path, 'notifications.log')
 

@@ -2,7 +2,7 @@
 
     <datastore>/notifications/
         queue/   waiting to be sent, or waiting for its next attempt
-        fail/    gave up after the last attempt, kept (15 days) for a Retry or Delete
+        fail/    gave up after the last attempt, kept (31 days) for a Retry or Delete
         sent/    sent, the newest 100 kept
 
 One file per notification URL, so each is sent, retried and failed on its own (one service being down never has
@@ -97,6 +97,11 @@ def _int_env(name, default):
         return int(os.getenv(name, default))
     except (TypeError, ValueError):
         return default
+
+
+def failed_keep_days():
+    """How long a notification stays in fail/"""
+    return max(1, _int_env('NOTIFICATION_FAILED_KEEP_DAYS', 31))
 
 
 def retry_delays():
@@ -771,7 +776,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             self._remove_item(SENT_DIR, name)
 
     def _prune_failed(self):
-        older_than = time.time() - max(1, _int_env('NOTIFICATION_FAILED_KEEP_DAYS', 15)) * 86400
+        older_than = time.time() - failed_keep_days() * 86400
         for name in self._names(FAIL_DIR):
             if int(FILENAME_RE.match(name).group('t')) < older_than:
                 self._remove_item(FAIL_DIR, name)
