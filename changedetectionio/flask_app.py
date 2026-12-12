@@ -521,6 +521,14 @@ def notification_queued_count():
     return handler.queued_count() if handler else 0
 
 
+@app.template_global()
+def notification_failed_total():
+    """How many notifications are in the failed list: "Failed (n)" on the notification pages' tabs."""
+    from changedetectionio import notification_delivery
+    handler = notification_delivery.get_handler()
+    return handler.failed_total() if handler else 0
+
+
 @app.template_global('filtered_action_url')
 def _filtered_action_url(endpoint, **overrides):
     """Build a URL to `endpoint` carrying the CURRENT watch-list filters (query args)

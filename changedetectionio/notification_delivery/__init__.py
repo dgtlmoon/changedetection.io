@@ -148,6 +148,16 @@ class NotificationQueueHandler(ABC):
         """How many are waiting to be sent or for another attempt: the number on the "Activity" tab."""
         return self.query(NotificationQuery(states=(STATE_QUEUED,), limit=1)).state_counts.get(STATE_QUEUED, 0)
 
+    def failed_total(self):
+        """How many are in the failed list in all: the number on the "Failed" tab."""
+        return self.query(NotificationQuery(states=(STATE_FAILED,), limit=1)).state_counts.get(STATE_FAILED, 0)
+
+    def retry_policy(self):
+        """How a failed send is tried again and how long one that gave up is kept, for the text at the top of the
+        failed list: {'delays': [seconds before attempt 2, 3, ...], 'keep_days': int}. None for a handler that
+        does neither."""
+        return None
+
     def failed_count(self):
         """How many failed since the list was last looked at (acknowledge_failed()), cheap enough to ask on every
         page: the red count on the menu."""

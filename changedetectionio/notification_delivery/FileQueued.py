@@ -95,6 +95,11 @@ def _int_env(name, default):
         return default
 
 
+def failed_keep_days():
+    """How long a notification stays in fail/"""
+    return max(1, _int_env('NOTIFICATION_FAILED_KEEP_DAYS', 15))
+
+
 def retry_delays():
     """Seconds to wait before attempt 2, 3, ... After the last one the notification goes to fail/."""
     raw = os.getenv('NOTIFICATION_RETRY_DELAYS', '60,300,1800,7200')
@@ -740,7 +745,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             self._remove_item(SENT_DIR, name)
 
     def _prune_failed(self):
-        older_than = time.time() - max(1, _int_env('NOTIFICATION_FAILED_KEEP_DAYS', 15)) * 86400
+        older_than = time.time() - failed_keep_days() * 86400
         for name in self._names(FAIL_DIR):
             if int(FILENAME_RE.match(name).group('t')) < older_than:
                 self._remove_item(FAIL_DIR, name)
@@ -810,6 +815,12 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
 
     def queued_count(self):
         return len(self._names(QUEUE_DIR))
+
+    def failed_total(self):
+        return len(self._names(FAIL_DIR))
+
+    def retry_policy(self):
+        return {'delays': retry_delays(), 'keep_days': failed_keep_days()}
 
     def failed_count(self):
         return self._failed_count

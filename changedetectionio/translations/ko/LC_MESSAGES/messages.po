@@ -1141,6 +1141,7 @@ msgid "Connected"
 msgstr "연결됨"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "실패"
@@ -1646,6 +1647,22 @@ msgid "Queued"
 msgstr "대기 중"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(n)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr "전송하지 못한 알림은 <strong>%(n)s</strong>회 다시 시도한 뒤(%(delays)s 후) 여기에 표시됩니다."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "전송하지 못한 알림은 다시 시도하지 않고 바로 여기에 표시됩니다."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "<strong>%(days)s</strong>일 동안 보관되며, 다시 보내거나 수정하거나 삭제할 수 있습니다."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr "알림 전송"
 
@@ -1809,6 +1826,10 @@ msgid "Attempt %(number)s"
 msgstr "시도 %(number)s"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "실패 대기열이 비어 있습니다."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr "이 필터와 일치하는 알림이 없습니다."
 
@@ -1857,8 +1878,9 @@ msgid "Edit and send again"
 msgstr "편집 후 다시 보내기"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
-msgstr "이 모니터링만"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "모니터링 UUID %(uuid)s의 모든 알림"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Attempts"

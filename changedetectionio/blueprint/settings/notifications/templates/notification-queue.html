@@ -46,7 +46,9 @@
         <ul>
             <li class="tab"><a href="{{ url_for('settings.notifications.apprise') }}">{{ _('Default Notifications') }}</a></li>
             {%- set queued_n = state_counts.get('queued', 0) %}
-            <li class="tab active"><a href="{{ url_for('settings.notifications.queue') }}" id="nq-activity-tab">{{ _('Activity') }}{% if queued_n %} ({{ queued_n|format_int_locale }}){% endif %}</a></li>
+            <li class="tab{{ ' active' if not failed_view }}"><a href="{{ url_for('settings.notifications.queue') }}" id="nq-activity-tab">{{ _('Activity') }}{% if queued_n %} ({{ queued_n|format_int_locale }}){% endif %}</a></li>
+            {#- The same list, only what failed (?state=failed) #}
+            <li class="tab{{ ' active' if failed_view }}"><a href="{{ url_for('settings.notifications.queue', state='failed') }}" id="nq-failed-tab">{{ _('Failed') }} ({{ state_counts.get('failed', 0)|format_int_locale }})</a></li>
         </ul>
     </div>
     <div class="box-wrap inner">
@@ -54,6 +56,18 @@
             {% if list_message %}
             <div class="notification-queue-message">{{ list_message }}</div>
             {% endif %}
+
+            {#- The "Failed" tab: how a notification gets into this list, and how long it stays #}
+            {%- if failed_view and retry_policy %}
+            <p class="nq-failed-info" id="nq-failed-info">
+                {%- if retry_policy.delays %}
+                {{ _('A notification that could not be sent is tried again <strong>%(n)s</strong> times (after %(delays)s), then it is listed here.', n=retry_policy.delays|length, delays=retry_policy.delays_label)|safe }}
+                {%- else %}
+                {{ _('A notification that could not be sent is not tried again, it is listed here straight away.') }}
+                {%- endif %}
+                {{ _('It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted.', days=retry_policy.keep_days)|safe }}
+            </p>
+            {%- endif %}
 
             {#- Hold everything back: notifications wait, and a waiting one can be edited before it is sent #}
             {%- if can_pause %}
@@ -246,7 +260,7 @@
                     </ul>
                     {%- else %}
                     <p class="notification-queue-empty" id="notification-queue-empty">
-                        {%- if filters.state or filters.type or filters.watch %}{{ _('No notifications match these filters.') }}{% else %}{{ _('No notifications yet.') }}{% endif -%}
+                        {%- if failed_view and not (filters.type or filters.watch) %}{{ _('Nothing in the failed queue.') }}{% elif filters.state or filters.type or filters.watch %}{{ _('No notifications match these filters.') }}{% else %}{{ _('No notifications yet.') }}{% endif -%}
                     </p>
                     {%- endfor %}
 
@@ -306,7 +320,8 @@
                         <dd>{#- To the watch in the watch list (found by its UUID): its state, its history and Edit are all there.
                                 On the whole list (tag=''), or the groups the list was last filtered by could hide it #}
                             {%- if selected.watch_label %}<a id="nq-watch-link" href="{{ url_for('watchlist.index', q=selected.watch_uuid, tag='') }}">{{ selected.watch_label }}</a>{% else %}{{ selected.watch_url or '-' }}{% endif %}
-                            {%- if selected.watch_uuid %} · <a href="{{ nq_url(watch=selected.watch_uuid, page=None) }}">{{ _('only this watch') }}</a>{% endif %}</dd>
+                            {#- Everything there is for this watch: the list with only the watch as its filter #}
+                            {%- if selected.watch_uuid %}<br><a id="nq-watch-all" href="{{ url_for('settings.notifications.queue', watch=selected.watch_uuid) }}">{{ _('All notifications for watch UUID %(uuid)s', uuid=selected.watch_uuid) }}</a>{% endif %}</dd>
                         <dt>{{ _('Sent to') }}</dt><dd><code>{{ selected.url_masked or '-' }}</code></dd>
                         <dt>{{ _('Queued') }}</dt><dd>{{ selected.queued_at|format_timestamp_timeago }}</dd>
                         <dt>{{ _('Attempts') }}</dt><dd>{{ selected.attempts }}</dd>

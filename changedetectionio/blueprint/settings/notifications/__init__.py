@@ -183,6 +183,12 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
             selected['watch_label'] = selected_watch.label if selected_watch else None
 
         filter_watch = watches.get(filters['watch']) if filters['watch'] else None
+        # The "Failed" tab is this list with only what failed, and above it how a notification gets there
+        failed_view = filters['state'] == ['failed']
+        retry_policy = handler.retry_policy() if handler and failed_view else None
+        if retry_policy:
+            from changedetectionio.flask_app import _jinja2_filter_format_duration
+            retry_policy['delays_label'] = ', '.join(_jinja2_filter_format_duration(seconds) for seconds in retry_policy['delays'])
         output = render_template('notification-queue.html',
                                  extra_title=f" - {gettext('Notifications')}",
                                  section_title=gettext('Notifications: Activity / Queue'),
@@ -205,6 +211,8 @@ def construct_notifications_blueprint(datastore: ChangeDetectionStore):
                                  settings_application=datastore.data['settings']['application'],
                                  rendered=rendered,
                                  paused=paused,
+                                 failed_view=failed_view,
+                                 retry_policy=retry_policy,
                                  can_pause=bool(handler and handler.can_pause),
                                  updated_at=datetime.datetime.now().strftime('%H:%M:%S'),
                                  list_message=handler.list_message() if handler else None)
