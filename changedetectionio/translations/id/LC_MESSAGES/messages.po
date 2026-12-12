@@ -536,6 +536,10 @@ msgid "API Key was regenerated."
 msgstr "Kunci API dibuat ulang."
 
 #: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "Semua sesi telah dikeluarkan."
+
+#: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
 msgstr "Penjadwalan otomatis dijeda - pemeriksaan tidak akan dimasukkan ke antrean."
 
@@ -2094,6 +2098,35 @@ msgstr "Kata sandi dikunci."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "Hapus Riwayat Snapshot"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "Setiap browser yang sedang masuk harus masuk lagi dengan kata sandi, termasuk yang ini. Kata sandi tetap sama."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "Browser tidak dikenal"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "Browser ini"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "Masuk %(since)s, terakhir terlihat %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "Keluarkan semua sesi?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "Keluarkan semua"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "Keluarkan semua sesi"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"

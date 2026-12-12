@@ -538,6 +538,10 @@ msgid "API Key was regenerated."
 msgstr "API Anahtarı yeniden oluşturuldu."
 
 #: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "Tüm oturumlar kapatıldı."
+
+#: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
 msgstr "Otomatik zamanlama duraklatıldı - kontroller sıraya alınmayacak."
 
@@ -2044,6 +2048,35 @@ msgstr "Parola kilitli."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "Anlık Görüntü Geçmişini Temizle"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "Oturum açmış her tarayıcının parolayla yeniden giriş yapması gerekir, bu tarayıcının da. Parola aynı kalır."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "Bilinmeyen tarayıcı"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "Bu tarayıcı"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "Giriş %(since)s, son görülme %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "Tüm oturumlar kapatılsın mı?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "Tümünü kapat"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "Tüm oturumları kapat"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"
