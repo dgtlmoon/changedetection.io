@@ -951,8 +951,8 @@ def password_fingerprint():
     application = datastore.data['settings']['application']
     current_password = os.getenv("SALTED_PASS") or application.get('password') or ''
     # Only there once "Log out all sessions" was used, so the cookies of an installation that never did stay as they are
-    epoch = application.get('login_sessions_epoch')
-    signed = f"{current_password}{USER_ID_FINGERPRINT_SEPARATOR}{epoch}" if epoch else str(current_password)
+    nonce = application.get('login_sessions_nonce')
+    signed = f"{current_password}{USER_ID_FINGERPRINT_SEPARATOR}{nonce}" if nonce else str(current_password)
     return hmac.new(str(app.secret_key).encode('utf-8'), signed.encode('utf-8'), hashlib.sha256).hexdigest()
 
 
@@ -963,7 +963,7 @@ def log_out_all_sessions():
     from changedetectionio import login_sessions
 
     application = datastore.data['settings']['application']
-    application['login_sessions_epoch'] = secrets.token_hex(16)
+    application['login_sessions_nonce'] = secrets.token_hex(16)
     # (KEEP_OLD_SESSIONS: the cookies from before logins carried a fingerprint end here too)
     application.pop('password_marker_at_login_fingerprint_upgrade', None)
     datastore.commit()
