@@ -28,6 +28,26 @@ msgstr ""
 msgid "Add watch"
 msgstr "Hinzufügen"
 
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "Kein interaktiver Browser verfügbar, der eine Live-Vorschau darstellen kann (benötigt Screenshots + Elementdaten)"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr ""
+"Die Playwright-Browsersitzung konnte nicht gestartet werden, läuft sockpuppetbrowser? Die Live-Vorschau benötigt "
+"einen Fetcher, der Javascript und Screenshots unterstützt."
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "Die Seite konnte nicht abgerufen werden"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "Für diese URL konnte kein Screenshot erstellt werden"
+
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"

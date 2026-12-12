@@ -26,6 +26,24 @@ msgstr "使用浏览器添加监控项需要交互式浏览器（截图 + 元素
 msgid "Add watch"
 msgstr "添加监控项"
 
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "没有可用于呈现实时预览的交互式浏览器（需要截图 + 元素数据）"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr "无法启动 Playwright 浏览器会话，sockpuppetbrowser 是否在运行？实时预览需要支持 Javascript 和截图的抓取器。"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "无法获取该页面"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "无法为该 URL 截图"
+
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"

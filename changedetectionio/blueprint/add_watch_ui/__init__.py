@@ -109,8 +109,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         fetcher_name = (request.form.get('fetch_backend') or '').strip() or browser_config.default_visual_browser(datastore)
         if not fetcher_name or not browser_config.is_visual_capable(fetcher_name, datastore):
             logger.warning(f"Add-watch snapshot: refused browser '{fetcher_name}' for '{url}'")
-            return plain_text_response('No interactive browser available that can render a live preview '
-                                 '(needs screenshots + element data)', 400)
+            return plain_text_response(gettext('No interactive browser available that can render a live preview '
+                                               '(needs screenshots + element data)'), 400)
 
         # acquire_browser_for_fetcher() looks the name up as a fetcher class, so 'system'
         # has to be collapsed to the real backend first or a fetcher that launches its own
@@ -146,12 +146,12 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         except Exception as e:
             logger.error(f"Add-watch snapshot fetch failed for {url}: {e}")
             if 'ECONNREFUSED' in str(e):
-                return plain_text_response('Unable to start the Playwright Browser session, is sockpuppetbrowser running? '
-                                     'The live preview needs a fetcher that supports Javascript and screenshots.', 502)
-            return plain_text_response(str(e).splitlines()[0] if str(e) else 'Could not fetch the page', 502)
+                return plain_text_response(gettext('Unable to start the Playwright Browser session, is sockpuppetbrowser running? '
+                                                   'The live preview needs a fetcher that supports Javascript and screenshots.'), 502)
+            return plain_text_response(str(e).splitlines()[0] if str(e) else gettext('Could not fetch the page'), 502)
 
         if not screenshot:
-            return plain_text_response('Could not capture a screenshot for that URL', 502)
+            return plain_text_response(gettext('Could not capture a screenshot for that URL'), 502)
 
         # Park the freshly-fetched data in final watch on-disk format so that, if the user
         # clicks Watch / Edit & Watch, we can promote it into a real watch with a single
