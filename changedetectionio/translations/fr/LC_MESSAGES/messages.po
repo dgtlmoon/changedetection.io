@@ -1757,11 +1757,11 @@ msgstr "En file d'attente"
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #, python-format
 msgid ""
-"A notification that could not be sent is tried again <strong>%(n)s</strong> times (after %(delays)s), then it is "
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
 "listed here."
 msgstr ""
-"Une notification qui n'a pas pu être envoyée est retentée <strong>%(n)s</strong> fois (après %(delays)s), puis elle "
-"est listée ici."
+"Une notification qui n'a pas pu être envoyée est retentée <strong>%(times)s</strong> fois (après %(delays)s), puis "
+"elle est listée ici."
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "A notification that could not be sent is not tried again, it is listed here straight away."

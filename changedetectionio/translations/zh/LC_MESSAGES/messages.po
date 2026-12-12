@@ -1636,9 +1636,9 @@ msgstr "队列中"
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #, python-format
 msgid ""
-"A notification that could not be sent is tried again <strong>%(n)s</strong> times (after %(delays)s), then it is "
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
 "listed here."
-msgstr "无法发送的通知会重试 <strong>%(n)s</strong> 次（分别在 %(delays)s 之后），之后列在这里。"
+msgstr "无法发送的通知会重试 <strong>%(times)s</strong> 次（分别在 %(delays)s 之后），之后列在这里。"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "A notification that could not be sent is not tried again, it is listed here straight away."

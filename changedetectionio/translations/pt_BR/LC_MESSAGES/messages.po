@@ -1681,7 +1681,7 @@ msgstr "Enfileirado"
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #, python-format
 msgid ""
-"A notification that could not be sent is tried again <strong>%(n)s</strong> times (after %(delays)s), then it is "
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
 "listed here."
 msgstr ""
 

@@ -1649,9 +1649,9 @@ msgstr "キュー済み"
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #, python-format
 msgid ""
-"A notification that could not be sent is tried again <strong>%(n)s</strong> times (after %(delays)s), then it is "
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
 "listed here."
-msgstr "送信できなかった通知は <strong>%(n)s</strong> 回再試行され（%(delays)s 後）、その後ここに表示されます。"
+msgstr "送信できなかった通知は <strong>%(times)s</strong> 回再試行され（%(delays)s 後）、その後ここに表示されます。"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "A notification that could not be sent is not tried again, it is listed here straight away."
