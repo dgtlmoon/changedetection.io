@@ -527,6 +527,10 @@ msgid "API Key was regenerated."
 msgstr "API 키가 재생성되었습니다."
 
 #: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "모든 세션이 로그아웃되었습니다."
+
+#: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
 msgstr "자동 예약이 일시중지되었습니다. 확인 작업이 대기열에 추가되지 않습니다."
 
@@ -2030,6 +2034,35 @@ msgstr "비밀번호가 설정되어 있습니다."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "스냅샷 기록 지우기"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "로그인된 모든 브라우저는 이 브라우저를 포함해 비밀번호로 다시 로그인해야 합니다. 비밀번호는 그대로입니다."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "알 수 없는 브라우저"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "이 브라우저"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "로그인 %(since)s, 마지막 접속 %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "모든 세션을 로그아웃할까요?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "모두 로그아웃"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "모든 세션 로그아웃"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"

@@ -541,6 +541,10 @@ msgid "API Key was regenerated."
 msgstr "Der API-Schlüssel wurde neu generiert."
 
 #: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "Alle Sitzungen wurden abgemeldet."
+
+#: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
 msgstr "Automatische Planung pausiert – Prüfungen werden nicht eingereiht."
 
@@ -2153,6 +2157,35 @@ msgstr "Passwort ist gesperrt."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "Snapshot-Verlauf löschen"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "Jeder angemeldete Browser muss sich erneut mit dem Passwort anmelden, auch dieser. Das Passwort bleibt unverändert."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "Unbekannter Browser"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "Dieser Browser"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "Angemeldet %(since)s, zuletzt gesehen %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "Alle Sitzungen abmelden?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "Alle abmelden"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "Alle Sitzungen abmelden"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"

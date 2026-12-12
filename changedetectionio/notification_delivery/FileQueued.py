@@ -20,6 +20,8 @@ another one get the notification twice):
     .t{epoch} in queue/ "not before", in fail/ when it failed, in sent/ when it was sent
     .s{epoch} instead of .t, in queue/: being sent since then (claimed by a runner). One that is still there at
               startup was being sent when the application stopped: that counts as a failed attempt.
+    .h{epoch} instead of .t, in fail/: failed then with a NotificationHardFail. Queued once more at startup, at
+              NOTIFICATION_HARD_FAIL_START_RETRIES (3) starts at most.
     Everything before .a{N} is the notification's ID and never changes.
 
 Every list is a directory listing, no file is opened for it. Nothing relies on a file's mtime.
@@ -33,7 +35,9 @@ notification is not held in memory, and deleting the file cancels it.
 
 A failed send is tried again after 1 minute, 5 minutes, 30 minutes and 2 hours (NOTIFICATION_RETRY_DELAYS,
 seconds, comma separated), then the file goes to fail/. A NotificationHardFail (something waiting cannot fix)
-goes there straight away. If a file cannot be written (disk nearly full, permissions) the notification is sent
+goes there straight away, and is tried once more when the application starts (at the next 3 starts, then no more,
+NOTIFICATION_HARD_FAIL_START_RETRIES): what it needs (an environment variable, a setting) is usually changed with
+a restart. If a file cannot be written (disk nearly full, permissions) the notification is sent
 the plain way, it is never dropped for that.
 
 The screenshot is copied when the notification is queued (a watch's screenshot file is overwritten by its next
@@ -73,7 +77,7 @@ SEEN_MARKER = '.seen'
 _ID_START = r'(?P<ns>\d{10,22})-(?P<index>\d{1,4})-(?P<type>[a-z0-9]{1,40})-(?P<watch>[0-9a-f-]{36}|none)'
 _ID = rf'{_ID_START}-(?P<rand>[a-z0-9]{{6,16}})'
 ID_RE = re.compile(rf'^{_ID}$')
-FILENAME_RE = re.compile(rf'^(?P<id>{_ID})\.a(?P<attempts>\d{{1,4}})\.(?P<state>[ts])(?P<t>\d{{1,12}})\.json$')
+FILENAME_RE = re.compile(rf'^(?P<id>{_ID})\.a(?P<attempts>\d{{1,4}})\.(?P<state>[tsh])(?P<t>\d{{1,12}})\.json$')
 SCREENSHOT_EXTENSIONS = ('.png', '.jpeg', '.jpg', '.webp')
 # A notification's copy of the screenshot: the notification's ID with "screenshot" where its random part is.
 # Made from the same parts as FILENAME_RE and from SCREENSHOT_EXTENSIONS, see _screenshot_prefix()
@@ -107,6 +111,11 @@ def retry_delays():
         return [max(0, int(v)) for v in raw.split(',') if v.strip() != '']
     except ValueError:
         return [60, 300, 1800, 7200]
+
+
+def hard_fail_start_retries():
+    """At how many starts of the application a NotificationHardFail is tried again, 0 for never."""
+    return max(0, _int_env('NOTIFICATION_HARD_FAIL_START_RETRIES', 3))
 
 
 # Errors that pass by themselves. On Windows a file that anything else has open (someone reading it, a virus
@@ -270,6 +279,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                         self._remove(os.path.join(self._dir(which), name))
             self._prune_failed()
             self._unclaim_interrupted()
+            self._requeue_hard_failed()
             self._remove_orphaned_screenshots()
             now = int(time.time())
             waiting = []
@@ -534,7 +544,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         delays = retry_delays()
         if isinstance(error, NotificationHardFail):
             # Nothing that waiting would fix
-            self._to_failed(filename, attempts)
+            self._to_failed(filename, attempts, hard=True)
             logger.warning(f"Notification {parsed.group('id')} cannot be sent ({error}), moved to the failed list")
         elif attempts <= len(delays):
             not_before = now + delays[attempts - 1]
@@ -640,6 +650,26 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
             else:
                 self._to_failed(name, attempts)
 
+    def _requeue_hard_failed(self):
+        """At startup: what failed with a NotificationHardFail (.h in fail/) is queued again. Those wait for
+        something to be changed (an environment variable, a setting), and a restart is when that usually happens.
+        One that is still refused is a hard fail again, until the next start - for hard_fail_start_retries()
+        starts, after which it is a failed one like any other (.t) and stays where it is.
+        Its attempts are kept, they are how many starts it has had: the first try and one per start."""
+        now = int(time.time())
+        retries = hard_fail_start_retries()
+        for name in self._names(FAIL_DIR):
+            parsed = FILENAME_RE.match(name)
+            if parsed.group('state') != 'h':
+                continue
+            attempts = int(parsed.group('attempts'))
+            if attempts > retries:
+                # Given up on: kept under its failed time, for a Replay by hand or until it is old enough to go
+                self._move(FAIL_DIR, name, FAIL_DIR, f"{parsed.group('id')}.a{attempts}.t{parsed.group('t')}.json")
+                logger.info(f"Notification {parsed.group('id')} was refused at {retries} starts, not tried again")
+            elif self._move(FAIL_DIR, name, QUEUE_DIR, f"{parsed.group('id')}.a{attempts}.t{now}.json"):
+                logger.info(f"Notification {parsed.group('id')} could not be sent before this start, trying it again")
+
     @staticmethod
     def _sent_at(path):
         """When the notification in this file went out, None when its last attempt is not one that worked.
@@ -696,7 +726,7 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
         except OSError as e:
             logger.debug(f"notifications.log could not be written: {e}")
 
-    def _to_failed(self, filename, attempts):
+    def _to_failed(self, filename, attempts, hard=False):
         parsed = FILENAME_RE.match(filename)
         if not parsed:
             # Not one of ours by its name: kept, under a name that says so
@@ -706,7 +736,8 @@ class FileQueuedNotificationQueueHandler(NotificationQueueHandler):
                 pass
             return
         attempts = int(parsed.group('attempts')) if attempts is None else attempts
-        if self._move(QUEUE_DIR, filename, FAIL_DIR, f"{parsed.group('id')}.a{attempts}.t{int(time.time())}.json"):
+        # hard: a NotificationHardFail, tried again when the application starts (_requeue_hard_failed())
+        if self._move(QUEUE_DIR, filename, FAIL_DIR, f"{parsed.group('id')}.a{attempts}.{'h' if hard else 't'}{int(time.time())}.json"):
             with self._lock:
                 self._failed_count += 1
 
