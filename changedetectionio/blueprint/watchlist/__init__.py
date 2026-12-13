@@ -137,10 +137,12 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                                 display_msg=_('displaying <b>{start} - {end}</b> {record_name} in total <b>{total}</b>'),
                                 record_name=_('records'))
 
-        # Only the rows of this page go to the template, in the order of the whole list
+        # Only the rows of this page go to the template, in the order of the whole list.
+        # The "Web page" column (sort=label) is sorted by what it shows, Watch.list_label
+        sort_by = sort_attribute or 'last_changed'
         page_watches = wl_filters.watches_of_page(
             sorted_watches,
-            sort_attribute=None if sorted_by_discount else (sort_attribute or 'last_changed'),
+            sort_attribute=None if sorted_by_discount else ('list_label' if sort_by == 'label' else sort_by),
             reverse=(sort_order or 'asc') == 'asc',
             skip=pagination.skip,
             per_page=pagination.per_page,
