@@ -139,6 +139,16 @@ def _selenium_cannot_connect(browser_connection_url):
     return selenium_is_the_browser and urlparse(browser_connection_url.strip()).scheme.lower() in ('ws', 'wss')
 
 
+def unknown_fetch_backend(backend_name, datastore):
+    """Return a useful explanation, or None when the backend can be resolved."""
+    if fetch_backend_exists(backend_name, datastore):
+        return None
+    available = ', '.join(sorted(name for name, _ in available_fetchers()))
+    if backend_name:
+        return f"fetch_backend '{backend_name}' has no registered fetcher (available: {available})"
+    return f"No fetcher is configured (available: {available})"
+
+
 def resolve_content_fetcher(watch, datastore):
     """Single source of truth for resolving which content fetcher a watch should use.
 
@@ -184,8 +194,12 @@ def resolve_content_fetcher(watch, datastore):
     # Only a fetcher class counts. A module or a function of this package answers to its name too
     # ('playwright', 'requests', 'strtobool', ...) and called as a fetcher it is a TypeError in the worker.
     fetcher_obj = get_fetcher_by_name(prefer_fetch_backend)
+    reason = unknown_fetch_backend(prefer_fetch_backend, datastore)
     if fetcher_obj is None:
         # What it referenced doesn't exist, just use a default
+        if reason:
+            logger.warning(f"Watch {watch.get('uuid')}: {reason}; using 'html_requests'")
+        prefer_fetch_backend = "html_requests"
         fetcher_obj = getattr(this_module, "html_requests")
     elif prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):
         # @todo TEMPORARY HACK - SWITCH BACK TO PLAYWRIGHT FOR BROWSERSTEPS

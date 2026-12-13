@@ -441,6 +441,13 @@ def main():
             else:
                 logger.debug(f"Adding watch {idx}: {url}")
 
+            from changedetectionio.content_fetchers import unknown_fetch_backend
+
+            reason = unknown_fetch_backend(extras.get('fetch_backend'), datastore)
+            if reason:
+                logger.error(f"Cannot add watch {url}: {reason}")
+                continue
+
             new_uuid = datastore.add_watch(url=url, extras=extras)
             if new_uuid:
                 added_watch_uuids.append(new_uuid)
