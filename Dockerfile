@@ -157,6 +157,10 @@ RUN sed -i 's/^CipherString = .*/CipherString = DEFAULT@SECLEVEL=1/' /etc/ssl/op
 COPY --from=builder /dependencies /usr/local
 ENV PYTHONPATH=/usr/local
 
+# Build tools: patch advisories, but keep builds reproducible.
+RUN python3 -m pip install --no-cache-dir --upgrade \
+    "pip==26.3.1" "setuptools==84.2.1"
+
 EXPOSE 5000
 
 # The actual flask app module
