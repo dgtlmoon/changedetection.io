@@ -1324,3 +1324,34 @@ def test_ghsa_hpjf_fmwg_9rwq_processor_that_is_not_installed_is_kept(client, liv
         assert list(watch.history.keys()) == ['1700000000']
     finally:
         delete_all_watches(client)
+
+
+def test_static_watch_files_are_only_read_from_a_watch_directory(client, live_server, measure_memory_usage, datastore_path):
+    """GHSA-c329-wwfv-mpx9: /static/screenshot/<uuid> and /static/visual_selector_data/<uuid> put what was asked for
+    into a path under the datastore. "." was the datastore itself, ".." the directory above it, and on Windows a
+    backslash or a drive letter leaves the datastore altogether. Only the UUID of a watch is answered."""
+    import ntpath
+    datastore = live_server.app.config['DATASTORE']
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    watch = datastore.data['watching'][uuid]
+    os.makedirs(watch.data_dir, exist_ok=True)
+
+    # The files of the watch, and the same names where no watch is
+    for directory, marker in ((watch.data_dir, b'OF-THE-WATCH'), (datastore_path, b'NOT-OF-A-WATCH')):
+        for name in ('last-screenshot.png', 'last-error-screenshot.png', 'elements.deflate'):
+            with open(os.path.join(directory, name), 'wb') as f:
+                f.write(marker)
+
+    for path in (f'/static/screenshot/{uuid}', f'/static/screenshot/{uuid}?error_screenshot=1', f'/static/visual_selector_data/{uuid}'):
+        res = client.get(path)
+        assert res.status_code == 200 and res.data == b'OF-THE-WATCH', path
+
+    not_a_watch = ('%2e', '%2e%2e', '%5C%5Chost.invalid%5Cshare', '..%5Coutside', 'C:%5Cdatastore', 'not-a-watch')
+    for group in ('screenshot', 'visual_selector_data'):
+        for name in not_a_watch:
+            res = client.get(f'/static/{group}/{name}')
+            assert res.status_code == 404, f"/static/{group}/{name} is no watch"
+            assert b'NOT-OF-A-WATCH' not in res.data
+
+    # What the names above are on Windows, where this cannot be run: a path that has left the datastore
+    assert ntpath.join('C:\\datastore', '\\\\host.invalid\\share') == '\\\\host.invalid\\share'

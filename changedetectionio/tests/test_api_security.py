@@ -935,3 +935,44 @@ def test_api_authentication_edge_cases(client, live_server, measure_memory_usage
         headers={'x-api-key': api_key}
     )
     assert res.status_code == 200, "Valid API key should work"
+
+
+def test_api_difference_html_formats_escape_snapshot_text(client, live_server, measure_memory_usage, datastore_path):
+    """
+    GHSA-pggv-vxjf-c8rh: GET /api/v1/watch/<uuid>/difference/<from>/<to>?format=html|htmlcolor is sent as
+    text/html, and what it shows is text from the monitored page. Text that spells a tag must arrive escaped,
+    with the diff's own <span>s still there.
+    """
+    datastore = live_server.app.config['DATASTORE']
+    api_key = datastore.data['settings']['application'].get('api_access_token')
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    watch = datastore.data['watching'][watch_uuid]
+    watch.save_history_blob(contents='price 10\nAT&T stays', timestamp='1700000000', snapshot_id='a')
+    watch.save_history_blob(contents='price <img src=x onerror=alert(document.domain)>\nAT&T stays', timestamp='1700000100', snapshot_id='b')
+
+    def difference(query):
+        return client.get(url_for("watchhistorydiff", uuid=watch_uuid, from_timestamp='previous', to_timestamp='latest') + query,
+                          headers={'x-api-key': api_key})
+
+    for output_format in ('htmlcolor', 'html'):
+        res = difference(f'?format={output_format}')
+        assert res.status_code == 200 and res.mimetype == 'text/html'
+        assert b'<img' not in res.data, f"format={output_format} must not carry the page's text as markup"
+        assert b'&lt;img src=x onerror=alert(document.domain)&gt;' in res.data
+        assert b'AT&amp;T stays' in res.data
+        assert b'<br>' in res.data, "The line breaks of the format are still made"
+        assert res.headers.get('X-Content-Type-Options') == 'nosniff'
+        assert "default-src 'none'" in res.headers.get('Content-Security-Policy', '') and 'sandbox' in res.headers['Content-Security-Policy']
+
+    # The colours of 'htmlcolor' are still there, around the escaped text
+    res = difference('?format=htmlcolor')
+    assert b'aria-label="Changed into" title="Changed into">price &lt;img' in res.data
+    res = difference('?format=htmlcolor&type=diffWords')
+    assert b'<img' not in res.data and b'<span style=' in res.data
+
+    # As text it is the text as it is, which a browser does not take for a page
+    for query in ('?format=text', '?format=markdown', '?format=html&no_markup=true'):
+        res = difference(query)
+        assert res.status_code == 200 and res.mimetype == 'text/plain', query
+        assert b'<img src=x onerror=alert(document.domain)>' in res.data and b'AT&T stays' in res.data, query
+        assert res.headers.get('X-Content-Type-Options') == 'nosniff'

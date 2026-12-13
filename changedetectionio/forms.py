@@ -665,7 +665,8 @@ class ValidateJinja2Template(object):
             if hasattr(field, 'extra_notification_tokens'):
                 jinja2_env.globals.update(field.extra_notification_tokens)
 
-            jinja2_env.from_string(joined_data).render()
+            # With the limits a render has when it is used, a template that would never finish is not saved
+            jinja2_env.render_limited(joined_data)
         except TemplateSyntaxError as e:
             raise ValidationError(f"This is not a valid Jinja2 template: {e}") from e
         except UndefinedError as e:

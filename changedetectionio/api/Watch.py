@@ -343,6 +343,14 @@ class WatchHistoryDiff(Resource):
         if no_markup:
             mimetype = "text/plain"
         else:
+            if 'html' in output_format:
+                # GHSA-pggv-vxjf-c8rh: the snapshots are text from the monitored page, and that text can spell a
+                # tag ("&lt;img onerror=...&gt;" on the page is stored as a real "<img onerror=...>"). Sent as
+                # text/html it would be markup of our own origin. Escaped before the diff's markers are made into
+                # <span>s: the markers hold nothing that is escaped, so they are still found afterwards.
+                import html
+                content = html.escape(content, quote=False)
+
             # Apply formatting based on the requested format
             if output_format == 'htmlcolor':
                 from changedetectionio.notification.handler import apply_html_color_to_body
@@ -364,6 +372,10 @@ class WatchHistoryDiff(Resource):
 
         response = make_response(content, 200)
         response.mimetype = mimetype
+        # Whatever is in it, it is never a page of ours: no script, nothing loaded, and not taken for another
+        # type than the one it says. (The <span>s of 'htmlcolor' carry their colours in style="...")
+        response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+        response.headers['X-Content-Type-Options'] = 'nosniff'
         return response
 
 

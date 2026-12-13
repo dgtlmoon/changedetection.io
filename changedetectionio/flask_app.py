@@ -521,6 +521,14 @@ def notification_queued_count():
     return handler.queued_count() if handler else 0
 
 
+@app.template_global()
+def notification_failed_total():
+    """How many notifications are in the failed list: "Failed (n)" on the notification pages' tabs."""
+    from changedetectionio import notification_delivery
+    handler = notification_delivery.get_handler()
+    return handler.failed_total() if handler else 0
+
+
 @app.template_global('filtered_action_url')
 def _filtered_action_url(endpoint, **overrides):
     """Build a URL to `endpoint` carrying the CURRENT watch-list filters (query args)
@@ -944,11 +952,33 @@ USER_ID_FINGERPRINT_SEPARATOR = '|'
 
 def password_fingerprint():
     """Identifies the password that is set right now, without revealing anything about it (cookies are
-    signed, not encrypted). Changes whenever the password is changed, removed or set again."""
+    signed, not encrypted). Changes whenever the password is changed, removed or set again, and when every
+    session is logged out (log_out_all_sessions())."""
     import hmac
 
-    current_password = os.getenv("SALTED_PASS") or datastore.data['settings']['application'].get('password') or ''
-    return hmac.new(str(app.secret_key).encode('utf-8'), str(current_password).encode('utf-8'), hashlib.sha256).hexdigest()
+    application = datastore.data['settings']['application']
+    current_password = os.getenv("SALTED_PASS") or application.get('password') or ''
+    # Only there once "Log out all sessions" was used, so the cookies of an installation that never did stay as they are
+    nonce = application.get('login_sessions_nonce')
+    signed = f"{current_password}{USER_ID_FINGERPRINT_SEPARATOR}{nonce}" if nonce else str(current_password)
+    return hmac.new(str(app.secret_key).encode('utf-8'), signed.encode('utf-8'), hashlib.sha256).hexdigest()
+
+
+def log_out_all_sessions():
+    """Every login cookie there is stops working, the one of whoever asks included: the fingerprint they carry
+    is not the current one any more. The password stays as it is."""
+    import secrets
+    from changedetectionio import login_sessions
+
+    application = datastore.data['settings']['application']
+    application['login_sessions_nonce'] = secrets.token_hex(16)
+    # (KEEP_OLD_SESSIONS: the cookies from before logins carried a fingerprint end here too)
+    application.pop('password_marker_at_login_fingerprint_upgrade', None)
+    datastore.commit()
+    login_sessions.clear(datastore.datastore_path, password_fingerprint())
+    # Realtime connections were let in by those logins
+    from changedetectionio.realtime.socket_server import disconnect_all_clients
+    disconnect_all_clients(app)
 
 
 # When nobody is logged in Flask-Login's current_user is set to an AnonymousUser object.
@@ -1148,6 +1178,17 @@ def changedetection_app(config=None, datastore_o=None):
         has_password_enabled = datastore.data['settings']['application'].get(
             'password'
         ) or os.getenv("SALTED_PASS", False)
+
+        # The list of logged in browsers for "Log out all sessions" (login_sessions.py): a page asked for by
+        # one that is logged in. Not its static files, the API or the realtime connection.
+        if has_password_enabled and flask_login.current_user.is_authenticated \
+                and request.endpoint not in ('static_content', 'static_flags', 'skin_css', 'skin_asset') \
+                and not request.path.startswith(('/api/', '/socket.io/')):
+            from changedetectionio import login_sessions
+            if not session.get(login_sessions.SESSION_KEY):
+                session[login_sessions.SESSION_KEY] = login_sessions.new_id()
+            login_sessions.seen(datastore.datastore_path, password_fingerprint(), session[login_sessions.SESSION_KEY],
+                                request.user_agent.string)
 
         if has_password_enabled and not flask_login.current_user.is_authenticated:
             # Permitted
@@ -1357,6 +1398,10 @@ def changedetection_app(config=None, datastore_o=None):
 
     @app.route('/logout', methods=['POST'])
     def logout():
+        from changedetectionio import login_sessions
+        session_id = session.pop(login_sessions.SESSION_KEY, None)
+        if session_id:
+            login_sessions.forget(datastore.datastore_path, password_fingerprint(), session_id)
         flask_login.logout_user()
 
         # Check if there's a redirect parameter to return to after re-login
@@ -1443,6 +1488,8 @@ def changedetection_app(config=None, datastore_o=None):
 
         if user.check_password(password):
             login_throttle.forget(throttle_key)
+            # A new login is a new line in the list of logged in browsers (login_sessions.py)
+            session.pop('login_sid', None)
             flask_login.login_user(user, remember=True)
             # Redirect to the validated URL after successful login
             return redirect(validated_redirect)
@@ -1588,14 +1635,17 @@ def changedetection_app(config=None, datastore_o=None):
                 else "last-error-screenshot.png"
             )
 
-            # These files should be in our subdirectory
+            # `filename` is the UUID of the watch, and only a watch's own directory is read: put into a path as it
+            # came, "." or ".." was a directory outside every watch, and on Windows a backslash or a drive letter
+            # in it makes os.path.join() drop the datastore's path, \\host\share being a connection out to that
+            # host (GHSA-c329-wwfv-mpx9)
+            watch = datastore.data['watching'].get(filename)
+            if not watch:
+                abort(404)
+
             try:
                 # set nocache, set content-type
-                response = make_response(
-                    send_from_directory(
-                        os.path.join(datastore_o.datastore_path, filename), screenshot_filename
-                    )
-                )
+                response = make_response(send_from_directory(watch.data_dir, screenshot_filename))
                 response.headers['Content-type'] = 'image/png'
                 response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
                 response.headers['Pragma'] = 'no-cache'
@@ -1645,11 +1695,14 @@ def changedetection_app(config=None, datastore_o=None):
             ):
                 abort(403)
 
-            # These files should be in our subdirectory
+            # `filename` is the UUID of the watch, only a watch's own directory is read (GHSA-c329-wwfv-mpx9)
+            watch = datastore.data['watching'].get(filename)
+            if not watch:
+                abort(404)
+
             try:
                 # set nocache, set content-type,
-                # `filename` is actually directory UUID of the watch
-                watch_directory = str(os.path.join(datastore_o.datastore_path, filename))
+                watch_directory = str(watch.data_dir)
                 response = None
                 if os.path.isfile(os.path.join(watch_directory, "elements.deflate")):
                     response = make_response(
