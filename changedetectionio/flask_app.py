@@ -354,6 +354,21 @@ def selected_skin_id():
     return skin_id
 
 
+def _selected_skin_layout():
+    """The layout switches of the skin this page is drawn with (skins.skin_layout).
+
+    Every row of the watch list asks, twice, and each answer looks at the skin's files on disk to see whether they
+    changed: worked out once for a page, like selected_skin_id() above.
+    """
+    from flask import has_request_context
+    from changedetectionio import skins
+    if not has_request_context():
+        return skins.skin_layout(selected_skin_id())
+    if not hasattr(request, '_skin_layout'):
+        request._skin_layout = skins.skin_layout(selected_skin_id())
+    return request._skin_layout
+
+
 @app.template_global()
 def watchlist_status_column():
     """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
@@ -365,8 +380,7 @@ def watchlist_status_column():
     ui = datastore.data['settings']['application'].get('ui', {})
     if ui.get('watchlist_status_column') in ('on', 'off'):
         return ui['watchlist_status_column'] == 'on'
-    from changedetectionio import skins
-    return skins.skin_layout(selected_skin_id()).get('watchlist_status_column') is True
+    return _selected_skin_layout().get('watchlist_status_column') is True
 
 
 @app.template_global()
@@ -376,15 +390,13 @@ def skin_layout_on(name):
     For the switches that change what a template renders. Asked by the watch list row too, which is also
     rendered on its own for the realtime updates.
     """
-    from changedetectionio import skins
-    return skins.skin_layout(selected_skin_id()).get(name) is True
+    return _selected_skin_layout().get(name) is True
 
 
 @app.template_global()
 def skin_layout_classes():
     """One class for each switch that is on ("layout-button-icons"), for the <html> element: what a stylesheet acts on."""
-    from changedetectionio import skins
-    layout = skins.skin_layout(selected_skin_id())
+    layout = _selected_skin_layout()
     return ' '.join('layout-' + name.replace('_', '-') for name, on in layout.items() if on is True)
 
 

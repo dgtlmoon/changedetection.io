@@ -66,6 +66,18 @@ minimum_seconds_recheck_time = int(os.getenv('MINIMUM_SECONDS_RECHECK_TIME', 3))
 mtable = {'seconds': 1, 'minutes': 60, 'hours': 3600, 'days': 86400, 'weeks': 86400 * 7}
 
 
+# What is_safe_valid_url() goes by apart from the URL itself, the one tuple for every watch while it stays the same
+_url_rules_now = None
+
+
+def _url_rules():
+    global _url_rules_now
+    rules = (os.getenv('ALLOW_FILE_URI'), os.getenv('SAFE_PROTOCOL_REGEX'), os.getenv('BLOCK_SIMPLEHOSTS'))
+    if rules != _url_rules_now:
+        _url_rules_now = rules
+    return _url_rules_now
+
+
 def time_between_check_to_seconds(value):
     """A time_between_check dict ({'weeks': .., 'days': .., 'hours': .., 'minutes': .., 'seconds': ..}, any part
     may be missing or None) as seconds."""
@@ -295,6 +307,8 @@ class model(EntityPersistenceMixin, watch_base):
     """
     __newest_history_key = None
     __history_n = 0
+    # (url, _url_rules(), link) of the last URL without a template in it that _resolve_link() was asked for, see there
+    __plain_link = None
     jitter_seconds = 0
 
     def __init__(self, *arg, **kw):
@@ -358,7 +372,18 @@ class model(EntityPersistenceMixin, watch_base):
         Returns 'DISABLED' when the URL is missing/unsafe, or '' when its Jinja2 template
         could not be rendered.
         """
+        # A URL without a template in it gives the same link every time, and whether it is a safe and valid one is
+        # the slow part (several regular expressions and a URL parser): a list of 100,000 watches by name, or the
+        # API's list, asked it for each of them on every request. Kept with the URL it is the answer for, so a
+        # changed URL is looked at again. One with a template ({{ ... }}) is rendered anew every time, as before.
+        url_rules = _url_rules()
+        plain_link = self.__plain_link
+        if plain_link is not None and plain_link[0] == url and plain_link[1] == url_rules:
+            return plain_link[2]
+
         if not is_safe_valid_url(url):
+            if isinstance(url, str) and url and not JINJA2_MARKER_PATTERN.search(url):
+                self.__plain_link = (url, url_rules, 'DISABLED')
             return 'DISABLED'
 
         ready_url = url
@@ -390,6 +415,8 @@ class model(EntityPersistenceMixin, watch_base):
         # Also double check it after any Jinja2 formatting just incase
         if not is_safe_valid_url(ready_url):
             return 'DISABLED'
+        if not JINJA2_MARKER_PATTERN.search(url):
+            self.__plain_link = (url, url_rules, ready_url)
         return ready_url
 
     @property
