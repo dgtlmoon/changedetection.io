@@ -276,10 +276,15 @@ def _refuse_group_conflict(datastore, uuid, data):
 
 def create_tag(datastore, data):
     """Create a tag/group from API-style JSON (`title` required). Returns its uuid (the existing one if the title exists)."""
-    from changedetectionio.api import get_tag_schema_properties, strip_internal_api_fields
+    from changedetectionio.api import get_readonly_tag_fields, get_tag_schema_properties, strip_internal_api_fields
     from changedetectionio.api.Tags import validate_tag_colour
 
     data = strip_internal_api_fields(data or {})
+    # Same as update_tag(): what the spec says is readOnly is never the caller's to set. A 'uuid' here was kept on
+    # the new group while the group was known under the one made for it, so its tag.json went to the directory
+    # of the 'uuid' that was sent, which could be the one of a watch or of another group
+    for field in get_readonly_tag_fields():
+        data.pop(field, None)
     title = (data.get('title') or '').strip()
 
     unknown_fields = set(data.keys()) - set(get_tag_schema_properties().keys())
