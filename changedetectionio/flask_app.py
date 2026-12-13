@@ -1635,14 +1635,17 @@ def changedetection_app(config=None, datastore_o=None):
                 else "last-error-screenshot.png"
             )
 
-            # These files should be in our subdirectory
+            # `filename` is the UUID of the watch, and only a watch's own directory is read: put into a path as it
+            # came, "." or ".." was a directory outside every watch, and on Windows a backslash or a drive letter
+            # in it makes os.path.join() drop the datastore's path, \\host\share being a connection out to that
+            # host (GHSA-c329-wwfv-mpx9)
+            watch = datastore.data['watching'].get(filename)
+            if not watch:
+                abort(404)
+
             try:
                 # set nocache, set content-type
-                response = make_response(
-                    send_from_directory(
-                        os.path.join(datastore_o.datastore_path, filename), screenshot_filename
-                    )
-                )
+                response = make_response(send_from_directory(watch.data_dir, screenshot_filename))
                 response.headers['Content-type'] = 'image/png'
                 response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
                 response.headers['Pragma'] = 'no-cache'
@@ -1692,11 +1695,14 @@ def changedetection_app(config=None, datastore_o=None):
             ):
                 abort(403)
 
-            # These files should be in our subdirectory
+            # `filename` is the UUID of the watch, only a watch's own directory is read (GHSA-c329-wwfv-mpx9)
+            watch = datastore.data['watching'].get(filename)
+            if not watch:
+                abort(404)
+
             try:
                 # set nocache, set content-type,
-                # `filename` is actually directory UUID of the watch
-                watch_directory = str(os.path.join(datastore_o.datastore_path, filename))
+                watch_directory = str(watch.data_dir)
                 response = None
                 if os.path.isfile(os.path.join(watch_directory, "elements.deflate")):
                     response = make_response(
