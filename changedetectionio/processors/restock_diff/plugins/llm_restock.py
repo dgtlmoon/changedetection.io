@@ -159,14 +159,41 @@ _JSONLD_RELEVANT = re.compile(
 )
 
 
+# The page is what a monitored site sent, so these are written to be read once from start to end whatever is in it
+# (GHSA-4rm6-9cr5-fp96). A ".*?" up to a closing "-->" or "</script>" is tried again from every opener when the
+# closing one never comes, 80KB of "<!--" took 3 seconds and the time went up with the square of the size. So what
+# is opened and never closed runs to the end of the page (as it does in a browser), and a tag ends at the next "<".
+_HTML_COMMENT = r'<!--.*?(?:-->|\Z)'
+_HTML_SCRIPT_OR_STYLE = r'<(?:script|style)[^<>]*>.*?(?:</(?:script|style)>|\Z)'
+_HTML_TAG = r'<[^<>]+>'
+_HTML_JSONLD = r'<script[^<>]+type=["\']application/ld\+json["\'][^<>]*>(.*?)(?:</script>|\Z)'
+
+
+class _PageTookTooLong(Exception):
+    """A pattern did not get through the page in REGEX_TIMEOUT_SECONDS"""
+
+
+def _page_regex(method, pattern, *args, **kwargs):
+    """regex.sub()/findall() over the page with the application's regex timeout, the same one a user's own
+    pattern gets. The patterns above should never need it, it is there for the page nobody thought of."""
+    # Imported here, not at module level: 'regex' costs ~2MB RSS and only a watch that asks the LLM needs it
+    import regex
+    from changedetectionio.jinja2_custom.plugins.regex import REGEX_TIMEOUT_SECONDS
+    try:
+        return getattr(regex, method)(pattern, *args, timeout=REGEX_TIMEOUT_SECONDS, **kwargs)
+    except TimeoutError:
+        logger.error(f"LLM restock: gave up on a page after {REGEX_TIMEOUT_SECONDS}s in '{pattern}'")
+        raise _PageTookTooLong(pattern)
+
+
 def _extract_jsonld(html_content: str) -> str:
     """Extract the JSON-LD blocks that contain price/availability info (reliable structured
     product data). Blocks without any price/stock signal (breadcrumbs, site metadata, etc.)
     are skipped so they don't crowd out the useful content."""
-    blocks = re.findall(
-        r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
-        html_content, flags=re.DOTALL | re.IGNORECASE
-    )
+    try:
+        blocks = _page_regex('findall', _HTML_JSONLD, html_content, flags=re.DOTALL | re.IGNORECASE)
+    except _PageTookTooLong:
+        return ''
     if not blocks:
         return ''
     relevant = [b.strip() for b in blocks if _JSONLD_RELEVANT.search(b)]
@@ -236,12 +263,16 @@ _CHROME_MIN_KEPT = 0.1
 
 def _html_text(html_content: str) -> str:
     """The text of some HTML: no comments, scripts, styles or tags, common entities decoded, whitespace collapsed."""
-    # Drop HTML comments (can contain large disabled markup blocks)
-    text = re.sub(r'<!--.*?-->', ' ', html_content, flags=re.DOTALL)
-    # Drop all <script> and <style> blocks
-    text = re.sub(r'<(script|style)[^>]*>.*?</(script|style)>', ' ', text, flags=re.DOTALL | re.IGNORECASE)
-    # Strip remaining tags
-    text = re.sub(r'<[^>]+>', ' ', text)
+    try:
+        # Drop HTML comments (can contain large disabled markup blocks)
+        text = _page_regex('sub', _HTML_COMMENT, ' ', html_content, flags=re.DOTALL)
+        # Drop all <script> and <style> blocks
+        text = _page_regex('sub', _HTML_SCRIPT_OR_STYLE, ' ', text, flags=re.DOTALL | re.IGNORECASE)
+        # Strip remaining tags
+        text = _page_regex('sub', _HTML_TAG, ' ', text)
+    except _PageTookTooLong:
+        # Nothing of such a page is sent to the model
+        return ''
     # Decode common entities
     text = (text
             .replace('&nbsp;', ' ')
