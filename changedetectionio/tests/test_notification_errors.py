@@ -61,9 +61,26 @@ def test_check_notification_error_handling(client, live_server, measure_memory_u
     assert found
 
 
-    # The error should show in the notification logs
-    res = client.get(
-        url_for("settings.notification_logs"))
+    # The watch list's error goes to the notification activity of this watch only
+    uuid = next(iter(live_server.app.config['DATASTORE'].data['watching']))
+    activity_url = url_for("settings.notifications.queue", watch=uuid)
+    assert f'href="{activity_url}"'.encode() in res.data
+
+    # ... where the error is, with what the list is filtered for said in a pill that can be closed
+    res = client.get(activity_url)
+    assert b'id="nq-watch-filter"' in res.data
+    assert b'Filtering for watch: ' in res.data
+    # (?uuid= is the same filter)
+    assert b'id="nq-watch-filter"' in client.get(url_for("settings.notifications.queue", uuid=uuid)).data
+    assert b'id="nq-watch-filter"' not in client.get(url_for("settings.notifications.queue")).data
+
+    # The whole error of each try is in the notification itself
+    from changedetectionio import notification_delivery
+    from changedetectionio.notification_delivery import NotificationQuery
+    handler = notification_delivery.get_handler()
+    not_sent = handler.query(NotificationQuery(states=('queued', 'failed'), watch_uuid=uuid, with_attempts=True)).items
+    assert not_sent, "Expected the notification that could not be sent in the notification activity"
+    res.data = '\n'.join(attempt.get('error') or '' for item in not_sent for attempt in item['attempts_log']).encode()
     # Check for various DNS/connection error patterns that may appear in different environments
     found_name_resolution_error = (
         b"No address found" in res.data or 

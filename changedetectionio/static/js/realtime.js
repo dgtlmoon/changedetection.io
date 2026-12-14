@@ -100,6 +100,10 @@ $(document).ready(function () {
         return Array.from(uuids);
     }
 
+    // A count for a small sidebar badge: "999+" past 999, so the badge never outgrows its place.
+    // Same rule as the format_count_capped template filter.
+    const cappedCount = (n) => (n > 999 ? '999+' : String(n));
+
     // Cache DOM elements for performance.
     // queue-size-int is a class (not an id) because the count is rendered in
     // BOTH the desktop sidebar and the hamburger drawer — keep them in sync.
@@ -123,6 +127,12 @@ $(document).ready(function () {
             // Expose the socket so other pages can attach their own listeners
             // (e.g. the queue page reacts to watch_update / queue_size events).
             window.cdioSocket = socket;
+
+            // Any message at all from the server is a sign of life: the header's "Running" dot pulses for it
+            // (toggle-theme.js). The server sends nothing on a timer, so a quiet install leaves the dot still.
+            socket.onAny(function () {
+                if (window.cdioActivity) window.cdioActivity();
+            });
             document.dispatchEvent(new CustomEvent('cdio:socket-ready', { detail: { socket: socket } }));
 
             // Connection status logging
@@ -137,7 +147,10 @@ $(document).ready(function () {
                 const subscription = {uuids: watchUuidsOnThisPage()};
                 if (document.querySelector('.watch-table tr[data-watch-uuid]')) {
                     const pageParams = new URLSearchParams(window.location.search);
-                    subscription.rows_for_tag = pageParams.get('tag') || '';
+                    // One group open (in the address or remembered): its rows link back to it. Several: none do
+                    const lister = document.getElementById('tag-lister');
+                    const groups = lister ? (lister.dataset.groups || '') : (pageParams.get('tag') || '');
+                    subscription.rows_for_tag = groups.includes(',') ? '' : groups;
                     // And the processor it is filtered by, whose badge is shown active
                     subscription.rows_for_processor = (pageParams.get('processor') || '').trim();
                     // And under which sub-path this page is served (example.com/our-changedetection/), so the
@@ -176,8 +189,13 @@ $(document).ready(function () {
 
             socket.on('queue_size', function (data) {
                 console.log(`${data.event_timestamp} - Queue size update: ${data.q_length}`);
-                const formattedCount = parseInt(data.q_length).toLocaleString() || 'None';
-                queueSizeNodes.forEach(node => { node.textContent = formattedCount; });
+                const formattedCount = cappedCount(parseInt(data.q_length) || 0);
+                // Hidden at 0, so a bubble on the rail always means there is something
+                const queueLength = parseInt(data.q_length) || 0;
+                queueSizeNodes.forEach(node => {
+                    node.textContent = formattedCount;
+                    node.style.display = queueLength > 0 ? '' : 'none';
+                });
                 document.body.classList.toggle('has-queue', parseInt(data.q_length) > 0);
 
                 // Update queue bubble in action sidebar
@@ -283,7 +301,7 @@ $(document).ready(function () {
                 // so would show e.g. the whole-list unread count on a filtered view.
 
                 // The left-rail "Page Watches" unread badge IS global — keep it live.
-                const unreadText = new Intl.NumberFormat(navigator.language).format(general_stats.unread_changes_count);
+                const unreadText = cappedCount(general_stats.unread_changes_count);
                 $('.js-unread-count').text(unreadText).toggle(general_stats.unread_changes_count !== 0);
             });
 
@@ -319,6 +337,16 @@ $(document).ready(function () {
                     newIcon.classList.remove('lazy-favicon');
                 }
                 current.replaceWith(fresh);
+                // Pinned or unpinned just now: it goes to where the pinned ones end (they are first in the
+                // list, see Watch.is_pinned), so the page shows it without a reload. Its exact place by the
+                // column the list is sorted on comes with the next load.
+                if (current.classList.contains('pinned-first') !== fresh.classList.contains('pinned-first')) {
+                    const body = fresh.parentNode;
+                    const firstNotPinned = Array.from(body.children).find(function (row) {
+                        return row !== fresh && row.matches('tr[data-watch-uuid]:not(.pinned-first)');
+                    });
+                    body.insertBefore(fresh, firstNotPinned || null);
+                }
                 if (window.feather) {
                     feather.replace();
                 }

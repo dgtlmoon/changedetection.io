@@ -108,17 +108,32 @@ def test_har_record_env_writes_har_zip(client, live_server, measure_memory_usage
 
     datastore = live_server.app.config['DATASTORE']
     recorded_url = _cdio(url_for('test_interstitial', key='har-on', _external=True))
-    recorded = datastore.add_watch(url=recorded_url)
-    not_recorded = datastore.add_watch(url=_cdio(url_for('test_interstitial', key='har-off', _external=True)))
+    # Exactly one check of each, the one asked for below. The page answers 503 once and then 200 for the next 10
+    # seconds, so the recording only has both when its check is the first one, and it is written over by a
+    # second one. A new watch is picked up by the scheduler for its first check straight away, which was that
+    # other check (before HAR_UUID_RECORD was set, or after it and then once more for "check now").
+    # So: paused until the recording is switched on, and marked as checked just now, which the scheduler leaves
+    # alone for the recheck time set above.
+    import time
+    recorded = datastore.add_watch(url=recorded_url, extras={'paused': True})
+    not_recorded = datastore.add_watch(url=_cdio(url_for('test_interstitial', key='har-off', _external=True)),
+                                       extras={'paused': True})
 
     # Upper-cased and with a neighbour in the list, the match is case insensitive
     monkeypatch.setenv('HAR_UUID_RECORD', f"not-a-real-uuid, {recorded.upper()}")
+    for uuid in (recorded, not_recorded):
+        # Set on the watch itself: add_watch() does not take last_checked, a new watch always starts at 0,
+        # which is "never checked" and due at once
+        datastore.data['watching'][uuid]['last_checked'] = int(time.time())
+        datastore.data['watching'][uuid]['paused'] = False
 
     client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
     wait_for_all_checks(client)
 
     watch = datastore.data['watching'][recorded]
     assert not watch.get('last_error'), watch.get('last_error')
+    # The one check asked for above and no other, or what is asserted below is about some later fetch
+    assert watch.get('check_count') == 1, f"Checked {watch.get('check_count')} times, the recording is of the last one"
 
     har_zip = os.path.join(watch.data_dir, 'har-record.zip')
     assert os.path.isfile(har_zip), "HAR_UUID_RECORD listed this watch but nothing was recorded"

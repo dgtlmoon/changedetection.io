@@ -411,6 +411,27 @@ class ChangeDetectionSpec:
         pass
 
     @hookspec
+    def register_skins():
+        """Return the absolute path of a directory of skin files (`<id>.yml`), a list of them, or None. Plugin API 0.9.0+.
+
+        A skin is a YAML file of colours and sizes for the app's own CSS variables, see
+        changedetectionio/skins for the format. Each file is checked when it is used, one that
+        does not pass is logged and left out of Settings. A skin's fonts and images go in a folder
+        named after it in the same directory (`<id>/<name>.woff2`, `<id>/logo.svg`).
+
+        Called on page renders while a skin is selected, keep it in memory: no disk or network.
+
+            @hookimpl
+            def register_skins():
+                return os.path.join(os.path.dirname(__file__), 'skins')
+
+        The app's own implementation (changedetectionio/skins) answers first, with the `skins`
+        folder of the datastore. Nothing about the datastore is passed to the hook: a skins
+        plugin only says where its own files are.
+        """
+        pass
+
+    @hookspec
     def get_html_head_extras():
         """Return HTML to inject into the <head> of every page via base.html.
 
@@ -939,6 +960,21 @@ def register_plugin_blueprints(app, datastore):
     return registered
 
 
+def get_plugin_skin_directories():
+    """Every directory of skin files that a plugin registered (register_skins), the app's own first."""
+    from changedetectionio import skins
+    if not plugin_manager.is_registered(skins):
+        # 'builtin_' names are hidden from the active plugins list, see get_active_plugins()
+        plugin_manager.register(skins, 'builtin_skins')
+
+    directories = []
+    for result in plugin_manager.hook.register_skins():
+        for path in (result if isinstance(result, (list, tuple)) else [result]):
+            if path and isinstance(path, str) and path not in directories:
+                directories.append(path)
+    return directories
+
+
 def collect_sidebar_items(datastore):
     """Every plugin's sidebar links (register_sidebar_items), ready for sidebar-nav.html.
 
@@ -1412,6 +1448,15 @@ async def select_fetch_backends(watch, datastore, backend_name, failed_fetch=Non
     return names
 
 
+def _fetch_route_can_change(datastore):
+    """False when core's own fetch_route_alter (the watch's groups) is the only one and no group is switched on
+    to decide a fetch method or a proxy."""
+    from changedetectionio.model import group_settings
+    if any(impl.plugin is not group_settings for impl in plugin_manager.hook.fetch_route_alter.get_hookimpls()):
+        return True
+    return group_settings.groups_decide_fetch_route(datastore)
+
+
 def resolve_fetch_route(watch, datastore):
     """Which fetcher and proxy this watch uses before the system defaults are applied: the watch's own choice,
     then whatever the fetch_route_alter hook changed (core's own implementation there is the watch's groups, see
@@ -1429,6 +1474,12 @@ def resolve_fetch_route(watch, datastore):
     own_fetch_backend = watch.get('fetch_backend') or 'system'
     own_proxy = watch.get('proxy') if is_proxy_set(watch.get('proxy'), proxy_list) else None
     route = {'fetch_backend': own_fetch_backend, 'proxy': own_proxy, 'changed_by': {}}
+
+    # The watch list asks this for every watch it has. With nothing there that could change a route (the usual
+    # case) the answer is the watch's own settings, without going through the hook for each of them.
+    from changedetectionio.listing_scope import once_per_listing
+    if not once_per_listing(('fetch_route_can_change', id(datastore)), lambda: _fetch_route_can_change(datastore)):
+        return route
 
     plugin_manager.hook.fetch_route_alter(watch=watch, datastore=datastore, route=route)
 

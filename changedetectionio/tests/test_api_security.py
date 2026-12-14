@@ -104,6 +104,64 @@ def test_api_path_traversal_in_uuids(client, live_server, measure_memory_usage, 
     delete_all_watches(client)
 
 
+def test_ghsa_99fm_f725_xw79_cors_is_for_the_api_and_rss_only(client, live_server, measure_memory_usage, datastore_path):
+    """Every route answered with Access-Control-Allow-Origin: *, the pages of the UI included. A web page that
+    somebody visits could read /settings through their browser, take the API key out of it and work the API
+    of an install that has no password."""
+    from .util import extract_rss_token_from_UI
+
+    datastore = client.application.config.get('DATASTORE')
+    settings = datastore.data['settings']['application']
+    api_key = settings.get('api_access_token')
+    rss_token = extract_rss_token_from_UI(client)
+    other_site = {'Origin': 'https://other-site.test'}
+
+    def cors_headers(res):
+        return {k: v for k, v in res.headers.items() if k.lower().startswith('access-control-')}
+
+    # No page of the UI can be read from another site, the one with the API key in it least of all
+    for page in (url_for("watchlist.index"), url_for("settings.settings_page"), url_for("ui.ui_views.form_quick_watch_add"),
+                 '/static/styles/styles.css'):
+        res = client.get(page, headers=other_site)
+        assert not cors_headers(res), f"{page} should have no CORS headers, got {cors_headers(res)}"
+    res = client.get(url_for("settings.settings_page"), headers=other_site)
+    assert api_key.encode() in res.data, "The settings page is where the key is shown, this is the page that matters"
+
+    # The API still can, that is how the browser extension adds a watch from any site: with the key ...
+    res = client.get(url_for("createwatch"), headers={**other_site, 'x-api-key': api_key})
+    assert res.status_code == 200 and res.headers.get('Access-Control-Allow-Origin') == '*'
+    # ... which a browser asks leave to send first
+    res = client.options(url_for("createwatch"), headers={**other_site, 'Access-Control-Request-Method': 'POST',
+                                                          'Access-Control-Request-Headers': 'x-api-key, content-type'})
+    assert res.headers.get('Access-Control-Allow-Origin') == '*'
+    assert 'x-api-key' in res.headers.get('Access-Control-Allow-Headers', '').lower()
+    # Without the key it is refused as before, CORS or not
+    assert client.get(url_for("createwatch"), headers=other_site).status_code == 403
+
+    # The RSS feeds too (a feed reader that runs in a browser), they need their token
+    res = client.get(url_for("rss.feed", token=rss_token), headers=other_site, follow_redirects=True)
+    assert res.status_code == 200 and res.headers.get('Access-Control-Allow-Origin') == '*'
+    # Everything under /rss, whatever it answers (a redirect has to carry it as well, for a browser to follow it)
+    for feed in ('/rss?token=' + rss_token, '/rss/?token=' + rss_token, '/rss/tag/00000000-0000-0000-0000-000000000000?token=' + rss_token):
+        assert client.get(feed, headers=other_site).headers.get('Access-Control-Allow-Origin') == '*', feed
+    assert client.get(url_for("rss.feed", token='wrong'), headers=other_site).status_code == 403
+
+    # With the API key switched off the API takes anybody's request, so no other site's page may use it
+    settings['api_access_token_enabled'] = False
+    try:
+        res = client.get(url_for("createwatch"), headers=other_site)
+        assert res.status_code == 200, "The API answers without a key when the key is switched off"
+        assert not cors_headers(res)
+        res = client.options(url_for("createwatch"), headers={**other_site, 'Access-Control-Request-Method': 'POST',
+                                                              'Access-Control-Request-Headers': 'content-type'})
+        assert not cors_headers(res), "The preflight is refused too, so a browser sends nothing"
+    finally:
+        settings['api_access_token_enabled'] = True
+
+    res = client.get(url_for("createwatch"), headers={**other_site, 'x-api-key': api_key})
+    assert res.headers.get('Access-Control-Allow-Origin') == '*'
+
+
 def test_api_injection_via_headers_and_proxy(client, live_server, measure_memory_usage, datastore_path):
     """
     Test that injection attacks via headers and proxy fields are properly sanitized.
@@ -877,3 +935,44 @@ def test_api_authentication_edge_cases(client, live_server, measure_memory_usage
         headers={'x-api-key': api_key}
     )
     assert res.status_code == 200, "Valid API key should work"
+
+
+def test_api_difference_html_formats_escape_snapshot_text(client, live_server, measure_memory_usage, datastore_path):
+    """
+    GHSA-pggv-vxjf-c8rh: GET /api/v1/watch/<uuid>/difference/<from>/<to>?format=html|htmlcolor is sent as
+    text/html, and what it shows is text from the monitored page. Text that spells a tag must arrive escaped,
+    with the diff's own <span>s still there.
+    """
+    datastore = live_server.app.config['DATASTORE']
+    api_key = datastore.data['settings']['application'].get('api_access_token')
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    watch = datastore.data['watching'][watch_uuid]
+    watch.save_history_blob(contents='price 10\nAT&T stays', timestamp='1700000000', snapshot_id='a')
+    watch.save_history_blob(contents='price <img src=x onerror=alert(document.domain)>\nAT&T stays', timestamp='1700000100', snapshot_id='b')
+
+    def difference(query):
+        return client.get(url_for("watchhistorydiff", uuid=watch_uuid, from_timestamp='previous', to_timestamp='latest') + query,
+                          headers={'x-api-key': api_key})
+
+    for output_format in ('htmlcolor', 'html'):
+        res = difference(f'?format={output_format}')
+        assert res.status_code == 200 and res.mimetype == 'text/html'
+        assert b'<img' not in res.data, f"format={output_format} must not carry the page's text as markup"
+        assert b'&lt;img src=x onerror=alert(document.domain)&gt;' in res.data
+        assert b'AT&amp;T stays' in res.data
+        assert b'<br>' in res.data, "The line breaks of the format are still made"
+        assert res.headers.get('X-Content-Type-Options') == 'nosniff'
+        assert "default-src 'none'" in res.headers.get('Content-Security-Policy', '') and 'sandbox' in res.headers['Content-Security-Policy']
+
+    # The colours of 'htmlcolor' are still there, around the escaped text
+    res = difference('?format=htmlcolor')
+    assert b'aria-label="Changed into" title="Changed into">price &lt;img' in res.data
+    res = difference('?format=htmlcolor&type=diffWords')
+    assert b'<img' not in res.data and b'<span style=' in res.data
+
+    # As text it is the text as it is, which a browser does not take for a page
+    for query in ('?format=text', '?format=markdown', '?format=html&no_markup=true'):
+        res = difference(query)
+        assert res.status_code == 200 and res.mimetype == 'text/plain', query
+        assert b'<img src=x onerror=alert(document.domain)>' in res.data and b'AT&T stays' in res.data, query
+        assert res.headers.get('X-Content-Type-Options') == 'nosniff'

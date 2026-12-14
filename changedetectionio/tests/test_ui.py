@@ -339,11 +339,11 @@ def test_watch_edit_page_says_which_watch(client, live_server, measure_memory_us
         return res.data.split(b'<h2 class="edit-form-heading edit-form-heading-oneline"')[1].split(b'>', 1)[1].split(b'</h2>')[0]
 
     # No title of its own, the URL
-    assert heading() == b'Watch: ' + test_url.encode()
+    assert heading() == b'Edit watch: ' + test_url.encode()
 
     # Its own title, above the tabs, text and never markup
     watch['title'] = "Shops <b>&</b> more"
-    assert heading() == b'Watch: Shops &lt;b&gt;&amp;&lt;/b&gt; more'
+    assert heading() == b'Edit watch: Shops &lt;b&gt;&amp;&lt;/b&gt; more'
 
     delete_all_watches(client)
 
@@ -359,24 +359,24 @@ def test_pages_say_what_they_are_in_the_browser_title(client, live_server, measu
         assert res.status_code == 200, url
         return re.search(r'<title>(.*?)</title>', res.data.decode()).group(1)
 
+    # What the page is comes first (it is what is left of a title in a narrow browser tab), the app's name last
     for url, expected in (
             (url_for("watchlist.index"), ''),
-            (url_for("watchlist.index", tag=tag_uuid), ' - Group: Shops'),
-            (url_for("tags.tags_overview_page"), ' - Groups'),
-            (url_for("tags.form_tag_edit", uuid=tag_uuid), ' - Group: Shops'),
-            (url_for("ui.ui_edit.edit_page", uuid=uuid), ' - Edit - My shop'),
-            (url_for("imports.import_page"), ' - Import'),
-            (url_for("settings.settings_page"), ' - Settings'),
-            (url_for("settings.notification_logs"), ' - Notification debug log'),
-            (url_for("settings.notifications.apprise"), ' - Settings - Notifications'),
-            (url_for("settings.llm.llm_settings_page"), ' - Settings - AI / LLM / MCP'),
-            (url_for("settings.llm.mcp_settings_page"), ' - Settings - AI / LLM / MCP'),
-            (url_for("backups.create"), ' - Backups'),
-            (url_for("backups.restore.restore"), ' - Backups - Restore'),
-            (url_for("ui.clear_all_history"), ' - Clear Histories'),
-            (url_for("ui.ui_queue.queue_page"), ' - Check queue'),
+            (url_for("watchlist.index", tag=tag_uuid), 'Group: Shops - '),
+            (url_for("tags.tags_overview_page"), 'Groups - '),
+            (url_for("tags.form_tag_edit", uuid=tag_uuid), 'Group: Shops - '),
+            (url_for("ui.ui_edit.edit_page", uuid=uuid), 'My shop - Edit - '),
+            (url_for("imports.import_page"), 'Import - '),
+            (url_for("settings.settings_page"), 'Settings - '),
+            (url_for("settings.notifications.apprise"), 'Settings - Notifications - '),
+            (url_for("settings.llm.llm_settings_page"), 'Settings - AI / LLM / MCP - '),
+            (url_for("settings.llm.mcp_settings_page"), 'Settings - AI / LLM / MCP - '),
+            (url_for("backups.create"), 'Backups - '),
+            (url_for("backups.restore.restore"), 'Backups - Restore - '),
+            (url_for("ui.clear_all_history"), 'Clear Histories - '),
+            (url_for("ui.ui_queue.queue_page"), 'Check queue - '),
     ):
-        assert title(url) == 'Change Detection' + expected, url
+        assert title(url) == expected + 'Change Detection', url
 
     datastore.data['settings']['application']['tags'].clear()
     delete_all_watches(client)
@@ -404,12 +404,32 @@ def test_page_title_in_list_is_the_watch_s_own_choice_then_the_system_s(client, 
     assert shown(system=True) == {None: True, True: True, False: False}, "A watch on No is not shown with its page title"
     assert shown(system=False) == {None: False, True: True, False: False}
 
-    # The same answer for the RSS feeds' label
-    from changedetectionio.blueprint.rss._util import get_watch_label
+    # The same answer for the RSS feeds, both take it from Watch.list_label
     ui_settings['use_page_title_in_list'] = True
     watch = datastore.data['watching'][uuids[False]]
-    assert get_watch_label(datastore, watch) == watch.get('url')
-    assert get_watch_label(datastore, datastore.data['watching'][uuids[None]]) == "Page title of None"
+    assert watch.list_label == watch.get('url')
+    assert datastore.data['watching'][uuids[None]].list_label == "Page title of None"
+
+    # A title the user gave the watch is used either way, it is not the page's <title>
+    watch['title'] = "My own title"
+    assert watch.list_label == "My own title"
+    assert "My own title" in client.get(url_for("watchlist.index")).data.decode()
+    watch['title'] = None
+
+    # The "Web page" column is sorted by what it shows, not by a page title that is not shown
+    import re
+    def order():
+        html = client.get(url_for("watchlist.index", sort='label', order='desc')).data.decode()
+        rows = re.findall(r'<tr[^>]*data-watch-uuid="([^"]+)"', html)
+        return [own for uuid in rows for own, u in uuids.items() if u == uuid]
+
+    ui_settings['use_page_title_in_list'] = False
+    datastore.data['watching'][uuids[True]]['page_title'] = "A page title"
+    datastore.data['watching'][uuids[False]]['page_title'] = "Zzz page title, not shown"
+    # Shown as "A page title", "..?own=False", "..?own=None" - by the page titles it would be True, None, False
+    assert order() == [True, False, None]
+    for own in (True, False):
+        datastore.data['watching'][uuids[own]]['page_title'] = f"Page title of {own}"
 
     # Chosen on the watch's edit page
     res = client.post(url_for("ui.ui_edit.edit_page", uuid=uuids[None]),
@@ -421,4 +441,35 @@ def test_page_title_in_list_is_the_watch_s_own_choice_then_the_system_s(client, 
     assert shown(system=True)[None] is False
 
     ui_settings['use_page_title_in_list'] = True
+    delete_all_watches(client)
+
+
+def test_watch_list_accessibility_basics(client, live_server, measure_memory_usage, datastore_path):
+    """The watch list has a main landmark, column headers that say they are column headers, and a name for every
+    checkbox and icon-only sort link, so a screen reader can find and announce them (#4075)."""
+    from lxml import html
+
+    datastore = client.application.config.get('DATASTORE')
+    datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'title': 'My accessible watch', 'paused': True})
+
+    res = client.get(url_for("watchlist.index"))
+    assert res.status_code == 200
+    page = html.fromstring(res.data.decode('utf-8'))
+
+    assert len(page.xpath('//main | //*[@role="main"]')) == 1, "The page has exactly one main landmark"
+
+    headers = page.xpath('//table[contains(@class, "watch-table")]/thead//th')
+    assert headers, "The watch list has column headers"
+    assert all(th.get('scope') == 'col' for th in headers), "Every column header has scope=col"
+
+    checkboxes = page.xpath('//table[contains(@class, "watch-table")]//input[@type="checkbox"]')
+    assert len(checkboxes) >= 2, "The select-all checkbox and one for the watch"
+    for checkbox in checkboxes:
+        assert (checkbox.get('aria-label') or '').strip(), f"Checkbox has a name: {html.tostring(checkbox)}"
+    assert page.xpath('//input[@name="uuids"][@aria-label="My accessible watch"]'), "A row's checkbox is named after its watch"
+
+    for link in page.xpath('//table[contains(@class, "watch-table")]/thead//a'):
+        name = (link.get('aria-label') or '').strip() or ''.join(link.itertext()).strip()
+        assert name, f"Sort link has a name: {html.tostring(link)}"
+
     delete_all_watches(client)

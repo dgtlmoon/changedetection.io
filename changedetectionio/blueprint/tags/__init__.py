@@ -25,7 +25,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         from .form import SingleTag
         add_form = SingleTag(request.form)
 
-        sorted_tags = sorted(datastore.data['settings']['application'].get('tags').items(), key=lambda x: x[1]['title'])
+        # By name whatever its capitals: "apple" before "Zebra"
+        sorted_tags = sorted(datastore.data['settings']['application'].get('tags').items(), key=lambda x: (x[1].get('title') or '').casefold())
 
         from collections import Counter
 
@@ -36,6 +37,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  app_rss_token=datastore.data['settings']['application'].get('rss_access_token'),
                                  available_tags=sorted_tags,
                                  extra_title=f" - {gettext('Groups')}",
+                                 section_title=gettext('Groups'),
                                  form=add_form,
                                  generate_tag_colors=processors.generate_processor_badge_colors,
                                  tag_count=tag_count,
@@ -78,6 +80,12 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         if tag:
             tag['notification_muted'] = not tag['notification_muted']
             tag.commit()
+            # What muting a group does and does not do (notification_service.py): only the group's own
+            # notification settings stop being used, its watches still send with their own or the system's
+            if tag['notification_muted']:
+                flash(gettext("Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the system notification settings.", title=tag.get('title', '')), 'notice')
+            else:
+                flash(gettext("Group '%(title)s' is unmuted, its notification settings are used again.", title=tag.get('title', '')), 'notice')
         return redirect(url_for('tags.tags_overview_page'))
 
     @tags_blueprint.route("/delete/<uuid_str:uuid>", methods=['POST'])
@@ -250,6 +258,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  settings_application=datastore.data['settings']['application'],
                                  # Same wording as the heading above the tabs
                                  extra_title=f" - {gettext('Group: %(name)s', name=default.get('title', ''))}",
+                                 section_title=gettext('Group: %(name)s', name=default.get('title', '')),
                                  **template_args
                                  )
 
@@ -293,9 +302,19 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         # (With no proxies configured the proxy fields are not on the page and were taken off the form above, what
         # the group has stored is kept)
-        tag.update(form.data)
-        if 'proxy' in form.data and not form.data['proxy']:
-            tag['proxy'] = None
+        changes = dict(form.data)
+        if 'proxy' in changes and not changes['proxy']:
+            changes['proxy'] = None
+
+        # Not saved when it would have a watch follow two groups that say different things
+        from changedetectionio.model.group_settings import WatchConfigConflict, check_group_change_for_conflicts
+        try:
+            check_group_change_for_conflicts(datastore, uuid, changes)
+        except WatchConfigConflict as e:
+            flash(e.message, 'error')
+            return redirect(url_for('tags.form_tag_edit', uuid=uuid))
+
+        tag.update(changes)
         tag['processor'] = 'restock_diff'
         tag.commit()
 

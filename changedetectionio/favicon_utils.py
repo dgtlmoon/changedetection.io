@@ -41,3 +41,12 @@ def get_favicon_mime_type(filepath):
         mime = 'image/x-icon' if filepath.endswith('.ico') else 'image/png'
 
     return mime
+
+
+def harden_favicon_response(response):
+    """A favicon is a file from the watched site, served from our own origin. An SVG one can hold script, which
+    runs when the address is opened as a page (in an <img> it never does). The sandbox takes that away, whatever
+    the type turns out to be, and the type we worked out is the one the browser has to go by."""
+    response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response

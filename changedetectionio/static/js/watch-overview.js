@@ -1,4 +1,17 @@
 $(function () {
+    // Several groups open: "in any of them" / "in every one", each radio button has the address of its list
+    $('#tag-lister').on('change', '.tag-match input[type="radio"]', function () {
+        window.location.href = this.dataset.href;
+    });
+
+    // A filter that is a dropdown (the browser): closed again by a click anywhere else, or Escape
+    $(document).on('click keydown', function (e) {
+        if (e.type === 'keydown' && e.key !== 'Escape') return;
+        $('details.seg-dropdown[open]').each(function () {
+            if (e.type === 'keydown' || !this.contains(e.target)) this.open = false;
+        });
+    });
+
     function normalizeUrl(el) {
         const val = el.value.trim();
         if (val && !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(val)) {
@@ -136,14 +149,8 @@ $(function () {
         // Toggle off if already open
         if ($('#' + rowId).length) {
             $('#' + rowId).remove();
-            $tbody.find('tr:not(.restock-inline-row) td').css('background-color', '');
             return;
         }
-
-        // Freeze row backgrounds so inserting a <tr> doesn't shift nth-child striping
-        var $dataRows = $tbody.find('tr:not(.restock-inline-row)');
-        var bgMap = [];
-        $dataRows.each(function () { bgMap.push($(this).find('td:first').css('background-color')); });
 
         var $r = $(
             '<tr class="restock-inline-row" id="' + rowId + '">' +
@@ -155,9 +162,6 @@ $(function () {
         $r.find('.restock-inline-graph').text(i18n.loadingPriceHistory || 'Loading price history…');
         $r.find('.restock-inline-history-link').attr('href', historyUrl).text(i18n.gotoHistory || 'Goto full history');
         $row.after($r);
-
-        // Re-apply frozen backgrounds so the nth-child parity shift is invisible
-        $dataRows.each(function (i) { $(this).find('td').css('background-color', bgMap[i]); });
 
         function showError() {
             $r.find('.restock-inline-graph').html(
@@ -178,6 +182,13 @@ $(function () {
                 window.initRestockGraphs($graph);
             }
         }).fail(showError);
+    });
+
+    // A row's error is cut to its first line: a click on it shows all of it, another click cuts it again.
+    // On the document, as rows are drawn again while the page is open. A link inside it is just followed.
+    $(document).on('click', '.watch-table .error-text', function (e) {
+        if ($(e.target).closest('a, button').length) return;
+        $(this).toggleClass('expanded');
     });
 
     $('.with-share-link > *').click(function () {
@@ -219,7 +230,9 @@ $(function () {
     const sel = window.cdioWatchSelection = (function () {
         const KEY = 'cdio-watch-selection';
         function scopeKey() {
-            const tag = new URLSearchParams(location.search).get('tag') || '';
+            // The groups the list is showing, from the page: the address does not have them when they are remembered
+            const lister = document.getElementById('tag-lister');
+            const tag = lister ? (lister.dataset.groups || '') : (new URLSearchParams(location.search).get('tag') || '');
             return location.pathname + (tag ? '?tag=' + tag : '');
         }
         let uuids = new Set();
@@ -502,16 +515,8 @@ $(function () {
             // Toggle: remove existing row if already open
             if ($('#' + rowId).length) {
                 $('#' + rowId).remove();
-                $tbody.find('tr:not(.ai-inline-summary-row) td').css('background-color', '');
                 return;
             }
-
-            // Snapshot row backgrounds BEFORE DOM mutation — inserting a <tr> shifts nth-child parity
-            var $dataRows = $tbody.find('tr:not(.ai-inline-summary-row)');
-            var bgMap = [];
-            $dataRows.each(function () {
-                bgMap.push($(this).find('td:first').css('background-color'));
-            });
 
             var $summaryRow = $(
                 '<tr class="ai-inline-summary-row" id="' + rowId + '">' +
@@ -525,11 +530,6 @@ $(function () {
                 '</td></tr>'
             );
             $row.after($summaryRow);
-
-            // Re-apply frozen backgrounds so the nth-child parity shift is invisible
-            $dataRows.each(function (i) {
-                $(this).find('td').css('background-color', bgMap[i]);
-            });
 
             function formatSummary(text) {
                 var sectionRe = /^(Added|Changed|Removed|Updated|New|Deleted)\s*:/i;
@@ -581,3 +581,83 @@ $(function () {
     }
 });
 
+// Status, Checked and Changed: a column only ever gets wider while the page is open. Their text changes as
+// watches are checked ("Checking", "Queued", "5 minutes ago"...), and a column that also shrank back each time
+// moved every other column of the list with it. The widest a column has been is kept as its heading's minimum
+// width; a reload, or a window of another size, starts again.
+(function () {
+    const table = document.querySelector('.watch-table');
+    if (!table || !table.tHead || !table.tBodies.length) return;
+    const headings = Array.from(table.tHead.querySelectorAll('th.col-watch-state, #h-lastchecked, #h-lastchanged'));
+    if (!headings.length) return;
+    // On a phone a watch is a card, not a table row
+    const isTable = window.matchMedia('(min-width: 768px)');
+    let pending = false;
+
+    function reset() {
+        headings.forEach((th) => { th.style.minWidth = ''; delete th.dataset.widest; });
+    }
+
+    function keepWidest() {
+        pending = false;
+        if (!isTable.matches) { reset(); return; }
+        headings.forEach((th) => {
+            // The exact width, not rounded up: a pixel more on each of the three would be taken from the title
+            // column, where it can be what makes a row's labels wrap
+            const width = parseFloat(getComputedStyle(th).width);
+            if (width > (parseFloat(th.dataset.widest) || 0) + 0.5) {
+                th.dataset.widest = width;
+                th.style.minWidth = width + 'px';
+            }
+        });
+    }
+
+    function schedule() {
+        if (!pending) { pending = true; requestAnimationFrame(keepWidest); }
+    }
+
+    new MutationObserver(schedule).observe(table.tBodies[0], {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style']});
+    window.addEventListener('resize', () => { reset(); schedule(); });
+    schedule();
+})();
+
+// "Checked" and "Changed" say how long ago, and that goes out of date while the page is open. Every ten seconds
+// they are worded again, here in the page: the same sum as the server's timeago.format() with the server's own
+// table of words for the language in use (timeago_wording, in the page), so both always read the same.
+(function () {
+    if (typeof timeago_wording === 'undefined' || timeago_wording.length !== 14) return;
+    const EVERY_MS = 10000;
+    // seconds, minutes, hours, days, weeks, months: how many of one make the next
+    const STEPS = [60, 60, 24, 7, 365 / 7 / 12, 12];
+    // The server's clock, not this computer's: what the page was rendered by
+    const clockOffset = (typeof nowtimeserver !== 'undefined' ? nowtimeserver : Date.now() / 1000) - Date.now() / 1000;
+
+    function timeAgo(timestamp) {
+        let diff = Math.max(0, Math.floor(Date.now() / 1000 + clockOffset - timestamp));
+        let i = 0;
+        while (i < STEPS.length && diff >= STEPS[i]) {
+            diff /= STEPS[i];
+            i++;
+        }
+        diff = Math.floor(diff);
+        i *= 2;
+        if (diff > (i === 0 ? 9 : 1)) i++;
+        let text = timeago_wording[i];
+        if (Array.isArray(text)) text = text[Math.min(diff, text.length - 1)];
+        return text.replace('%s', diff);
+    }
+
+    function refresh() {
+        if (document.hidden) return;
+        document.querySelectorAll('.watch-table .innertext[data-timeago]').forEach((cell) => {
+            const text = timeAgo(parseInt(cell.dataset.timeago, 10));
+            // Only what changed is written, a row that reads the same is left alone
+            if (cell.textContent.trim() !== text) cell.textContent = text;
+        });
+    }
+
+    // Once as the page arrives too: it may have been a while in the making, or come from the browser's cache
+    refresh();
+    setInterval(refresh, EVERY_MS);
+    document.addEventListener('visibilitychange', refresh);
+})();

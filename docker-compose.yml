@@ -77,6 +77,11 @@ services:
   #      - FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1
   #      - FLASKAPI_GUARD_ALLOWED_IPS=192.168.1.0/24
   #
+  #        Basic login flood protection, on by default: after 3 wrong passwords in a row the same address waits 10 seconds
+  #        before each further try. Behind a reverse proxy it needs USE_X_SETTINGS (above) to know the visitor's address.
+  #        Not used when FLASKAPI_GUARD_ENABLED is on, the guard's own login rate limit takes over.
+  #      - LOGIN_FLOOD_PROTECTION=off
+  #
   #        Hides the `Referer` header so that monitored websites can't see the changedetection.io hostname.
   #      - HIDE_REFERER=true
   #        
@@ -95,6 +100,14 @@ services:
   #
   #        Off by default - Private lan, local-only, testing/documentation, multicast, protocol infrastructure, and ranges intentionally not usable as normal public unicast IPs
   #      - ALLOW_IANA_RESTRICTED_ADDRESSES=true
+  #
+  #        ..or allow them only for where notifications are sent (a ntfy, Gotify or mail server on your own network)
+  #      - ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true
+  #
+  #        ..or allow them only for the proxies / only for the browsers that are added in Settings
+  #        (the proxies in proxies.json and PLAYWRIGHT_DRIVER_URL are yours and are always allowed)
+  #      - ALLOW_PROXIES_IANA_PRIVATE=true
+  #      - ALLOW_BROWSERS_IANA_PRIVATE=true
   #
   #        For complete privacy if you don't want to use the 'check version' / telemetry service
   #      - DISABLE_VERSION_CHECK=true

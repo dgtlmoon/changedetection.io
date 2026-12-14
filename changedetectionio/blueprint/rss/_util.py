@@ -82,14 +82,6 @@ def get_rss_template(datastore, watch, rss_content_format, default_html, default
         return default_html
 
 
-def get_watch_label(datastore, watch):
-    """Get the label for a watch based on settings."""
-    if watch.shows_page_title_in_list:
-        return watch.label
-    else:
-        return watch.get('url')
-
-
 def add_watch_categories(fe, watch, datastore):
     """Add category tags to a feed entry based on watch tags."""
     for tag_uuid in watch.get('tags', []):
@@ -101,7 +93,12 @@ def add_watch_categories(fe, watch, datastore):
 def build_notification_context(watch, timestamp_from, timestamp_to, watch_label,
                                n_body_template, rss_content_format):
     """Build the notification context object."""
+    from markupsafe import escape
+    # A feed reader shows the item's body as HTML in every content format, so the label (the watch's title, or the
+    # page's own <title>) is escaped here and the rest by the notification render (body_is_html)
+    watch_label = str(escape(watch_label))
     return NotificationContextData(initial_data={
+        'body_is_html': True,
         'notification_urls': ['null://just-sending-a-null-test-for-the-render-in-RSS'],
         'notification_body': n_body_template,
         'timestamp_to': timestamp_to,
@@ -129,7 +126,7 @@ def render_notification(n_object, notification_service, watch, datastore,
 
 def populate_feed_entry(fe, watch, content, guid, timestamp, link=None, title_suffix=None):
     """Populate a feed entry with content and metadata."""
-    watch_label = watch.get('url')  # Already determined by caller
+    watch_label = watch.list_label
 
     # Set link
     if link:

@@ -16,7 +16,7 @@
   .fieldlist-header-cell {
     flex: 1;
     padding: 0.5em 1em;
-    text-align: left;
+    text-align: start;
     
     &:last-child {
       flex: 0 0 120px; /* Fixed width for actions column */

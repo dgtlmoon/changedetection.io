@@ -270,6 +270,10 @@ class RuleEngine:
         return not conditions_result.get('result')
 
 
+PDF_TO_HTML_TIMEOUT_SECONDS = int(os.environ.get('PDF_TO_HTML_TIMEOUT_SECONDS', 60))
+
+
+
 class ContentProcessor:
     """Handles content preprocessing, filtering, and extraction."""
 
@@ -306,15 +310,15 @@ class ContentProcessor:
             )
 
         import subprocess
-        proc = subprocess.Popen(
+        # run() feeds stdin and drains stdout together. Writing stdin then reading stdout
+        # through Popen deadlocks once either pipe fills, and wait() only bounds the exit.
+        completed = subprocess.run(
             [tool, '-stdout', '-', '-s', 'out.pdf', '-i'],
+            input=raw_content,
             stdout=subprocess.PIPE,
-            stdin=subprocess.PIPE
+            timeout=PDF_TO_HTML_TIMEOUT_SECONDS
         )
-        proc.stdin.write(raw_content)
-        proc.stdin.close()
-        html_content = proc.stdout.read().decode('utf-8')
-        proc.wait(timeout=60)
+        html_content = completed.stdout.decode('utf-8')
 
         # Add metadata for change detection
         metadata = (
@@ -466,7 +470,10 @@ class ContentProcessor:
 
     def extract_text_from_html(self, html_content, stream_content_type):
         """Convert HTML to plain text."""
-        do_anchor = self.datastore.data["settings"]["application"].get("render_anchor_tag_content", False)
+        # The watch's own choice, None (not set, or "Main settings" on the edit page) uses the system setting
+        do_anchor = self.watch.get('render_anchor_tag_content')
+        if do_anchor is None:
+            do_anchor = self.datastore.data["settings"]["application"].get("render_anchor_tag_content", False)
 
         return html_tools.html_to_text(
             html_content=html_content,

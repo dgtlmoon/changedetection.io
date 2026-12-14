@@ -1,7 +1,7 @@
 import os
 import time
 
-from flask import Blueprint, request, make_response, render_template, redirect, url_for, flash, session
+from flask import Blueprint, current_app, request, make_response, render_template, redirect, url_for, flash, session
 from flask_paginate import Pagination, get_page_parameter
 from flask_babel import gettext as _
 
@@ -13,6 +13,7 @@ from changedetectionio.auth_decorator import login_optionally_required
 # Shared filtering — the single source of truth, also used by the ui blueprint's
 # bulk actions so a filtered view and the actions taken on it always agree.
 from changedetectionio.blueprint.watchlist import filters as wl_filters
+from changedetectionio.listing_scope import one_listing
 from changedetectionio.blueprint.watchlist.row_context import watch_row_context, processor_badge_texts_for_watches
 # The manifest points share_target at this page, so an Android share lands in index()
 from changedetectionio.blueprint.pwa.service import is_share, pwa_preset_url
@@ -35,6 +36,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             watch.toggle_pause()
         elif op == 'mute':
             watch.toggle_mute()
+        elif op == 'pin':
+            watch.toggle_pin()
         watch.commit()
 
         # Each watch row has id="<uuid>", so the anchor brings the browser back to the
@@ -43,21 +46,20 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
     @watchlist_blueprint.route("/", methods=['GET'])
     @login_optionally_required
+    @one_listing()
     def index():
-        active_tag_req = request.args.get('tag', '').lower().strip()
-        active_tag_uuid = active_tag = None
-
-        # Be sure limit_tag is a uuid
-        if active_tag_req:
-            for uuid, tag in datastore.data['settings']['application'].get('tags', {}).items():
-                if active_tag_req == tag.get('title', '').lower().strip() or active_tag_req == uuid:
-                    active_tag = tag
-                    active_tag_uuid = uuid
-                    break
-
-        # Redirect for the old rss path which used the /?rss=true
+        # Redirect for the old rss path which used the /?rss=true, by the group in its own address only
         if request.args.get('rss'):
-            return redirect(url_for('rss.feed', tag=active_tag_uuid))
+            return redirect(url_for('rss.feed', tag=wl_filters.resolve_active_tag_uuid(datastore, request.args.get('tag', '').lower().strip())))
+
+        # The groups the list is filtered by: from ?tag=, or the ones remembered from last time
+        active_tag_uuids, tag_match_all = wl_filters.selected_groups(datastore, request.args)
+        all_tags = datastore.data['settings']['application'].get('tags', {})
+        active_tags = [all_tags[uuid] for uuid in active_tag_uuids if uuid in all_tags]
+        # What takes one group (a row's links, the RSS feed, searching in a group) has it when one is selected.
+        # With several the links carry none and come back to the remembered groups.
+        active_tag = active_tags[0] if len(active_tags) == 1 else None
+        active_tag_uuid = active_tag_uuids[0] if active_tag else None
 
         # Sort by last_changed and add the uuid which is usually the key..
         sorted_watches = []
@@ -70,6 +72,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         deals_count = 0
         unread_count = 0
         processor_counts = {}
+        browser_counts = {}
         list_filters = wl_filters.list_filters_from_args(datastore, request.args)
         for uuid, watch in datastore.data['watching'].items():
             # The processor facet is counted over the tag/search base (ignoring the
@@ -86,6 +89,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             # Narrow to the selected processor for the remaining facets + the list.
             if list_filters['processor'] and proc != list_filters['processor']:
                 continue
+            # The browser facet, counted the same way: over everything but the selected browser
+            browser = wl_filters.watch_browser(datastore, watch)
+            browser_counts[browser] = browser_counts.get(browser, 0) + 1
+            if list_filters['browser'] and browser != list_filters['browser']:
+                continue
             if watch.get('last_error'):
                 errored_count += 1
             else:
@@ -98,6 +106,12 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 unread_count += 1
             if wl_filters.watch_passes_status(watch, list_filters):
                 sorted_watches.append(watch)
+
+        # "Deals" is by how much the price fell, the biggest discount first. A column that was clicked (?sort=)
+        # still decides, the column last sorted by (the cookie) does not: that is not what Deals was opened for.
+        sorted_by_discount = list_filters['deals'] and not request.args.get('sort')
+        if sorted_by_discount:
+            sorted_watches.sort(key=lambda w: wl_filters.watch_price_change_percent(w) or 0)
 
         form = forms.quickWatchForm(request.form)
 
@@ -113,6 +127,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
         page = request.args.get(get_page_parameter(), type=int, default=1)
         total_count = len(sorted_watches)
+        sort_attribute = request.args.get('sort') if request.args.get('sort') else request.cookies.get('sort')
+        sort_order = request.args.get('order') if request.args.get('order') else request.cookies.get('order')
 
         pagination = Pagination(page=page,
                                 total=total_count,
@@ -121,10 +137,27 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                                 display_msg=_('displaying <b>{start} - {end}</b> {record_name} in total <b>{total}</b>'),
                                 record_name=_('records'))
 
-        sorted_tags = sorted(datastore.data['settings']['application'].get('tags').items(), key=lambda x: x[1]['title'])
+        # Only the rows of this page go to the template, in the order of the whole list.
+        # The "Web page" column (sort=label) is sorted by what it shows, Watch.list_label
+        sort_by = sort_attribute or 'last_changed'
+        page_watches = wl_filters.watches_of_page(
+            sorted_watches,
+            sort_attribute=None if sorted_by_discount else ('list_label' if sort_by == 'label' else sort_by),
+            reverse=(sort_order or 'asc') == 'asc',
+            skip=pagination.skip,
+            per_page=pagination.per_page,
+            jinja_env=current_app.jinja_env)
+
+        # By name whatever its capitals: "apple" before "Zebra"
+        sorted_tags = sorted(datastore.data['settings']['application'].get('tags').items(), key=lambda x: (x[1].get('title') or '').casefold())
 
         from changedetectionio import content_fetchers
         available_fetchers = content_fetchers.available_fetchers()
+        # The browsers in use, by the name they have on a watch's "Fetch Method": [(name, label, count)]
+        fetcher_labels = {name: str(label) for name, label in available_fetchers}
+        fetcher_labels.update({name: str(label) for name, label in datastore.extra_browsers})
+        browser_choices = sorted(((name, fetcher_labels.get(name, name), count) for name, count in browser_counts.items() if name),
+                                 key=lambda c: c[1].casefold())
 
         from changedetectionio.llm.evaluator import get_llm_config as _get_llm_config
         from changedetectionio.llm.ui_strings import LLM_INTENT_WATCH_PLACEHOLDER
@@ -143,9 +176,14 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         output = render_template(
             "watch-overview.html",
             # The whole list is the home page, a group's list says which group
-            extra_title=f" - {_('Group: %(name)s', name=active_tag.get('title', ''))}" if active_tag else '',
+            extra_title=f" - {_('Group: %(name)s', name=', '.join(t.get('title', '') for t in active_tags))}" if active_tags else '',
             **row_ctx,
             active_tag=active_tag,
+            active_tag_uuids=active_tag_uuids,
+            # A new watch starts in the groups that are open
+            active_tag_titles=', '.join(t.get('title', '') for t in active_tags),
+            tag_match_all=tag_match_all,
+            no_group=wl_filters.NO_GROUP,
             checking_now_size=len(worker_pool.get_running_uuids()),
             app_rss_token=datastore.data['settings']['application'].get('rss_access_token'),
             errored_count=errored_count,
@@ -153,6 +191,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             deals_count=deals_count,
             unread_count=unread_count,
             processor_counts=processor_counts,
+            browser_choices=browser_choices,
+            active_browser=list_filters['browser'],
             # body classes for app-wide state; realtime.js keeps these in sync live
             # (has-any-unviewed reveals the "Mark all viewed" button - see _watch_table.scss)
             extra_classes=' '.join(filter(None, ['has-queue' if not update_q.empty() else '',
@@ -175,11 +215,12 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             # can re-apply them and not drop the operator's current filtered view.
             active_filters=wl_filters.filter_query_args(request.args),
             search_q=request.args.get('q', '').strip(),
-            sort_attribute=request.args.get('sort') if request.args.get('sort') else request.cookies.get('sort'),
-            sort_order=request.args.get('order') if request.args.get('order') else request.cookies.get('order'),
+            sorted_by_discount=sorted_by_discount,
+            sort_attribute=sort_attribute,
+            sort_order=sort_order,
             tags=sorted_tags,
             unread_changes_count=datastore.unread_changes_count,
-            watches=sorted_watches,
+            watches=page_watches,
             llm_configured=llm_configured,
             llm_intent_watch_placeholder=LLM_INTENT_WATCH_PLACEHOLDER,
         )
@@ -209,6 +250,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
     @watchlist_blueprint.route("/uuids", methods=['GET'])
     @login_optionally_required
+    @one_listing()
     def uuids():
         """All watch UUIDs matching the current filter (tag/search/status/processor).
 

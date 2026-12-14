@@ -35,20 +35,25 @@
                     'queued' if watch.uuid in queued_uuids else '',
                     'checking-now' if checking_now else '',
                     'notification_muted' if watch.notification_muted else '',
+                    'pinned' if watch.pinned else '',
+                    'pinned-first' if watch.is_pinned else '',
                     'single-history' if history_n == 1 else '',
                     'multiple-history' if history_n >= 2 else '',
                     'use-html-title' if watch.shows_page_title_in_list else 'no-html-title',
                 ] -%}
             <tr id="{{ watch.uuid }}" data-watch-uuid="{{ watch.uuid }}" class="{{ row_classes | reject('equalto', '') | join(' ') }}">
-                <td class="inline checkbox-uuid" ><div><input name="uuids"  type="checkbox" value="{{ watch.uuid}} " >{# <span class="counter-i">{{ loop.index+pagination.skip }}</span>#}</div></td>
+                <td class="inline checkbox-uuid" ><div><input name="uuids"  type="checkbox" value="{{ watch.uuid}} " aria-label="{{ watch.list_label }}">{# <span class="counter-i">{{ loop.index+pagination.skip }}</span>#}</div></td>
                 <td class="inline watch-controls">
                     <div>
                         {%- set pause_action = url_for('watchlist.toggle', op='pause', uuid=watch.uuid, tag=active_tag_uuid) -%}
                         {%- set mute_action = url_for('watchlist.toggle', op='mute', uuid=watch.uuid, tag=active_tag_uuid) -%}
+                        {%- set pin_action = url_for('watchlist.toggle', op='pin', uuid=watch.uuid, tag=active_tag_uuid) -%}
                         <button type="submit" formmethod="post" formaction="{{ pause_action }}" class="bare-btn ajax-op state-off pause-toggle" data-op="pause" aria-label="{{ _('Pause checks') }}" title="{{ _('Pause checks') }}"><i data-feather="pause" class="icon icon-pause"></i></button>
                         <button type="submit" formmethod="post" formaction="{{ pause_action }}" class="bare-btn ajax-op state-on pause-toggle" data-op="pause" style="display: none" aria-label="{{ _('UnPause checks') }}" title="{{ _('UnPause checks') }}"><i data-feather="play" class="icon icon-unpause"></i></button>
                         <button type="submit" formmethod="post" formaction="{{ mute_action }}" class="bare-btn ajax-op state-off mute-toggle" data-op="mute" aria-label="{{ _('Mute notification') }}" title="{{ _('Mute notification') }}"><i data-feather="bell" class="icon icon-mute"></i></button>
                         <button type="submit" formmethod="post" formaction="{{ mute_action }}" class="bare-btn ajax-op state-on mute-toggle" data-op="mute" style="display: none" aria-label="{{ _('UnMute notification') }}" title="{{ _('UnMute notification') }}"><i data-feather="bell-off" class="icon icon-mute"></i></button>
+                        <button type="submit" formmethod="post" formaction="{{ pin_action }}" class="bare-btn ajax-op state-off pin-toggle" data-op="pin" aria-label="{{ _('Pin to top of lists') }}" title="{{ _('Pin to top of lists') }}">{% include "svgs/pin-icon.svg" %}</button>
+                        <button type="submit" formmethod="post" formaction="{{ pin_action }}" class="bare-btn ajax-op state-on pin-toggle" data-op="pin" style="display: none" aria-label="{{ _('Unpin') }}" title="{{ _('Unpin') }}">{% include "svgs/pin-icon.svg" %}</button>
                     </div>
                 </td>
                 <td class="watch-processor">
@@ -64,8 +69,9 @@
                         <div class="favicon">
                             <a target="_blank" rel="noopener" href="{{ open_link }}">
                                 {# Intersection Observer lazy loading: store real URL in data-src, load only when visible in viewport #}
-                                <img alt="Favicon thumbnail"
+                                <img
                                      class="favicon lazy-favicon"
+                                     width="36" height="36"
                                      loading="lazy"
                                      decoding="async"
                                      title="{{ _('Goto web page') }}"
@@ -79,12 +85,9 @@
                         </div>
                     {%  endif %}
                         <div class="watch-text-info">
-                            <span class="watch-title">
-                                {% if watch.shows_page_title_in_list %}
-                                    {{ watch.label }}
-                                {% else %}
-                                    {{ watch.get('title') or watch.link }}
-                                {% endif %}
+                            {#- title-is-url: no title of its own, the address stands in for it -#}
+                            <span class="watch-title{{ ' title-is-url' if watch.list_label == watch['url'] }}">
+                                {{ watch.list_label }}
                                 <a class="external" target="_blank" rel="noopener" href="{{ open_link }}" title="{{ open_link }}"><i data-feather="external-link"></i></a>
                             </span>
 
@@ -96,6 +99,9 @@
                               <a href="{{url_for('watchlist.index', tag=watch_tag_uuid) }}" class="watch-tag-list tag-{{ watch_tag.title|sanitize_tag_class }}"
                                  style="--tag-chip-bg: {{ tag_colours.light.bg }}; --tag-chip-color: {{ tag_colours.light.color }}; --tag-chip-dark-bg: {{ tag_colours.dark.bg }}; --tag-chip-dark-color: {{ tag_colours.dark.color }};">{{ watch_tag.title }}</a>
                             {%- endfor -%}
+                            {%- if skin_layout_on('watchlist_url_under_title') and watch.list_label != watch['url'] %}
+                            <div class="watch-url">{{ watch['url'] }}</div>
+                            {%- endif %}
                             <div class="error-text" style="display:none;">{{ error_texts|safe }}</div>
                             {%- for note in watch_list_extra_text(watch) %}
                             <div class="extra-watch-text">{{ note }}</div>
@@ -129,15 +135,30 @@
                 </td>
 {%- endif -%}
 
+{%- if watchlist_status_column() -%}
+                {#- Every state is in the cell, the row's classes pick the one that shows (_watch_table.scss): the page
+                    changes those classes itself between two renders of the row (queued, checking, paused). #}
+                <td class="col-watch-state" data-label="{{ _('Status') }}">
+                    <span class="watch-state watch-state--checking">{{ _('Checking') }}</span>
+                    <span class="watch-state watch-state--queued">{{ _('Queued') }}</span>
+                    <span class="watch-state watch-state--paused">{{ _('Paused') }}</span>
+                    <span class="watch-state watch-state--error">{{ _('Error') }}</span>
+                    {# TRANSLATORS: a status badge of a watch in the list: its page has changed and the change was not looked at yet #}
+                    <span class="watch-state watch-state--changed">{{ pgettext('watch status', 'Changed') }}</span>
+                    <span class="watch-state watch-state--same">{{ _('No change') }}</span>
+                </td>
+{%- endif -%}
+
             {#last_checked becomes fetch-start-time#}
                 <td class="last-checked" data-timestamp="{{ watch.last_checked }}" data-fetchduration={{ watch.fetch_time }} data-eta_complete="{{ watch.last_checked+watch.fetch_time }}" data-label="{{ pgettext('timestamp', 'Checked') }}">
                     <div class="spinner-wrapper" style="display:none;" >
                         <span class="spinner"></span><span class="status-text">&nbsp;{{ watch['__check_status'] or _('Checking now') }}</span>
                     </div>
-                    <span class="innertext">{{watch|format_last_checked_time|safe}}</span>
+                    {#- data-timeago: this text is a time ago, kept up to date by watch-overview.js #}
+                    <span class="innertext"{% if watch.last_checked %} data-timeago="{{ watch.last_checked|int }}"{% endif %}>{{watch|format_last_checked_time|safe}}</span>
                 </td>
                 <td class="last-changed" data-timestamp="{{ watch.last_changed }}" data-label="{{ pgettext('timestamp', 'Changed') }}">
-                    <span class="innertext">{%- if watch.history_n >=2 and watch.last_changed >0 -%}
+                    <span class="innertext"{% if watch.history_n >=2 and watch.last_changed >0 %} data-timeago="{{ watch.last_changed|int }}"{% endif %}>{%- if watch.history_n >=2 and watch.last_changed >0 -%}
                     {{watch.last_changed|format_timestamp_timeago}}
                     {%- else -%}
                     {{ _('Not yet') }}
@@ -147,11 +168,11 @@
                 <td class="buttons">
                     <div>
                     {%- set target_attr = ' target="' ~ watch.uuid ~ '"' if datastore.data['settings']['application']['ui'].get('open_diff_in_new_tab') else '' -%}
-                    <a href="" class="already-in-queue-button recheck cdio-btn cdio-btn--primary cdio-btn--sm" style="display: none;" disabled="disabled"><i data-feather="clock"></i>{{ _('Queued') }}</a>
+                    <a href="" class="already-in-queue-button recheck cdio-btn cdio-btn--primary cdio-btn--sm" style="display: none;" disabled="disabled"><i data-feather="clock"></i><span class="btn-label">{{ _('Queued') }}</span></a>
                     <button type="submit" formmethod="post"
                             formaction="{{ url_for('ui.form_watch_checknow', uuid=watch.uuid, tag=request.args.get('tag')) }}"
-                            data-op='recheck' class="ajax-op recheck cdio-btn cdio-btn--primary cdio-btn--sm"><i data-feather="refresh-cw"></i>{{ _('Recheck') }}</button>
-                    <a href="{{ url_for('ui.ui_edit.edit_page', uuid=watch.uuid, tag=active_tag_uuid)}}#general" class="cdio-btn cdio-btn--primary cdio-btn--sm">{{ _('Edit') }}</a>
+                            data-op='recheck' title="{{ _('Recheck') }}" class="ajax-op recheck cdio-btn cdio-btn--primary cdio-btn--sm"><i data-feather="refresh-cw"></i><span class="btn-label">{{ _('Recheck') }}</span></button>
+                    <a href="{{ url_for('ui.ui_edit.edit_page', uuid=watch.uuid, tag=active_tag_uuid)}}#general" class="cdio-btn cdio-btn--primary cdio-btn--sm edit-link">{{ _('Edit') }}</a>
                     <a href="{{ url_for('ui.ui_diff.diff_history_page', uuid=watch.uuid)}}" {{target_attr}} class="cdio-btn cdio-btn--primary cdio-btn--sm history-link ai-history-btn" style="display: none;" data-uuid="{{ watch.uuid }}" data-summary-url="{{ url_for('ui.ui_diff.diff_llm_summary', uuid=watch.uuid) }}" data-processor-chart-url="{{ url_for('ui.ui_diff.diff_history_page_processor_chart', uuid=watch.uuid, context='watchlist') }}"><span class="btn-label-history">{{ _('History') }}</span><span class="btn-label-summary">&#x2728; {{ _('Summary') }}</span></a>
                     <a href="{{ url_for('ui.ui_preview.preview_page', uuid=watch.uuid)}}" {{target_attr}} class="cdio-btn cdio-btn--primary cdio-btn--sm preview-link" style="display: none;">{{ _('Preview') }}</a>
                     </div>

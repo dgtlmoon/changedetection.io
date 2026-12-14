@@ -52,7 +52,17 @@
                     <div class="pure-control-group">
                         {% if not hide_remove_pass %}
                             {% if current_user.is_authenticated %}
-                                {{ render_button(form.application.form.removepassword_button) }}
+                                {#- Sent by its own form (below): as the first submit button of this form it
+                                    was what Enter in any field pressed, removing the password instead of saving #}
+                                {#- A <button>, so it can hold an icon: an open padlock, for the one button here that
+                                    takes protection away. Always there, whatever a skin's `button_icons` says -#}
+                                {%- set remove_button = form.application.form.removepassword_button %}
+                                <button type="submit" id="{{ remove_button.id }}" name="{{ remove_button.name }}" value="{{ remove_button.label.text }}"
+                                        form="remove-password-form" class="{{ (remove_button.render_kw or {}).get('class', '') }} has-btn-icon"
+                                        data-requires-confirm data-confirm-type="danger"
+                                        data-confirm-title="{{ _('Remove password?') }}"
+                                        data-confirm-message="{{ '<p>' ~ _('Anyone who can reach this page will be able to see and change everything, without signing in.') ~ '</p>' }}"
+                                        data-confirm-button="{{ _('Remove password') }}"><i data-feather="unlock"></i>{{ remove_button.label.text }}</button>
                             {% else %}
                             {{ render_field(form.application.form.password) }}
                             <span class="pure-form-message-inline">{{ _('Password protection for your changedetection.io application.') }}</span>
@@ -63,6 +73,31 @@
                     </div>
                     <div class="pure-control-group">
                       <a href="{{url_for('ui.clear_all_history')}}" class="cdio-btn button-error">{{ _('Clear Snapshot History') }}</a>
+                      {#- The browsers that are logged in (login_sessions.py), listed in the dialog that asks #}
+                      {%- if login_sessions %}
+                      {%- set sessions_message -%}
+                        <p>{{ _('Every browser that is logged in has to log in again with the password, this one too. The password stays as it is.') }}</p>
+                        <ul class="login-sessions">
+                          {%- for s in login_sessions %}
+                          <li class="login-session{{ ' is-current' if s.current }}">
+                            <span class="login-session-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              {%- if s.mobile %}<rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+                              {%- else %}<rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>{% endif -%}
+                            </svg></span>
+                            <span class="login-session-text">
+                              <span class="login-session-device">{{ s.device or _('Unknown browser') }}{% if s.current %} <span class="login-session-pill">{{ _('This browser') }}</span>{% endif %}</span>
+                              <span class="login-session-when">{{ _('Logged in %(since)s, last seen %(seen)s', since=s.since|format_timestamp_timeago, seen=s.last_seen|format_timestamp_timeago) }}</span>
+                            </span>
+                          </li>
+                          {%- endfor %}
+                        </ul>
+                      {%- endset %}
+                      <a href="{{ url_for('settings.log_out_all_sessions') }}" class="cdio-btn button-error" id="log-out-all-sessions"
+                         data-method="POST" data-requires-confirm data-confirm-type="danger"
+                         data-confirm-title="{{ _('Log out all sessions?') }}"
+                         data-confirm-message="{{ sessions_message|forceescape }}"
+                         data-confirm-button="{{ _('Log out all') }}"><i data-feather="log-out"></i>{{ _('Log out all sessions') }} ({{ login_sessions|length }})</a>
+                      {%- endif %}
                     </div>
                     <div class="pure-control-group">
                         {{ render_checkbox_field(form.application.form.shared_diff_access, class="shared_diff_access") }}
@@ -171,7 +206,7 @@
                     </fieldset>
                 <fieldset class="pure-group">
                     {{ render_checkbox_field(form.application.form.render_anchor_tag_content) }}
-                    <span class="pure-form-message-inline">{{ _('Render anchor tag content, default disabled, when enabled renders links as') }} <code>(link text)[https://somesite.com]</code>
+                    <span class="pure-form-message-inline">{{ _('Render anchor tag content, default disabled, when enabled renders links as') }} <code>[link text](https://somesite.com)</code>
                         <br>
                     <i>{{ _('Note:') }}</i> {{ _('Changing this could affect the content of your existing watches, possibly trigger alerts etc.') }}
                     </span>
@@ -236,7 +271,7 @@ nav
                     <strong>{{ _('Step 1') }}</strong> {{ _('Install the extension,') }} <strong>{{ _('Step 2') }}</strong> {{ _('Navigate to this page,') }}
                     <strong>{{ _('Step 3') }}</strong> {{ _('Open the extension from the toolbar and click') }} "<i>{{ _('Sync API Access') }}</i>"
                     <p>
-                        <a id="chrome-extension-link"
+                        <a class="chrome-extension-link"
                            title="{{ _('Try our new Chrome Extension!') }}"
                            href="https://chromewebstore.google.com/detail/changedetectionio-website/kefcfmgmlhmankjmnbijimhofdjekbop">
                             <img alt="{{ _('Chrome store icon') }}" src="{{ url_for('static_content', group='images', filename='google-chrome-icon.png') }}" >
@@ -308,10 +343,9 @@ nav
                     <p><strong>{{ _('UTC Time & Date from Server:') }}</strong> <span id="utc-time" >{{ utc_time }}</span></p>
                     <p><strong>{{ _('Local Time & Date in Browser:') }}</strong> <span class="local-time" data-utc="{{ utc_time }}"></span></p>
                     <div>
+                       {#- Its list of timezones (the field's `list="timezones"`) is the one the schedule form on the first tab
+                           brings (render_time_schedule_form): one list for both fields, an id is for one element -#}
                        {{ render_field(form.application.form.scheduler_timezone_default) }}
-                        <datalist id="timezones" style="display: none;">
-                            {%- for timezone in available_timezones -%}<option value="{{ timezone }}">{{ timezone }}</option>{%- endfor -%}
-                        </datalist>
                     </div>
                 </div>
             </div>
@@ -330,6 +364,10 @@ nav
                     <span class="pure-form-message-inline">{{ _('Disabling this can speed up your page fetches because the favicon does not need to be fetched.') }}</span>
                 </div>
                 <div class="pure-control-group">
+                    {{ render_checkbox_field(form.application.form.ui.form.pin_new_until_checked, class="") }}
+                    <span class="pure-form-message-inline">{{ _('A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by.') }}</span>
+                </div>
+                <div class="pure-control-group">
                     {{ render_checkbox_field(form.application.form.ui.use_page_title_in_list) }}
                 </div>
                 <div class="pure-control-group">
@@ -345,8 +383,20 @@ nav
                     <span class="pure-form-message-inline">{{ _('How "Checked" and "Changed" times are shown in the watch overview list.') }}</span>
                 </div>
                 <div class="pure-control-group">
+                    {{ render_field(form.application.form.ui.form.watchlist_status_column) }}
+                    <span class="pure-form-message-inline">{{ _('Says in a word how each monitor in the list is doing.') }} {{ _('"Default" leaves it to the skin.') }}</span>
+                </div>
+                <div class="pure-control-group">
                     {{ render_field(form.application.form.ui.form.sidebar_mode) }}
                     <span class="pure-form-message-inline">{{ _('"Collapsed icon rail" keeps the left navigation slim and reveals labels on mouse-over; "Always expanded" keeps labels visible.') }}</span>
+                </div>
+                <div class="pure-control-group">
+                    {{ render_field(form.application.form.ui.form.text_direction) }}
+                    <span class="pure-form-message-inline">{{ _('"Auto" follows the selected language.') }} {{ _('A fixed direction is for everybody using this install.') }}</span>
+                </div>
+                <div class="pure-control-group">
+                    {{ render_field(form.application.form.ui.form.skin) }}
+                    <span class="pure-form-message-inline">{{ _('From the skins folder in your data store or from plugins.') }} {{ _('<a href="%(url)s">Find more themes</a>.', url='https://changedetection.io/themes')|safe }}</span>
                 </div>
 
             </div>
@@ -393,6 +443,11 @@ nav
 
                 <p><strong>{{ _('Tip') }}</strong>: {{ _('"Residential" and "Mobile" proxy type can be more successful than "Data Center" for blocked websites.') }}</p>
 
+                {% if private_endpoint_warnings %}
+                <div class="inline-warning" id="private-endpoint-warnings">
+                    {% for warning in private_endpoint_warnings %}<div>{{ warning }}</div>{% endfor %}
+                </div>
+                {% endif %}
                 <div class="pure-control-group" id="extra-proxies-setting">
                 {{ render_fieldlist_with_inline_errors(form.requests.form.extra_proxies) }}
                 <span class="pure-form-message-inline">{{ _('"Name" will be used for selecting the proxy in the Watch Edit settings') }}</span><br>
@@ -436,6 +491,7 @@ nav
                 {% endfor %}
             {% endif %}
             <div class="tab-pane-inner" id="info">
+                <p>{{ _('changedetection.io can do more than monitor pages for changes - check the <a href="%(list_url)s">plugin list</a> or <a href="%(build_url)s">build your own</a>!', list_url='https://changedetection.io/plugins', build_url='https://changedetection.io/plugins#make-your-own')|safe }}</p>
                 <p><strong>{{ _('Uptime:') }}</strong> {{ uptime_seconds|format_duration }}</p>
                 <p><strong>{{ _('Python version:') }}</strong> {{ python_version }}</p>
                 {% if watch_limit is not none %}
@@ -457,6 +513,9 @@ nav
                     {{ render_button(form.save_button) }}
                 </div>
             </div>
+        </form>
+        <form id="remove-password-form" action="{{url_for('settings.settings_page')}}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" >
         </form>
     </div>
 </div>

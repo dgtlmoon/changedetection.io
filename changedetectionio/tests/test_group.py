@@ -495,8 +495,8 @@ def test_limit_tag_ui(client, live_server, measure_memory_usage, datastore_path)
     client.post(url_for('ui.mark_all_viewed', tag=tag_uuid), follow_redirects=True)
     wait_for_all_checks(client)
 
-    # Should be only 1 unviewed
-    res = client.get(url_for("watchlist.index"))
+    # Should be only 1 unviewed. "All" asked for: without it the list comes back to the group it was last filtered by
+    res = client.get(url_for("watchlist.index", tag=""))
     assert res.data.count(b' unviewed ') == 1
 
 
@@ -922,11 +922,11 @@ def test_group_edit_page_says_which_group(client, live_server, measure_memory_us
     escaped = title.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').encode()
     # Above the tabs and in the browser tab's title, the name is text and never markup
     assert b'<h2 class="edit-form-heading">Group: ' + escaped + b'</h2>' in res.data
-    assert b'<title>Change Detection - Group: ' + escaped + b'</title>' in res.data
+    assert b'<title>Group: ' + escaped + b' - Change Detection</title>' in res.data
     assert b'<b>&</b> more' not in res.data
 
     # And the list of groups
-    assert b'<title>Change Detection - Groups</title>' in client.get(url_for("tags.tags_overview_page")).data
+    assert b'<title>Groups - Change Detection</title>' in client.get(url_for("tags.tags_overview_page")).data
 
     datastore.data['settings']['application']['tags'].clear()
 

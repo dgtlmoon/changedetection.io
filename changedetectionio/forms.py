@@ -665,7 +665,8 @@ class ValidateJinja2Template(object):
             if hasattr(field, 'extra_notification_tokens'):
                 jinja2_env.globals.update(field.extra_notification_tokens)
 
-            jinja2_env.from_string(joined_data).render()
+            # With the limits a render has when it is used, a template that would never finish is not saved
+            jinja2_env.render_limited(joined_data)
         except TemplateSyntaxError as e:
             raise ValidationError(f"This is not a valid Jinja2 template: {e}") from e
         except UndefinedError as e:
@@ -924,7 +925,8 @@ def visual_browser_choices():
 class quickWatchForm(Form):
     url = StringField('URL', validators=[validateURL()])
     tags = StringTagUUIDAutocompleteChip(_l('Group tag'), validators=[validators.Optional()])
-    watch_submit_button = SubmitField(_l('Watch'), render_kw={"class": "pure-button pure-button-primary"})
+    # 'button' context: the action ("watch this page"), not the noun ("a watch") that other screens translate
+    watch_submit_button = SubmitField(lazy_pgettext('button', 'Watch'), render_kw={"class": "pure-button pure-button-primary"})
     processor = RadioField(_l('Processor'), choices=lambda: processors.available_processors(), default=processors.get_default_processor)
     # Only the Add-Watch page renders this; the watch-list quick-add posts nothing, which
     # leaves the new watch on 'system' exactly as before.
@@ -1086,6 +1088,7 @@ class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettin
     remove_duplicate_lines = BooleanField(_l('Remove duplicate lines of text'), default=False)
     sort_text_alphabetically =  BooleanField(_l('Sort text alphabetically'), default=False)
     strip_ignored_lines = TernaryNoneBooleanField(_l('Strip ignored lines'), default=None)
+    render_anchor_tag_content = TernaryNoneBooleanField(_l('Render anchor tag content'), default=None)
     trim_text_whitespace = BooleanField(_l('Trim whitespace before and after text'), default=False)
 
     filter_text_added = BooleanField(_l('Added lines'), default=True)
@@ -1225,19 +1228,55 @@ class globalSettingsRequestForm(Form):
                 if not e.get('proxy_name','').strip() or not e.get('proxy_url','').strip():
                     self.extra_proxies.errors.append(gettext('Both a name, and a Proxy URL is required.'))
                     return False
+        self._refuse_new_private_addresses('extra_proxies', 'proxy_url', 'is_settings_proxy_url_allowed')
+
+    def validate_extra_browsers(self, extra_validators=None):
+        self._refuse_new_private_addresses('extra_browsers', 'browser_connection_url', 'is_settings_browser_url_allowed')
+
+    def _refuse_new_private_addresses(self, fieldname, url_key, check_name):
+        """A proxy/browser that is added or changed may not be at a private address (unless that is allowed).
+        One that was already saved is left alone here so the rest of the settings can still be saved, it is
+        refused when a check tries to use it."""
+        from flask import current_app
+        from changedetectionio import validate_url
+
+        datastore = current_app.config.get('DATASTORE')
+        saved = datastore.data['settings']['requests'].get(fieldname) or [] if datastore else []
+        already_saved = {(e.get(url_key) or '').strip() for e in saved}
+        for entry in getattr(self, fieldname).entries:
+            url_field = getattr(entry.form, url_key)
+            url = (url_field.data or '').strip()
+            if not url or url in already_saved:
+                continue
+            ok, reason = getattr(validate_url, check_name)(url)
+            if not ok:
+                # On the URL's own field, that is where the page shows the errors of these lists
+                url_field.errors = list(url_field.errors) + [reason]
+                raise ValidationError(reason)
 
 class globalSettingsApplicationUIForm(Form):
     open_diff_in_new_tab = BooleanField(_l("Open 'History' page in a new tab"), default=True, validators=[validators.Optional()])
     socket_io_enabled = BooleanField(_l('Realtime UI Updates Enabled'), default=True, validators=[validators.Optional()])
     favicons_enabled = BooleanField(_l('Favicons Enabled'), default=True, validators=[validators.Optional()])
+    pin_new_until_checked = BooleanField(_l('Pin new items until they are checked the first time'), default=False, validators=[validators.Optional()])
     use_page_title_in_list = BooleanField(_l('Use page <title> in watch overview list')) #BooleanField=True
     use_share_watch = BooleanField(_l('Enable watch "sharing"'))
     timeago_format = SelectField(_l('Relative time format'),
                                  choices=[('long', _l('Long (1 minute ago)')), ('short', _l('Short (1m ago)'))],
                                  default='long', validators=[validators.Optional()])
+    # Not a checkbox: "Default" leaves the choice to whatever sets the look of the page, and is on without a skin
+    watchlist_status_column = SelectField(_l('Status column'),
+                                          choices=[('', _l('Default')), ('on', _l('On')), ('off', _l('Off'))],
+                                          default='', validators=[validators.Optional()])
     sidebar_mode = SelectField(_l('Navigation sidebar'),
                                choices=MENU_SIDEBAR_ACTIONMODES,
                                default=MENU_SIDEBAR_ACTIONMODES_DEFAULT, validators=[validators.Optional()])
+    # Which way the page runs, see flask_app.page_direction
+    text_direction = SelectField(_l('Text direction'),
+                                 choices=[('auto', _l('Auto')), ('ltr', _l('Left to right')), ('rtl', _l('Right to left'))],
+                                 default='auto', validators=[validators.Optional()])
+    # The installed skins are added by the settings view, see changedetectionio/skins
+    skin = SelectField(_l('Skin'), choices=[('', _l('Default'))], default='', validators=[validators.Optional()])
 
 # datastore.data['settings']['application']..
 class globalSettingsApplicationForm(commonSettingsForm):

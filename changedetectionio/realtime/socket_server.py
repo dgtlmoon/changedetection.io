@@ -580,21 +580,26 @@ def init_socketio(app, datastore):
         # so we can send the feedback toast only back to them, not broadcast to everyone.
         from flask import request
         sid = getattr(request, 'sid', None)
+        # And their display language: flask_babel reads it from the request, so without one the toast
+        # would always be in English.
+        from flask_babel import force_locale, get_locale
+        locale = str(get_locale())
 
         def run_operation():
             """Run the operation in a background thread to avoid blocking the socket.io event loop"""
             try:
-                result = _handle_operations(
-                    op=data.get('op'),
-                    uuids=data.get('uuids'),
-                    datastore=datastore,
-                    extra_data=data.get('extra_data'),
-                    worker_pool=worker_pool,
-                    update_q=update_q,
-                    queuedWatchMetaData=queuedWatchMetaData,
-                    watch_check_update=watch_check_update,
-                    emit_flash=False
-                )
+                with app.app_context(), force_locale(locale):
+                    result = _handle_operations(
+                        op=data.get('op'),
+                        uuids=data.get('uuids'),
+                        datastore=datastore,
+                        extra_data=data.get('extra_data'),
+                        worker_pool=worker_pool,
+                        update_q=update_q,
+                        queuedWatchMetaData=queuedWatchMetaData,
+                        watch_check_update=watch_check_update,
+                        emit_flash=False
+                    )
                 # Server-driven feedback: tell the requesting client what happened (real count / errors)
                 if result and result.get('message') and sid:
                     socketio.emit('toast', {'message': result['message'], 'type': result.get('type', 'success')}, to=sid)
@@ -610,6 +615,7 @@ def init_socketio(app, datastore):
     def event_watch_subscribe(data):
         """The page lists the watches it is showing, from then on it gets the per-watch events for those only."""
         from flask_socketio import join_room
+        from changedetectionio.blueprint.watchlist.filters import NO_GROUP
 
         uuids = (data or {}).get('uuids')
         if not isinstance(uuids, list):
@@ -617,6 +623,9 @@ def init_socketio(app, datastore):
         watching = socketio.datastore.data['watching']
         # A watch list says which group it is filtered by and gets the rendered rows for that, see watch_row_room()
         rows_for = (data or {}).get('rows_for_tag')
+        # "No group" has no group for the rows to link back to, they are the same as the whole list's
+        if rows_for == NO_GROUP:
+            rows_for = ''
         if rows_for is not None and not (isinstance(rows_for, str) and (rows_for == '' or rows_for in socketio.datastore.data['settings']['application']['tags'])):
             rows_for = None
         url_prefix = connection_url_prefix((data or {}).get('rows_url_prefix')) if rows_for is not None else ''

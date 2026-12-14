@@ -12,6 +12,8 @@ VIEWPORT = {'width': 1280, 'height': 900}
 
 # Where the browser finds the application, set by the running_app fixture
 APP_URL = None
+# ... and where that application keeps its data, for a test that has to put something there
+APP_DATASTORE_PATH = None
 
 
 def site_url(endpoint, **values):
@@ -83,6 +85,9 @@ def run_in_browser(steps, name, dark_mode=False):
         try:
             page = await browser.newPage()
             await page.setViewport(VIEWPORT)
+            # Every test starts as a new visitor. The browser is the same one for all of them, and what one test
+            # left in its cookies (signed in, the groups the watch list was last filtered by) is not the next one's.
+            await page._client.send('Network.clearBrowserCookies')
             page.setDefaultNavigationTimeout(20000)
             if dark_mode:
                 # The cookie of the theme switch in the menu

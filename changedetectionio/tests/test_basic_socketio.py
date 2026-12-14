@@ -427,3 +427,57 @@ def test_watch_list_row_is_sent_with_the_sub_path_of_the_page(client, live_serve
 
     for page in (under_sub_path, at_the_root, not_a_path, elsewhere, page_says_it, page_says_markup, not_trusted):
         page.disconnect()
+
+
+def test_watch_list_filtered_by_no_group_is_sent_rows(client, live_server, measure_memory_usage, datastore_path):
+    from changedetectionio.flask_app import app
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+
+    no_group_list = _list_page(app, client, [uuid], tag='_none')
+    client.post(url_for("ui.form_watch_list_checkbox_operations"), data={"op": "mute", "uuids": [uuid]}, follow_redirects=True)
+
+    row = _latest_row(no_group_list, uuid, seconds=2)
+    assert row and 'notification_muted' in row
+
+    no_group_list.disconnect()
+    delete_all_watches(client)
+
+
+def test_bulk_operation_toast_follows_display_language(client, live_server, measure_memory_usage, datastore_path):
+    """The toast after a bulk operation on the watch list ("1 watches muted") was always English: its text is made in
+    a background thread, where there is no request to take the display language from (#4481)."""
+    from flask_babel import force_locale, gettext
+
+    from changedetectionio.flask_app import app
+    datastore = client.application.config.get('DATASTORE')
+
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+
+    # Be sure we got a session cookie, then choose Japanese
+    client.get(url_for("watchlist.index"), follow_redirects=True)
+    res = client.post(url_for("set_language", locale="ja"), follow_redirects=True)
+    assert b'<html lang="ja"' in res.data
+
+    with app.app_context(), force_locale('ja'):
+        expected = gettext("{} watches muted").format(1)
+    assert expected != "1 watches muted", "The Japanese catalog translates this message"
+
+    page = app.extensions['socketio'].test_client(app, flask_test_client=client)
+    assert page.is_connected()
+    page.get_received()
+    page.emit('checkbox-operation', {'op': 'mute', 'uuids': [uuid]})
+
+    toast = None
+    for _ in range(20):
+        for event in page.get_received():
+            if event['name'] == 'toast':
+                toast = event['args'][0]
+        if toast:
+            break
+        time.sleep(0.25)
+
+    assert toast, "The bulk operation answers with a toast"
+    assert toast['message'] == expected, "The toast is in the language the page is shown in"
+
+    delete_all_watches(client)

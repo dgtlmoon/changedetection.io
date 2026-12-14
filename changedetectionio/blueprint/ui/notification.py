@@ -117,6 +117,17 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                                         timestamp_changed=dates[-1] if dates else None))
 
 
+            # Through the notification queue like any other notification, so that it is in the notification
+            # activity list with what was sent and what came back. Then waited for a little while, to still say
+            # here how it went. (A handler that keeps no list sends it directly, as it always was.)
+            from changedetectionio import notification_delivery
+            queue_handler = notification_delivery.get_handler()
+            if queue_handler and queue_handler.keeps_lists:
+                n_object['is_test'] = True
+                queue_handler.put(n_object)
+                queued_ids = n_object.get('queued_ids') or []
+                if queued_ids:
+                    return _wait_for_test_notifications(queue_handler, queued_ids)
             sent_obj = process_notification(n_object, datastore)
 
         except Exception as e:
@@ -130,5 +141,37 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return make_response(e_str, 400)
 
         return 'OK - Sent test notifications'
+
+    def _wait_for_test_notifications(queue_handler, queued_ids, wait_seconds=20):
+        """What to answer "Send test notification" with: how its notifications in the queue went, when that is
+        known within a little while, else that they are queued."""
+        import time
+        see_activity = "see Notifications > Activity"
+        if queue_handler.is_paused():
+            return f"OK - Test notification queued, but all sending is paused - {see_activity}"
+
+        deadline = time.time() + wait_seconds
+        while True:
+            items = [queue_handler.get_item(item_id) for item_id in queued_ids]
+            errors = []
+            waiting = 0
+            for item in items:
+                if not item:
+                    continue
+                failed_attempts = [a for a in item.get('attempts_log') or [] if not a.get('ok')]
+                if item['state'] == 'failed' or failed_attempts:
+                    errors.append((failed_attempts[-1].get('error') if failed_attempts else '') or 'Failed')
+                elif item['state'] == 'queued':
+                    waiting += 1
+            if errors:
+                # (Text that is not important and floods the answer)
+                text = "\n".join(errors).replace(
+                    "DEBUG - <class 'apprise.decorators.base.CustomNotifyPlugin.instantiate_plugin.<locals>.CustomNotifyPluginWrapper'>", '')
+                return make_response(f"{text}\n\n({see_activity})", 400)
+            if not waiting:
+                return 'OK - Sent test notifications'
+            if time.time() > deadline:
+                return f"OK - Test notification queued, not sent yet - {see_activity}"
+            time.sleep(0.2)
 
     return notification_blueprint

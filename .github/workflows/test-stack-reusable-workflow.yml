@@ -1079,7 +1079,9 @@ jobs:
           # Upgrade to current version (use commit SHA since we're in detached HEAD)
           echo "Upgrading to commit ${{ github.sha }}"
           git checkout ${{ github.sha }}
-          pip install -r requirements.txt
+          # The app itself, with its requirements: a skin in requirements.txt depends on changedetection.io,
+          # which this checkout then is. "pip install -r requirements.txt" alone would fetch the last release for it.
+          pip install .
 
           echo "=== Running current version (commit ${{ github.sha }}) with old datastore (testing mode) ==="
           ALLOW_IANA_RESTRICTED_ADDRESSES=true TESTING_SHUTDOWN_AFTER_DATASTORE_LOAD=1 python3 ./changedetection.py -d /tmp/data > /tmp/upgrade-test.log 2>&1

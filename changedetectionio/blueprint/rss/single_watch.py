@@ -19,7 +19,7 @@ def construct_single_watch_routes(rss_blueprint, datastore):
         from loguru import logger
 
         from . import RSS_TEMPLATE_HTML_DEFAULT, RSS_TEMPLATE_PLAINTEXT_DEFAULT
-        from ._util import (validate_rss_token, get_rss_template, get_watch_label,
+        from ._util import (validate_rss_token, get_rss_template,
                            build_notification_context, render_notification,
                            populate_feed_entry, add_watch_categories)
         from ...notification_service import NotificationService
@@ -63,7 +63,7 @@ def construct_single_watch_routes(rss_blueprint, datastore):
 
         # Set title: use "label (url)" if label differs from url, otherwise just url
         watch_url = watch.get('url', '')
-        watch_label = get_watch_label(datastore, watch)
+        watch_label = watch.list_label
 
         if watch_label != watch_url:
             feed_title = f'changedetection.io - {watch_label} ({watch_url})'

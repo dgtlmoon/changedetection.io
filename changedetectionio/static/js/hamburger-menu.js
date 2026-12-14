@@ -11,7 +11,14 @@
       return;
     }
 
+    // The drawer exists up to this width, the same as $desktop-wide-breakpoint in scss/_settings.scss
+    const DRAWER_MAX_WIDTH = 980;
+
+    hamburgerToggle.setAttribute('aria-controls', 'mobile-menu-drawer');
+    hamburgerToggle.setAttribute('aria-expanded', 'false');
+
     function openMenu() {
+      hamburgerToggle.setAttribute('aria-expanded', 'true');
       hamburgerToggle.classList.add('active');
       mobileMenuDrawer.classList.add('active');
       mobileMenuOverlay.classList.add('active');
@@ -19,6 +26,7 @@
     }
 
     function closeMenu() {
+      hamburgerToggle.setAttribute('aria-expanded', 'false');
       hamburgerToggle.classList.remove('active');
       mobileMenuDrawer.classList.remove('active');
       mobileMenuOverlay.classList.remove('active');
@@ -42,8 +50,8 @@
     // Close menu when clicking overlay
     mobileMenuOverlay.addEventListener('click', closeMenu);
 
-    // Close menu when clicking a menu item
-    const menuItems = mobileMenuDrawer.querySelectorAll('.mobile-menu-items a');
+    // Close menu when clicking a menu item, or Search: its dialog opens under the drawer otherwise
+    const menuItems = mobileMenuDrawer.querySelectorAll('.mobile-menu-items a, .js-open-search-modal');
     menuItems.forEach(function(item) {
       item.addEventListener('click', closeMenu);
     });
@@ -60,7 +68,7 @@
     window.addEventListener('resize', function() {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function() {
-        if (window.innerWidth > 768 && mobileMenuDrawer.classList.contains('active')) {
+        if (window.innerWidth > DRAWER_MAX_WIDTH && mobileMenuDrawer.classList.contains('active')) {
           closeMenu();
         }
       }, 250);

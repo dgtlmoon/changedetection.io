@@ -1734,3 +1734,75 @@ def test_api_watch_value_validation(client, live_server, measure_memory_usage, d
         assert e.message == "paused: must be of type boolean; title: longer than 5000 characters"
 
     delete_all_watches(client)
+
+
+def test_history_diff_rejects_invalid_boolean_query(client, live_server, measure_memory_usage, datastore_path):
+    """The true/false query parameters of the history diff come straight from the caller: a value that the API spec
+    does not list for them is answered with a 400 that names the parameter, the same way `format` already is, and
+    not with the 500 that strtobool()'s ValueError turns into. The spec is what decides, the view has no list of its own."""
+    api_key = live_server.app.config['DATASTORE'].data['settings']['application'].get('api_access_token')
+
+    res = client.post(
+        url_for("createwatch"),
+        data=json.dumps({"url": url_for('test_endpoint', _external=True), "paused": True}),
+        headers={'content-type': 'application/json', 'x-api-key': api_key},
+        follow_redirects=True
+    )
+    assert res.status_code == 201
+    watch_uuid = res.json.get('uuid')
+
+    # Two snapshots, written straight in: no fetch, and the same history the page would have
+    watch = live_server.app.config['DATASTORE'].data['watching'][watch_uuid]
+    now = int(time.time())
+    watch.save_history_blob(contents='Some text\n', timestamp=now - 10, snapshot_id=1)
+    watch.save_history_blob(contents='Some text that changed\n', timestamp=now, snapshot_id=2)
+    assert len(watch.history) == 2
+
+    diff_url = url_for("watchhistorydiff", uuid=watch_uuid, from_timestamp='previous', to_timestamp='latest')
+
+    # `format` already answers a value it does not know with a 400 that lists the ones it does
+    res = client.get(diff_url + "?format=nope", headers={'x-api-key': api_key})
+    assert res.status_code == 400
+
+    for name in ('word_diff', 'no_markup', 'changesOnly', 'ignoreWhitespace', 'removed', 'added', 'replaced'):
+        res = client.get(diff_url + f"?{name}=maybe", headers={'x-api-key': api_key})
+        assert res.status_code == 400, f"{name}=maybe must be a 400, not {res.status_code}"
+        assert name in res.data.decode()
+        assert "is not one of" in res.data.decode() and "'off'" in res.data.decode(), "The values the spec lists are in the answer"
+
+    # A parameter that is given needs a value, an empty one is not read as "false" or as the default
+    for name in ('word_diff', 'no_markup', 'changesOnly', 'ignoreWhitespace', 'removed', 'added', 'replaced', 'format', 'type'):
+        res = client.get(diff_url + f"?{name}=", headers={'x-api-key': api_key})
+        assert res.status_code == 400, f"An empty {name} must be a 400, not {res.status_code}"
+        assert name in res.data.decode()
+
+    # The values it does know still work
+    res = client.get(diff_url + "?changesOnly=true&word_diff=1&removed=no", headers={'x-api-key': api_key})
+    assert res.status_code == 200
+
+    # A parameter the spec does not know is ignored, as before
+    res = client.get(diff_url + "?something_else=maybe", headers={'x-api-key': api_key})
+    assert res.status_code == 200
+
+    # Served under a sub-path the same request is still checked (the prefix is not part of the spec's paths)
+    res = client.get(diff_url + "?word_diff=maybe", headers={'x-api-key': api_key}, environ_overrides={'SCRIPT_NAME': '/acme-monitoring'})
+    assert res.status_code == 400 and 'word_diff' in res.data.decode()
+    res = client.get(diff_url + "?word_diff=yes", headers={'x-api-key': api_key}, environ_overrides={'SCRIPT_NAME': '/acme-monitoring'})
+    assert res.status_code == 200
+
+    # With the API key switched off in the settings there is no key to send, the parameters are checked all the same
+    settings = live_server.app.config['DATASTORE'].data['settings']['application']
+    settings['api_access_token_enabled'] = False
+    try:
+        assert client.get(diff_url + "?word_diff=on").status_code == 200
+        assert client.get(diff_url + "?word_diff=maybe").status_code == 400
+        # And a body is still checked against the spec without a key
+        res = client.post(url_for("createwatch"), data=json.dumps({"url": url_for('test_endpoint', _external=True), "paused": True}),
+                          headers={'content-type': 'application/json'})
+        assert res.status_code == 201
+        res = client.post(url_for("createwatch"), data=json.dumps({"paused": True}), headers={'content-type': 'application/json'})
+        assert res.status_code == 400
+    finally:
+        settings['api_access_token_enabled'] = True
+
+    delete_all_watches(client)
