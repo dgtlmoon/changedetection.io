@@ -120,7 +120,10 @@ def prepare_filter_prevew(datastore, watch_uuid, form_data):
         blank_watch_no_filters['url'] = tmp_watch.get('url')
 
         latest_filename = next(reversed(tmp_watch.history))
-        html_fname = os.path.join(tmp_watch.data_dir, f"{latest_filename}.html.br")
+        # Never a file outside the watch's directory, whatever the history index says
+        html_fname = tmp_watch.safe_data_path(f"{latest_filename}.html.br")
+        if not html_fname:
+            raise FileNotFoundError(f"No saved HTML for snapshot {latest_filename!r}")
         with open(html_fname, 'rb') as f:
             decompressed_data = brotli.decompress(f.read()).decode('utf-8') if html_fname.endswith('.br') else f.read().decode('utf-8')
 

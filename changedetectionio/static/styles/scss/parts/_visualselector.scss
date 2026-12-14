@@ -1,11 +1,9 @@
-body:has(#browser-steps:target) .edit-form {
-  max-width: min(var(--browser-steps-max-width, 1280px), 95vw);
-  width: 95%;
-}
-
-body:has(#visualselector:target) .edit-form {
-  width: 95%;
-  max-width: min(var(--visualselector-max-width, 1280px), 95vw);
+// Browser Steps and the Visual Filter Selector work on a screenshot of the page, so their tab gets more of the
+// window than a form does: the column the form sits in (.section-column, at least 75% up to 1080px for every
+// other tab) is at least 80% of it here, and the form fills that column. (#4931)
+body:has(#browser-steps:target) .section-column,
+body:has(#visualselector:target) .section-column {
+  min-width: 80%;
 }
 
 #selector-wrapper {

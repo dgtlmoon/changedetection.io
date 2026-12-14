@@ -398,3 +398,31 @@ def test_api_watch_tag_field_accepts_names_and_uuids(client, live_server, measur
     assert len(datastore.data['settings']['application']['tags']) == tag_count_before
     assert datastore.get_all_tags_for_watch(res.json['uuid']) == {}
     assert client.get(url_for("watchlist.index")).status_code == 200, "A dangling tag ref must not break the list"
+
+
+def test_api_tag_create_does_not_take_a_uuid(client, live_server, measure_memory_usage, datastore_path):
+    """A 'uuid' sent when a group is made was kept on the group, which was known under another one: its tag.json
+    was written to the directory of the uuid that was sent. It is readOnly, as it is for an update."""
+    import os
+    datastore = live_server.app.config['DATASTORE']
+    api_key = datastore.data['settings']['application'].get('api_access_token')
+    headers = {'content-type': 'application/json', 'x-api-key': api_key}
+
+    # The directory of a watch is where it would have gone
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+
+    res = client.post(url_for("tag"), data=json.dumps({"title": "With a uuid", "uuid": watch_uuid}), headers=headers)
+    assert res.status_code == 201
+    tag_uuid = res.json['uuid']
+    assert tag_uuid != watch_uuid
+
+    tag = datastore.data['settings']['application']['tags'][tag_uuid]
+    assert tag['uuid'] == tag_uuid, "The group says the uuid it is known under"
+    assert os.path.basename(tag.data_dir) == tag_uuid
+    assert os.path.isfile(os.path.join(datastore_path, tag_uuid, 'tag.json'))
+    assert not os.path.isfile(os.path.join(datastore_path, watch_uuid, 'tag.json')), "Nothing of the group in the watch's directory"
+
+    # The same title again is the same group, and a uuid sent with it changes nothing either
+    res = client.post(url_for("tag"), data=json.dumps({"title": "With a uuid", "uuid": watch_uuid}), headers=headers)
+    assert tag['uuid'] == tag_uuid
+    assert not os.path.isfile(os.path.join(datastore_path, watch_uuid, 'tag.json'))

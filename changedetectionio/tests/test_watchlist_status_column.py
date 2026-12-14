@@ -24,7 +24,7 @@ def test_status_column_is_on_by_default_and_off_takes_it_away(client, live_serve
     assert ui.get('watchlist_status_column', '') == ''
     try:
         res = client.get(url_for("watchlist.index"))
-        assert b'<th class="col-watch-state">' in res.data
+        assert b'<th scope="col" class="col-watch-state">' in res.data
         assert b'watch-state--' in res.data
         assert 'col-watch-state' in render_watch_list_row(datastore.data['watching'][uuid], datastore)
 
@@ -43,7 +43,7 @@ def test_status_column_on(client, live_server, measure_memory_usage):
     datastore.data['settings']['application']['ui']['watchlist_status_column'] = 'on'
     try:
         page = client.get(url_for("watchlist.index")).data.decode()
-        assert '<th class="col-watch-state">Status</th>' in page
+        assert '<th scope="col" class="col-watch-state">Status</th>' in page
         assert page.count('<td class="col-watch-state"') == 1
         for state in STATES:
             assert f'watch-state watch-state--{state}' in page

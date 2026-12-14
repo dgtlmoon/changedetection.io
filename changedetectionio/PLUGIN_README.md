@@ -1,6 +1,78 @@
 # Creating Plugins for changedetection.io
 
-This document describes how to create plugins for changedetection.io. Plugins can be used to extend the functionality of the application in various ways.
+**Looking for a plugin to install?** The plugins that are available, with what each one does and how to
+install it, are at [changedetection.io/plugins](https://changedetection.io/plugins).
+
+This document is for writing one. A plugin extends changedetection.io: a new kind of monitor (a
+processor), another way to fetch a page (a fetcher), more conditions, or more in the interface.
+
+## Installing a plugin
+
+A plugin is a Python package. Install it into the environment that runs changedetection.io:
+
+```bash
+pip install changedetection.io-osint-processor
+```
+
+or with Docker, name it in `EXTRA_PACKAGES` and the image installs it when it starts:
+
+```yaml
+environment:
+  - EXTRA_PACKAGES=changedetection.io-osint-processor
+```
+
+Then restart changedetection.io. **Settings > Info** lists the plugins that are active.
+
+## Writing a plugin
+
+A plugin implements one or more hooks. All of them, with what each is given and what it returns, are in
+[`pluggy_interface.py`](pluggy_interface.py). Some of them:
+
+| Hook | What it adds |
+|---|---|
+| `register_processor` | A new kind of monitor |
+| `register_content_fetcher` | Another way to fetch a page |
+| `register_operators`, `register_field_choices` | Operators and fields for the conditions of a watch |
+| `plugin_settings_tab` | A tab in Settings |
+| `register_blueprints`, `register_sidebar_items` | Pages of its own in the app, and links to them |
+| `ui_edit_stats_extras` | Content in the Stats tab of a watch (the example below) |
+
+changedetection.io finds an installed plugin by its entry point in the group `changedetectionio`:
+
+```python
+# setup.py
+setup(
+    name='changedetection.io-my-plugin',
+    packages=find_packages(),
+    entry_points={
+        'changedetectionio': [
+            'my_plugin = my_plugin.plugin',
+        ],
+    },
+)
+```
+
+and the module it names implements the hooks:
+
+```python
+# my_plugin/plugin.py
+from changedetectionio.pluggy_interface import hookimpl
+
+@hookimpl
+def ui_edit_stats_extras(watch):
+    return "<p>Hello from my plugin</p>"
+```
+
+The [OSINT processor](https://github.com/dgtlmoon/changedetection.io-osint-processor) is a complete
+plugin to read, with tests against the newest changedetection.io and the release to PyPI set up.
+
+## Getting your plugin listed
+
+Publish it on pypi.org, then add it to the list at
+[changedetection.io-awesome-plugins](https://github.com/dgtlmoon/changedetection.io-awesome-plugins)
+with a pull request ([how](https://github.com/dgtlmoon/changedetection.io-awesome-plugins/blob/master/CONTRIBUTING.md)).
+Once merged it is shown at [changedetection.io/plugins](https://changedetection.io/plugins), with a page of
+its own.
 
 ## Plugin Types
 

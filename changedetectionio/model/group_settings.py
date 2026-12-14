@@ -108,15 +108,31 @@ def _first_choice(watch, candidates: SwitchedOnGroups) -> Optional[GroupChoice]:
 def _group_choice(watch, datastore, field, mode_field, is_set) -> Optional[GroupChoice]:
     """The group that decides this setting for the watch, None when it stays the watch's own or the system's."""
     # Most installations have no group that is switched on, so look for those before any URL matching
-    candidates = _switched_on_groups(datastore, mode_field,
-                                     has_value=lambda group: is_set(group.get(field)),
-                                     value_of=lambda group: group.get(field))
+    candidates = _groups_that_decide(datastore, field, mode_field, is_set)
     if not candidates:
         return None
     choice = _first_choice(watch, candidates)
     if choice and not choice.replaces_watch and is_set(watch.get(field)):
         return None
     return choice
+
+
+def _groups_that_decide(datastore, field, mode_field, is_set) -> Optional[SwitchedOnGroups]:
+    """The groups switched on to decide `field` with a value that can be used. The same for every watch, so a list
+    of watches goes through the groups once and not once for each watch (see listing_scope)."""
+    from changedetectionio.listing_scope import once_per_listing
+    return once_per_listing(('groups_that_decide', id(datastore), field),
+                            lambda: _switched_on_groups(datastore, mode_field,
+                                                        has_value=lambda group: is_set(group.get(field)),
+                                                        value_of=lambda group: group.get(field)))
+
+
+def groups_decide_fetch_route(datastore) -> bool:
+    """Whether any group is switched on to decide the fetch method or the proxy of its watches (fetch_route_alter
+    below changes nothing when none is)."""
+    proxy_list = getattr(datastore, 'proxy_list', None)
+    return bool(_groups_that_decide(datastore, 'fetch_backend', FETCH_BACKEND_GROUP_MODE_FIELD, is_fetch_backend_set)
+                or _groups_that_decide(datastore, 'proxy', PROXY_GROUP_MODE_FIELD, lambda value: is_proxy_set(value, proxy_list)))
 
 
 def group_with_proxy_that_is_gone(watch, datastore) -> Optional[GroupChoice]:

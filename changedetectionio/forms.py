@@ -665,7 +665,8 @@ class ValidateJinja2Template(object):
             if hasattr(field, 'extra_notification_tokens'):
                 jinja2_env.globals.update(field.extra_notification_tokens)
 
-            jinja2_env.from_string(joined_data).render()
+            # With the limits a render has when it is used, a template that would never finish is not saved
+            jinja2_env.render_limited(joined_data)
         except TemplateSyntaxError as e:
             raise ValidationError(f"This is not a valid Jinja2 template: {e}") from e
         except UndefinedError as e:
@@ -1087,6 +1088,7 @@ class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettin
     remove_duplicate_lines = BooleanField(_l('Remove duplicate lines of text'), default=False)
     sort_text_alphabetically =  BooleanField(_l('Sort text alphabetically'), default=False)
     strip_ignored_lines = TernaryNoneBooleanField(_l('Strip ignored lines'), default=None)
+    render_anchor_tag_content = TernaryNoneBooleanField(_l('Render anchor tag content'), default=None)
     trim_text_whitespace = BooleanField(_l('Trim whitespace before and after text'), default=False)
 
     filter_text_added = BooleanField(_l('Added lines'), default=True)

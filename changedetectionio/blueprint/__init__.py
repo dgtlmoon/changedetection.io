@@ -17,4 +17,6 @@ def plaintext_response(message, status):
     """
     response = make_response(message, status)
     response.headers['Content-Type'] = 'text/plain; charset=utf-8'
+    # And not to be taken for another type than the one it says
+    response.headers['X-Content-Type-Options'] = 'nosniff'
     return response

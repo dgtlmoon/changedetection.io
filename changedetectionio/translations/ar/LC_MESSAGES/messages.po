@@ -28,6 +28,26 @@ msgstr "إضافة مراقبة باستخدام متصفح تتطلب متصف�
 msgid "Add watch"
 msgstr "أضف مراقبة"
 
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "لا يوجد متصفح تفاعلي متاح يمكنه عرض معاينة مباشرة (يتطلب لقطات شاشة + بيانات العناصر)"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr ""
+"تعذّر بدء جلسة متصفح Playwright، هل sockpuppetbrowser يعمل؟ المعاينة المباشرة تحتاج إلى fetcher يدعم Javascript "
+"ولقطات الشاشة."
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "تعذّر جلب الصفحة"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "تعذّر التقاط لقطة شاشة لهذا الرابط"
+
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"
@@ -522,6 +542,10 @@ msgstr "تم تحديث الإعدادات."
 msgid "An error occurred, please see below."
 msgstr "حدث خطأ، يُرجى الاطلاع أدناه."
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -531,6 +555,10 @@ msgstr "الإعدادات"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr "تمت إعادة إنشاء مفتاح API."
+
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "تم تسجيل الخروج من كل الجلسات."
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -1177,6 +1205,7 @@ msgid "Connected"
 msgstr "متصل"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "فشل"
@@ -1700,6 +1729,22 @@ msgid "Queued"
 msgstr "في الانتظار"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr "الإشعار الذي تعذّر إرساله تُعاد محاولته <strong>%(times)s</strong> مرات (بعد %(delays)s)، ثم يُدرج هنا."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "الإشعار الذي تعذّر إرساله لا تُعاد محاولته، ويُدرج هنا مباشرة."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "يُحتفظ به لمدة <strong>%(days)s</strong> يومًا، لإعادة إرساله أو تعديله أو حذفه."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr "إرسال الإشعارات"
 
@@ -1708,7 +1753,8 @@ msgid "Not paused"
 msgstr "غير متوقف مؤقتًا"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "متوقف مؤقتًا"
 
@@ -1862,6 +1908,10 @@ msgid "Attempt %(number)s"
 msgstr "المحاولة %(number)s"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "لا شيء في قائمة الإشعارات الفاشلة."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr "لا توجد إشعارات تطابق هذه المرشّحات."
 
@@ -1910,8 +1960,9 @@ msgid "Edit and send again"
 msgstr "عدّل وأعد الإرسال"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
-msgstr "هذه المراقبة فقط"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "كل إشعارات المراقبة UUID %(uuid)s"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Attempts"
@@ -2063,6 +2114,35 @@ msgstr "الحماية بكلمة المرور مفعّلة."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "مسح سجل اللقطات"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "كل متصفح مسجّل الدخول سيحتاج إلى تسجيل الدخول مجددًا بكلمة المرور، وهذا المتصفح أيضًا. كلمة المرور تبقى كما هي."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "متصفح غير معروف"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "هذا المتصفح"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "سُجّل الدخول %(since)s، آخر ظهور %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "تسجيل الخروج من كل الجلسات؟"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "تسجيل خروج الكل"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "تسجيل الخروج من كل الجلسات"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"
@@ -2218,7 +2298,8 @@ msgstr "تُعالج كل سطر على حدة، وسيُتجاهل أي سطر 
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "يدعم التعبيرات النمطية (Regular Expression)، ضع السطر كاملًا بين شرطتين مائلتين /"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "تغيير هذا سيؤثر على المجموع الاختباري للمقارنة، وقد يؤدي إلى تنبيه"
 
@@ -2423,6 +2504,13 @@ msgid ""
 msgstr ""
 "وكلاء SOCKS5 المصادَق عليها مدعومة فقط مع الجالب «plain requests»، أما الجالبون الآخرون فينبغي عليك السماح بالوصول "
 "عبر عنوان IP بدلًا من ذلك"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
@@ -2785,7 +2873,7 @@ msgstr "تم تثبيت {} من المراقبات"
 msgid "{} watches unpinned"
 msgstr "تم إلغاء تثبيت {} من المراقبات"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "تم كتم {} مراقبة"
@@ -2957,11 +3045,6 @@ msgstr "لا توجد مراقبات لتعديلها"
 #, python-brace-format
 msgid "No watch with the UUID {} found."
 msgstr "لم يُعثر على مراقبة بالمعرّف UUID {}."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "تم التبديل إلى الوضع - {}."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -3486,6 +3569,13 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Remove any whitespace before and after each line of text"
 msgstr "إزالة أي مسافات قبل كل سطر من النص وبعده"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -4668,6 +4758,10 @@ msgid "Strip ignored lines"
 msgstr "حذف الأسطر المتجاهلة"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "عرض محتوى وسم الرابط"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "تقليم المسافات البيضاء قبل النص وبعده"
 
@@ -4704,6 +4798,11 @@ msgstr "الوكيل"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "إرسال إشعار عندما لم يعد المرشّح موجودًا في الصفحة"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "مكتوم"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "تشغيل"
@@ -4715,10 +4814,6 @@ msgstr "تشغيل"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "الإشعارات"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "مكتوم"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
@@ -4934,10 +5029,6 @@ msgstr "تجاوز قالب RSS \"الافتراضي للنظام\""
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "إزالة كلمة المرور"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "عرض محتوى وسم الرابط"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
@@ -5270,6 +5361,11 @@ msgstr "منذ %s ع"
 #, python-format
 msgid "in %syr"
 msgstr "بعد %s ع"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

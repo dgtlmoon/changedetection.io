@@ -2,7 +2,7 @@
 
 # Read more https://github.com/dgtlmoon/changedetection.io/wiki
 # Semver means never use .01, or 00. Should be .1.
-__version__ = '0.71.1'
+__version__ = '0.71.3'
 
 from changedetectionio.stdlib_log_level import apply_stdlib_logger_level
 from changedetectionio.strtobool import strtobool
