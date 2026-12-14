@@ -173,10 +173,10 @@ def resolve_content_fetcher(watch, datastore):
             custom_browser_connection_url = connection[0].get('browser_connection_url')
 
     # Grab the right kind of 'fetcher' class (playwright, requests, plugin-provided, etc)
-    # A module of this package is not one, although it answers to its name ('playwright', 'requests', ...):
-    # called as a fetcher it is "TypeError: 'module' object is not callable" in the worker.
-    fetcher_obj = getattr(this_module, prefer_fetch_backend, None) if prefer_fetch_backend else None
-    if not callable(fetcher_obj):
+    # Only a fetcher class counts. A module or a function of this package answers to its name too
+    # ('playwright', 'requests', 'strtobool', ...) and called as a fetcher it is a TypeError in the worker.
+    fetcher_obj = get_fetcher_by_name(prefer_fetch_backend)
+    if fetcher_obj is None:
         # What it referenced doesn't exist, just use a default
         fetcher_obj = getattr(this_module, "html_requests")
     elif prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):

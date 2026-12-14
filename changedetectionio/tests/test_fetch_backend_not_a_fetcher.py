@@ -17,8 +17,8 @@ def test_watch_fetch_backend_that_is_a_module_name_uses_the_default_fetcher(clie
     datastore.data['settings']['application']['fetch_backend'] = 'html_requests'
 
     try:
-        # Modules of changedetectionio.content_fetchers, and a fetcher whose plugin is no longer installed
-        for name in ('playwright', 'requests', 'html_plugin_that_was_uninstalled'):
+        # Modules and a function of changedetectionio.content_fetchers, and a fetcher whose plugin is no longer installed
+        for name in ('playwright', 'requests', 'strtobool', 'html_plugin_that_was_uninstalled'):
             uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'fetch_backend': name})
             watch = datastore.data['watching'][uuid]
 
