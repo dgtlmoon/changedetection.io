@@ -111,9 +111,11 @@ def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool
     after_tokens = tokenizer_func(after_normalized or ' ')
 
     # Create mappings for linesToChars (using it for word-mode)
-    # Join tokens with newline so each "line" is a token
-    before_text = '\n'.join(before_tokens)
-    after_text = '\n'.join(after_tokens)
+    # End every token with a newline so each "line" is a token. A plain '\n'.join() leaves the
+    # last token without one, so "10" at the end of a line and "10" in the middle of the other
+    # line became different "lines" and the unchanged word showed as removed and added again.
+    before_text = ''.join(f'{token}\n' for token in before_tokens)
+    after_text = ''.join(f'{token}\n' for token in after_tokens)
 
     # Use linesToChars for word-mode diffing
     lines_result = dmp.diff_linesToChars(before_text, after_text)
@@ -246,9 +248,9 @@ def render_nested_line_diff(before_line: str, after_line: str, ignore_junk: bool
     before_tokens = tokenizer_func(before_normalized)
     after_tokens = tokenizer_func(after_normalized or ' ')
 
-    # Create mappings for linesToChars
-    before_text = '\n'.join(before_tokens)
-    after_text = '\n'.join(after_tokens)
+    # Create mappings for linesToChars, every token ends with a newline (see render_inline_word_diff)
+    before_text = ''.join(f'{token}\n' for token in before_tokens)
+    after_text = ''.join(f'{token}\n' for token in after_tokens)
 
     # Use linesToChars for word-mode diffing
     lines_result = dmp.diff_linesToChars(before_text, after_text)
