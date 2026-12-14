@@ -67,7 +67,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         ignored_line_numbers = []
         blocked_line_numbers = []
 
-        if datastore.data['watching'][uuid].history_n == 0 and (watch.get_error_text() or watch.get_error_snapshot()):
+        # A watch can have no snapshot and no error yet (never fetched, or a 200 response with empty content):
+        # the preview has nothing to show, so reuse the "unavailable" flash instead of indexing an empty history
+        # (that raised IndexError -> HTTP 500).
+        if not watch.history or (datastore.data['watching'][uuid].history_n == 0 and (watch.get_error_text() or watch.get_error_snapshot())):
             flash(gettext("Preview unavailable - No fetch/check completed or triggers not reached"), "error")
         else:
             # So prepare the latest preview or not
