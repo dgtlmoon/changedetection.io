@@ -2,6 +2,25 @@
 are the forms of them that are fit for a log line, the notification log or an assistant."""
 
 
+def _mask_sent_along_values(masked):
+    """Apprise's privacy form of a URL keeps what the URL sends along as it is: a header (?+Authorization=...), a
+    field of the payload (?:token=...) or a parameter of the request (?-key=...). An API key more often than not,
+    so the name stays and what it is set to does not (GHSA-2ghj-x7jq-hjr2)."""
+    from urllib.parse import unquote
+    base, question, query = masked.partition('?')
+    if not query:
+        return masked
+    query, hash_sign, fragment = query.partition('#')
+    pairs = []
+    for pair in query.split('&'):
+        # (not parse_qsl: the + of ?+X-Api-Key= is what says that it is a header)
+        key, equals, value = pair.partition('=')
+        if value and unquote(key)[:1] in ('+', '-', ':'):
+            pair = f"{key}{equals}{MASKED}"
+        pairs.append(pair)
+    return f"{base}{question}{'&'.join(pairs)}{hash_sign}{fragment}"
+
+
 def mask_notification_url(url):
     """An Apprise URL with its secrets hidden"""
     try:
@@ -10,7 +29,7 @@ def mask_notification_url(url):
         import changedetectionio.notification.apprise_plugin.custom_handlers  # noqa: F401
         instance = apprise.Apprise.instantiate(url)
         if instance:
-            masked = instance.url(privacy=True)
+            masked = _mask_sent_along_values(instance.url(privacy=True))
             if masked.rstrip('/').endswith(':'):
                 # changedetection.io's own get:// post:// ... handlers give back the scheme alone. Say
                 # where it goes at least, the path and query can be the secret (a webhook) so not those.

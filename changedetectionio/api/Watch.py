@@ -7,6 +7,7 @@ from changedetectionio.favicon_utils import get_favicon_mime_type, harden_favico
 from . import auth
 from changedetectionio import queuedWatchMetaData, strtobool
 from changedetectionio import worker_pool
+from changedetectionio.listing_scope import one_listing
 from flask import request, make_response, send_from_directory
 from flask_restful import abort, Resource
 from loguru import logger
@@ -429,6 +430,7 @@ class CreateWatch(Resource):
 
     @auth.check_token
     @validate_openapi_request('listWatches')
+    @one_listing()
     def get(self):
         """List watches."""
         list = {}

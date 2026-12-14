@@ -34,6 +34,25 @@ def test_notification_url_is_masked(url):
     assert masked.startswith(url.split('://')[0] + '://') and 'example.com' in masked
 
 
+@pytest.mark.parametrize('url', [
+    f'jsons://example.com/notify?+Authorization=Bearer%20{SECRET}',
+    f'json://example.com/notify?+X-Api-Key={SECRET}&format=html',
+    f'forms://example.com/notify?:token={SECRET}',
+    f'xmls://example.com/notify?-key={SECRET}&+X-Token={SECRET}',
+])
+def test_notification_url_headers_and_fields_are_masked(url):
+    """GHSA-2ghj-x7jq-hjr2: what a URL sends along (a header, a field of the payload, a parameter) stays as it is
+    in Apprise's privacy form of the URL. Its name is kept, what it is set to is not shown."""
+    from changedetectionio.notification.masking import mask_notification_url
+
+    masked = mask_notification_url(url)
+    assert SECRET not in masked
+    assert 'example.com' in masked and '=****' in masked
+    # Apprise's own options are no secret and stay readable
+    if 'format=html' in url:
+        assert 'format=html' in masked
+
+
 def test_notification_url_that_cannot_be_read_is_masked_whole():
     from changedetectionio.notification.masking import mask_notification_url
 

@@ -2,7 +2,7 @@
 
 ARG PYTHON_VERSION=3.11
 
-FROM python:${PYTHON_VERSION}-slim-bookworm AS builder
+FROM python:${PYTHON_VERSION}-slim-trixie AS builder
 
 # See `cryptography` pin comment in requirements.txt
 
@@ -94,7 +94,7 @@ RUN --mount=type=cache,id=uv,sharing=locked,target=/tmp/uv-cache \
 
 
 # Final image stage
-FROM python:${PYTHON_VERSION}-slim-bookworm
+FROM python:${PYTHON_VERSION}-slim-trixie
 LABEL org.opencontainers.image.source="https://github.com/dgtlmoon/changedetection.io"
 LABEL org.opencontainers.image.url="https://changedetection.io"
 LABEL org.opencontainers.image.documentation="https://changedetection.io/tutorials"
@@ -113,7 +113,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     file \
     zlib1g \
     # OpenCV dependencies for image processing
-    libglib2.0-0 \
+    libglib2.0-0t64 \
     libsm6 \
     libxext6 \
     libxrender-dev \
