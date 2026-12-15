@@ -398,6 +398,30 @@ def xpath_filter(xpath_filter, html_content, append_pretty_line_formatting=False
     from lxml import etree, html
     import elementpath
 
+    # There is deliberately no tree.clear() here, unlike xpath1_filter().
+    #
+    # elementpath.select() wraps EVERY element of the document in its own node tree, and that
+    # tree holds reference cycles (parent <-> children), so it is not freed when this function
+    # returns but by the next cyclic gc pass. Until then every lxml element proxy stays alive.
+    #
+    # clear() would unlink <head>/<body> from the document while those proxies still exist,
+    # leaving them as detached subtrees. When a proxy of a detached node is freed and none of
+    # its ancestors has a live proxy, lxml (proxy.pxi getDeallocationTop /
+    # canDeallocateChildNodes) scans the detached subtree in document order up to the first
+    # live proxy. elementpath builds its node tree in document order and the gc frees it in
+    # roughly that order, so the k-th proxy scans past the k-1 already freed elements: O(n^2)
+    # in the number of elements. Attached to the document, the same check stops at the
+    # document node in O(depth). On a ~5 MB rendered page that turned the collection of this
+    # garbage from ~0.05s into ~15s (amd64; ~30s reported on arm64), a stop-the-world pause
+    # holding the GIL that froze the UI and every other worker.
+    #
+    # Nor did clear() free memory earlier on a selection that ran: the proxies pin the libxml2
+    # document until the gc breaks elementpath's cycles, and the whole document is freed at
+    # that point anyway. (Only when the expression fails to parse, before elementpath builds
+    # its tree, did clear() release the document a little sooner; now it goes as soon as the
+    # exception is dropped.)
+    # The collection itself is left to the debounced one after each check (gc_debounce.collect
+    # in worker.py) or to the automatic gc, rather than an extra stop-the-world pass here.
     parser = lxml_html_parser()
     tree = None
     try:
@@ -448,15 +472,12 @@ def xpath_filter(xpath_filter, html_content, append_pretty_line_formatting=False
             else:
                 html_block += elementpath_tostring(element)
 
-        # Drop element references before the finally block so tree.clear() can release
-        # the libxml2 document immediately (elements pin the C-level doc via refcount).
-        del r
         return html_block
     finally:
-        # Explicitly clear the tree to free memory
-        # lxml trees can hold significant memory, especially with large documents
-        if tree is not None:
-            tree.clear()
+        # No clear(), see the comment at the top. Drop our own references to the document; a
+        # traceback that is still held (elementpath's frames, the last `element`) can keep it
+        # until that exception is released.
+        r = tree = None
 
 # Return str Utf-8 of matched rules
 # 'xpath1:'
