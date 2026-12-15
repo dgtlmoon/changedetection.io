@@ -3721,10 +3721,6 @@ msgid "Download watch data package"
 msgstr "Unduh paket data monitor"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "Hapus Monitor?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Anda yakin ingin menghapus monitor untuk:"
 
@@ -3733,16 +3729,20 @@ msgid "This action cannot be undone."
 msgstr "Tindakan ini tidak dapat dibatalkan."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Hapus Riwayat?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Anda yakin ingin menghapus seluruh riwayat untuk:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Ini akan menghapus semua snapshot dan versi sebelumnya. Tindakan ini tidak dapat dibatalkan."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "Hapus Monitor?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Hapus Riwayat?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
