@@ -156,12 +156,27 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert res.status_code == 200 and failed['id'].encode() in res.data
     assert b'Still refused' in res.data
     assert b'hunter2secret' not in res.data, "Where it goes is only shown masked"
+    # Its row in the list is what the links to it end in, so the browser brings it into view
+    anchor = f"nq-item-{failed['id']}"
+    assert f'id="{anchor}"'.encode() in res.data
+    assert f"id={failed['id']}#{anchor}".encode() in res.data
     assert b'id="notification-failed-count"' not in res.data, "Seen now"
     assert handler.failed_count() == 0 and len(handler.list_failed()) == 1, "Still in the list"
     assert b'id="notification-failed-count"' not in client.get(url_for('watchlist.index')).data
     # The addresses the lists had
     assert client.get(url_for('settings.notifications.queue_failed')).status_code == 302
     assert client.get(url_for('settings.notifications.queue_item', item_id=failed['id']), follow_redirects=True).status_code == 200
+    assert client.get(url_for('settings.notifications.queue_item', item_id=failed['id'])).headers['Location'].endswith(f"#{anchor}")
+    assert b'id="nq-watch-all"' not in res.data, "It has no watch"
+    # The "Failed" tab: the same list with only what failed, how many, and how a notification gets there
+    res = client.get(url_for('settings.notifications.queue', state='failed'))
+    assert failed['id'].encode() in res.data
+    assert b'<li class="tab active"><a href="/settings/notifications/queue?state=failed" id="nq-failed-tab">Failed (1)</a>' in res.data
+    assert b'tried again <strong>2</strong> times (after 0 seconds, 1 hour)' in res.data
+    assert b'kept for <strong>31</strong> days' in res.data
+    assert b'id="nq-failed-tab">Failed (1)</a>' in client.get(url_for('settings.notifications.apprise')).data
+    res = client.get(url_for('settings.notifications.queue'))
+    assert b'id="nq-failed-info"' not in res.data and b'<li class="tab"><a href="/settings/notifications/queue?state=failed"' in res.data
     # Filtered to nothing
     res = client.get(url_for('settings.notifications.queue', state='sent'))
     assert b'id="notification-queue-empty"' in res.data and failed['id'].encode() not in res.data
@@ -197,6 +212,9 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     res = client.post(url_for('settings.notifications.queue_item_delete', item_id=handler.list_failed()[0]['id']), follow_redirects=True)
     assert b'Deleted.' in res.data
     assert handler.list_failed() == [] and handler.failed_count() == 0
+    res = client.get(url_for('settings.notifications.queue', state='failed'))
+    assert b'id="nq-failed-tab">Failed (0)</a>' in res.data and b'Nothing in the failed queue.' in res.data
+    assert b'is not tried again' in res.data, "No delays set: said so"
 
 
 def test_minimum_handler_is_the_plain_queue(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
@@ -341,6 +359,50 @@ def test_interrupted_send_and_hard_fail(client, live_server, measure_memory_usag
     assert handler.list_queued() == []
     assert len(handler.list_failed()) == 2
 
+    # What it needs is usually changed with a restart: it is tried once more when the application starts. The
+    # one that ran out of attempts stays failed.
+    blocked_id = FILENAME_RE.match(item['spool_file']).group('id')
+    refused = NotificationHardFail('Not allowed', user_message='That address is not allowed')
+
+    def start_again():
+        """The application starts: (the handler, what it put on the queue for another try or None)"""
+        started = notification_mechanism_create(handler)
+        return started, (None if started.notification_q.empty() else started.notification_q.get())
+
+    started, again = start_again()
+    assert FILENAME_RE.match(again['spool_file']).group('id') == blocked_id
+    assert FILENAME_RE.match(again['spool_file']).group('attempts') == '1', "Its attempts are kept"
+    assert started.notification_q.empty(), "Only the hard failed one"
+    assert [i['id'] for i in started.list_queued()] == [blocked_id] and len(started.list_failed()) == 1
+    assert started.failed_count() == 1
+
+    # Still refused: failed again, and tried at 3 starts in all (NOTIFICATION_HARD_FAIL_START_RETRIES)
+    for start in (1, 2, 3):
+        started.load(again)
+        started.failed(again, refused)
+        assert len(started.list_failed()) == 2 and started.list_queued() == []
+        assert len(started.get_item(blocked_id)['attempts_log']) == start + 1
+        started, again = start_again()
+        assert (again is not None) == (start < 3), f"Start {start + 1}"
+    # Given up on: a failed one like the other, there for a Replay by hand
+    assert len(started.list_failed()) == 2 and started.list_queued() == []
+    assert start_again()[1] is None
+    assert started.replay(blocked_id)
+    again = started.notification_q.get()
+    started.load(again)
+    started.sent(again)
+    assert len(started.list_failed()) == 1 and [i['id'] for i in started.list_sent()] == [blocked_id]
+
+    # One that goes out at its first start after is simply sent, and NOTIFICATION_HARD_FAIL_START_RETRIES=0 is never
+    handler.put(_n_object(None, ['json://blocked.example/']))
+    item = handler.notification_q.get()
+    handler.load(item)
+    handler.failed(item, refused)
+    monkeypatch.setenv('NOTIFICATION_HARD_FAIL_START_RETRIES', '0')
+    assert start_again()[1] is None
+    monkeypatch.delenv('NOTIFICATION_HARD_FAIL_START_RETRIES')
+    assert start_again()[1] is None, "Given up on at that start, for good"
+
     # One line per attempt, with the time and its UTC offset, and of the URL only the service and the host
     with open(os.path.join(handler.base_path, 'notifications.log')) as f:
         log = f.read()
@@ -348,6 +410,26 @@ def test_interrupted_send_and_hard_fail(client, live_server, measure_memory_usag
     assert ' to=json://blocked.example/**** ' in log
     import re
     assert all(re.match(r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d[+-]\d{4} (SENT|FAILED) ', line) for line in log.splitlines())
+
+
+def test_failed_is_kept_for_31_days(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '')
+    fail_dir = os.path.join(handler.base_path, 'fail')
+    for days_ago in (20, 32):
+        handler.put(_n_object(None, ['json://down.example/']))
+        item = handler.notification_q.get()
+        handler.load(item)
+        handler.failed(item, Exception('Connection refused'))
+        # Failed that long ago, which is only what its name says
+        name = [n for n in os.listdir(fail_dir) if n.startswith(FILENAME_RE.match(item['spool_file']).group('id'))][0]
+        parsed = FILENAME_RE.match(name)
+        os.rename(os.path.join(fail_dir, name),
+                  os.path.join(fail_dir, f"{parsed.group('id')}.a1.t{int(time.time()) - days_ago * 86400}.json"))
+
+    # Looked at when the application starts
+    assert len(notification_mechanism_create(handler).list_failed()) == 1, "The one of 32 days ago is gone"
+    monkeypatch.setenv('NOTIFICATION_FAILED_KEEP_DAYS', '15')
+    assert notification_mechanism_create(handler).list_failed() == []
 
 
 def test_notification_log_has_only_the_host_of_the_url_and_is_rotated(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
@@ -432,6 +514,12 @@ def test_query_pages_filters_and_replay(client, live_server, measure_memory_usag
     for endpoint in ('settings.notifications.queue', 'settings.notifications.apprise'):
         tab = client.get(url_for(endpoint)).get_data(as_text=True).split('id="nq-activity-tab">')[1].split('</a>')[0]
         assert 'Activity (5)' in tab
+
+    # From a selected one to everything of its watch: the list with only the watch's UUID as its filter
+    of_watch = handler.query(NotificationQuery(watch_uuid=watch_uuid, states=('failed',))).items[0]
+    res = client.get(url_for('settings.notifications.queue', state='failed', id=of_watch['id']))
+    assert f'id="nq-watch-all" href="/settings/notifications/queue?watch={watch_uuid}">All notifications for watch UUID {watch_uuid}</a>'.encode() in res.data
+    assert client.get(url_for('settings.notifications.queue', watch=watch_uuid)).data.count(b'<li class="nq-row') == 6
 
     # The page: its own "Items per page", remembered, and the pager
     res = client.get(url_for('settings.notifications.queue', per_page=25))

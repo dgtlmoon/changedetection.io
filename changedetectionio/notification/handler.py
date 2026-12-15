@@ -448,7 +448,10 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     # 'body_is_html': whoever asked for this render shows the body as HTML whatever the format is called, an RSS
     # item's description is ('text' is that text in a <pre>), so what the page and the watch hold is escaped for it
     body_is_html = bool(n_object.get('body_is_html'))
-    escape_page_content = 'html' in requested_output_format or body_is_html
+    # 'markdown' is made into HTML before it is sent (prepare_for_url), and HTML in markdown stays HTML: what the
+    # page holds was sent on as live markup in that format (GHSA-pxcj-3pmf-g5v9)
+    escape_page_content = ('html' in requested_output_format or body_is_html
+                           or requested_output_format == NotifyFormat.MARKDOWN.value)
 
     n_object.update(add_rendered_diff_to_notification_vars(
         notification_scan_text=n_object.get('notification_body', '')+n_object.get('notification_title', ''),

@@ -608,6 +608,11 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
     @property
     def unread_changes_count(self):
+        # (a page asks more than once: the menu, the body's classes, the list)
+        from changedetectionio.listing_scope import once_per_listing
+        return once_per_listing(('unread_changes_count', id(self)), self._count_unread_changes)
+
+    def _count_unread_changes(self):
         unread_changes_count = 0
         for uuid, watch in self.__data['watching'].items():
             if watch.history_n >= 2 and watch.viewed == False:
@@ -1004,6 +1009,11 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
     @property
     def proxy_list(self):
+        # (asked for every watch that a list shows, see listing_scope)
+        from changedetectionio.listing_scope import once_per_listing
+        return once_per_listing(('proxy_list', id(self)), self._read_proxy_list)
+
+    def _read_proxy_list(self):
         proxy_list = {}
         proxy_list_file = os.path.join(self.datastore_path, 'proxies.json')
 
@@ -1183,21 +1193,44 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
     def get_all_tags_for_watch(self, uuid):
         """This should be in Watch model but Watch doesn't have access to datastore, not sure how to solve that yet"""
-        watch = self.data['watching'].get(uuid)
+        watch = self.__data['watching'].get(uuid)
         if not watch:
             return {}
 
-        # Start with manually assigned tags
-        result = dictfilt(self.__data['settings']['application']['tags'], watch.get('tags', []))
+        # Start with manually assigned tags, in the order the groups are kept in
+        all_tags = self.__data['settings']['application']['tags']
+        own = watch.get('tags', [])
+        if not own:
+            result = {}
+        elif len(own) == 1:
+            result = {own[0]: all_tags[own[0]]} if own[0] in all_tags else {}
+        else:
+            own = set(own)
+            result = {tag_uuid: tag for tag_uuid, tag in all_tags.items() if tag_uuid in own}
 
         # Additionally include any tag whose url_match_pattern matches this watch's URL
         watch_url = watch.get('url', '')
         if watch_url:
-            for tag_uuid, tag in self.__data['settings']['application']['tags'].items():
-                if tag_uuid not in result and tag.matches_url(watch_url):
-                    result[tag_uuid] = tag
+            # Only the groups that have a pattern are asked, and their patterns are prepared once for a whole list
+            # of watches: most groups have none, and a list asks this for every watch it has (see listing_scope)
+            from changedetectionio.listing_scope import once_per_listing
+            with_url_pattern = once_per_listing(('groups_with_url_pattern', id(self)), self._groups_with_url_pattern)
+            if with_url_pattern:
+                watch_url = watch_url.lower()
+                for tag_uuid, tag, matches in with_url_pattern:
+                    if tag_uuid not in result and matches(watch_url):
+                        result[tag_uuid] = tag
 
         return result
+
+    def _groups_with_url_pattern(self):
+        """[(uuid, group, Tag.url_matcher())] of the groups that also apply to a watch by its URL"""
+        found = []
+        for tag_uuid, tag in self.__data['settings']['application']['tags'].items():
+            matches = tag.url_matcher()
+            if matches:
+                found.append((tag_uuid, tag, matches))
+        return found
 
     @property
     def extra_browsers(self):

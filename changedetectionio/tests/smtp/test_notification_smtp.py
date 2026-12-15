@@ -329,7 +329,8 @@ def test_check_notification_markdown_format(client, live_server, measure_memory_
     assert html_part.get_content_type() == 'text/html'
     html_content = html_part.get_content()
     assert '<p><em>header</em></p>' in html_content
-    assert '<strong>So let\'s see what happens.</strong><br />' in html_content # Additions are <strong> in markdown
+    # Additions are <strong> in markdown, and the page's text is escaped in it as in the other HTML formats (the ')
+    assert '<strong>So let&#39;s see what happens.</strong><br />' in html_content
     # the '<br />' will come from apprises conversion, not from our code, we would rather use '<br>' correctly
     # the '<br />' is actually a nice way to know if apprise done the conversion.
 
