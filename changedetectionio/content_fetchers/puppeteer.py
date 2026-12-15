@@ -91,6 +91,17 @@ RESTORE_LARGE_CANVASES_JS = """() => {
 }"""
 
 
+def _refused_with_status_code(error):
+    """The HTTP status a browser endpoint refused the connection with, None for any other error.
+
+    The websocket client reports it as InvalidStatus with the status on its response, older versions
+    of it as InvalidStatusCode with the status on the error itself.
+    """
+    if not isinstance(error, websockets.exceptions.InvalidHandshake):
+        return None
+    return getattr(getattr(error, 'response', None), 'status_code', None) or getattr(error, 'status_code', None)
+
+
 async def _capture_chunk_beyond_viewport(page, y, width, height, screenshot_type, screenshot_quality):
     """One horizontal band of the page, from y down, as image bytes. The viewport is left as it is."""
     params = {
@@ -477,11 +488,12 @@ class fetcher(Fetcher):
                                                             ignoreHTTPSErrors=True
                                                             )
             logger.debug(f"[{watch_uuid}] Browser connected successfully")
-        except websockets.exceptions.InvalidStatusCode as e:
-            raise BrowserConnectError(msg=f"Error while trying to connect the browser, Code {e.status_code} (check your access, whitelist IP, password etc)")
         except websockets.exceptions.InvalidURI:
             raise BrowserConnectError(msg=f"Error connecting to the browser, check your browser connection address (should be ws:// or wss://")
         except Exception as e:
+            status_code = _refused_with_status_code(e)
+            if status_code:
+                raise BrowserConnectError(msg=f"Error while trying to connect the browser, Code {status_code} (check your access, whitelist IP, password etc)")
             raise BrowserConnectError(msg=f"Error connecting to the browser - Exception '{str(e)}'")
 
         # more reliable is to just request a new page
