@@ -187,6 +187,45 @@ def matching_watch_uuids(datastore, args):
     return [uuid for uuid, watch in datastore.data['watching'].items() if watch_matches_filters(datastore, watch, f)]
 
 
+def watches_of_page(watches, sort_attribute, reverse, skip, per_page, jinja_env):
+    """The watches that one page of the list shows, out of all the ones that match.
+
+    In the order the page always had: by `sort_attribute` the way the template's `sort` filter does it (the same
+    getter, so text is compared whatever its capitals), None for a list that already is in order, then the pinned
+    ones first (Watch.is_pinned), each part still in that order.
+
+    Only this page's rows are put in order: taking the first few of 100,000 is much less work than sorting them
+    all (heapq), a page far down the list costs what the sort did.
+    """
+    import heapq
+    from jinja2.filters import ignore_case, make_attrgetter
+
+    pinned, others = [], []
+    for watch in watches:
+        (pinned if watch.is_pinned else others).append(watch)
+
+    if not per_page:
+        # No page size: everything
+        skip, wanted = 0, len(watches)
+    else:
+        wanted = skip + per_page
+
+    def first(part, n):
+        if n <= 0:
+            return []
+        if sort_attribute is None:
+            return part[:n]
+        key = make_attrgetter(jinja_env, sort_attribute, postprocess=ignore_case)
+        if n >= len(part):
+            return sorted(part, key=key, reverse=reverse)
+        # The same rows in the same order as sorted(...)[:n], equal ones included
+        return (heapq.nlargest if reverse else heapq.nsmallest)(n, part, key=key)
+
+    in_order = first(pinned, wanted)
+    in_order += first(others, wanted - len(in_order))
+    return in_order[skip:wanted]
+
+
 # The query-string keys that define a watch-list view.
 FILTER_KEYS = ('tag', 'tag_match', 'processor', 'browser', 'unread', 'with_errors', 'healthy', 'deals', 'q')
 

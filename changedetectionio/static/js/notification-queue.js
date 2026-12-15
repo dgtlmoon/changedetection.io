@@ -25,6 +25,12 @@ $(function () {
         if (body) body.focus();
     }
 
+    // An address with ?id= but without the #nq-item-<id> of its row (an older link): bring the row into view here
+    const selectedRow = document.querySelector('.nq-row.selected');
+    if (selectedRow && !location.hash) {
+        selectedRow.scrollIntoView({block: 'nearest'});
+    }
+
     // A row's menu: closed by a click anywhere else, Escape, or opening another one
     $(document).on('click keydown', function (e) {
         if (e.type === 'keydown' && e.key !== 'Escape') return;

@@ -26,6 +26,28 @@ msgstr ""
 msgid "Add watch"
 msgstr ""
 
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr ""
+"Nessun browser interattivo disponibile in grado di mostrare un'anteprima live (servono screenshot + dati degli "
+"elementi)"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr ""
+"Impossibile avviare la sessione del browser Playwright, sockpuppetbrowser è in esecuzione? L'anteprima live richiede "
+"un fetcher che supporti Javascript e gli screenshot."
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "Impossibile recuperare la pagina"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "Impossibile acquisire uno screenshot per quell'URL"
+
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"
@@ -529,6 +551,10 @@ msgstr "Impostazioni"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr ""
+
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "Tutte le sessioni sono state disconnesse."
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -1130,6 +1156,7 @@ msgid "Connected"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr ""
@@ -1681,6 +1708,22 @@ msgid "Queued"
 msgstr "In coda"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr ""
 
@@ -1844,6 +1887,10 @@ msgid "Attempt %(number)s"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr ""
 
@@ -1892,7 +1939,8 @@ msgid "Edit and send again"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
@@ -2043,6 +2091,35 @@ msgstr ""
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "Cancella cronologia snapshot"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "Ogni browser connesso dovrà accedere di nuovo con la password, anche questo. La password resta invariata."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "Browser sconosciuto"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "Questo browser"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "Accesso %(since)s, visto l'ultima volta %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "Disconnettere tutte le sessioni?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "Disconnetti tutte"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "Disconnetti tutte le sessioni"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"

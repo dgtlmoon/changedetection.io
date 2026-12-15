@@ -1448,6 +1448,15 @@ async def select_fetch_backends(watch, datastore, backend_name, failed_fetch=Non
     return names
 
 
+def _fetch_route_can_change(datastore):
+    """False when core's own fetch_route_alter (the watch's groups) is the only one and no group is switched on
+    to decide a fetch method or a proxy."""
+    from changedetectionio.model import group_settings
+    if any(impl.plugin is not group_settings for impl in plugin_manager.hook.fetch_route_alter.get_hookimpls()):
+        return True
+    return group_settings.groups_decide_fetch_route(datastore)
+
+
 def resolve_fetch_route(watch, datastore):
     """Which fetcher and proxy this watch uses before the system defaults are applied: the watch's own choice,
     then whatever the fetch_route_alter hook changed (core's own implementation there is the watch's groups, see
@@ -1465,6 +1474,12 @@ def resolve_fetch_route(watch, datastore):
     own_fetch_backend = watch.get('fetch_backend') or 'system'
     own_proxy = watch.get('proxy') if is_proxy_set(watch.get('proxy'), proxy_list) else None
     route = {'fetch_backend': own_fetch_backend, 'proxy': own_proxy, 'changed_by': {}}
+
+    # The watch list asks this for every watch it has. With nothing there that could change a route (the usual
+    # case) the answer is the watch's own settings, without going through the hook for each of them.
+    from changedetectionio.listing_scope import once_per_listing
+    if not once_per_listing(('fetch_route_can_change', id(datastore)), lambda: _fetch_route_can_change(datastore)):
+        return route
 
     plugin_manager.hook.fetch_route_alter(watch=watch, datastore=datastore, route=route)
 

@@ -73,6 +73,31 @@
                     </div>
                     <div class="pure-control-group">
                       <a href="{{url_for('ui.clear_all_history')}}" class="cdio-btn button-error">{{ _('Clear Snapshot History') }}</a>
+                      {#- The browsers that are logged in (login_sessions.py), listed in the dialog that asks #}
+                      {%- if login_sessions %}
+                      {%- set sessions_message -%}
+                        <p>{{ _('Every browser that is logged in has to log in again with the password, this one too. The password stays as it is.') }}</p>
+                        <ul class="login-sessions">
+                          {%- for s in login_sessions %}
+                          <li class="login-session{{ ' is-current' if s.current }}">
+                            <span class="login-session-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              {%- if s.mobile %}<rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+                              {%- else %}<rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>{% endif -%}
+                            </svg></span>
+                            <span class="login-session-text">
+                              <span class="login-session-device">{{ s.device or _('Unknown browser') }}{% if s.current %} <span class="login-session-pill">{{ _('This browser') }}</span>{% endif %}</span>
+                              <span class="login-session-when">{{ _('Logged in %(since)s, last seen %(seen)s', since=s.since|format_timestamp_timeago, seen=s.last_seen|format_timestamp_timeago) }}</span>
+                            </span>
+                          </li>
+                          {%- endfor %}
+                        </ul>
+                      {%- endset %}
+                      <a href="{{ url_for('settings.log_out_all_sessions') }}" class="cdio-btn button-error" id="log-out-all-sessions"
+                         data-method="POST" data-requires-confirm data-confirm-type="danger"
+                         data-confirm-title="{{ _('Log out all sessions?') }}"
+                         data-confirm-message="{{ sessions_message|forceescape }}"
+                         data-confirm-button="{{ _('Log out all') }}"><i data-feather="log-out"></i>{{ _('Log out all sessions') }} ({{ login_sessions|length }})</a>
+                      {%- endif %}
                     </div>
                     <div class="pure-control-group">
                         {{ render_checkbox_field(form.application.form.shared_diff_access, class="shared_diff_access") }}

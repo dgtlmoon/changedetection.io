@@ -908,3 +908,50 @@ def test_page_title_and_llm_summary_escaped_in_html_notification_body(client, li
     assert text['title'] == f'Changed: {page_title}'
 
     client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
+
+
+def test_page_content_escaped_in_markdown_notification(client, live_server, measure_memory_usage, datastore_path):
+    """GHSA-pxcj-3pmf-g5v9: the 'markdown' format is made into HTML before it is sent, and HTML in markdown stays
+    HTML. What the page holds ({{diff}}, the snapshots, its title, the AI summary) is text in it, as it is in the
+    'html' formats, and what was typed into the notification body is still markdown and markup."""
+    from changedetectionio.notification.handler import process_notification
+    from changedetectionio.notification_service import NotificationContextData
+
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    page_text = 'Sale <img src=x onerror="alert(1)"> now <a href="https://attacker.test/pay">ACTION REQUIRED</a>'
+    datastore.data['watching'][uuid]['page_title'] = 'Tom & Jerry <b>shop</b>'
+
+    def rendered(notification_format, body, summary=''):
+        n_object = NotificationContextData({
+            'uuid': uuid,
+            'watch_url': datastore.data['watching'][uuid]['url'],
+            'notification_urls': ['null://'],
+            'notification_title': 'Changed: {{watch_title}}',
+            'notification_body': body,
+            'notification_format': notification_format,
+            '_llm_change_summary': summary,
+            'current_snapshot': page_text,
+            'prev_snapshot': 'Sale soon',
+        })
+        return process_notification(n_object=n_object, datastore=datastore, render_only=True)[0]
+
+    for token in ('{{current_snapshot}}', '{{diff}}', '{{diff_added}}', '{{diff_full}}', '{{diff(lines=5)}}'):
+        markdown = rendered('markdown', f'**Changed** <i>mine</i>\n\n{token}\n\n{{{{watch_title}}}}')
+        assert markdown['url_output_format'] == 'html', "It is sent as HTML"
+        assert '<img' not in markdown['body'] and '<a href="https://attacker.test' not in markdown['body'], token
+        assert '&lt;img src=x onerror=' in markdown['body'], token
+        assert 'Tom &amp; Jerry &lt;b&gt;shop' in markdown['body']
+        # Typed into the body by whoever set the notification up
+        assert '<strong>Changed</strong>' in markdown['body'] and '<i>mine</i>' in markdown['body']
+        # The subject line is text
+        assert markdown['title'] == 'Changed: Tom & Jerry <b>shop</b>'
+
+    # The AI summary is a model's words about the page's text (and can stand in for {{diff}})
+    markdown = rendered('markdown', '{{llm_summary}}\n\n{{diff}}', summary='Summary <img src="https://attacker.test/track">')
+    assert '<img' not in markdown['body'] and 'Summary &lt;img src=' in markdown['body']
+
+    # Text is the text as it is
+    assert page_text in rendered('text', '{{current_snapshot}}')['body']
+
+    client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
