@@ -173,20 +173,20 @@ def resolve_content_fetcher(watch, datastore):
             custom_browser_connection_url = connection[0].get('browser_connection_url')
 
     # Grab the right kind of 'fetcher' class (playwright, requests, plugin-provided, etc)
-    if prefer_fetch_backend and hasattr(this_module, prefer_fetch_backend):
-        # @todo TEMPORARY HACK - SWITCH BACK TO PLAYWRIGHT FOR BROWSERSTEPS
-        if prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):
-            # This is never supported in selenium anyway
-            logger.warning(
-                "Using playwright fetcher override for possible puppeteer request in browsersteps, "
-                "because puppetteer:browser steps is incomplete.")
-            from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
-            fetcher_obj = playwright_fetcher
-        else:
-            fetcher_obj = getattr(this_module, prefer_fetch_backend)
-    else:
+    # Only a fetcher class counts. A module or a function of this package answers to its name too
+    # ('playwright', 'requests', 'strtobool', ...) and called as a fetcher it is a TypeError in the worker.
+    fetcher_obj = get_fetcher_by_name(prefer_fetch_backend)
+    if fetcher_obj is None:
         # What it referenced doesn't exist, just use a default
         fetcher_obj = getattr(this_module, "html_requests")
+    elif prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):
+        # @todo TEMPORARY HACK - SWITCH BACK TO PLAYWRIGHT FOR BROWSERSTEPS
+        # This is never supported in selenium anyway
+        logger.warning(
+            "Using playwright fetcher override for possible puppeteer request in browsersteps, "
+            "because puppetteer:browser steps is incomplete.")
+        from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
+        fetcher_obj = playwright_fetcher
 
     # Browsers show a PDF in their built-in viewer, only some fetchers can get the original PDF out of it
     # @todo https://github.com/dgtlmoon/changedetection.io/issues/2019

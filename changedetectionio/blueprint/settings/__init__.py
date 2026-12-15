@@ -213,6 +213,15 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             # Instantiate the form with existing settings
             plugin_forms[plugin_id] = form_class(data=settings)
 
+        # "Log out all sessions": the browsers that are logged in, when there is a password to log in with
+        login_sessions_list = []
+        if datastore.data['settings']['application'].get('password') or os.getenv("SALTED_PASS", False):
+            from flask import session
+            from changedetectionio import login_sessions
+            from changedetectionio.flask_app import password_fingerprint
+            login_sessions_list = login_sessions.listed(datastore.datastore_path, password_fingerprint(),
+                                                        current_id=session.get(login_sessions.SESSION_KEY))
+
         output = render_template("settings.html",
                                 extra_title=f" - {gettext('Settings')}",
                                 section_title=gettext('Settings'),
@@ -226,6 +235,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                 emailprefix=os.getenv('NOTIFICATION_MAIL_BUTTON_PREFIX', False),
                                 extra_notification_token_placeholder_info=datastore.get_unique_notification_token_placeholders_available(),
                                 form=form,
+                                login_sessions=login_sessions_list,
                                 hide_remove_pass=os.getenv("SALTED_PASS", False),
                                 min_system_recheck_seconds=int(os.getenv('MINIMUM_SECONDS_RECHECK_TIME', 3)),
                                 settings_application=datastore.data['settings']['application'],
@@ -247,6 +257,20 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         flash(gettext("API Key was regenerated."))
         return redirect(url_for('settings.settings_page')+'#api')
         
+    @settings_blueprint.route("/log-out-all-sessions", methods=['POST'])
+    @login_optionally_required
+    def log_out_all_sessions():
+        """Every browser that is logged in has to log in again, this one too. The password stays."""
+        if datastore.data['settings']['application'].get('password') or os.getenv("SALTED_PASS", False):
+            from flask import session
+            from changedetectionio import login_sessions
+            from changedetectionio.flask_app import log_out_all_sessions as end_all_logins
+            end_all_logins()
+            session.pop(login_sessions.SESSION_KEY, None)
+            flask_login.logout_user()
+            flash(gettext("All sessions were logged out."), 'notice')
+        return redirect(url_for('settings.settings_page'))
+
     # The address the notification debug log had: what it showed is on the notification activity page
     @settings_blueprint.route("/notification-logs", methods=['GET'])
     @login_optionally_required
