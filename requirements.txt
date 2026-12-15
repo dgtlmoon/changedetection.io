@@ -116,7 +116,7 @@ loguru
 extruct
 
 # For cleaning up unknown currency formats
-babel==2.18.0
+babel==2.19.0
 # For internationalization (i18n) support
 # Pinned <4.1.0; the 4.1.0 plural fix is backported in
 # changedetectionio/flask_babel_backport.py.
