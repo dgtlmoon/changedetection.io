@@ -6,6 +6,29 @@ import os
 from pathlib import Path
 
 
+def timeago_wording(flask_locale, short=False):
+    """The words timeago.format() uses for a locale, as data a page's script can use to say how long ago a
+    time was in exactly the server's words ("5 minutes ago", "5m ago", any language): the watch list keeps its
+    "Checked" and "Changed" up to date with it, without asking the server.
+
+    Fourteen entries, timeago's own order: just now, N seconds, 1 minute, N minutes, 1 hour, N hours, 1 day,
+    N days, 1 week, N weeks, 1 month, N months, 1 year, N years. An entry is the text (with %s for the number),
+    or, where a language words it by the number (Russian, Polish...), a list of the texts for 0 to 100.
+    """
+    from timeago.locales import timeago_template
+    locale = get_timeago_locale(flask_locale, short=short)
+    try:
+        timeago_template(locale, 0, 0)
+    except Exception:
+        locale = 'en_short' if short else 'en'
+
+    wording = []
+    for index in range(14):
+        text = timeago_template(locale, index, 0)
+        wording.append([str(text(n)) for n in range(101)] if callable(text) else str(text))
+    return wording
+
+
 def get_timeago_locale(flask_locale, short=False):
     """
     Convert Flask-Babel locale codes to timeago library locale codes.

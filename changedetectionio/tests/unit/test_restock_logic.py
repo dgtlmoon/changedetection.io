@@ -50,7 +50,16 @@ class TestDiffBuilder(unittest.TestCase):
         from changedetectionio.processors.restock_diff.pure_python_extractor import extract_metadata_pure_python, query_price_availability
 
         for raw, expected in [("39,99", 39.99), ("12.56", 12.56), ("1.299,00", 1299.0), ("1,299.00", 1299.0),
-                              ("1,299", 1299.0), ("€ 39,99", 39.99), ("$159", 159.0), ("159", 159.0)]:
+                              ("1,299", 1299.0), ("€ 39,99", 39.99), ("$159", 159.0), ("159", 159.0),
+                              # Dots as the only thousands separators (IDR, VND, CLP..), used to raise NumberFormatError
+                              ("1.299.000", 1299000.0), ("Rp 1.299.000", 1299000.0), ("12.345.678", 12345678.0),
+                              # ..but one group alone could be a decimal, so it stays as it was
+                              ("1.299", 1.299),
+                              # Indian lakh/crore grouping (INR), with and without a decimal part
+                              ("1,29,900", 129900.0), ("₹1,00,000", 100000.0), ("12,34,567", 1234567.0), ("₹ 12,34,567.50", 1234567.5),
+                              # The dot of a currency abbreviation is not a decimal point, "Rs. 1299" used to be read as 0.1299
+                              ("Rs. 1299", 1299.0), ("Rs.499", 499.0), ("Rs. 1,299", 1299.0), ("Rs. 1,29,900.00", 129900.0),
+                              ("Rs. 1.299.000", 1299000.0), ("1299 kr.", 1299.0), ("$.99", 0.99)]:
             assert Restock().parse_currency(raw) == expected, f"parse_currency({raw!r})"
 
             microdata = f"""<div itemscope itemtype="http://schema.org/Product"><div itemprop="offers" itemscope itemtype="http://schema.org/Offer">

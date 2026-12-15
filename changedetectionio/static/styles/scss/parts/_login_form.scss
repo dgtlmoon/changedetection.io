@@ -72,7 +72,7 @@
     &:focus {
       outline: none;
       border-color: var(--color-link);
-      box-shadow: 0 0 0 3px rgba(27, 152, 248, 0.1);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-link) 12%, transparent);
       transform: translateY(-1px);
     }
 
@@ -86,23 +86,8 @@
     padding: 0.875rem 1.5rem;
     font-size: 1rem;
     font-weight: 600;
-    border-radius: 8px;
-    border: none;
-    background: var(--color-background-button-primary);
-    color: var(--color-text-button);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 2px 8px rgba(27, 152, 248, 0.2);
-
-    &:hover {
-      box-shadow: 0 4px 12px rgba(27, 152, 248, 0.3);
-      background: #0066cc;
-    }
-
-    &:active {
-      transform: translateY(0);
-      box-shadow: 0 2px 4px rgba(27, 152, 248, 0.2);
-    }
+    // Only its size is the login form's own. Its colours, corners, and how it looks under the pointer and
+    // when pressed are those of every other primary button (.pure-button-primary), so they follow a skin too
   }
 }
 

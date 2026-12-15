@@ -5,8 +5,10 @@ from blinker import signal
 
 def register_watch_operation_handlers(socketio, datastore):
     """Register Socket.IO event handlers for watch operations"""
+    from .socket_server import login_optionally_required_for_event
 
     @socketio.on('watch_operation')
+    @login_optionally_required_for_event(datastore)
     def handle_watch_operation(data):
         """Handle watch operations like pause, mute, recheck via Socket.IO"""
         try:
@@ -35,6 +37,10 @@ def register_watch_operation_handlers(socketio, datastore):
                 watch.toggle_mute()
                 watch.commit()
                 logger.info(f"Socket.IO: Toggled mute for watch {uuid}")
+            elif op == 'pin':
+                watch.toggle_pin()
+                watch.commit()
+                logger.info(f"Socket.IO: Toggled pin for watch {uuid}")
             elif op == 'recheck':
                 # Import here to avoid circular imports
                 from changedetectionio.flask_app import update_q

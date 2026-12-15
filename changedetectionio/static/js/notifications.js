@@ -88,8 +88,9 @@ function renderNotificationRecipients() {
     });
 }
 
-function appendNotificationUrl(url) {
-    var $ta = $('textarea.notification-urls');
+// `target`: a selector for another textarea of notification URLs, the main list when left out
+function appendNotificationUrl(url, target) {
+    var $ta = $(target || 'textarea.notification-urls');
     var cur = $.trim($ta.val() || '');
     $ta.val(cur ? cur + '\n' + url : url);
     $ta.trigger('input');
@@ -137,9 +138,11 @@ $(document).ready(function () {
     $('textarea.notification-urls, select.notification-format').on('change input', checkDiscordHtmlWarning);
     checkDiscordHtmlWarning();
 
-    // Nothing to test against when there are no notification URLs - hide the button.
+    // Nothing to test against when there are no notification URLs - hide the button. Except where an empty list
+    // still sends: a watch with none of its own while system-wide URLs are set, the test goes to those.
     function updateSendTestVisibility() {
-        $('#send-test-notification').toggle(notificationLines().length > 0);
+        var emptyListStillSends = !!$('#notification-field-group').data('empty-list-still-sends');
+        $('#send-test-notification').toggle(notificationLines().length > 0 || emptyListStillSends);
     }
 
     // Keep the friendly chips in sync whenever the raw URLs change (typed or programmatic).

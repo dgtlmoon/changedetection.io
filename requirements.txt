@@ -10,11 +10,11 @@ flask_restful
 flask_wtf~=1.3
 # 2.7.6 changed block indentation in its text output, which would show up as a whitespace-only change
 # in every snapshot taken with include filters. Upgrade deliberately, with a release note.
-inscriptis>=2.7.6,<2.7.7
+inscriptis>=2.7.7,<2.7.8
 python-engineio>=4.15.1,<5
 python-socketio>=5.18.1,<6
 pytz
-regex>=2026.9.29 # regex_replace Jinja2 filter, thread-safe timeout= for ReDoS protection
+regex>=2026.11.15 # regex_replace Jinja2 filter, thread-safe timeout= for ReDoS protection
 timeago~=1.0
 validators~=0.36
 werkzeug==3.1.9
@@ -33,8 +33,8 @@ chardet>=7.7.0
 wtforms~=3.3
 jsonpath-ng~=1.16.0
 
-# Fast JSON serialization for better performance
-orjson~=3.13
+# Fast JSON serialization (orjson fork)
+meteorjson>=3.13,<4
 
 # dnspython - Used by paho-mqtt for MQTT broker resolution  
 # Version pin removed since eventlet (which required the specific 2.6.1 pin) has been eliminated
@@ -43,7 +43,7 @@ orjson~=3.13
 # jq not available on Windows so must be installed manually
 
 # Notification library
-apprise==2.2.0
+apprise==2.3.0
 
 diff_match_patch
 
@@ -84,14 +84,16 @@ selenium~=4.52.0
 jinja2~=3.1
 arrow
 openpyxl
+# Safe XML parsing for the XLSX import
+defusedxml
 # https://peps.python.org/pep-0508/#environment-markers
 # https://github.com/dgtlmoon/changedetection.io/pull/1009
-jq~=1.3; python_version >= "3.8" and sys_platform == "darwin"
+jq~=1.13; python_version >= "3.8" and sys_platform == "darwin"
 jq~=1.3; python_version >= "3.8" and sys_platform == "linux"
 
 # playwright is installed at Dockerfile build time because it's not available on all platforms
 
-pyppeteer-ng==2.0.0rc16
+pyppeteer-ng==2.0.1
 pyppeteerstealth>=0.0.5
 
 # Include pytest, so if theres a support issue we can ask them to run these tests on their setup
@@ -116,7 +118,9 @@ extruct
 # For cleaning up unknown currency formats
 babel==2.18.0
 # For internationalization (i18n) support
-Flask-Babel>=4.0.0
+# Pinned <4.1.0; the 4.1.0 plural fix is backported in
+# changedetectionio/flask_babel_backport.py.
+Flask-Babel>=4.0.0,<4.1.0
 
 # rapidfuzz (MIT) - do NOT swap back to `levenshtein`, which is GPL-2.0-or-later
 # and would force the combined work to be GPL. See the license-compliance CI step.
@@ -168,7 +172,7 @@ pydantic>=2.14.3,<3.0
 # (starlette/uvicorn). ~15MB once loaded, so only imported on the first authenticated /mcp request.
 mcp-types>=2.3.0,<3.0
 # For MCP LLM server
-authlib>=1.9.5,<2.0
+authlib>=1.9.8,<2.0
 # BM25 relevance trimming for large snapshots (pure Python, no ML)
 rank-bm25>=0.2.2
 
@@ -179,6 +183,18 @@ psutil==7.2.2
 blinker
 pytest-xdist
 
+
+# For skin files
+pyyaml>=6.0,<7.0
+
+# The Bookstyle skin, part of the app (Settings > UI Options > Skin). It is a package of its own, and
+# as every skin it names the oldest changedetection.io it works with: a release can change what a
+# skin may set. So it depends on this package, which depends on it. pip is fine with that when the
+# app itself is what is installed ("pip install ." or from PyPI). Where only this file is installed,
+# the app has to be left out of the resolution, as the Dockerfile does with uv's --excludes.
+changedetection.io-skin-bookstyle>=0.1.2
+# The Catppuccin skins, the same way
+changedetection.io-skin-catppuccin>=0.1.4
 
 # QR code for the "install on your phone" PWA hand-off in Settings > General.
 # BSD-3-Clause and dependency-free. Chosen over `qrcode`, which ships both a BSD and an

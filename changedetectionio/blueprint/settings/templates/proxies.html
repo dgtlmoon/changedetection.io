@@ -55,6 +55,11 @@
 
                 <p><strong>{{ _('Tip') }}</strong>: {{ _('"Residential" and "Mobile" proxy type can be more successful than "Data Center" for blocked websites.') }}</p>
 
+                {% if private_endpoint_warnings %}
+                <div class="inline-warning" id="private-endpoint-warnings">
+                    {% for warning in private_endpoint_warnings %}<div>{{ warning }}</div>{% endfor %}
+                </div>
+                {% endif %}
                 <div class="pure-control-group" id="extra-proxies-setting">
                 {{ render_fieldlist_with_inline_errors(form.requests.form.extra_proxies) }}
                 {# Problems with the list as a whole (a name without an address), which the rows above don't show.

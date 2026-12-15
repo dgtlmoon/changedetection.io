@@ -66,5 +66,46 @@ class TestLLMRestockContent(unittest.TestCase):
         m._LLM_RESULT_CACHE.clear()
 
 
+class TestLLMRestockPageIsReadOnce(unittest.TestCase):
+    """GHSA-4rm6-9cr5-fp96: the page is what a monitored site sent. Openers that are never closed made the
+    comment/script/tag patterns start over from each of them, 80KB took seconds and 1MB many minutes."""
+
+    def test_unclosed_openers_do_not_take_longer_with_every_opener(self):
+        import time
+        for unit in ('<!--', '<script>', '<style>x', '<script', '<', '<script type="application/ld+json">',
+                     '<script type="application/ld+json"'):
+            page = unit * (300_000 // len(unit))
+            started = time.time()
+            m._html_text(page)
+            m._extract_jsonld(page)
+            # 300KB of these was minutes before, and is a few hundredths of a second now
+            self.assertLess(time.time() - started, 5, f"300KB of {unit!r}")
+
+    def test_the_text_of_a_normal_page_is_as_before(self):
+        page = ('<html><head><style>p{color:red}</style><script type="text/javascript">var a = "<b>";</script></head>'
+                '<body><!-- a <b>comment</b>\n over lines --><p class="x">Price:&nbsp;<b>49</b> &amp; in stock</p>'
+                '<SCRIPT>ignored()</SCRIPT></body></html>')
+        self.assertEqual(m._html_text(page), 'Price: 49 & in stock')
+
+    def test_what_is_opened_and_never_closed_runs_to_the_end(self):
+        self.assertEqual(m._html_text('<p>kept</p><!-- never closed <p>not text</p>'), 'kept')
+        self.assertEqual(m._html_text('<p>kept</p><script>never.closed() <p>not text</p>'), 'kept')
+        jsonld = m._extract_jsonld(f'<script type="application/ld+json">{PRODUCT_LD}')
+        self.assertIn('319.01', jsonld)
+
+    def test_a_page_that_takes_too_long_sends_nothing(self):
+        import regex
+        from unittest import mock
+
+        def too_long(*args, **kwargs):
+            self.assertIn('timeout', kwargs, "Every pattern over the page runs with the regex timeout")
+            raise TimeoutError()
+
+        with mock.patch.object(regex, 'sub', too_long), mock.patch.object(regex, 'findall', too_long):
+            self.assertEqual(m._html_text('<p>Price 49</p>'), '')
+            self.assertEqual(m._extract_jsonld(HTML), '')
+            self.assertEqual(m._strip_html(HTML), '')
+
+
 if __name__ == '__main__':
     unittest.main()

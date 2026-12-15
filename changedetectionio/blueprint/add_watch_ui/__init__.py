@@ -2,12 +2,13 @@ import asyncio
 import os
 import threading
 
-from flask import Blueprint, render_template, request, jsonify, make_response, flash, redirect, url_for
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
 from flask_babel import gettext
 from loguru import logger
 
 from changedetectionio import forms, strtobool
 from changedetectionio.auth_decorator import login_optionally_required
+from changedetectionio.blueprint import plaintext_response
 from . import browser_config
 from changedetectionio.store import ChangeDetectionStore
 from changedetectionio.validate_url import is_fetch_url_allowed
@@ -66,15 +67,20 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         # Start on the browser the live preview would actually use
         form.fetch_backend.data = browser_config.default_visual_browser(datastore)
 
+        # Opened from inside a group on the watch list (?tag=<uuid>, or the groups remembered from it),
+        # start with those groups filled in
+        from changedetectionio.blueprint.watchlist import filters as wl_filters
+        all_tags = datastore.data['settings']['application'].get('tags', {})
+        active_tag_title = ', '.join(all_tags[uuid].get('title', '') for uuid in wl_filters.selected_groups(datastore, request.args)[0] if uuid in all_tags)
+
         return render_template(
             "add-watch-ui.html",
+            extra_title=f" - {gettext('Add watch')}",
             browser_backend_disabled=strtobool(os.getenv('ADD_WATCH_UI_BROWSER_BACKEND_DISABLED', 'False')),
+            active_tag_title=active_tag_title,
             form=form,
             llm_configured=llm_configured,
             llm_intent_watch_placeholder=LLM_INTENT_WATCH_PLACEHOLDER,
-            # Listed but not selectable (the system default when it can't render a preview)
-            unusable_browsers=browser_config.unusable_values(datastore),
-            system_default_browser=browser_config.system_default_description(datastore),
         )
 
     @add_watch_ui_blueprint.route("/snapshot", methods=['POST'])
@@ -109,6 +115,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         # backslash/parser-differential rejection of GHSA-rph4-96w6-q594 (GHSA-56fq-63vj-9992).
         # Note this fetch never reaches difference_detection_processor.call_browser(), so it gets
         # no gating from there - it has to validate for itself.
+        # Why there is no preview is answered as text and nothing else (GHSA-pggv-vxjf-c8rh): it can hold the URL
+        # that was asked for, or what a browser answered
         url = (request.form.get('url') or '').strip()
         if not url.lower().startswith('http'):
             url='https://' + url
@@ -116,7 +124,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         ok, reason = is_fetch_url_allowed(url)
         if not ok:
             logger.warning(f"Add-watch snapshot: refused '{url}' - {reason}")
-            return make_response(reason, 400)
+            return plaintext_response(reason, 400)
 
         # Which browser to preview with. The page posts the one picked in its browser list;
         # with nothing asked for we fall back to whatever it would have preselected.
@@ -128,8 +136,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         selected = (request.form.get('fetch_backend') or '').strip() or browser_config.default_visual_browser(datastore)
         if not selected or not browser_config.is_visual_capable(selected, datastore):
             logger.warning(f"Add-watch snapshot: refused browser '{selected}' for '{url}'")
-            return make_response('No interactive browser available that can render a live preview '
-                                 '(needs screenshots + element data)', 400)
+            return plaintext_response(gettext('No interactive browser available that can render a live preview '
+                                               '(needs screenshots + element data)'), 400)
 
         # Resolve the selector to its concrete engine name + FetcherConfig (a saved browser config
         # maps to its base_fetcher and its profile; a built-in engine maps to itself), so the
@@ -142,7 +150,17 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         fetcher_class = getattr(content_fetchers, engine_name, None)
         if fetcher_class is None:
-            return make_response(f"Unknown browser engine '{engine_name}'", 400)
+            return plaintext_response(f"Unknown browser engine '{engine_name}'", 400)
+
+        # A browser that was added in Settings: the same limit on its address as a check has
+        if fetcher_config.connection_url:
+            from changedetectionio.processors.base import difference_detection_processor
+            refused, _proxy_url, checked_browser_url = difference_detection_processor.settings_endpoints_checked(
+                datastore, None, fetcher_config.connection_url)
+            if refused:
+                logger.warning(f"Add-watch snapshot: refused browser '{selected}' - {refused}")
+                return plaintext_response(refused, 400)
+            fetcher_config = fetcher_config.model_copy(update={'connection_url': checked_browser_url})
 
         # Instantiate + drive the fetcher the same way difference_detection_processor.call_browser
         # does, minus the persisted-watch plumbing. The fetcher's run() manages its own browser
@@ -172,17 +190,16 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         except Exception as e:
             logger.error(f"Add-watch snapshot fetch failed for {url}: {e}")
             if 'ECONNREFUSED' in str(e):
-                return make_response('Unable to start the Browser session - is your Chrome/Playwright '
-                                     'browser (e.g. sockpuppetbrowser) running? The live preview needs a '
-                                     'browser that supports Javascript and screenshots.', 502)
-            return make_response(str(e).splitlines()[0] if str(e) else 'Could not fetch the page', 502)
+                return plaintext_response(gettext('Unable to start the Playwright Browser session, is sockpuppetbrowser running? '
+                                                   'The live preview needs a fetcher that supports Javascript and screenshots.'), 502)
+            return plaintext_response(str(e).splitlines()[0] if str(e) else gettext('Could not fetch the page'), 502)
 
         screenshot = fetcher.screenshot
         xpath_data = fetcher.xpath_data
         html = fetcher.content
 
         if not screenshot:
-            return make_response('Could not capture a screenshot for that URL', 502)
+            return plaintext_response(gettext('Could not capture a screenshot for that URL'), 502)
 
         # Park the freshly-fetched data in final watch on-disk format so that, if the user
         # clicks Watch / Edit & Watch, we can promote it into a real watch with a single

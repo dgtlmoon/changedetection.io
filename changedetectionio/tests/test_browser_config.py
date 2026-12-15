@@ -105,15 +105,15 @@ def _recheck_and_get_snapshot(client, datastore, uuid, timeout=30):
 
 
 def _set_group_override(client, datastore, tag_uuid, browser_id, enabled):
-    """Set a group's browser override through its edit form, as a user would."""
+    """Set a group's browser through its edit form, as a user would: used instead of the watch's own, or off."""
     title = datastore.data['settings']['application']['tags'][tag_uuid]['title']
-    data = {'title': title, 'browser_config': browser_id}
-    if enabled:
-        data['browser_config_overrides_watch'] = 'y'
-    client.post(url_for("tags.form_tag_edit_submit", uuid=tag_uuid), data=data, follow_redirects=True)
+    mode = 'replace' if enabled else 'off'
+    client.post(url_for("tags.form_tag_edit_submit", uuid=tag_uuid),
+                data={'title': title, 'fetch_backend': browser_id, 'fetch_backend_group_mode': mode},
+                follow_redirects=True)
     tag = datastore.data['settings']['application']['tags'][tag_uuid]
-    assert bool(tag.get('browser_config_overrides_watch')) is enabled
-    assert tag.get('browser_config') == browser_id
+    assert tag.get('fetch_backend_group_mode') == mode
+    assert tag.get('fetch_backend') == browser_id
 
 
 def _watchlist_row(client, uuid):
@@ -126,7 +126,7 @@ def _watchlist_row(client, uuid):
                     reason="Needs ENABLE_DEBUG_CONTENT_FETCHER (set in the test-browser-config CI step)")
 def test_group_override_decides_the_browser_at_fetch_time(client, live_server, measure_memory_usage, datastore_path):
     """End-to-end, with real checks: the browser a watch is FETCHED with follows the whole chain -
-    group override (first group in the watch's order) -> the watch's own choice -> system default -
+    a group used instead of the watch's choice -> the watch's own choice -> system default -
     and the watch list shows that same browser's icon at every step.
 
     The debug fetcher echoes what it was handed into the snapshot, so each step reads back the
@@ -179,26 +179,28 @@ def test_group_override_decides_the_browser_at_fetch_time(client, live_server, m
     assert 'firefox-icon.svg' in row
     assert 'French phone (firefox) — from group Group A' in row
 
-    # 2. A second overriding group AFTER the first in the watch's order changes nothing
-    _set_group_override(client, datastore, group_b, japanese, enabled=True)
-    watch['tags'] = [group_a, group_b]
+    # 2. A second group that is only a fallback changes nothing, whatever its place in the watch's order
+    datastore.data['settings']['application']['tags'][group_b].update(
+        {'fetch_backend': japanese, 'fetch_backend_group_mode': 'fallback'})
+    watch['tags'] = [group_b, group_a]
     assert _fetched_with(_recheck_and_get_snapshot(client, datastore, uuid)) == french
     assert 'firefox-icon.svg' in _watchlist_row(client, uuid)
 
-    # 3. ...but first in the order, it is the one that wins
-    watch['tags'] = [group_b, group_a]
+    # 3. The first group switched off, the second one used instead of the watch's own
+    _set_group_override(client, datastore, group_a, french, enabled=False)
+    _set_group_override(client, datastore, group_b, japanese, enabled=True)
     assert _fetched_with(_recheck_and_get_snapshot(client, datastore, uuid)) == japanese
     row = _watchlist_row(client, uuid)
     assert 'webkit-icon.svg' in row and 'firefox-icon.svg' not in row
     assert 'from group Group B' in row
 
-    # 4. Its override switched off: the next group in line takes over
+    # 4. Both at once with different browsers: nothing is picked by their order, the group can't be saved so
+    client.post(url_for("tags.form_tag_edit_submit", uuid=group_a),
+                data={'title': 'Group A', 'fetch_backend': french, 'fetch_backend_group_mode': 'replace'})
+    assert datastore.data['settings']['application']['tags'][group_a]['fetch_backend_group_mode'] == 'off'
     _set_group_override(client, datastore, group_b, japanese, enabled=False)
-    assert _fetched_with(_recheck_and_get_snapshot(client, datastore, uuid)) == french
-    assert 'firefox-icon.svg' in _watchlist_row(client, uuid)
 
     # 5. No override left: back to the watch's own choice, the plain client (no browser icon)
-    _set_group_override(client, datastore, group_a, french, enabled=False)
     snapshot = _recheck_and_get_snapshot(client, datastore, uuid)
     assert _fetched_with(snapshot) is None, f"still fetched by a group's browser - last error: {watch.get('last_error')}"
     assert 'Some initial text' in snapshot, "the plain client fetched the real page"
@@ -222,10 +224,11 @@ def test_group_override_decides_the_browser_at_fetch_time(client, live_server, m
 def test_group_override_order_off_switch_and_missing_browser(client, live_server, measure_memory_usage, datastore_path):
     """The override rules themselves (Watch.get_fetch_backend), and the watch list icon that
     follows them, without fetching anything - so it runs everywhere, unlike the end-to-end test
-    above: the first overriding group in the watch's order wins, a group with its override off or
-    pointing at a browser that no longer exists is skipped, and with none left the watch's own
-    choice is back."""
+    above: the first overriding group in the watch's order wins, a group with its override off is
+    skipped, one pointing at a browser that no longer exists is an error, and with none left the
+    watch's own choice is back."""
     from changedetectionio.content_fetchers import resolve_content_fetcher
+    from changedetectionio.model.browser_config import BrowserConfigDoesntExist
     datastore = client.application.config.get('DATASTORE')
     datastore.data['settings']['application']['fetch_backend'] = 'html_requests'
     tags = datastore.data['settings']['application']['tags']
@@ -265,14 +268,15 @@ def test_group_override_order_off_switch_and_missing_browser(client, live_server
     assert _resolved() == (group_browser, 'html_webdriver', 1111)
     assert 'from group First group' in _watchlist_row(client, uuid)
 
-    # So is one whose browser no longer exists - it must not break the watch
-    tags[second]['browser_config_overrides_watch'] = True
-    tags[second]['browser_config'] = 'a-browser-that-was-removed'
-    assert _resolved() == (group_browser, 'html_webdriver', 1111)
+    # One whose browser no longer exists is said on the watch, never passed over for another browser
+    tags[second]['fetch_backend_group_mode'] = 'replace'
+    tags[second]['fetch_backend'] = 'a-browser-that-was-removed'
+    with pytest.raises(BrowserConfigDoesntExist):
+        _resolved()
 
     # None left: the watch's own choice again, and no browser icon
     _set_group_override(client, datastore, first, group_browser, enabled=False)
-    tags[second]['browser_config_overrides_watch'] = False
+    tags[second]['fetch_backend_group_mode'] = 'off'
     assert _resolved() == ('html_requests', 'html_requests', None)
     row = _watchlist_row(client, uuid)
     assert 'google-chrome-icon.png' not in row and 'from group' not in row
@@ -363,12 +367,12 @@ def test_remove_refused_while_in_use(client, live_server, measure_memory_usage, 
     # group counts too: it reaches the browser through the group.
     tag_uuid = datastore.add_tag(title="Shops")
     tag = datastore.data['settings']['application']['tags'][tag_uuid]
-    tag['browser_config'] = cid
-    tag['browser_config_overrides_watch'] = True
+    tag['fetch_backend'] = cid
+    tag['fetch_backend_group_mode'] = 'replace'
     datastore.data['watching'][uuid]['tags'] = [tag_uuid]
     assert b"still in use (watches: 1, groups: 1)" in _remove().data
     assert datastore.browser_config_store.get(cid)
-    tag['browser_config_overrides_watch'] = False
+    tag['fetch_backend_group_mode'] = 'off'
 
     # Nothing uses it any more
     res = client.get(url_for("ui.browser_config.browsers_overview"))
@@ -405,16 +409,16 @@ def test_watchlist_filter_by_browser(client, live_server, measure_memory_usage, 
     #    chose itself, which it falls back to when the override goes
     tag_uuid = datastore.add_tag(title="Overriders")
     tag = datastore.data['settings']['application']['tags'][tag_uuid]
-    tag['browser_config'] = cid
-    tag['browser_config_overrides_watch'] = True
+    tag['fetch_backend'] = cid
+    tag['fetch_backend_group_mode'] = 'replace'
     datastore.data['watching'][via_group]['tags'] = [tag_uuid]
     assert _matching(cid) == {direct, via_group}
     assert via_group in _matching('html_requests')
 
     # ...but not while the group's override is switched off
-    tag['browser_config_overrides_watch'] = False
+    tag['fetch_backend_group_mode'] = 'off'
     assert _matching(cid) == {direct}
-    tag['browser_config_overrides_watch'] = True
+    tag['fetch_backend_group_mode'] = 'replace'
 
     # 3. As the system default, the watches that follow the default come too
     datastore.data['settings']['application']['fetch_backend'] = cid
@@ -429,7 +433,7 @@ def test_watchlist_filter_by_browser(client, live_server, measure_memory_usage, 
     for uuid in (direct, via_group, via_default):
         assert f'data-watch-uuid="{uuid}"'.encode() in res.data
     assert f'data-watch-uuid="{other}"'.encode() not in res.data
-    assert b'id="browser-filter-info"' in res.data
+    assert b'id="filter-by-browser"' in res.data
     assert b'Filter me' in res.data
 
 
@@ -580,7 +584,7 @@ def test_watch_browser_picker_and_resolution(client, live_server, measure_memory
     assert b"System settings default" not in res.data
     assert res.data.count(b'value="system"') == 1
     # No group override, so the normal picker is shown (not the override message)
-    assert b"fetch-backend-group-override" not in res.data
+    assert b"decided-elsewhere-note" not in res.data
 
     # Selecting the browser stores its id in fetch_backend
     client.post(url_for("ui.ui_edit.edit_page", uuid=uuid),
@@ -798,7 +802,6 @@ def test_group_browser_config_override(client, live_server, measure_memory_usage
     available browsers (built-ins + user), saving the override must persist, and a member watch
     must then show + resolve the override."""
     from changedetectionio.content_fetchers import resolve_content_fetcher
-    from changedetectionio.model.browser_config import resolve_browser_config_override
     datastore = client.application.config.get('DATASTORE')
 
     # A local Playwright/Firefox browser variation, so we also exercise the sub-engine icon/title
@@ -817,26 +820,24 @@ def test_group_browser_config_override(client, live_server, measure_memory_usage
 
     # 2) Save the override via the form (enabler on + pick our browser)
     client.post(url_for("tags.form_tag_edit_submit", uuid=tag_uuid),
-                data={'title': 'French mobile', 'browser_config_overrides_watch': 'y',
-                      'browser_config': cid},
+                data={'title': 'French mobile', 'fetch_backend_group_mode': 'replace',
+                      'fetch_backend': cid},
                 follow_redirects=True)
     tag = datastore.data['settings']['application']['tags'][tag_uuid]
-    assert tag.get('browser_config_overrides_watch') is True
-    assert tag.get('browser_config') == cid
+    assert tag.get('fetch_backend_group_mode') == 'replace'
+    assert tag.get('fetch_backend') == cid
 
     # 3) A member watch: resolver reports the override, edit page shows it, fetch resolves it
     uuid = datastore.add_watch(url="https://example.com", tag_uuids=[tag_uuid])
-    override = resolve_browser_config_override(datastore.data['watching'][uuid], datastore)
-    assert override and override['config_id'] == cid and override['label'] == 'Group Mobile'
+    watch = datastore.data['watching'][uuid]
+    assert watch.get_fetch_backend == cid
+    assert watch.fetch_route_changed_by['fetch_backend']['group_uuid'] == tag_uuid
 
     res = client.get(url_for("ui.ui_edit.edit_page", uuid=uuid))
-    # The override message + link to the group are shown...
-    assert b"fetch-backend-group-override" in res.data
-    assert b"Using browser config" in res.data
+    # Who decides it, with a link to the group and the browser's name
+    assert b"Decided by group" in res.data
     assert b"Group Mobile" in res.data
     assert url_for("tags.form_tag_edit", uuid=tag_uuid).encode() in res.data
-    # ...and the normal Browser picker is NOT offered (its help text is gone -> radio replaced)
-    assert b"method (default) where" not in res.data
 
     _cls, backend_name, _url, browser_config = resolve_content_fetcher(datastore.data['watching'][uuid], datastore)
     assert browser_config.locale == 'fr-FR'
@@ -932,49 +933,49 @@ def test_watch_get_fetch_backend_resolution_chain(client, live_server, measure_m
     # A group override beats the watch's own selection
     tag_uuid = datastore.add_tag("Force webdriver")
     client.post(url_for("tags.form_tag_edit_submit", uuid=tag_uuid),
-                data={'title': 'Force webdriver', 'browser_config_overrides_watch': 'y',
-                      'browser_config': 'html_webdriver'}, follow_redirects=True)
+                data={'title': 'Force webdriver', 'fetch_backend_group_mode': 'replace',
+                      'fetch_backend': 'html_webdriver'}, follow_redirects=True)
     watch['fetch_backend'] = 'html_requests'
     watch['tags'] = [tag_uuid]
     assert watch.get_fetch_backend == 'html_webdriver'
 
 
-def test_update_35_normalises_default_browser(client, live_server, measure_memory_usage, datastore_path):
-    """update_35 turns a blank/'system'/dangling global default into a concrete built-in engine,
+def test_update_37_normalises_default_browser(client, live_server, measure_memory_usage, datastore_path):
+    """update_37 turns a blank/'system'/dangling global default into a concrete built-in engine,
     but leaves an already-valid default (engine name or saved config id) untouched."""
     datastore = client.application.config.get('DATASTORE')
     app = datastore.data['settings']['application']
 
     # Blank -> concrete default
     app['fetch_backend'] = ''
-    datastore.update_35()
+    datastore.update_37()
     assert app['fetch_backend'] in ('html_requests', 'html_webdriver')
 
     # 'system' at the global level is invalid (it IS the system default) -> normalised
     app['fetch_backend'] = 'system'
-    datastore.update_35()
+    datastore.update_37()
     assert app['fetch_backend'] != 'system'
 
     # A dangling browser-config id -> normalised to a concrete engine
     app['fetch_backend'] = 'deleted-id-9999'
-    datastore.update_35()
+    datastore.update_37()
     assert app['fetch_backend'] != 'deleted-id-9999'
 
     # A valid built-in engine is left untouched (idempotent)
     app['fetch_backend'] = 'html_webdriver'
-    datastore.update_35()
+    datastore.update_37()
     assert app['fetch_backend'] == 'html_webdriver'
 
     # A valid saved browser-config id is left untouched
     _add_browser(client, label="Keeper", viewport_width=800)
     cid = list(datastore.browser_config_store.all())[0]
     app['fetch_backend'] = cid
-    datastore.update_35()
+    datastore.update_37()
     assert app['fetch_backend'] == cid
 
 
-def test_update_36_migrates_timeout_and_default_ua(client, live_server, measure_memory_usage, datastore_path):
-    """update_36 moves settings.requests.timeout + default_ua into engine-keyed browser configs
+def test_update_38_migrates_timeout_and_default_ua(client, live_server, measure_memory_usage, datastore_path):
+    """update_38 moves settings.requests.timeout + default_ua into engine-keyed browser configs
     (html_requests: timeout + UA; html_webdriver: UA) and removes the old settings keys."""
     datastore = client.application.config.get('DATASTORE')
     req = datastore.data['settings']['requests']
@@ -983,7 +984,7 @@ def test_update_36_migrates_timeout_and_default_ua(client, live_server, measure_
     req['timeout'] = 33
     req['default_ua'] = {'html_requests': 'ReqUA/1', 'html_webdriver': 'ChromeUA/2'}
 
-    datastore.update_36()
+    datastore.update_38()
 
     # Old settings removed
     assert 'timeout' not in req
@@ -997,24 +998,22 @@ def test_update_36_migrates_timeout_and_default_ua(client, live_server, measure_
     assert wd['user_agent'] == 'ChromeUA/2'
 
     # Idempotent - a second run with nothing to migrate is a no-op
-    datastore.update_36()
+    datastore.update_38()
     assert datastore.browser_config_store.get('html_requests')['browser_config']['timeout'] == 33
 
 
 def test_group_override_with_builtin_browser(client, live_server, measure_memory_usage, datastore_path):
     """A group can also override with a built-in engine (e.g. html_webdriver), not just a user browser."""
-    from changedetectionio.model.browser_config import resolve_browser_config_override
     datastore = client.application.config.get('DATASTORE')
 
     tag_uuid = datastore.add_tag("Force Chrome")
     client.post(url_for("tags.form_tag_edit_submit", uuid=tag_uuid),
-                data={'title': 'Force Chrome', 'browser_config_overrides_watch': 'y',
-                      'browser_config': 'html_webdriver'},
+                data={'title': 'Force Chrome', 'fetch_backend_group_mode': 'replace',
+                      'fetch_backend': 'html_webdriver'},
                 follow_redirects=True)
 
     uuid = datastore.add_watch(url="https://example.com", tag_uuids=[tag_uuid])
-    override = resolve_browser_config_override(datastore.data['watching'][uuid], datastore)
-    assert override is not None and override['config_id'] == 'html_webdriver'
+    assert datastore.data['watching'][uuid].get_fetch_backend == 'html_webdriver'
 
 
 def test_browsers_json_corruption_is_tolerated(tmp_path):
@@ -1303,8 +1302,8 @@ def test_plugin_can_supply_a_whole_new_browser_base(client, live_server, measure
     assert cid in {v for v, _ in add_watch_browsers.list_visual_browser_choices(datastore)}
 
 
-def test_update_37_migrates_extra_browsers(client, live_server, measure_memory_usage, datastore_path):
-    """update_37 turns each settings.requests.extra_browsers row into an External CDP browser.
+def test_update_39_migrates_extra_browsers(client, live_server, measure_memory_usage, datastore_path):
+    """update_39 turns each settings.requests.extra_browsers row into an External CDP browser.
 
     The point of keying them by their legacy 'extra_browser_<name>' selector is that NOTHING else
     has to be rewritten, so this asserts the watch / group override / global default that already
@@ -1330,12 +1329,12 @@ def test_update_37_migrates_extra_browsers(client, live_server, measure_memory_u
     watch_uuid = datastore.add_watch(url="https://example.com",
                                      extras={'fetch_backend': 'extra_browser_Oxylabs'})
     tag_uuid = datastore.add_tag("Force BrightData")
-    datastore.data['settings']['application']['tags'][tag_uuid]['browser_config_overrides_watch'] = True
+    datastore.data['settings']['application']['tags'][tag_uuid]['fetch_backend_group_mode'] = 'replace'
     datastore.data['settings']['application']['tags'][tag_uuid]['browser_config'] = 'extra_browser_BrightData'
     grouped_uuid = datastore.add_watch(url="https://example.com/grouped", tag_uuids=[tag_uuid])
     datastore.data['settings']['application']['fetch_backend'] = 'extra_browser_BrightData'
 
-    datastore.update_37()
+    datastore.update_39()
 
     # The old settings key is gone, and each row is now a browser config on the new engine
     assert 'extra_browsers' not in req
@@ -1368,7 +1367,7 @@ def test_update_37_migrates_extra_browsers(client, live_server, measure_memory_u
 
     # Idempotent, and a re-run must not clobber a rename the user made afterwards
     datastore.browser_config_store.update('extra_browser_Oxylabs', label='My Oxylabs')
-    datastore.update_37()
+    datastore.update_39()
     assert datastore.browser_config_store.get('extra_browser_Oxylabs')['label'] == 'My Oxylabs'
 
 
@@ -1492,7 +1491,7 @@ def test_external_cdp_live_session_uses_its_own_endpoint(client, live_server, me
         engine.browser_steps_connection_url(FetcherConfig())
 
 
-def test_update_37_survives_an_unusable_legacy_endpoint(client, live_server, measure_memory_usage, datastore_path):
+def test_update_39_survives_an_unusable_legacy_endpoint(client, live_server, measure_memory_usage, datastore_path):
     """A legacy endpoint the model rejects must not take startup down with it.
 
     settings.json could be hand-edited or restored from anywhere, so one bad row logs and is
@@ -1505,7 +1504,7 @@ def test_update_37_survives_an_unusable_legacy_endpoint(client, live_server, mea
         {'browser_name': 'Good', 'browser_connection_url': 'wss://good.example:9222'},
     ]
 
-    datastore.update_37()
+    datastore.update_39()
 
     assert 'extra_browsers' not in req
     assert datastore.browser_config_store.get('extra_browser_Broken') is None
@@ -1516,7 +1515,7 @@ def test_update_37_survives_an_unusable_legacy_endpoint(client, live_server, mea
 def test_browser_picker_lists_each_browser_once(client, live_server, measure_memory_usage, datastore_path):
     """A saved config that shares a built-in engine's id must not appear twice in the picker.
 
-    update_36 migrates the old per-engine request timeout / User-Agent into configs keyed
+    update_38 migrates the old per-engine request timeout / User-Agent into configs keyed
     'html_requests' / 'html_webdriver', so on any upgraded install those ids exist in BOTH the
     built-in engine list and browsers.json - which rendered the same browser as two radios on the
     watch edit page (and in the group override select).
@@ -1524,7 +1523,7 @@ def test_browser_picker_lists_each_browser_once(client, live_server, measure_mem
     from changedetectionio.model.browser_config import list_watch_browser_choices
     datastore = client.application.config.get('DATASTORE')
 
-    # Exactly what an upgraded install looks like after update_36
+    # Exactly what an upgraded install looks like after update_38
     datastore.browser_config_store.upsert('html_requests', label='Basic fast Plaintext/HTTP Client',
                                           base_fetcher='html_requests', browser_config={'timeout': 33})
 
@@ -1761,9 +1760,9 @@ def test_browser_icon_follows_the_variations_browser(client, live_server, measur
         assert browser_icon_data('html_playwright_builtin', FetcherConfig(browser_type=browser_type))['filename'] == icon
         assert browser_icon_data('html_playwright_builtin', {'browser_type': browser_type})['filename'] == icon
         assert client.get(url_for('static_content', group='images', filename=icon)).status_code == 200
-    # A fetcher with one kind of browser answers the same whatever the config; the plain client has none
+    # A fetcher with one kind of browser answers the same whatever the config
     assert browser_icon_data('html_webdriver', FetcherConfig(browser_type='firefox'))['filename'] == 'google-chrome-icon.png'
-    assert browser_icon_data('html_requests') is None
+    assert browser_icon_data('html_requests')['filename'] == 'basic-fetcher.svg'
 
     # The form offers each browser as a tile carrying that same icon, the default one chosen
     form_html = client.get(url_for("ui.browser_config.browser_config_add", base_fetcher='html_playwright_builtin')).data.decode()
@@ -1821,9 +1820,9 @@ def test_browser_icon_follows_the_variations_browser(client, live_server, measur
     assert 'firefox-icon.svg' in choices[ids['German desktop']]
     assert 'webkit-icon.svg' in choices[ids['Safari-like']]
     assert 'google-chrome-icon.png' in choices['html_webdriver']
-    # The plain client has no icon of its own, so a neutral one - and so does a default set to it
+    # The plain client has an icon of its own too - and so does a default set to it
     for plain in ('html_requests', 'system'):
-        assert 'data-feather="zap"' in choices[plain] and 'status-icon' not in choices[plain]
+        assert 'basic-fetcher.svg' in choices[plain]
     datastore.data['settings']['application']['fetch_backend'] = ids['German desktop']
     assert 'firefox-icon.svg' in _picker_choices()['system']
     datastore.data['settings']['application']['fetch_backend'] = 'html_requests'
@@ -1831,18 +1830,17 @@ def test_browser_icon_follows_the_variations_browser(client, live_server, measur
     # A group override changes the browser, so it changes the icon
     tag_uuid = datastore.add_tag(title="Firefoxers")
     tag = datastore.data['settings']['application']['tags'][tag_uuid]
-    tag['browser_config'] = ids['German desktop']
-    tag['browser_config_overrides_watch'] = True
+    tag['fetch_backend'] = ids['German desktop']
+    tag['fetch_backend_group_mode'] = 'replace'
     datastore.data['watching'][plain_watch]['tags'] = [tag_uuid]
     html = client.get(url_for("watchlist.index")).data.decode()
     assert 'firefox-icon.svg' in _row(plain_watch)
 
-    # The group's own picker is the same list of radio buttons with icons - minus "Default",
-    # its checkbox is the off switch - with the group's browser chosen
+    # The group's own picker is the same list of radio buttons with icons, with the group's browser chosen
     html = client.get(url_for("tags.form_tag_edit", uuid=tag_uuid)).data.decode()
-    picker = re.search(r'<ul id="browser_config".*?</ul>', html, re.S).group(0)
+    picker = re.search(r'<ul id="fetch_backend".*?</ul>', html, re.S).group(0)
     choices = {re.search(r'value="([^"]+)"', li).group(1): li for li in picker.split('<li>')[1:]}
-    assert 'system' not in choices
+    assert 'system' in choices
     assert 'type="radio"' in choices[ids['German desktop']] and 'firefox-icon.svg' in choices[ids['German desktop']]
     assert 'webkit-icon.svg' in choices[ids['Safari-like']]
     assert [value for value, li in choices.items() if 'checked' in li] == [ids['German desktop']]
@@ -1962,7 +1960,7 @@ def test_visual_selector_tab_follows_group_override_and_system_default(client, l
     datastore.data['settings']['application']['fetch_backend'] = full
     tag_uuid = datastore.add_tag(title='Plain group')
     tag = datastore.data['settings']['application']['tags'][tag_uuid]
-    tag['browser_config_overrides_watch'] = True
-    tag['browser_config'] = 'html_requests'
+    tag['fetch_backend_group_mode'] = 'replace'
+    tag['fetch_backend'] = 'html_requests'
     datastore.data['watching'][uuid]['tags'] = [tag_uuid]
     assert not has_tab(uuid)

@@ -40,6 +40,14 @@ def construct_blueprint(datastore: ChangeDetectionStore):
     def proxies_page():
         """The proxies added in the UI (settings.requests.extra_proxies) and the CAPTCHA / proxy
         provider notes - the Proxies tab next to Browsers (/settings/browsers)."""
+        from changedetectionio.validate_url import settings_proxies_refused
+
+        def private_proxy_warnings():
+            """A proxy that is saved at a private address that is not allowed (it is from before that limit): checks
+            that use it are refused, say so here by its name. Only these few, and only on this page."""
+            refused_note = gettext("Until then, checks that use it are refused.")
+            return [f"{reason} {refused_note}" for reason in settings_proxies_refused(datastore.data['settings']['requests'])]
+
         from changedetectionio import forms
         if request.method == 'POST':
             # Only what was submitted: with the stored list passed as well, a row posted without
@@ -53,9 +61,14 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                 datastore.data['settings']['requests']['extra_proxies'] = form.data['requests']['extra_proxies']
                 datastore.commit()
                 flash(gettext("Settings updated."))
+                for warning in private_proxy_warnings():
+                    flash(warning, 'warning')
                 return redirect(url_for('settings.proxies_page'))
             flash(gettext("An error occurred, please see below."), "error")
-        return render_template("proxies.html", form=form)
+        return render_template("proxies.html",
+                               extra_title=f" - {gettext('Proxies')}",
+                               form=form,
+                               private_endpoint_warnings=private_proxy_warnings())
 
     @settings_blueprint.route("", methods=['GET', "POST"])
     @login_optionally_required
@@ -109,6 +122,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             for p in datastore.proxy_list:
                 form.requests.form.proxy.choices.append(tuple((p, datastore.proxy_list[p]['label'])))
 
+        from changedetectionio.skins import available_skins
+        skin_field = form.application.form.ui.form.skin
+        skin_field.choices = list(skin_field.choices) + available_skins()
+
         if request.method == 'POST':
             # Password unset is a GET, but we can lock the session to a salted env password to always need the password
             if form.application.form.data.get('removepassword_button', False):
@@ -138,6 +155,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                 problem = save_sections(form, plugin_sections, datastore.data['settings']['application'])
                 if problem:
                     flash(problem, 'error')
+                # The skin chosen here is the one shown from now on: a skin this browser was looking at through
+                # ?skin= (kept in its session, see selected_skin_id) would otherwise go on hiding the choice
+                from flask import session
+                session.pop('skin', None)
 
                 # Handle dynamic worker count adjustment
                 old_worker_count = datastore.data['settings']['requests'].get('workers', 1)
@@ -181,6 +202,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                     datastore.commit()
                     flash(gettext("Password protection enabled."), 'notice')
                     flask_login.logout_user()
+                    # Realtime connections opened before this password must log in too
+                    from flask import current_app
+                    from changedetectionio.realtime.socket_server import disconnect_all_clients
+                    disconnect_all_clients(current_app)
                     return redirect(url_for('watchlist.index'))
 
                 # Also save plugin settings from the same form submission
@@ -236,7 +261,18 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         else:
             default_browser_label = dict((b['id'], b['label']) for b in list_builtin_browsers()).get(_default_id, _default_id)
 
+        # "Log out all sessions": the browsers that are logged in, when there is a password to log in with
+        login_sessions_list = []
+        if datastore.data['settings']['application'].get('password') or os.getenv("SALTED_PASS", False):
+            from flask import session
+            from changedetectionio import login_sessions
+            from changedetectionio.flask_app import password_fingerprint
+            login_sessions_list = login_sessions.listed(datastore.datastore_path, password_fingerprint(),
+                                                        current_id=session.get(login_sessions.SESSION_KEY))
+
         output = render_template("settings.html",
+                                extra_title=f" - {gettext('Settings')}",
+                                section_title=gettext('Settings'),
                                 plugin_settings_sections=plugin_sections,
                                 active_plugins=active_plugins,
                                 default_browser_label=default_browser_label,
@@ -249,6 +285,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                 emailprefix=os.getenv('NOTIFICATION_MAIL_BUTTON_PREFIX', False),
                                 extra_notification_token_placeholder_info=datastore.get_unique_notification_token_placeholders_available(),
                                 form=form,
+                                login_sessions=login_sessions_list,
                                 hide_remove_pass=os.getenv("SALTED_PASS", False),
                                 min_system_recheck_seconds=int(os.getenv('MINIMUM_SECONDS_RECHECK_TIME', 3)),
                                 settings_application=datastore.data['settings']['application'],
@@ -269,13 +306,25 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         flash(gettext("API Key was regenerated."))
         return redirect(url_for('settings.settings_page')+'#api')
         
+    @settings_blueprint.route("/log-out-all-sessions", methods=['POST'])
+    @login_optionally_required
+    def log_out_all_sessions():
+        """Every browser that is logged in has to log in again, this one too. The password stays."""
+        if datastore.data['settings']['application'].get('password') or os.getenv("SALTED_PASS", False):
+            from flask import session
+            from changedetectionio import login_sessions
+            from changedetectionio.flask_app import log_out_all_sessions as end_all_logins
+            end_all_logins()
+            session.pop(login_sessions.SESSION_KEY, None)
+            flask_login.logout_user()
+            flash(gettext("All sessions were logged out."), 'notice')
+        return redirect(url_for('settings.settings_page'))
+
+    # The address the notification debug log had: what it showed is on the notification activity page
     @settings_blueprint.route("/notification-logs", methods=['GET'])
     @login_optionally_required
     def notification_logs():
-        from changedetectionio.flask_app import notification_debug_log
-        output = render_template("notification-log.html",
-                               logs=notification_debug_log if len(notification_debug_log) else ["Notification logs are empty - no notifications sent yet."])
-        return output
+        return redirect(url_for('settings.notifications.queue'))
 
     @settings_blueprint.route("/toggle-all-paused", methods=['POST'])
     @login_optionally_required

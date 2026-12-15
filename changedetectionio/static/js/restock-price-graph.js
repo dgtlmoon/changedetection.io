@@ -24,7 +24,7 @@
 
     const DEFAULT_I18N = { in_stock: 'In stock', out_of_stock: 'Out of stock',
         no_data: 'No price data available to graph yet.', load_error: 'Could not load price history.',
-        changes: 'Changes', avg_price: 'Average price',
+        avg_summary: 'Average price {price} over {count} recorded prices',
         price_low: 'Currently low', price_typical: 'Currently typical', price_high: 'Currently high',
         // {pct} is substituted with an already-formatted percentage, e.g. "80%". The percent sign is
         // NOT part of the msgid on purpose: a bare "%" followed by a letter (" of") parses as a
@@ -182,7 +182,10 @@
         const maxLabelChars = Math.max.apply(null, ticks.map(v => fmtPrice(v, currency).length));
         const padLeft = Math.max(PAD.left, maxLabelChars * 7 + 14);
 
-        const innerW = width - padLeft - PAD.right;
+        // Whether the usual range and the average are drawn: the average's label needs room at the right end of its line
+        const showOverlays = summary && summary.count >= OVERLAY_MIN_POINTS;
+        const padRight = showOverlays ? 38 : PAD.right;
+        const innerW = width - padLeft - padRight;
         // Draw at most ~one point per few pixels; keeps the SVG light on long histories / mobile.
         const drawData = downsample(data, Math.max(40, Math.min(250, Math.floor(innerW / 4))));
         const x = i => padLeft + (i * innerW) / (drawData.length - 1);
@@ -195,7 +198,7 @@
         // Y axis: max / mid / min gridlines + price labels.
         ticks.forEach(price => {
             const yy = y(price);
-            svg.appendChild(el('line', { class: 'rg-axis', x1: padLeft, y1: yy, x2: width - PAD.right, y2: yy, opacity: price === dataMin ? 0.6 : 0.15 }));
+            svg.appendChild(el('line', { class: 'rg-axis', x1: padLeft, y1: yy, x2: width - padRight, y2: yy, opacity: price === dataMin ? 0.6 : 0.15 }));
             const t = el('text', { class: 'rg-label', x: padLeft - 8, y: yy + 4, 'text-anchor': 'end' });
             t.textContent = fmtPrice(price, currency);
             svg.appendChild(t);
@@ -203,19 +206,19 @@
 
         // Analyser overlays (Google-Flights style): a "typical range" band (p25-p75) behind the
         // line + a dashed average line. Drawn before the data line so they sit behind it.
-        const showOverlays = summary && summary.count >= OVERLAY_MIN_POINTS;
         if (showOverlays) {
             const yTop = y(summary.p75), yBot = y(summary.p25);
             svg.appendChild(el('rect', {
                 class: 'rg-band', x: padLeft, y: Math.min(yTop, yBot),
-                width: Math.max(0, width - PAD.right - padLeft), height: Math.abs(yBot - yTop)
+                width: Math.max(0, width - padRight - padLeft), height: Math.abs(yBot - yTop)
             }));
             const yAvg = y(summary.avg);
             svg.appendChild(el('line', {
-                class: 'rg-avg-line', x1: padLeft, y1: yAvg, x2: width - PAD.right, y2: yAvg,
+                class: 'rg-avg-line', x1: padLeft, y1: yAvg, x2: width - padRight, y2: yAvg,
                 'stroke-dasharray': '4 4'
             }));
-            const at = el('text', { class: 'rg-label rg-avg-text', x: width - PAD.right, y: yAvg - 4, 'text-anchor': 'end' });
+            // After the end of its line, clear of the points
+            const at = el('text', { class: 'rg-label rg-avg-text', x: width - padRight + 8, y: yAvg + 4, 'text-anchor': 'start' });
             at.textContent = i18n.avg_label || 'avg';
             svg.appendChild(at);
         }
@@ -232,7 +235,10 @@
         // out from the line instead of blending into it.
         pts.forEach(p => {
             svg.appendChild(el('circle', {
-                class: 'rg-dot', cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 4.5, fill: stockColor(p.d.in_stock)
+                // The class is what the stylesheet colours by (a skin's colours); the fill is the same colour for where
+                // the SVG is used without the stylesheet
+                class: 'rg-dot' + (p.d.in_stock === true ? ' in' : p.d.in_stock === false ? ' out' : ''),
+                cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 4.5, fill: stockColor(p.d.in_stock)
             }));
         });
 
@@ -257,13 +263,19 @@
         const $tip = $('<div class="rg-tooltip"></div>').appendTo($container);
         pts.forEach(p => {
             const state = p.d.in_stock === null ? '' :
-                (p.d.in_stock ? ' &middot; ' + i18n.in_stock : ' &middot; ' + i18n.out_of_stock);
+                (p.d.in_stock ? ' \u00b7 ' + i18n.in_stock : ' \u00b7 ' + i18n.out_of_stock);
             const hit = el('circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 14, fill: 'transparent', style: 'cursor: pointer;' });
             svg.appendChild(hit);
             $(hit).on('mouseenter mousemove', function (e) {
                 const r = $container[0].getBoundingClientRect();
                 const cx = e.clientX - r.left, cy = e.clientY - r.top;
-                $tip.html('<strong>' + fmtPrice(p.d.price, currency) + '</strong>' + state + '<br>' + fmtDateTime(p.d.timestamp)).show();
+                // As text, never as markup: the currency is whatever the watched page said it was
+                $tip.empty()
+                    .append($('<strong></strong>').text(fmtPrice(p.d.price, currency)))
+                    .append(document.createTextNode(state))
+                    .append('<br>')
+                    .append(document.createTextNode(fmtDateTime(p.d.timestamp)))
+                    .show();
                 const tipW = $tip.outerWidth(), GAP = 14;
                 // Default to the right of the cursor; flip left if it would overflow the right edge.
                 let left = cx + GAP;
@@ -305,8 +317,9 @@
 
         const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
         const $stats = $('<div class="rg-stats"></div>')
-            .text((i18n.avg_price || 'Average price') + ' ' + fmtPrice(avgPrice, currency) +
-                  ', ' + (series ? series.length : data.length) + ' ' + (i18n.changes || 'Changes'));
+            .text((i18n.avg_summary || DEFAULT_I18N.avg_summary)
+                .replace('{price}', fmtPrice(avgPrice, currency))
+                .replace('{count}', series ? series.length : data.length));
 
         $header.append($pill).append($stats);
         $container.prepend($header);
@@ -321,11 +334,45 @@
             if (p.in_stock === true) stock = $('<span class="restock-badge in-stock"></span>').text(i18n.in_stock);
             else if (p.in_stock === false) stock = $('<span class="restock-badge out-of-stock"></span>').text(i18n.out_of_stock);
             const price = (p.price !== null && p.price !== undefined) ? fmtPrice(p.price, currency) : '-';
+            // What each column is sorted by: the time and the price as numbers, in stock above out of stock
+            // above not known. Nothing to sort by is an empty string, which always goes last.
             $('<tr></tr>')
+                .attr('data-when', p.timestamp)
+                .attr('data-stock', p.in_stock === true ? 2 : (p.in_stock === false ? 1 : ''))
+                .attr('data-price', (p.price !== null && p.price !== undefined && !isNaN(parseFloat(p.price))) ? parseFloat(p.price) : '')
                 .append($('<td></td>').text(fmtDateTime(p.timestamp)))
                 .append($('<td></td>').append(stock))
                 .append($('<td></td>').text(price))
                 .appendTo($tbody);
+        });
+        makeSortable($table);
+    }
+
+    // A click on a heading sorts the rows by it, a second click turns the order round. Rows that are equal
+    // stay newest first; a row with no value for the column is last either way.
+    function makeSortable($table) {
+        if ($table.data('sortable')) return;
+        $table.data('sortable', true);
+        $table.find('thead th[data-sort] button').on('click', function () {
+            const $th = $(this).closest('th');
+            const key = $th.data('sort');
+            // First click: newest, in stock and dearest first
+            const dir = $th.attr('aria-sort') === 'descending' ? 'ascending' : 'descending';
+            $table.find('thead th').removeAttr('aria-sort');
+            $th.attr('aria-sort', dir);
+            const sign = dir === 'ascending' ? 1 : -1;
+            const $tbody = $table.find('tbody');
+            const rows = $tbody.children('tr').get();
+            rows.sort(function (a, b) {
+                const va = a.getAttribute('data-' + key), vb = b.getAttribute('data-' + key);
+                if (va === '' || vb === '') {
+                    if (va !== vb) return va === '' ? 1 : -1;
+                } else if (parseFloat(va) !== parseFloat(vb)) {
+                    return sign * (parseFloat(va) - parseFloat(vb));
+                }
+                return parseFloat(b.getAttribute('data-when')) - parseFloat(a.getAttribute('data-when'));
+            });
+            $tbody.append(rows);
         });
     }
 

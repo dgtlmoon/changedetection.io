@@ -48,6 +48,12 @@
             </details>
         </header>
 
+        {% if private_endpoint_warnings %}
+        <div class="inline-warning" id="private-endpoint-warnings">
+            {% for warning in private_endpoint_warnings %}<div>{{ warning }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
         {# One card per available browser, its variations listed inside it.
            Each part keeps its own class - the regions col-default / col-browser /
            col-capabilities / col-actions, every card and variation its engine

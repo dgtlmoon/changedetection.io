@@ -48,6 +48,7 @@ To verify this works:
 """
 
 import json
+import contextlib
 import os
 import re
 from urllib.parse import unquote_plus, urlparse
@@ -60,7 +61,9 @@ from apprise.utils.logic import dict_full_update
 from loguru import logger
 from requests.structures import CaseInsensitiveDict
 
-from changedetectionio.validate_url import is_private_hostname, is_url_private_or_parser_confused
+from changedetectionio.restricted_address_guard import refuse_restricted_addresses
+from changedetectionio.validate_url import is_private_hostname, is_url_private_or_parser_confused, notification_private_destinations_allowed
+from changedetectionio.notification.masking import notification_url_for_logs
 
 SUPPORTED_HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head"}
 
@@ -84,6 +87,12 @@ def _register_http_handler(schema, send_func):
         secure_protocol = schema
         service_name = f"Custom HTTP - {schema.upper()}"
         _base_args = base_args
+
+        @staticmethod
+        def parse_url(url):
+            # Plain parse only - the query string belongs to the remote endpoint, so ?user= / ?pass= etc
+            # must be sent on as-is and never be lifted out of it and treated as login credentials.
+            return apprise_parse_url(url, verify_host=False, simple=True)
 
         def __init__(self, **kwargs):
             # Extract format from qsd and set it as a top-level kwarg
@@ -114,7 +123,9 @@ def _register_http_handler(schema, send_func):
                 )
                 return True if result is None else bool(result)
             except Exception as e:
-                self.logger.warning(f"Exception in custom HTTP handler: {e}")
+                # Short line for the notification error shown in the UI, full traceback only with LOGGER_LEVEL=TRACE
+                self.logger.warning(f"Exception in custom HTTP handler: {type(e).__name__}: {e}")
+                logger.opt(exception=True).trace(f"Custom HTTP handler {self.secure_protocol}:// failed")
                 return False
 
     # Register the plugin
@@ -133,9 +144,7 @@ def _get_auth(parsed_url: dict) -> str | tuple[str, str]:
     if user is not None and password is not None:
         return (unquote_plus(user), unquote_plus(password))
 
-    if user is not None:
-        return unquote_plus(user)
-
+    # A username without a password is not a login (requests would also reject a bare string here)
     return ""
 
 
@@ -205,24 +214,28 @@ def apprise_http_custom_handler(
     # SSRF protection — block private/loopback addresses unless explicitly allowed.
     # Uses parser-agnostic check so urlparse/urllib3 differentials (GHSA-rph4-96w6-q594)
     # can't smuggle an internal target past the gate.
-    if not os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', '').lower() in ('true', '1', 'yes'):
+    private_allowed = notification_private_destinations_allowed()
+    if not private_allowed:
         if is_url_private_or_parser_confused(url):
             raise ValueError(
-                f"Notification target '{url}' is a private/reserved address "
+                f"Notification target '{notification_url_for_logs(url)}' is a private/reserved address "
                 f"or contains a parser-differential payload. "
-                f"Set ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
+                f"Set ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true or ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
             )
 
-    response = requests.request(
-        method=method,
-        url=url,
-        auth=auth,
-        headers=headers,
-        params=params,
-        data=body.encode("utf-8") if isinstance(body, str) else body,
-    )
+    # The check above is the friendly early error. This is what holds: the address the connection really uses
+    # (and each redirect's) is the one that's checked, so a second DNS answer can't point it somewhere else.
+    with (contextlib.nullcontext() if private_allowed else refuse_restricted_addresses()):
+        response = requests.request(
+            method=method,
+            url=url,
+            auth=auth,
+            headers=headers,
+            params=params,
+            data=body.encode("utf-8") if isinstance(body, str) else body,
+        )
 
     response.raise_for_status()
 
-    logger.info(f"Successfully sent custom notification to {url}")
+    logger.info(f"Successfully sent custom notification to {notification_url_for_logs(url)}")
     return True

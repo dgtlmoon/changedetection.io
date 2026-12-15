@@ -32,7 +32,8 @@ from loguru import logger
 from pydantic import BaseModel, Field, ValidationError, ValidationInfo, field_validator, model_validator
 
 try:
-    import orjson
+    # Never the original orjson, it keeps growing in memory
+    import meteorjson as orjson
     HAS_ORJSON = True
 except ImportError:
     import json
@@ -43,7 +44,7 @@ except ImportError:
 # call time: the old settings.requests.timeout was baked once at startup, and resolving it lazily
 # per-fetch made tests (which set DEFAULT_SETTINGS_REQUESTS_TIMEOUT low) time out on slow endpoints.
 # A user who wants a different value sets it per-browser on the /settings/browsers tab; upgrades preserve the
-# old global value via update_36.
+# old global value via update_38.
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 45
 
 
@@ -124,7 +125,7 @@ class FetcherConfig(BaseModel):
     # Defaults to DEFAULT_REQUEST_TIMEOUT_SECONDS (45s) so a fresh install / built-in html_requests
     # config has a sane, browser-like read timeout without relying on any global setting. An
     # existing install's previous settings.requests.timeout is carried onto its html_requests
-    # config by update_36 (the migration hook), so upgrades keep whatever the user had.
+    # config by update_38 (the migration hook), so upgrades keep whatever the user had.
     timeout: Optional[int] = _needs('supports_request_timeout', default=DEFAULT_REQUEST_TIMEOUT_SECONDS)   # request timeout in seconds
     # connection_url: the endpoint of an external browser this profile talks to (capability
     # supports_connection_url). CDP over a WebSocket, e.g. a Bright Data / Oxylabs Scraping
@@ -427,6 +428,11 @@ class BrowserConfigStore:
         dicts with the expected shape. Unknown extra keys inside browser_config are still tolerated
         (FetcherConfig has no extra='forbid') for cross-version compatibility.
         """
+        # A list asks for every watch it has, so the file is looked at once per list and not once per watch
+        from changedetectionio.listing_scope import once_per_listing
+        return once_per_listing(('browsers_json', self._path), self._load)
+
+    def _load(self):
         try:
             mtime = os.path.getmtime(self._path)
         except OSError:
@@ -587,7 +593,7 @@ def is_valid_browser_selector(value, datastore, allow_empty=True):
 
     That is: 'system' (follow the global default), an installed engine name (built-in or
     plugin-provided), or the id of a saved browser config - which is what a migrated
-    'extra_browser_<name>' endpoint is since update_37.
+    'extra_browser_<name>' endpoint is since update_39.
 
     THE one answer to this question. The API (create/update/import), the quick-add form
     validator and the bulk "set browser" operation each used to keep their own copy, which is how
@@ -683,7 +689,7 @@ def list_watch_browser_choices(datastore):
     system default, the always-present built-in engine browsers, then the user's saved browsers.
 
     Deduplicated by value, because a saved config legitimately shares a built-in engine's id -
-    update_36 migrated the old per-engine request timeout / User-Agent into configs keyed
+    update_38 migrated the old per-engine request timeout / User-Agent into configs keyed
     'html_requests' and 'html_webdriver' - and listing one browser twice is not a choice. The
     saved label wins: it is the same browser, and that is the name the user can change.
     """
@@ -729,20 +735,25 @@ def browser_config_usage(datastore):
     """{browser id: {'watches': n, 'groups': n}} for every browser that is in use.
 
     Watches are counted with watch_browser_ids(), so the ones that only reach a browser through
-    a group override or the system default are included. A group counts while its override is
-    switched on (with it off the group doesn't use the browser).
+    a group or the system default are included. A group counts while it is switched on to decide
+    the browser (fetch_backend_group_mode), with it off the group doesn't use the browser.
     """
+    from changedetectionio.listing_scope import one_listing
+    from changedetectionio.model.group_settings import (
+        FETCH_BACKEND_GROUP_MODE_FIELD, GROUP_SETTING_MODE_FALLBACK, GROUP_SETTING_MODE_REPLACE, is_fetch_backend_set)
     usage = {}
 
     def _bump(config_id, kind):
         usage.setdefault(config_id, {'watches': 0, 'groups': 0})[kind] += 1
 
-    for watch in datastore.data['watching'].values():
-        for config_id in watch_browser_ids(watch):
-            _bump(config_id, 'watches')
+    with one_listing():
+        for watch in datastore.data['watching'].values():
+            for config_id in watch_browser_ids(watch):
+                _bump(config_id, 'watches')
     for tag in datastore.data['settings']['application'].get('tags', {}).values():
-        if tag.get('browser_config_overrides_watch') and tag.get('browser_config'):
-            _bump(tag['browser_config'], 'groups')
+        if (tag.get(FETCH_BACKEND_GROUP_MODE_FIELD) in (GROUP_SETTING_MODE_FALLBACK, GROUP_SETTING_MODE_REPLACE)
+                and is_fetch_backend_set(tag.get('fetch_backend'))):
+            _bump(tag['fetch_backend'], 'groups')
     return usage
 
 
@@ -769,12 +780,6 @@ def resolve_watch_fetcher_engine(watch, datastore=None):
     return watch.resolved_fetch_engine
 
 
-def resolve_browser_config_override(watch, datastore=None):
-    """If a group/tag overrides this watch's browser config, describe it, else None.
-    See Watch.browser_config_override."""
-    return watch.browser_config_override
-
-
 def resolve_watch_browser_display(watch, datastore=None):
     """Display info for the watchlist status icon: which browser a watch effectively uses.
 
@@ -785,7 +790,7 @@ def resolve_watch_browser_display(watch, datastore=None):
     """
     from changedetectionio import content_fetchers
     store = watch.browser_config_store
-    override = watch.browser_config_override
+    group = watch.fetch_route_changed_by.get('fetch_backend')
 
     entry, engine, cfg = store.engine_and_config(watch.get_fetch_backend)
     if entry:
@@ -798,5 +803,5 @@ def resolve_watch_browser_display(watch, datastore=None):
         'browser_type': cfg.browser_type,
         'label': label,
         'is_named': entry is not None,
-        'group_title': override['group_title'] if override else None,
+        'group_title': group.get('label') if group else None,
     }

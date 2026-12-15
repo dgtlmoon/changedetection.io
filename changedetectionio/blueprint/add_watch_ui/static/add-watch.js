@@ -14,13 +14,7 @@ $(document).ready(() => {
     const $includeFilters = $('#include_filters');
     const $temporaryUuid = $('#temporary_uuid');
     const $processorPreview = $('#processor-add-watch-ui-preview-text');
-    // The Watch / Edit>Watch buttons only make sense once we have a fetched page to submit, so they
-    // stay disabled + dimmed until a snapshot comes back, then fade in.
-    const $submitButtons = $('#add-watch-submit-row').find('input[type="submit"], button');
-
-    function setSubmitEnabled(enabled) {
-        $submitButtons.prop('disabled', !enabled).toggleClass('add-watch-submit-ready', enabled);
-    }
+    const $submitRow = $('#add-watch-submit-row');
 
     // Per-processor previews from the last snapshot ({processor_name: "line to show"}).
     let processorPreviews = {};
@@ -58,11 +52,14 @@ $(document).ready(() => {
         $spinner.toggle(which === 'loading');
         $error.toggle(which === 'error');
         const ready = which === 'ready';
+        // "Watch" and "Edit > Watch" are for a page that was fetched and can be seen: not before, not while
+        // it is being fetched, not when it failed. Disabled as well as hidden, so Enter in a field of the
+        // form does not submit it either.
+        $submitRow.toggle(ready);
+        $submitRow.find('input[type="submit"], button[type="submit"]').prop('disabled', !ready);
         $wrapper.toggle(ready);
         $xpathRow.toggle(ready && selectionEnabled());
         $clear.toggle(ready && selectionEnabled());
-        // Only allow submitting once a live snapshot is loaded.
-        setSubmitEnabled(ready);
     }
 
     function fetchSnapshot() {

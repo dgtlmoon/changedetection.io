@@ -538,9 +538,6 @@ def test_tag_delete_removes_from_watches(client, live_server):
     response = client.post(url_for("tags.delete", uuid=tag_uuid))
     assert response.status_code == 302
 
-    # Wait for background thread to complete
-    time.sleep(1)
-
     # Tag should be removed from settings
     assert tag_uuid not in datastore.data['settings']['application']['tags']
 
@@ -550,6 +547,12 @@ def test_tag_delete_removes_from_watches(client, live_server):
         watch_json_path = os.path.join(watch.data_dir, 'watch.json')
         with open(watch_json_path, 'r') as f:
             return json.load(f)['tags']
+
+    # The watches are done by a background thread, one after the other: wait until it is through with all of
+    # them. (A fixed second was not always enough, the first watch was done and the second was not yet.)
+    deadline = time.time() + 20
+    while time.time() < deadline and any(tag_uuid in check_watch_tags(uuid) for uuid in (uuid1, uuid2)):
+        time.sleep(0.1)
 
     assert tag_uuid not in check_watch_tags(uuid1), "Tag should be removed from watch1"
     assert tag_uuid not in check_watch_tags(uuid2), "Tag should be removed from watch2"

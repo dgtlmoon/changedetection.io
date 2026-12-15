@@ -250,23 +250,32 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         browsersteps_start_session = {'start_time': time.time()}
 
         proxy_id = datastore.get_preferred_proxy_for_watch(uuid=watch_uuid)
-        proxy_url = datastore.proxy_list.get(proxy_id, {}).get('url') if proxy_id else None
 
         # Resolve the fetcher backend for this watch so we can ask it to launch its own browser
         # if it supports that (e.g. CloakBrowser, which runs locally rather than via CDP).
         watch = datastore.data['watching'][watch_uuid]
+
+        # get_fetch_backend is the fully-resolved SELECTOR (groups / watch / 'system' ->
+        # global default) - but it may be a browser-config id, not an engine name. Map it to the
+        # concrete engine (for launching) AND its FetcherConfig (viewport/locale/timezone) so the
+        # live browser-steps session matches what the watch actually fetches with.
+        _entry, fetcher_name, browser_config = datastore.browser_config_store.engine_and_config(watch.get_fetch_backend)
+
+        # The same limit as a check has for a proxy or a browser that was added in Settings
+        from changedetectionio.processors.base import difference_detection_processor
+        refused, proxy_url, checked_browser_url = await asyncio.get_running_loop().run_in_executor(
+            None, difference_detection_processor.settings_endpoints_checked, datastore, proxy_id,
+            browser_config.connection_url)
+        if refused:
+            raise Exception(refused)
+        if browser_config.connection_url:
+            browser_config = browser_config.model_copy(update={'connection_url': checked_browser_url})
 
         # Live preview sessions also return rendered screenshots to the caller and never pass
         # through difference_detection_processor.call_browser(), so validate before we even spend
         # a browser on it - otherwise a watch pointed at a private address is refused at real check
         # time but happily previewed (and exfiltrated) here.
         await validate_fetch_url_async(watch.link)
-
-        # get_fetch_backend is the fully-resolved SELECTOR (group override / watch / 'system' ->
-        # global default) - but it may be a browser-config id, not an engine name. Map it to the
-        # concrete engine (for launching) AND its FetcherConfig (viewport/locale/timezone) so the
-        # live browser-steps session matches what the watch actually fetches with.
-        _entry, fetcher_name, browser_config = datastore.browser_config_store.engine_and_config(watch.get_fetch_backend)
 
         # The same plugin hook a real check gets (purpose='browser_steps'), so a plugin's headers,
         # cookies and proxy apply to the live session too - see changedetectionio/browser_lifecycle.py
@@ -334,7 +343,9 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         watch_uuid = request.args.get('uuid')
 
         if not watch_uuid:
-            return make_response('No Watch UUID specified', 500)
+            return plaintext_response('No Watch UUID specified', 500)
+        if watch_uuid not in datastore.data['watching']:
+            return plaintext_response('No watch with that UUID', 404)
 
         # Cleanup any existing session for this watch
         cleanup_session_for_watch(watch_uuid)
@@ -353,10 +364,11 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         except Exception as e:
             if 'ECONNREFUSED' in str(e):
-                return make_response('Unable to start the Playwright Browser session, is sockpuppetbrowser running? Network configuration is OK?', 401)
+                return plaintext_response('Unable to start the Playwright Browser session, is sockpuppetbrowser running? Network configuration is OK?', 401)
             else:
-                # Other errors, bad URL syntax, bad reply etc
-                return make_response(str(e), 401)
+                # Other errors, bad URL syntax, bad reply etc. As text: the error can hold what was asked for (the
+                # uuid of a watch that is not there), which as text/html would be markup in this page's origin
+                return plaintext_response(str(e), 401)
 
         logger.debug("Starting connection with playwright - done")
         return {'browsersteps_session_id': browsersteps_session_id}
@@ -384,7 +396,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return response
 
         else:
-            return make_response('Unable to fetch image, is the URL correct? does the watch exist? does the step_type-n.jpeg exist?', 401)
+            return plaintext_response('Unable to fetch image, is the URL correct? does the watch exist? does the step_type-n.jpeg exist?', 401)
 
     # A request for an action was received
     @browser_steps_blueprint.route("/browsersteps_update", methods=['POST'])
@@ -399,10 +411,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         browsersteps_session_id = request.args.get('browsersteps_session_id')
 
         if not browsersteps_session_id:
-            return make_response('No browsersteps_session_id specified', 500)
+            return plaintext_response('No browsersteps_session_id specified', 500)
 
         if not browsersteps_sessions.get(browsersteps_session_id):
-            return make_response('No session exists under that ID', 500)
+            return plaintext_response('No session exists under that ID', 500)
 
         is_last_step = False
 

@@ -234,8 +234,13 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             f['needs_setup'] = not f['ready_to_use'] and not f['variations']
         # Usable ones first, the ones still to be set up last; within that, real browsers first
         base_fetchers.sort(key=lambda f: (f['needs_setup'], not f['is_browser'], f['name']))
+        # A browser that is saved at a private address that is not allowed (it is from before that limit)
+        from changedetectionio.validate_url import settings_browsers_refused
+        refused_note = gettext("Until then, checks that use it are refused.")
         return render_template(
             "browsers-overview.html",
+            extra_title=f" - {gettext('Browsers')}",
+            private_endpoint_warnings=[f"{reason} {refused_note}" for reason in settings_browsers_refused(datastore.browser_config_store)],
             base_fetchers=base_fetchers,
             # The default browser is the global system fetch_backend (single source of truth).
             default_browser_id=datastore.data['settings']['application'].get('fetch_backend'),
@@ -260,7 +265,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                 return True
         return False
 
-    def _validate_and_build_config(form, capabilities, sections=(), saved_plugin_settings=None):
+    def _validate_and_build_config(form, capabilities, sections=(), saved=None):
         """Return a validated FetcherConfig, or None (with errors attached to form).
 
         Each plugin section's sub-form becomes plugin_settings[<plugin_id>]. Settings of plugins
@@ -270,12 +275,15 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         `capabilities` is the base engine's capability set and acts as the allowlist: only fields
         that engine can honour are taken from the submitted form (FetcherConfig.from_submitted),
         so nothing this browser ignores can be written into browsers.json.
+
+        `saved` is the browser_config as it is stored now, when an existing browser is edited.
         """
+        saved = saved or {}
         from changedetectionio.model.browser_config import FetcherConfig
         try:
             data = form.to_fetcher_config_dict()
             from changedetectionio.browser_lifecycle import section_settings_error
-            plugin_settings = dict(saved_plugin_settings or {})
+            plugin_settings = dict(saved.get('plugin_settings') or {})
             for section in sections:
                 section_data = getattr(form, section.field_name).data
                 problem = section_settings_error(section_data)
@@ -297,6 +305,14 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                         field.errors.append(message)
                     else:
                         flash(message, 'error')
+                    return None
+            # An address that is added or changed may not be a private one (unless that is allowed). One that was
+            # already saved is left alone so the rest can still be saved, it is refused when a check uses it.
+            if cfg.connection_url and cfg.connection_url != saved.get('connection_url'):
+                from changedetectionio.validate_url import is_settings_browser_url_allowed
+                ok, reason = is_settings_browser_url_allowed(cfg.connection_url)
+                if not ok:
+                    form.connection_url.errors.append(reason)
                     return None
             return cfg
         except ValidationError as e:
@@ -370,7 +386,6 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         base_label = str(builtins[config_id]['label'] if is_builtin
                          else dict(content_fetchers.available_fetchers()).get(base, base))
         sections, form_class = _plugin_sections_and_form(base, _caps_for(base) if base else None)
-        saved_plugin_settings = ((entry or {}).get('browser_config') or {}).get('plugin_settings') or {}
 
         if request.method == 'POST':
             form = form_class(request.form)
@@ -379,7 +394,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                     form.label.errors.append(gettext("A browser with this name already exists"))
                 else:
                     cfg = _validate_and_build_config(form, _caps_for(base) if base else None,
-                                                     sections, saved_plugin_settings)
+                                                     sections, (entry or {}).get('browser_config'))
                     if cfg is not None:
                         datastore.browser_config_store.upsert(
                             config_id,

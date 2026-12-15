@@ -22,6 +22,7 @@ import re
 
 from loguru import logger
 
+from changedetectionio.notification.masking import mask_notification_url as _mask_notification_url
 from changedetectionio.changes_report import (MODES, RELATIVE_TO, _iso, _unified, group_changes, parse_timestamp,
                                               render_patches, render_unified, select_watches, snapshots_as_patches)
 
@@ -49,16 +50,24 @@ class Context:
     changes and creates monitors in one of them, e.g. one group per case or customer. Set per request from the token
     (scoped()), so the same rule holds whichever way the token was issued. Every core tool finds its monitors and
     tags through in_scope() / watches() / _resolve_watch() / _resolve_tag(), and so should plugin tools.
+
+    permissions: the token's {row: level} grid (permissions()), None for a caller inside the app that isn't a token.
+    A read tool of one row that also shows what another row guards asks can_read() for that row first.
     """
-    def __init__(self, datastore, update_q=None, tags=None):
+    def __init__(self, datastore, update_q=None, tags=None, permissions=None):
         self.datastore = datastore
         self.update_q = update_q
         # An empty list is "not limited"; a list whose tags have all been deleted since still limits (to nothing)
         self.tags = frozenset(tags) if tags else None
+        self.permissions = dict(permissions) if permissions is not None else None
 
-    def scoped(self, tags):
-        """This context for a token limited to `tags` (None or [] for every monitor)."""
-        return Context(self.datastore, self.update_q, tags)
+    def scoped(self, tags, permissions=None):
+        """This context for a token limited to `tags` (None or [] for every monitor), with its permissions grid."""
+        return Context(self.datastore, self.update_q, tags, permissions)
+
+    def can_read(self, area):
+        """Whether the token has at least read access to this row of the grid."""
+        return self.permissions is None or self.permissions.get(area, NONE) in (READ, WRITE_ACCESS)
 
     @property
     def limited(self):
@@ -222,21 +231,6 @@ def _snapshot_key(watch, value, default='latest'):
     return earlier[-1]
 
 
-def _mask_notification_url(url):
-    """An Apprise URL with its secrets hidden, it never goes back to the model in full."""
-    try:
-        import apprise
-        # Registers changedetection.io's own get:// post:// ... handlers so their URLs can be read too
-        import changedetectionio.notification.apprise_plugin.custom_handlers  # noqa: F401
-        instance = apprise.Apprise.instantiate(url)
-        if instance:
-            return instance.url(privacy=True)
-    except Exception:
-        pass
-    scheme = url.split('://', 1)[0] if '://' in url else ''
-    return f"{scheme}://****" if scheme else '****'
-
-
 def _api_call(fn, *args):
     """Run an api/operations.py function, its ApiError becomes a ToolError the model can act on."""
     from changedetectionio.api.operations import ApiError
@@ -335,10 +329,35 @@ def _watch_notes(watch, keys):
     return notes
 
 
+def _browser_steps_of(watch):
+    """The browser steps that are set, without the empty rows the edit form leaves behind."""
+    return [s for s in watch.get('browser_steps') or [] if s.get('operation') not in (None, '', 'Choose one')]
+
+
+def _browser_settings(ctx, watch):
+    """({fields for get_watch}, note or None). Browser steps can hold the username and password typed into a login
+    form and the JavaScript can hold tokens, so both are only shown with access to the browser row, the same row that
+    writing them needs. Without it: how much there is, never what it is."""
+    steps = _browser_steps_of(watch)
+    code = watch.get('webdriver_js_execute_code') or ''
+    if ctx.can_read('browser'):
+        return {'browser_steps': steps, 'webdriver_js_execute_code': code}, None
+    fields = {'browser_steps_count': len(steps),
+              'webdriver_js_execute_code': f"[hidden, {len(code)} characters]" if code else ''}
+    if not steps and not code:
+        return fields, None
+    has = ' and '.join(filter(None, [f"{len(steps)} browser step{'s' if len(steps) != 1 else ''}" if steps else '',
+                                     'JavaScript that runs on the page' if code else '']))
+    return fields, (f"This monitor has {has}, hidden from this connection (they can hold logins): seeing them needs "
+                    f"access to '{area_label('browser')}', which the user can give an access token on the 'Access "
+                    f"tokens' sub-tab of the 'MCP Server' settings, or they can look in the UI.")
+
+
 def get_watch(ctx, args):
     datastore = ctx.datastore
     watch = _resolve_watch(ctx, args.get('watch'))
     info = _summary(ctx, watch)
+    browser, browser_note = _browser_settings(ctx, watch)
     keys = sorted(int(k) for k in (watch.history or {}).keys())
     info.update({
         'snapshots': len(keys),
@@ -353,9 +372,8 @@ def get_watch(ctx, args):
         'conditions': watch.get('conditions') or [],
         'conditions_match_logic': watch.get('conditions_match_logic') if watch.get('conditions') else None,
         'llm_intent': watch.get('llm_intent') or '',
-        'browser_steps': [s for s in watch.get('browser_steps') or [] if s.get('operation') not in (None, '', 'Choose one')],
         'webdriver_delay': watch.get('webdriver_delay'),
-        'webdriver_js_execute_code': watch.get('webdriver_js_execute_code') or '',
+        **browser,
         # How many, never the URLs themselves: they hold tokens and passwords
         'notification_urls_count': len(watch.get('notification_urls') or []),
         **{k: watch.get(k) for k in ('notification_title', 'notification_body', 'notification_format') if watch.get(k)},
@@ -377,7 +395,7 @@ def get_watch(ctx, args):
             lines = lines[:LATEST_CHANGE_MAX_LINES] + [f"... {len(lines) - LATEST_CHANGE_MAX_LINES} more lines, use get_diff"]
         latest = {'from': _iso(keys[-2]), 'to': _iso(keys[-1]), 'diff': '\n'.join(lines), 'truncated': truncated}
     info['latest_change'] = latest
-    notes = _watch_notes(watch, keys)
+    notes = _watch_notes(watch, keys) + ([browser_note] if browser_note else [])
     if notes:
         info['notes'] = notes
 
@@ -385,8 +403,8 @@ def get_watch(ctx, args):
     for key in ('tags', 'processor', 'paused', 'notification_muted', 'last_checked', 'last_changed', 'last_error',
                 'snapshots', 'first_snapshot', 'fetch_backend', 'effective_fetcher', 'proxy', 'effective_proxy',
                 'include_filters', 'ignore_text', 'trigger_text', 'conditions', 'conditions_match_logic', 'llm_intent',
-                'browser_steps', 'webdriver_delay', 'webdriver_js_execute_code', 'notification_urls_count',
-                'notification_title', 'notification_body', 'notification_format', *processor_fields):
+                'browser_steps', 'browser_steps_count', 'webdriver_delay', 'webdriver_js_execute_code',
+                'notification_urls_count', 'notification_title', 'notification_body', 'notification_format', *processor_fields):
         if info.get(key) not in (None, [], {}, '', False):
             out.append(f"{key}: {info[key]}")
     if info['recent_snapshots']:
@@ -888,6 +906,114 @@ def get_screenshot(ctx, args):
     return text, structured, [{'type': 'image', 'data': base64.b64encode(jpeg).decode('ascii'), 'mimeType': 'image/jpeg'}]
 
 
+NETWORK_LOG_URL_MAX = 200
+# Values of these never leave the instance, the recording itself (in the watch data package) has them
+_SECRET_HEADERS = ('cookie', 'authorization')
+_SECRET_HEADER_WORDS = ('token', 'secret', 'api-key', 'apikey', 'password', 'session')
+
+
+def _har_headers(headers):
+    """[{'name', 'value'}] with the values of secrets hidden."""
+    out = []
+    for h in headers or []:
+        name, value = str(h.get('name', '')), str(h.get('value', ''))
+        low = name.lower()
+        if any(s in low for s in _SECRET_HEADERS) or any(w in low for w in _SECRET_HEADER_WORDS):
+            value = f"[hidden, {len(value)} characters]"
+        out.append({'name': name, 'value': value})
+    return out
+
+
+def _header_lines(headers):
+    return [f"  {h['name']}: {h['value']}" for h in headers]
+
+
+def _har_row(n, entry):
+    request, response = entry.get('request') or {}, entry.get('response') or {}
+    content = response.get('content') or {}
+    return {'n': n, 'method': request.get('method'), 'status': response.get('status') or 0,
+            'url': request.get('url') or '', 'type': entry.get('_resourceType') or '',
+            'mime_type': content.get('mimeType') or '', 'size': content.get('size') or 0,
+            'ms': round(entry.get('time') or 0),
+            'error': entry.get('_error') or response.get('_failureText') or None}
+
+
+def _har_failed(row):
+    return bool(row['error']) or row['status'] >= 400 or row['status'] <= 0
+
+
+def get_network_log(ctx, args):
+    watch = _resolve_watch(ctx, args.get('watch'))
+    from changedetectionio.content_fetchers.har_recorder import load_har
+    try:
+        har, recorded = load_har(watch.data_dir) if watch.data_dir else (None, None)
+    except Exception as e:
+        logger.warning(f"MCP: couldn't read the network recording of {watch.get('uuid')}: {e}")
+        raise ToolError("The network recording couldn't be read")
+    if not har:
+        raise ToolError(f"No network recording for {watch.label}. They're only made on request: call recheck_watches "
+                        f"with watches=['{watch.get('uuid')}'], record_network=true and wait=true, then ask again.")
+    entries = har.get('log', {}).get('entries') or []
+    rows = [_har_row(n, e) for n, e in enumerate(entries, start=1)]
+    head = (f"### {watch.label} - {watch.get('url')}\nNetwork requests of the check recorded {_iso(recorded)}, "
+            f"{len(rows)} requests. Only the latest recording is kept.")
+    structured = {'uuid': watch.get('uuid'), 'recorded': _iso(recorded), 'total': len(rows)}
+
+    n = args.get('request')
+    if n is not None:
+        if not isinstance(n, int) or not 1 <= n <= len(rows):
+            raise ToolError(f"'request' must be a request number from the list, 1 to {len(rows)}")
+        entry, row = entries[n - 1], rows[n - 1]
+        request, response = entry.get('request') or {}, entry.get('response') or {}
+        content = response.get('content') or {}
+        max_chars = _int(args, 'max_chars', 4000, 100, 50000)
+        # Everything goes into the structured answer as well: some clients only show that part
+        request_headers, response_headers = _har_headers(request.get('headers')), _har_headers(response.get('headers'))
+        detail = dict(row, status_text=response.get('statusText') or '', request_headers=request_headers,
+                      response_headers=response_headers, request_body=None, response_body=None,
+                      response_body_truncated=False)
+        lines = [head, f"Request {n}: {row['method']} {row['url']}", "Request headers:"] + _header_lines(request_headers)
+        post = (request.get('postData') or {}).get('text')
+        if post and not ctx.can_read('browser') and (_browser_steps_of(watch) or watch.get('webdriver_js_execute_code')):
+            # What the browser steps typed into a form (a login) is sent in a request body
+            post = f"[hidden, {len(post)} characters: needs access to '{area_label('browser')}']"
+        if post:
+            detail['request_body'] = post[:2000]
+            lines += ["Request body:", post[:2000] + ('... (cut)' if len(post) > 2000 else '')]
+        lines += [f"Response: {row['status']} {detail['status_text']}".rstrip()
+                  + (f", failed: {row['error']}" if row['error'] else '') + f", {row['ms']} ms", "Response headers:"]
+        lines += _header_lines(response_headers)
+        body = content.get('text')
+        if body is None:
+            lines.append(f"Response body: not recorded ({row['size']} bytes, {row['mime_type'] or 'unknown type'})")
+        elif content.get('encoding') == 'base64':
+            lines.append(f"Response body: binary, {row['size']} bytes of {row['mime_type'] or 'unknown type'}, not shown")
+        else:
+            detail.update(response_body=body[:max_chars], response_body_truncated=len(body) > max_chars)
+            lines += [f"Response body ({len(body)} characters{', cut to ' + str(max_chars) if len(body) > max_chars else ''}):",
+                      body[:max_chars]]
+        structured['request'] = detail
+        return f"{UNTRUSTED_NOTE}\n" + '\n'.join(lines), structured
+
+    needle = (args.get('url_contains') or '').lower()
+    matched = [r for r in rows if (not needle or needle in r['url'].lower())
+               and (not args.get('only_errors') or _har_failed(r))]
+    offset, limit = _int(args, 'offset', 0, 0, 1_000_000), _int(args, 'limit', 100, 1, 300)
+    page = matched[offset:offset + limit]
+    lines = [head, f"{len(matched)} match" + (f", showing {offset + 1}-{offset + len(page)}" if len(page) < len(matched) else '')
+             + f", {sum(1 for r in rows if _har_failed(r))} of all {len(rows)} failed or answered 4xx/5xx. "
+               "Call again with request=<number> for the headers and body of one."]
+    for r in page:
+        url = r['url'] if len(r['url']) <= NETWORK_LOG_URL_MAX else r['url'][:NETWORK_LOG_URL_MAX] + '...'
+        lines.append(f"{r['n']} | {r['method']} {r['status'] or 'failed'} | {url} | {r['type'] or r['mime_type']} | "
+                     f"{r['size']} bytes | {r['ms']} ms" + (f" | {r['error']}" if r['error'] else ''))
+    if offset + len(page) < len(matched):
+        lines.append(f"More: call again with offset={offset + len(page)}.")
+    structured.update(matched=len(matched), requests=page,
+                      next_offset=offset + len(page) if offset + len(page) < len(matched) else None)
+    return f"{UNTRUSTED_NOTE}\n" + '\n'.join(lines), structured
+
+
 def get_system_info(ctx, args):
     import time
     from changedetectionio import __version__, worker_pool
@@ -1301,10 +1427,22 @@ def update_watch(ctx, args):
 # recheck_watches wait=true: at most this many seconds (under MCP clients' tool timeouts), for at most this many monitors
 RECHECK_WAIT_MAX_SECONDS = 60
 RECHECK_WAIT_MAX_MONITORS = 20
+ONE_SHOT_MAX_MONITORS = 5
 
 
-def _check_states(ctx, watches, since):
-    """Where each check is: 'checked' (with whether it changed and any error), 'checking' or 'queued' (position)."""
+def _check_marks(watches):
+    """What to remember about each monitor before queueing it, for _check_states to tell a new check from the last
+    one: {uuid: (check_count, last_changed)}. Not last_checked, that's in whole seconds, so a check that finished in
+    the same second as this was asked for would look like the one being waited for."""
+    return {w.get('uuid'): (w.get('check_count', 0), w.last_changed) for w in watches}
+
+
+def _check_states(ctx, watches, before, in_flight=()):
+    """Where each check is: 'checked' (with whether it changed and any error), 'checking' or 'queued' (position).
+    before: _check_marks() from before they were queued.
+    in_flight: the monitors that were not queued because a check of them was already queued or running. That
+    check is the one being waited for, and it can be past the point where it counts itself (check_count) when
+    `before` is read: when it is over there is then no higher count to tell by, only that it is no longer going."""
     import time
     from changedetectionio import worker_pool
     positions = ctx.update_q.get_queue_positions() if ctx.update_q is not None and hasattr(ctx.update_q, 'get_queue_positions') else {}
@@ -1319,9 +1457,9 @@ def _check_states(ctx, watches, since):
             state.update(state='checking', running_seconds=round(time.time() - started) if started else None)
         elif uuid in positions:
             state.update(state='queued', position=positions[uuid], queued_total=queued_total)
-        elif (w.get('last_checked') or 0) >= since:
+        elif w.get('check_count', 0) > before[uuid][0] or (uuid in in_flight and w.get('last_checked')):
             state.update(state='checked', last_checked=_iso(w['last_checked']),
-                         changed=bool(w.last_changed and w.last_changed >= since), error=w.get('last_error') or None)
+                         changed=bool(w.last_changed and w.last_changed != before[uuid][1]), error=w.get('last_error') or None)
         else:
             state.update(state='not queued')
         states.append(state)
@@ -1355,9 +1493,36 @@ def recheck_watches(ctx, args):
     if not refs:
         watches = [w for w in watches if not w.get('paused')]
     import time
-    started = int(time.time())
-    queued, skipped = queue_rechecks(ctx.update_q, [w.get('uuid') for w in watches])
+    started = time.time()
+    before = _check_marks(watches)
+    # Options for these checks only, nothing is stored on the monitors
+    metadata, notes = {}, []
+    if args.get('record_network'):
+        metadata['record_har'] = True
+        notes.append("recording the network requests (read them with get_network_log once it's checked)")
+    proxy = (str(args.get('proxy') or '')).strip()
+    if proxy:
+        if proxy.lower() in ('none', 'no-proxy', 'direct'):
+            metadata['proxy'] = 'no-proxy'
+            notes.append('connecting directly, without a proxy')
+        else:
+            key = _proxy_key(ctx, proxy)
+            if key:
+                metadata['proxy'] = key
+                notes.append(f"through the proxy {ctx.datastore.proxy_list[key].get('label')}")
+    if metadata and (not refs or len(watches) > ONE_SHOT_MAX_MONITORS):
+        raise ToolError(f"record_network and proxy are for monitors named in 'watches', at most {ONE_SHOT_MAX_MONITORS} at a time")
+    # The ones a check is already queued or running for are not queued again (queue_rechecks leaves them out,
+    # unless there are options for this one check): for those, that check is the one to wait for
+    in_flight = set()
+    if not metadata:
+        from changedetectionio import worker_pool
+        busy = set(ctx.update_q.get_queued_uuids()) | set(worker_pool.get_running_uuids())
+        in_flight = {w.get('uuid') for w in watches if w.get('uuid') in busy}
+    queued, skipped = queue_rechecks(ctx.update_q, [w.get('uuid') for w in watches], metadata=metadata or None)
     text = f"Queued {queued} monitors for a recheck" + (f" ({skipped} already queued or running)" if skipped else '')
+    if notes:
+        text += ', for this one check only: ' + ' and '.join(notes)
     structured = {'queued': queued, 'skipped': skipped}
     if not args.get('wait'):
         return text + ". This doesn't wait for the checks: look at last_checked with get_watch or list_watches later, " \
@@ -1369,7 +1534,7 @@ def recheck_watches(ctx, args):
     # (and greenlets, in gevent mode) run in the meantime
     deadline = time.monotonic() + _int(args, 'wait_seconds', 30, 1, RECHECK_WAIT_MAX_SECONDS)
     while True:
-        states = _check_states(ctx, watches, started)
+        states = _check_states(ctx, watches, before, in_flight=in_flight)
         # 'not queued' right after queueing can be a worker that has taken it but not yet marked it running, so it
         # only counts as settled after a few seconds
         settled = ('checked', 'not queued') if time.time() - started > 3 else ('checked',)
@@ -1831,7 +1996,8 @@ TOOLS = {
                  'limit': _limit(500, 50, 'monitors'), 'offset': _OFFSET})),
     'get_watch': (get_watch, READ_ONLY, 'Monitor details',
         "One monitor's settings, status, last error, price/stock if it has one, and its latest change as a diff. "
-        "Answers 'what changed on X?' in one call.",
+        "Answers 'what changed on X?' in one call. Its browser steps and JavaScript are only shown to a connection "
+        "with access to 'Browser steps & JavaScript', otherwise only how many there are.",
         _schema({'watch': _WATCH}, ['watch'])),
     'list_tags': (list_tags, READ_ONLY, 'List tags/groups',
         "List every tag (group) with its uuid, how many monitors it has and whether its notifications are muted. A "
@@ -1949,6 +2115,22 @@ TOOLS = {
         _schema({'watch': _WATCH, 'which': {'type': 'string', 'enum': ['latest', 'error'], 'default': 'latest'},
                  'offset': {'type': 'integer', 'minimum': 0, 'default': 0,
                             'description': 'Pixels from the top to start at, from the previous answer'}}, ['watch'])),
+    'get_network_log': (get_network_log, READ_ONLY, 'Network requests of a check',
+        "What a monitor's check really requested and got back (like the network tab of a browser's dev-tools): every "
+        "request with its status, type and size, for 'why is this page blocked / empty / different here?' - a 403, "
+        "a challenge script, an API call behind the page that failed or came back empty. Lists the requests "
+        "(narrow with url_contains or only_errors), then request=<number> gives one request's headers and response "
+        "body. Cookie and authorization values are hidden, and without access to 'Browser steps & JavaScript' so are "
+        "the request bodies of a monitor that has browser steps or JavaScript. Nothing is recorded until asked: first call "
+        "recheck_watches with record_network=true and wait=true. Only the latest recording is kept.",
+        _schema({'watch': _WATCH,
+                 'url_contains': {'type': 'string', 'description': 'Only requests whose URL contains this'},
+                 'only_errors': {'type': 'boolean', 'description': 'Only requests that failed or answered 4xx/5xx'},
+                 'request': {'type': 'integer', 'minimum': 1,
+                             'description': "A request's number from the list: its headers and response body instead of the list"},
+                 'max_chars': {'type': 'integer', 'minimum': 100, 'maximum': 50000, 'default': 4000,
+                               'description': 'With request: how much of the response body'},
+                 'limit': _limit(300, 100, 'requests'), 'offset': _OFFSET}, ['watch'])),
     'get_system_info': (get_system_info, READ_ONLY, 'System info',
         "Health and load: how many monitors (failing, paused, overdue for a check), the check queue size, how many "
         "fetch workers there are and which monitors they're checking right now and for how long. Use it for 'why "
@@ -1985,13 +2167,22 @@ TOOLS = {
     'recheck_watches': (recheck_watches, dict(WRITE, idempotentHint=True, openWorldHint=True), 'Recheck monitors',
         "Queue monitors to be checked now: by name/uuid, a whole tag, the ones with errors, or all. Returns at once, "
         "or with wait=true waits up to wait_seconds and says for each whether it changed, is being checked, or its "
-        "place in the queue. Paused monitors are skipped unless named.",
+        "place in the queue. Paused monitors are skipped unless named. Two options apply to that one check only, "
+        "to find out why a page is blocked or different: record_network=true records what it requests (read it "
+        "with get_network_log), and proxy tries it through another of the configured proxies.",
         _schema({'watches': _WATCHES, 'tag': _TAG, 'with_errors': {'type': 'boolean'},
                  'all': {'type': 'boolean', 'description': 'Every monitor that isn\'t paused'},
                  'wait': {'type': 'boolean', 'default': False,
                           'description': f'Wait for the checks (at most {RECHECK_WAIT_MAX_MONITORS} monitors) and say how each went, '
                                          'or where it is in the queue'},
-                 'wait_seconds': {'type': 'integer', 'minimum': 1, 'maximum': RECHECK_WAIT_MAX_SECONDS, 'default': 30}})),
+                 'wait_seconds': {'type': 'integer', 'minimum': 1, 'maximum': RECHECK_WAIT_MAX_SECONDS, 'default': 30},
+                 'record_network': {'type': 'boolean', 'default': False,
+                                    'description': f"Also record the network requests of this one check, for get_network_log. "
+                                                   f"Only with 'watches', at most {ONE_SHOT_MAX_MONITORS}"},
+                 'proxy': {'type': 'string',
+                           'description': "Fetch this one check through another proxy, by its name or id from "
+                                          "get_system_info, or 'none' for a direct connection. The monitor's own "
+                                          f"proxy setting is not changed. Only with 'watches', at most {ONE_SHOT_MAX_MONITORS}"}})),
     'pause_watches': (pause_watches, dict(WRITE, idempotentHint=True), 'Pause or unpause monitors',
         "Pause or unpause monitors in one call: by name/uuid, every monitor in a tag/group, or all of them. "
         "scheduler=true instead pauses or resumes checking for the whole instance (the pause button in the UI), "
@@ -2184,6 +2375,7 @@ TOOL_AREAS = {'list_tags': 'tags', 'create_tag': 'tags', 'update_tag': 'tags', '
 # - notifications: what changes where alerts go, what they say, or whether they're sent. A page an assistant reads
 #   could try to get it to send alerts, and the page text in them, somewhere else, or to mute them.
 # - browser: browser steps and JavaScript, which run in the browser fetcher and can do anything a user there could.
+#   Reading them needs the row too (Context.can_read('browser')): steps can hold a login typed into a form.
 _NOTIFY = {k: 'notifications' for k in ('notification_muted', 'notification_title', 'notification_body',
                                          'notification_format')}
 _BROWSER = {k: 'browser' for k in ('browser_steps', 'webdriver_js_execute_code')}

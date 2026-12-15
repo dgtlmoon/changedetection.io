@@ -71,11 +71,11 @@ def test_sections_render_and_save_on_all_three_pages(client, live_server, measur
     assert datastore.data['settings']['application']['plugin_settings'][PLUGIN_ID] == {'mode': 'on', 'note': 'hello'}
     assert 'plugin_test_settings' not in datastore.data['settings']['application']
 
-    # Group, Browser tab
+    # Group, Request tab
     tag_uuid = datastore.add_tag(title='Group')
     res = client.get(url_for("tags.form_tag_edit", uuid=tag_uuid))
-    browser_tab = res.data.decode().split('id="browser"')[1].split('tab-pane-inner')[0]
-    assert 'Test settings tag' in browser_tab
+    request_tab = res.data.decode().split('id="request"')[1].split('tab-pane-inner')[0]
+    assert 'Test settings tag' in request_tab
     client.post(url_for("tags.form_tag_edit_submit", uuid=tag_uuid),
                 data={'title': 'Group', 'plugin_test_settings-mode': 'off'}, follow_redirects=True)
     tag = datastore.data['settings']['application']['tags'][tag_uuid]

@@ -517,7 +517,7 @@ html[data-darkmode="true"] .browser-chip {
   }
 }
 
-// The "Browser" picker of a watch and of a group's override (render_browser_choice_field):
+// The "Browser" picker of a watch and of a group (render_browser_choice_field):
 // one browser per line, radio - icon - name
 .browser-choice-list {
   list-style: none;
@@ -535,15 +535,6 @@ html[data-darkmode="true"] .browser-chip {
       font-weight: normal;
     }
   }
-
-  // A group's list while its override is switched off
-  &.is-disabled {
-    opacity: 0.5;
-  }
-}
-
-.browser-choice-group {
-  margin: 0.6em 0 0.4em 1.9em;
 }
 
 // The icon in front of each choice

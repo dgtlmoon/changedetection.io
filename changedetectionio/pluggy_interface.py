@@ -96,6 +96,36 @@ class ChangeDetectionSpec:
         pass
 
     @hookspec
+    def fetch_route_alter(watch, datastore, route):
+        """Change which fetcher (browser) and which proxy a watch uses. Plugin API 0.8.0+.
+
+        Asked when a check is about to fetch, and also by pages that show what a watch uses (the edit page,
+        the watch list), so it must give the same answer every time for the same settings: stay in memory, no
+        disk, network or other slow work, and not `async def`. To swap the fetcher for one check only, or
+        after a failed fetch, use select_fetch_backend.
+
+        Core's own implementation applies the browser and proxy chosen by the watch's groups. Every
+        implementation runs, the last one to change a value wins.
+
+        Args:
+            watch: The watch
+            datastore: The application datastore
+            route: dict, change it in place:
+                'fetch_backend' - the fetcher name, e.g. 'html_requests', or 'system' for the system default.
+                                  Starts as the watch's own choice.
+                'proxy'         - a key of the configured proxy list, 'no-proxy' for a direct connection, or
+                                  None for the system default. Starts as the watch's own choice. Anything
+                                  else is ignored.
+                'changed_by'    - dict, say who decided so the edit page can tell the user:
+                                  route['changed_by']['fetch_backend'] = {'label': 'My plugin'}
+                                  (and the same under 'proxy')
+
+        Returns:
+            None, the route is changed in place
+        """
+        pass
+
+    @hookspec
     def fetch_request_alter(watch, datastore, request):
         """Change the request just before it is sent, for example to add an Authorization header. Plugin API 0.7.0+.
 
@@ -390,6 +420,27 @@ class ChangeDetectionSpec:
         pass
 
     @hookspec
+    def register_skins():
+        """Return the absolute path of a directory of skin files (`<id>.yml`), a list of them, or None. Plugin API 0.9.0+.
+
+        A skin is a YAML file of colours and sizes for the app's own CSS variables, see
+        changedetectionio/skins for the format. Each file is checked when it is used, one that
+        does not pass is logged and left out of Settings. A skin's fonts and images go in a folder
+        named after it in the same directory (`<id>/<name>.woff2`, `<id>/logo.svg`).
+
+        Called on page renders while a skin is selected, keep it in memory: no disk or network.
+
+            @hookimpl
+            def register_skins():
+                return os.path.join(os.path.dirname(__file__), 'skins')
+
+        The app's own implementation (changedetectionio/skins) answers first, with the `skins`
+        folder of the datastore. Nothing about the datastore is passed to the hook: a skins
+        plugin only says where its own files are.
+        """
+        pass
+
+    @hookspec
     def get_html_head_extras():
         """Return HTML to inject into the <head> of every page via base.html.
 
@@ -497,7 +548,7 @@ class ChangeDetectionSpec:
         """Add a section to a settings page.
 
         Args:
-            scope: 'watch' (watch edit page, Request tab), 'tag' (group edit page, Browser tab) or
+            scope: 'watch' (watch edit page, Request tab), 'tag' (group edit page, Request tab) or
                    'global' (Settings, Fetching tab)
 
         Returns:
@@ -944,7 +995,7 @@ def register_builtin_fetchers():
 
     # html_external_cdp - an external CDP-over-WebSocket browser named by each browser config.
     # Registered UNCONDITIONALLY, unlike html_playwright_builtin: saved browser configs (including
-    # every extra browser migrated by update_37) name this engine, so it has to resolve even where
+    # every extra browser migrated by update_39) name this engine, so it has to resolve even where
     # the playwright library is absent - resolve_content_fetcher() would otherwise fall through to
     # the plain HTTP client and silently fetch those watches with the wrong thing. The library is
     # imported lazily inside run(), so a missing install surfaces as a clear error at fetch time.
@@ -982,7 +1033,7 @@ def register_builtin_restock_plugins():
 
 
 def register_builtin_api_plugins():
-    """Register the built-in get_api_watch_processor_state and register_mcp_tools implementations.
+    """Register the built-in get_api_watch_processor_state, register_mcp_tools and fetch_route_alter implementations.
 
     Called from flask_app.changedetection_app() where the API resources are set up, so it runs
     however the app is started. Can't happen at module load for the same circular import reason
@@ -995,6 +1046,10 @@ def register_builtin_api_plugins():
     # The restock MCP tools (register_mcp_tools). Light to import: what they need is imported when they run
     if not plugin_manager.is_registered(mcp_tools):
         plugin_manager.register(mcp_tools, 'builtin_restock_mcp_tools')
+    # A group's browser and proxy for its watches (fetch_route_alter)
+    from changedetectionio.model import group_settings
+    if not plugin_manager.is_registered(group_settings):
+        plugin_manager.register(group_settings, 'builtin_group_fetch_route')
 
 def _require_login_before_request():
     from changedetectionio.auth_decorator import login_optionally_required
@@ -1031,6 +1086,21 @@ def register_plugin_blueprints(app, datastore):
             registered.append(blueprint.name)
             logger.debug(f"Registered plugin blueprint '{blueprint.name}'")
     return registered
+
+
+def get_plugin_skin_directories():
+    """Every directory of skin files that a plugin registered (register_skins), the app's own first."""
+    from changedetectionio import skins
+    if not plugin_manager.is_registered(skins):
+        # 'builtin_' names are hidden from the active plugins list, see get_active_plugins()
+        plugin_manager.register(skins, 'builtin_skins')
+
+    directories = []
+    for result in plugin_manager.hook.register_skins():
+        for path in (result if isinstance(result, (list, tuple)) else [result]):
+            if path and isinstance(path, str) and path not in directories:
+                directories.append(path)
+    return directories
 
 
 def collect_sidebar_items(datastore):
@@ -1503,6 +1573,56 @@ async def select_fetch_backends(watch, datastore, backend_name, failed_fetch=Non
         if name not in names:
             names.append(name)
     return names
+
+
+def _fetch_route_can_change(datastore):
+    """False when core's own fetch_route_alter (the watch's groups) is the only one and no group is switched on
+    to decide a fetch method or a proxy."""
+    from changedetectionio.model import group_settings
+    if any(impl.plugin is not group_settings for impl in plugin_manager.hook.fetch_route_alter.get_hookimpls()):
+        return True
+    return group_settings.groups_decide_fetch_route(datastore)
+
+
+def resolve_fetch_route(watch, datastore):
+    """Which fetcher and proxy this watch uses before the system defaults are applied: the watch's own choice,
+    then whatever the fetch_route_alter hook changed (core's own implementation there is the watch's groups, see
+    model/group_settings.py).
+
+    Used by the check and by the pages alike, so they always agree.
+
+    Returns:
+        dict: 'fetch_backend' (a fetcher name or 'system'), 'proxy' (a proxy key, 'no-proxy' or None for the
+        system default) and 'changed_by' (who decided each, empty when it is the watch's own)
+    """
+    from changedetectionio.model.group_settings import is_proxy_set
+
+    proxy_list = getattr(datastore, 'proxy_list', None)
+    own_fetch_backend = watch.get('fetch_backend') or 'system'
+    own_proxy = watch.get('proxy') if is_proxy_set(watch.get('proxy'), proxy_list) else None
+    route = {'fetch_backend': own_fetch_backend, 'proxy': own_proxy, 'changed_by': {}}
+
+    # The watch list asks this for every watch it has. With nothing there that could change a route (the usual
+    # case) the answer is the watch's own settings, without going through the hook for each of them.
+    from changedetectionio.listing_scope import once_per_listing
+    if not once_per_listing(('fetch_route_can_change', id(datastore)), lambda: _fetch_route_can_change(datastore)):
+        return route
+
+    plugin_manager.hook.fetch_route_alter(watch=watch, datastore=datastore, route=route)
+
+    # Never trust what came back further than the watch's own settings are trusted
+    changed_by = route.get('changed_by') if isinstance(route.get('changed_by'), dict) else {}
+    fetch_backend = route.get('fetch_backend')
+    if not fetch_backend or not isinstance(fetch_backend, str):
+        fetch_backend = own_fetch_backend
+        changed_by.pop('fetch_backend', None)
+    proxy = route.get('proxy')
+    if proxy is not None and not is_proxy_set(proxy, proxy_list):
+        logger.warning(f"fetch_route_alter set proxy {proxy!r} for watch {watch.get('uuid')}, it is not a configured proxy, ignored")
+        proxy = own_proxy
+        changed_by.pop('proxy', None)
+
+    return {'fetch_backend': fetch_backend, 'proxy': proxy, 'changed_by': changed_by}
 
 
 def apply_recheck_seconds_override(watch, datastore, seconds):

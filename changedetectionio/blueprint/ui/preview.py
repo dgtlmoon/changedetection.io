@@ -69,17 +69,17 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         ignored_line_numbers = []
         blocked_line_numbers = []
 
-        # Gate on whether there is a snapshot to show, NOT on whether an error was recorded: a
-        # watch that has never completed a check and has no error text either (freshly added, or
-        # paused before its first check) has nothing to index into, and asking for the newest of
-        # no versions used to be a 500 on a page reachable from the watch list.
-        versions = list(watch.history.keys())
-        if not versions:
+        # Read the history index once, history_n is only a count kept from the last read.
+        # No snapshot, with or without an error (never fetched, or a 200 response with empty content),
+        # is nothing to preview.
+        history = watch.history
+        if not history:
             flash(gettext("Preview unavailable - No fetch/check completed or triggers not reached"), "error")
         else:
             # So prepare the latest preview or not
             preferred_version = request.values.get('version') if request.method == 'POST' else request.args.get('version')
 
+            versions = list(history.keys())
             timestamp = versions[-1]
             if preferred_version and preferred_version in versions:
                 timestamp = preferred_version
@@ -112,7 +112,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  current_diff_url=watch.open_link,
                                  current_version=timestamp,
                                  extra_stylesheets=extra_stylesheets,
-                                 extra_title=f" - {gettext('Diff')} - {watch.label} @ {timestamp}",
+                                 extra_title=f" - {watch.label} - {gettext('Preview')} @ {timestamp}",
                                  highlight_ignored_line_numbers=ignored_line_numbers,
                                  highlight_triggered_line_numbers=triggered_line_numbers,
                                  highlight_blocked_line_numbers=blocked_line_numbers,

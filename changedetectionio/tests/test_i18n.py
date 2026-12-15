@@ -392,13 +392,12 @@ def test_time_unit_translations(client, live_server, measure_memory_usage, datas
     assert "Chrome 擴充功能".encode() in res.data, "Expected Traditional Chinese 'Chrome 擴充功能' for Chrome Extension"
     assert "檢查間隔".encode() in res.data, "Expected Traditional Chinese '檢查間隔' for Time Between Check"
 
-    # 'Send test notification' and 'Notification debug logs' moved off the main
-    # settings page into the dedicated /settings/notifications/apprise page in
-    # the notifications-blueprint refactor. Check them there instead.
+    # 'Send test notification' moved off the main settings page into the dedicated
+    # /settings/notifications/apprise page in the notifications-blueprint refactor.
+    # Check it there instead.
     res = client.get(url_for("settings.notifications.apprise"), follow_redirects=True)
     assert res.status_code == 200
     assert "發送測試通知".encode() in res.data, "Expected Traditional Chinese '發送測試通知' for Send test notification"
-    assert "通知除錯記錄".encode() in res.data, "Expected Traditional Chinese '通知除錯記錄' for Notification debug logs"
     # Make sure we don't have incorrect English text or wrong translations
     assert b"Send test notification" not in res.data, "Should not have English 'Send test notification'"
     assert b"Time Between Check" not in res.data, "Should not have English 'Time Between Check'"

@@ -6,7 +6,7 @@
   line-height: 1.2rem;
 }
 
-#menu-mute, #menu-pause {
+:is(#menu-mute, #menu-mute-mobile), :is(#menu-pause, #menu-pause-mobile) {
   img {
     height: 1.2rem;
   }

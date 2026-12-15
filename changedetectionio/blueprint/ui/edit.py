@@ -1,10 +1,9 @@
 from copy import deepcopy
+import importlib
 import os
-import importlib.resources
-from flask import Blueprint, request, redirect, url_for, flash, render_template, abort
+from flask import Blueprint, request, redirect, url_for, flash, render_template, render_template_string, abort
 from flask_babel import gettext
 from loguru import logger
-from jinja2 import Environment, FileSystemLoader
 
 from changedetectionio.store import ChangeDetectionStore
 from changedetectionio.auth_decorator import login_optionally_required
@@ -19,6 +18,48 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         """(uuid, tag) for this watch's tags, in its own tag order, skipping UUIDs we don't know."""
         tags = datastore.data['settings']['application'].get('tags', {})
         return [(tag_uuid, tags[tag_uuid]) for tag_uuid in watch.get('tags', []) if tag_uuid in tags]
+
+    def _fetch_route_for_edit_page(watch, datastore, form) -> dict:
+        """The watch's fetch method and proxy after its groups (or a plugin) had their say, with the label of
+        each so the Request tab can say who decided and what. Same lookup the check uses."""
+        from changedetectionio.pluggy_interface import resolve_fetch_route
+
+        route = resolve_fetch_route(watch, datastore)
+        fetch_backend_labels = dict(form.fetch_backend.choices)
+        proxy_list = datastore.proxy_list or {}
+        for setting, labels in (('fetch_backend', fetch_backend_labels),
+                                ('proxy', {key: proxy.get('label') for key, proxy in proxy_list.items()})):
+            decided = route['changed_by'].get(setting)
+            if isinstance(decided, dict):
+                decided['value_label'] = str(labels.get(route[setting]) or route[setting])
+        return route
+
+    def _recheck_time_for_edit_page(watch, datastore):
+        """The group that decides this watch's recheck interval and time schedule, with a label of what it set,
+        None when they are the watch's own or the system's. Same lookup the scheduler uses."""
+        from flask import current_app
+        from changedetectionio.model.group_settings import (
+            group_time_schedule_limit,
+            groups_with_recheck_time,
+            recheck_time_group_choice,
+        )
+
+        choice = recheck_time_group_choice(watch, groups_with_recheck_time(datastore))
+        if not choice:
+            return None
+
+        parts = []
+        if choice.value:
+            parts.append(current_app.jinja_env.filters['format_duration'](choice.value))
+        if group_time_schedule_limit(choice.group):
+            parts.append(gettext('Schedule time limits'))
+
+        return {
+            'label': choice.group.get('title'),
+            'group_uuid': choice.group.get('uuid'),
+            'replaces_watch': choice.replaces_watch,
+            'value_label': ' + '.join(parts),
+        }
 
     def _resolve_llm_group_overrides(watch, datastore) -> dict:
         """
@@ -100,15 +141,6 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         if not uuid in datastore.data['watching']:
             flash(gettext("No watch with the UUID {} found.").format(uuid), "error")
             return redirect(url_for('watchlist.index'))
-
-        switch_processor = request.args.get('switch_processor')
-        if switch_processor:
-            for p in processors.available_processors():
-                if p[0] == switch_processor:
-                    datastore.data['watching'][uuid]['processor'] = switch_processor
-                    flash(gettext("Switched to mode - {}.").format(p[1]))
-                    datastore.clear_watch_history(uuid)
-                    redirect(url_for('ui_edit.edit_page', uuid=uuid))
 
         # be sure we update with a copy instead of accidently editing the live object by reference
         default = None
@@ -211,6 +243,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                     # Populate processor-config-* fields from JSON
                     for config_key, config_value in processor_config.items():
                         if not isinstance(config_value, dict):
+                            # A plain field of the processor's form (processor_config_enable_dns = BooleanField(...)),
+                            # saved under its own name. Without this the form showed its defaults, not what was saved.
+                            plain_field = getattr(form, f'processor_config_{config_key}', None)
+                            if plain_field is not None and not isinstance(plain_field, FormField):
+                                plain_field.data = config_value
                             continue
                         # Try exact API-named field first (e.g., processor_config_restock_diff)
                         target_field = getattr(form, f'processor_config_{config_key}', None)
@@ -299,8 +336,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 if type(form.data.get('tags')) == list:
                     extra_update_obj['tags'] = form.data.get('tags')
                 else:
-                    for t in form.data.get('tags').split(','):
-                        tag_uuids.append(datastore.add_tag(title=t))
+                    for t in datastore.group_names_in(form.data.get('tags')):
+                        # An empty name ("a, , b" or a comma at the end) is not a group
+                        tag_uuid = datastore.add_tag(title=t)
+                        if tag_uuid and tag_uuid not in tag_uuids:
+                            tag_uuids.append(tag_uuid)
                     extra_update_obj['tags'] = tag_uuids
 
             plugin_field_names = {section['field_name'] for section in plugin_request_settings}
@@ -325,6 +365,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
             flash(gettext("Updated watch - unpaused!") if request.args.get('unpause_on_save') else gettext("Updated watch."))
 
+            # The watch list in other tabs: its row there shows the new groups, title ... without a reload
+            from blinker import signal
+            signal('watches_changed').send(uuids=[uuid])
+
             # Cleanup any browsersteps session for this watch
             try:
                 from changedetectionio.blueprint.browser_steps import cleanup_session_for_watch
@@ -338,7 +382,15 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             is_in_schedule = True
             watch = datastore.data['watching'].get(uuid)
 
-            if watch.get('time_between_check_use_default'):
+            from changedetectionio.model.group_settings import (
+                group_time_schedule_limit,
+                groups_with_recheck_time,
+                recheck_time_group_choice,
+            )
+            group_recheck_time = recheck_time_group_choice(watch, groups_with_recheck_time(datastore))
+            if group_recheck_time:
+                time_schedule_limit = group_time_schedule_limit(group_recheck_time.group) or {}
+            elif watch.get('time_between_check_use_default'):
                 time_schedule_limit = datastore.data['settings']['requests'].get('time_schedule_limit') or {}
             else:
                 time_schedule_limit = watch.get('time_schedule_limit') or {}
@@ -370,7 +422,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             if request.args.get("next") and request.args.get("next") == 'diff':
                 return redirect(url_for('ui.ui_diff.diff_history_page', uuid=uuid))
 
-            return redirect(url_for('watchlist.index', tag=request.args.get("tag",'')))
+            return redirect(url_for('watchlist.index', tag=request.args.get("tag")))
 
         else:
             if request.method == 'POST' and not form.validate():
@@ -405,17 +457,17 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             if worker_pool.is_watch_running(uuid):
                 c.append('checking-now')
 
-            from changedetectionio.model.browser_config import resolve_browser_config_override
             template_args = {
                 'available_processors': processors.available_processors(),
                 'available_timezones': sorted(available_timezones()),
-                'browser_config_group_override': resolve_browser_config_override(watch, datastore),
                 'browser_steps_config': browser_step_ui_config,
                 'emailprefix': os.getenv('NOTIFICATION_MAIL_BUTTON_PREFIX', False),
                 'extra_classes': ' '.join(c),
                 'extra_notification_token_placeholder_info': datastore.get_unique_notification_token_placeholders_available(),
                 'extra_processor_config': form.extra_tab_content(),
-                'extra_title': f" - {gettext('Edit')} - {watch.label}",
+                'extra_title': f" - {watch.label} - {gettext('Edit')}",
+                'section_title': gettext('Edit watch: %(name)s', name=watch.label),
+                'section_title_tooltip': watch.label,
                 'form': form,
                 'plugin_settings_sections': plugin_sections,
                 # Browsers the user added as variations, so their names link to their edit page
@@ -445,6 +497,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 # LLM intent context
                 'llm_configured': bool(_get_llm_config(datastore)),
                 'llm_group_overrides': _resolve_llm_group_overrides(watch, datastore),
+                # Which fetch method and proxy the watch really uses, and who decided (a group, a plugin)
+                'fetch_route': _fetch_route_for_edit_page(watch, datastore, form),
+                # Same for the recheck interval and time schedule
+                'recheck_time_decided': _recheck_time_for_edit_page(watch, datastore),
             }
 
             included_content = None
@@ -453,13 +509,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 # Real template file on the Flask loader, so its text gets extracted for translation (#4612)
                 included_content = render_template(extra_form_template, **template_args)
             elif form.extra_form_content():
-                # Legacy raw Jinja2 string from a third-party processor plugin
-                # So that the extra panels can access _helpers.html etc, we set the environment to load from templates/
-                # And then render the code from the module
-                templates_dir = str(importlib.resources.files("changedetectionio").joinpath('templates'))
-                env = Environment(loader=FileSystemLoader(templates_dir))
-                template = env.from_string(form.extra_form_content())
-                included_content = template.render(**template_args)
+                # Legacy raw Jinja2 string from a third-party processor plugin.
+                # Rendered by the app's own Jinja environment: the extra panels import _helpers.html, which uses
+                # the app's filters (fetcher_status_icons). An environment of its own did not have them, and the
+                # edit page of such a watch was a 500.
+                included_content = render_template_string(form.extra_form_content(), **template_args)
 
             output = render_template("edit.html",
                                      extra_tab_content=form.extra_tab_content() if form.extra_tab_content() else None,
@@ -482,7 +536,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         watch = datastore.data['watching'].get(uuid)
         if watch and watch.history.keys() and os.path.isdir(watch.data_dir):
             latest_filename = list(watch.history.keys())[-1]
-            html_fname = os.path.join(watch.data_dir, f"{latest_filename}.html.br")
+            # Never a file outside the watch's directory, whatever the history index says
+            html_fname = watch.safe_data_path(f"{latest_filename}.html.br")
+            if not html_fname:
+                abort(404)
             with open(html_fname, 'rb') as f:
                 if html_fname.endswith('.br'):
                     # Read and decompress the Brotli file

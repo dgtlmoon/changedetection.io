@@ -1,12 +1,20 @@
 <!DOCTYPE html>
-<html lang="{{ get_locale()|replace('_', '-') }}" data-darkmode="{{ get_darkmode_state() }}">
+<html lang="{{ get_locale()|replace('_', '-') }}" dir="{{ page_direction(get_locale()) }}" data-darkmode="{{ get_darkmode_state() }}"
+{%- set active_skin = get_active_skin() -%}
+{%- if active_skin %} data-skin="{{ active_skin.id }}"{% endif -%}
+{#- One class for each switch that is on (skins.LAYOUT_SWITCHES): the selected skin's, or the default look's own -#}
+{%- set layout_classes = skin_layout_classes() -%}
+{%- if layout_classes %} class="{{ layout_classes }}"{% endif %}>
 
   <head>
     <meta charset="utf-8" >
     <meta name="viewport" content="width=device-width, initial-scale=1.0" >
     <meta name="description" content="Self hosted website change detection." >
     <meta name="robots" content="noindex">
-    <title>Change Detection{{extra_title}}</title>
+    {#- What the page is comes first and the app's name last: a narrow browser tab shows the start of the title,
+        and with several open that is what tells them apart. extra_title arrives as " - Something" -#}
+    {%- set _page_title = (extra_title or '')[3:] if (extra_title or '').startswith(' - ') else (extra_title or '') %}
+    <title>{{ _page_title ~ ' - ' if _page_title }}{{ (active_skin.brand.name if active_skin and active_skin.brand else '') or 'Change Detection' }}</title>
     {% if app_rss_token %}
         <link rel="alternate" type="application/rss+xml" title="Changedetection.io » Feed{% if active_tag_uuid %}- {{active_tag.title}}{% endif %}" href="{{ url_for('rss.feed', tag=active_tag_uuid, token=app_rss_token, _external=True )}}" >
 
@@ -24,18 +32,47 @@
         <link rel="stylesheet" href="{{ m }}?ver={{ get_css_version() }}" >
       {% endfor %}
     {% endif %}
+    {#- Last, so a skin's values win over the stylesheets above. Nothing is added when no skin is selected -#}
+    {%- if active_skin %}
+    <link rel="stylesheet" href="{{ url_for('skin_css', skin_id=active_skin.id) }}?v={{ active_skin.etag }}" >
+    {#- crossorigin: a font is always fetched that way, without it the browser fetches the file twice -#}
+    {%- for font_file in active_skin.preload_fonts %}
+    <link rel="preload" as="font" type="font/{{ font_file.rsplit('.', 1)[-1] }}" href="{{ url_for('skin_asset', skin_id=active_skin.id, filename=font_file) }}" crossorigin>
+    {%- endfor %}
+    {%- if active_skin.stylesheet %}
+    <link rel="stylesheet" href="{{ url_for('skin_asset', skin_id=active_skin.id, filename=active_skin.stylesheet.file) }}?v={{ active_skin.stylesheet.etag }}" >
+    {%- endif %}
+    {%- endif %}
 
+    {%- if active_skin and active_skin.brand and active_skin.brand.favicon %}
+    <link rel="icon" href="{{ url_for('skin_asset', skin_id=active_skin.id, filename=active_skin.brand.favicon) }}">
+    {%- else %}
     <link rel="apple-touch-icon" sizes="180x180" href="{{url_for('static_content', group='favicons', filename='apple-touch-icon.png')}}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{url_for('static_content', group='favicons', filename='favicon-32x32.png')}}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{url_for('static_content', group='favicons', filename='favicon-16x16.png')}}">
+    <link rel="mask-icon" href="{{url_for('static_content', group='favicons', filename='safari-pinned-tab.svg')}}" color="#5bbad5">
+    <link rel="shortcut icon" href="{{url_for('static_content', group='favicons', filename='favicon.ico')}}">
+    {%- endif %}
     {# Served by a route, not from static/ - see site_webmanifest() for why. No
        crossorigin="use-credentials" needed now it's exempt from the login gate. #}
     <link rel="manifest" href="{{url_for('pwa.site_webmanifest')}}">
-    <link rel="mask-icon" href="{{url_for('static_content', group='favicons', filename='safari-pinned-tab.svg')}}" color="#5bbad5">
-    <link rel="shortcut icon" href="{{url_for('static_content', group='favicons', filename='favicon.ico')}}">
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="msapplication-config" content="favicons/browserconfig.xml">
     <meta name="theme-color" content="#ffffff">
+    {#- A page of tabs (settings, a watch's edit page) shows the tab named after the # in its address. The
+        stylesheet does that with :target, which the browser only settles after its first paint: the page was
+        drawn once with every tab hidden, then again with the tab in it, and everything under the tabs jumped.
+        This shows that tab from the first paint. It steps aside at the first change of tab, :target does the rest. #}
+    <script>
+      (function () {
+        var tab = location.hash.slice(1);
+        if (!/^[A-Za-z][\w-]*$/.test(tab)) return;
+        var style = document.createElement('style');
+        style.textContent = '.tab-pane-inner#' + tab + '{display:block}';
+        document.head.appendChild(style);
+        window.addEventListener('hashchange', function () { style.remove(); }, {once: true});
+      })();
+    </script>
     <script>
         const csrftoken="{{ csrf_token() }}";
         const socketio_url="{{ get_socketio_path() }}/socket.io";
@@ -83,7 +120,9 @@
             highlightIgnored: {{ _('Ignored for calculating changes, but still shown.')|tojson }},
             highlightBlocked: {{ _('No change-detection will occur because this text exists.')|tojson }},
             tabContentAfter:  {{ _('Content after filters')|tojson }},
-            tabContentBefore: {{ _('Content raw/before filters')|tojson }}
+            tabContentBefore: {{ _('Content raw/before filters')|tojson }},
+            bsMoveUp:         {{ _('Move this step up')|tojson }},
+            bsMoveDown:       {{ _('Move this step down')|tojson }}
         };
         window.i18nT = function (key, fallback) {
             return (window.i18n && key in window.i18n) ? window.i18n[key] : fallback;
@@ -166,11 +205,12 @@
       <div class="mobile-menu-drawer" id="mobile-menu-drawer">
         {% if current_user.is_authenticated or not has_password %}
         <nav class="mobile-menu-section mobile-menu-section--primary" aria-label="{{ _('Main navigation') }}">
-          {% with sidebar_scope = 'mobile' %}{% include "sidebar-nav.html" %}{% endwith %}
+          {#- id_suffix: this is the second copy of the sidebar and the menu on the page, and an id is for one element -#}
+          {% with sidebar_scope = 'mobile', id_suffix = '-mobile' %}{% include "sidebar-nav.html" %}{% endwith %}
         </nav>
         {% endif %}
         <ul class="mobile-menu-items">
-          {% include "menu.html" %}
+          {% with id_suffix = '-mobile' %}{% include "menu.html" %}{% endwith %}
             <li class=" menu-collapsible">
                 {%- if right_sticky -%}<div>{{ right_sticky }}</div>{%- endif -%}
                 <a id="hosting-offer" href="https://changedetection.io/?ref={{ guid }}">Let us host your instance!</a>
@@ -180,12 +220,12 @@
       </div>
 
     </div>
-    <section class="content">
+    <section class="content" role="main">
         <div id="overlay">
             <div class="content">
                 <h4>Try our Chrome extension</h4>
                 <p>
-                    <a id="chrome-extension-link"
+                    <a class="chrome-extension-link"
                        title="Chrome Extension - Web Page Change Detection with changedetection.io!"
                        href="https://chromewebstore.google.com/detail/changedetectionio-website/kefcfmgmlhmankjmnbijimhofdjekbop">
                         <img alt="Chrome store icon" src="{{url_for('static_content', group='images', filename='google-chrome-icon.png')}}">
@@ -255,7 +295,19 @@
                 </li>
               </ul>
             {% endif %}
+            {#- section_title: what the page is, in words above its content (the tabs of a page alone do not
+                say). A view sets it beside extra_title, which is the browser tab's title. Given
+                section_title_tooltip as well, the heading is kept to one line and the whole of it is in the
+                tooltip (a watch's address can be long). The column around it is as wide as the content is,
+                so the heading starts where the content starts. -#}
+            {%- if section_title %}
+            <div class="section-column">
+              <h2 class="edit-form-heading{{ ' edit-form-heading-oneline' if section_title_tooltip }}"{% if section_title_tooltip %} title="{{ section_title_tooltip }}"{% endif %}>{{ section_title }}</h2>
+            {%- endif %}
             {% block content %}{% endblock %}
+            {%- if section_title %}
+            </div>
+            {%- endif %}
           </div>
         </div>
     </section>
@@ -333,14 +385,20 @@
            (SCRIPT_NAME), so no client-side URL building is needed. #}
         <form id="search-form" method="GET" action="{{ url_for('watchlist.index') }}">
           <div class="pure-control-group">
-            {# Matches watch_passes_search() in blueprint/watchlist/filters.py - title, URL and last error text #}
-            <label for="search-modal-input">{{ _('URL, title or error text') }}</label>
+            {# Matches watch_passes_search() in blueprint/watchlist/filters.py - URL, UUID (or part of it), title and last error text #}
+            <label for="search-modal-input">{{ _('URL, UUID, title or error text') }}</label>
             <input id="search-modal-input" class="m-d" name="q" placeholder="{{ _('Enter search term...') }}" required type="text" value="" autofocus>
             {# 'tag' (not 'tags') - that's the arg the watchlist filters on #}
             {% if active_tag_uuid %}
             <input name="tag" type="hidden" value="{{ active_tag_uuid }}">
             <span class="pure-form-message-inline">{{ _("Searching in current group '%(title)s' only", title=active_tag.title) }}</span>
             {% endif %}
+          </div>
+          {#- The last few searches, kept by search-modal.js in a cookie of this browser. Filled in (and shown) by that
+              script; one of them clicked is put in the box above, it is not searched for until "Search" is. -#}
+          <div id="search-modal-recent" hidden>
+            <span id="search-modal-recent-label">{{ _('Recent searches') }}</span>
+            <ul aria-labelledby="search-modal-recent-label"></ul>
           </div>
         </form>
       </div>
@@ -350,8 +408,6 @@
       </div>
     </dialog>
     {% endif %}
-
-  <div id="pure-menu-horizontal-spinner"></div>
 
   <script>
   (function() {
@@ -379,8 +435,9 @@
       ul.style.flexWrap = 'wrap';
       void ul.offsetHeight;
 
+      // On another line: lower by about a tab's height. A few pixels are not a line (a skin may lift the open tab)
       const top = tabs[0].offsetTop;
-      const wrapped = Array.from(tabs).some((t, i) => i > 0 && t.offsetTop !== top);
+      const wrapped = Array.from(tabs).some((t, i) => i > 0 && Math.abs(t.offsetTop - top) > t.offsetHeight / 2);
 
       // Reset display to use CSS grid
       ul.style.display = '';

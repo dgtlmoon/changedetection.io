@@ -45,6 +45,11 @@ jobs:
 
   build-push-containers:
     runs-on: ubuntu-latest
+    # A newer push on master stops the :dev build and push of the one before it, only the newest commit is worth publishing.
+    # A release is in its own group (its ref is the tag) and is never cancelled.
+    concurrency:
+      group: build-push-containers-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
     permissions:
       contents: read
       # The ghcr push authenticates with the workflow token.
@@ -56,10 +61,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Set up Python 3.11
+      - name: Set up Python 3.13
         uses: actions/setup-python@v7
         with:
-          python-version: 3.11
+          python-version: "3.13"
 
       - name: Cache pip packages
         uses: actions/cache@v6
@@ -73,7 +78,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install flake8 pytest
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          # The app itself, with its requirements: a skin in requirements.txt depends on changedetection.io,
+          # which this checkout then is. "pip install -r requirements.txt" alone would fetch the last release for it.
+          pip install .
 
       - name: Create release metadata
         run: |
@@ -88,14 +95,14 @@ jobs:
           platforms: all
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Login to Docker Hub Container Registry
-        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}

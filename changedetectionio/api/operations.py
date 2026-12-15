@@ -198,7 +198,7 @@ def update_watch(datastore, uuid, data):
         if not new_url.strip():
             raise ApiError("URL cannot be empty or whitespace only")
         if not is_safe_valid_url(new_url.strip()):
-            raise ApiError("Invalid or unsupported URL format. URL must use http://, https://, or ftp:// protocol")
+            raise ApiError("Invalid or unsupported URL format. URL must use http:// or https:// protocol")
 
     # Make a mutable copy for modification.
     # Silently discard `__`-prefixed transient/internal keys — they are not part of the
@@ -235,20 +235,29 @@ def update_watch(datastore, uuid, data):
     processors.save_processor_config(datastore, uuid, processor_config_data)
 
 
-def queue_rechecks(update_q, uuids):
+def queue_rechecks(update_q, uuids, metadata=None):
     """Queue watches for a recheck without waiting for them. Skips ones already queued or running.
+
+    metadata: one-shot options for these checks only, added to each queue item (the worker hands it to the
+    processor and fetcher as queued_metadata), e.g. {'record_har': True}. Given options, nothing is skipped: they're
+    merged into an item that's already queued, and a monitor that's being checked right now is queued again, which
+    the worker holds back until that check is done.
 
     Returns (queued, skipped). 20 or more are queued from a background thread so the request returns at once.
     """
     import threading
     from changedetectionio import queuedWatchMetaData, worker_pool
 
-    busy = set(update_q.get_queued_uuids()) | set(worker_pool.get_running_uuids())
-    to_queue = [u for u in uuids if u not in busy]
+    if metadata:
+        to_queue = [u for u in uuids if not update_q.update_queued_metadata(u, metadata)]
+    else:
+        busy = set(update_q.get_queued_uuids()) | set(worker_pool.get_running_uuids())
+        to_queue = [u for u in uuids if u not in busy]
 
     def queue_all():
         for uuid in to_queue:
-            worker_pool.queue_item_async_safe(update_q, queuedWatchMetaData.PrioritizedItem(priority=1, item={'uuid': uuid}))
+            worker_pool.queue_item_async_safe(update_q, queuedWatchMetaData.PrioritizedItem(
+                priority=1, item={'uuid': uuid, **(metadata or {})}))
 
     if len(to_queue) < 20:
         queue_all()
@@ -260,15 +269,30 @@ def queue_rechecks(update_q, uuids):
             except Exception as e:
                 logger.error(f"Error in background queueing: {e}")
         threading.Thread(target=background, daemon=True, name="QueueRechecks").start()
-    return len(to_queue), len(uuids) - len(to_queue)
+    return (len(uuids), 0) if metadata else (len(to_queue), len(uuids) - len(to_queue))
+
+
+def _refuse_group_conflict(datastore, uuid, data):
+    """A group is not saved when it would have a watch follow two groups that decide its fetch method, proxy or
+    recheck time differently (model/group_settings.py)."""
+    from changedetectionio.model.group_settings import WatchConfigConflict, check_group_change_for_conflicts
+    try:
+        check_group_change_for_conflicts(datastore, uuid, data)
+    except WatchConfigConflict as e:
+        raise ApiError(e.message)
 
 
 def create_tag(datastore, data):
     """Create a tag/group from API-style JSON (`title` required). Returns its uuid (the existing one if the title exists)."""
-    from changedetectionio.api import get_tag_schema_properties, strip_internal_api_fields
+    from changedetectionio.api import get_readonly_tag_fields, get_tag_schema_properties, strip_internal_api_fields
     from changedetectionio.api.Tags import validate_tag_colour
 
     data = strip_internal_api_fields(data or {})
+    # Same as update_tag(): what the spec says is readOnly is never the caller's to set. A 'uuid' here was kept on
+    # the new group while the group was known under the one made for it, so its tag.json went to the directory
+    # of the 'uuid' that was sent, which could be the one of a watch or of another group
+    for field in get_readonly_tag_fields():
+        data.pop(field, None)
     title = (data.get('title') or '').strip()
 
     unknown_fields = set(data.keys()) - set(get_tag_schema_properties().keys())
@@ -278,6 +302,16 @@ def create_tag(datastore, data):
     colour_error = validate_tag_colour(data)
     if colour_error:
         raise ApiError(colour_error)
+
+    # Same Apprise URL check update_tag runs, so a tag can't be created with URLs a PUT would refuse
+    if 'notification_urls' in data:
+        validate_notification_urls(data.get('notification_urls', []))
+
+    from changedetectionio.model.Tag import group_name_has_separator
+    if group_name_has_separator(title) and not datastore.tag_uuid_for_title(title):
+        raise ApiError("title: a group name cannot have a comma in it, commas are what goes between several groups")
+
+    _refuse_group_conflict(datastore, datastore.tag_uuid_for_title(title) if title else None, data)
 
     new_uuid = datastore.add_tag(title=title)
     if not new_uuid:
@@ -314,9 +348,16 @@ def update_tag(datastore, uuid, data):
     if unknown_fields:
         raise ApiError(f"Unknown field(s): {', '.join(sorted(unknown_fields))}")
 
+    from changedetectionio.model.Tag import group_name_has_separator
+    new_title = (json_data.get('title') or '').strip()
+    if group_name_has_separator(new_title) and new_title != (tag.get('title') or '').strip():
+        raise ApiError("title: a group name cannot have a comma in it, commas are what goes between several groups")
+
     colour_error = validate_tag_colour(json_data)
     if colour_error:
         raise ApiError(colour_error)
+
+    _refuse_group_conflict(datastore, uuid, json_data)
 
     tag.update(json_data)
     tag.commit()

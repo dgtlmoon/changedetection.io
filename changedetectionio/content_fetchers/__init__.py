@@ -122,11 +122,23 @@ def get_fetcher_by_name(backend_name, watch=None):
     return fetcher_obj
 
 
+def fetch_backend_exists(backend_name, datastore):
+    """False for a fetch method that was removed: a fetcher whose plugin is no longer installed, a saved browser
+    that was deleted. 'system' and empty are not a fetch method, so they exist."""
+    if not backend_name or backend_name == 'system':
+        return True
+    store = getattr(datastore, 'browser_config_store', None)
+    if store is not None and store.get(backend_name):
+        return True
+    return get_fetcher_by_name(backend_name) is not None
+
+
 def resolve_content_fetcher(watch, datastore):
     """Build the concrete content-fetcher class + config for a watch.
 
     *Which* browser/engine is selected is owned by the Watch model (watch.get_fetch_backend:
-    PDF / group override / watch / 'system' -> global Default browser). This function takes that
+    what its groups / a plugin decide for it, its own choice, 'system' ->
+    global Default browser, PDF). This function takes that
     resolved selector and turns it into a fetcher instance, collapsing the special forms:
       - a user browser-config id    -> its base_fetcher engine + its FetcherConfig
       - html_webdriver + browser_steps -> playwright override (puppeteer steps incomplete)
@@ -144,8 +156,8 @@ def resolve_content_fetcher(watch, datastore):
     # Default behaviour = empty config (built-in engines / system default).
     browser_config = FetcherConfig()
 
-    # THE single resolved selector for this watch (PDF / group override / watch / 'system' ->
-    # global default) - the Watch owns this chain so every codepath agrees. The value is a
+    # THE single resolved selector for this watch (groups / watch / 'system' -> global
+    # default / PDF) - the Watch owns this chain so every codepath agrees. The value is a
     # built-in engine name or the stable id of a user browser config.
     selected = watch.get_fetch_backend
 
@@ -155,10 +167,11 @@ def resolve_content_fetcher(watch, datastore):
     else:
         entry, prefer_fetch_backend = None, selected
     if entry is None:
-        # Not a stored browser config, so the only valid value left is a built-in engine name.
-        # Anything else is a reference to a browser config that has been deleted - fail loudly
-        # instead of silently defaulting.
-        if selected and selected != 'system' and not hasattr(this_module, selected):
+        # Not a stored browser config, so the only valid value left is an engine name ('html_...').
+        # One that isn't installed (its plugin was removed) gets the plain client below. Anything else
+        # is a reference to a browser config that has been deleted - fail loudly instead of silently
+        # defaulting.
+        if selected and selected != 'system' and not selected.startswith('html_') and not hasattr(this_module, selected):
             raise BrowserConfigDoesntExist(config_id=selected, uuid=watch.get('uuid'))
         prefer_fetch_backend = selected
 
@@ -177,24 +190,24 @@ def resolve_content_fetcher(watch, datastore):
     custom_browser_connection_url = None
 
     # Grab the right kind of 'fetcher' class (playwright, requests, plugin-provided, etc)
-    if prefer_fetch_backend and hasattr(this_module, prefer_fetch_backend):
-        # @todo TEMPORARY HACK - SWITCH BACK TO PLAYWRIGHT FOR BROWSERSTEPS
-        if prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):
-            # This is never supported in selenium anyway
-            logger.warning(
-                "Using playwright fetcher override for possible puppeteer request in browsersteps, "
-                "because puppetteer:browser steps is incomplete.")
-            from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
-            fetcher_obj = playwright_fetcher
-        else:
-            fetcher_obj = getattr(this_module, prefer_fetch_backend)
-    else:
+    # Only a fetcher class counts. A module or a function of this package answers to its name too
+    # ('playwright', 'requests', 'strtobool', ...) and called as a fetcher it is a TypeError in the worker.
+    fetcher_obj = get_fetcher_by_name(prefer_fetch_backend)
+    if fetcher_obj is None:
         # What it referenced doesn't exist. Falling back to the plain client keeps the check
         # running, but it fetches with something other than what the watch asked for - so say so
         # rather than letting a browser watch quietly become a plaintext one.
         logger.warning(f"Fetcher '{prefer_fetch_backend}' is not available in this install - "
                        f"falling back to html_requests for watch {watch.get('uuid')}")
         fetcher_obj = getattr(this_module, "html_requests")
+    elif prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):
+        # @todo TEMPORARY HACK - SWITCH BACK TO PLAYWRIGHT FOR BROWSERSTEPS
+        # This is never supported in selenium anyway
+        logger.warning(
+            "Using playwright fetcher override for possible puppeteer request in browsersteps, "
+            "because puppetteer:browser steps is incomplete.")
+        from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
+        fetcher_obj = playwright_fetcher
 
     # Browsers show a PDF in their built-in viewer, only some fetchers can get the original PDF out of it
     # @todo https://github.com/dgtlmoon/changedetection.io/issues/2019

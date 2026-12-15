@@ -1,7 +1,7 @@
 """Plugin settings on the watch, group and system settings pages, plus the helpers plugins use with them.
 
   - hook settings_form_section(scope) -> SettingsSection: a plugin adds a WTForms form to the watch
-    edit page (scope 'watch', Request tab), the group edit page ('tag', Browser tab) or Settings
+    edit page (scope 'watch', Request tab), the group edit page ('tag', Request tab) or Settings
     ('global', Fetching tab). Saved as plugin_settings[<plugin_id>] on the watch, on the group, or
     in the system settings.
   - resolved_plugin_settings(watch, plugin_id): the combined settings, field by field - the watch's

@@ -2,17 +2,17 @@
 # Copyright (C) 2026 ORGANIZATION
 # This file is distributed under the same license as the changedetection.io
 # project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# skkzsh <skkzsh@users.noreply.github.com>, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: changedetection.io 0.53.6\n"
-"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"Project-Id-Version: changedetection.io VERSION\n"
+"Report-Msgid-Bugs-To: https://github.com/dgtlmoon/changedetection.io/issues\n"
 "POT-Creation-Date: 1970-01-01 00:00+0000\n"
-"PO-Revision-Date: 2026-03-31 23:52+0900\n"
+"PO-Revision-Date: 2026-12-31 23:59+0900\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
-"Language-Team: ja <LL@li.org>\n"
+"Language-Team: ja ninjas\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
@@ -21,26 +21,42 @@ msgstr ""
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
-msgstr ""
+msgstr "ブラウザでウォッチを追加するには、インタラクティブなブラウザ（スクリーンショット + 要素データ）が必要ですが、設定されていません。"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Add watch"
+msgstr "ウォッチを追加"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "ライブプレビューを表示できるインタラクティブなブラウザがありません（スクリーンショット + 要素データが必要です）"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr "Playwright ブラウザセッションを開始できません。sockpuppetbrowser は実行中ですか？ライブプレビューには Javascript とスクリーンショットに対応したフェッチャーが必要です。"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "ページを取得できませんでした"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "その URL のスクリーンショットを取得できませんでした"
 
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
 msgid "System settings default (%(browser)s)"
 msgstr "システム設定のデフォルト（%(browser)s）"
 
-#: changedetectionio/blueprint/add_watch_ui/browser_config.py
-#, python-format
-msgid "System settings default (%(browser)s - no live preview)"
-msgstr "システム設定のデフォルト（%(browser)s - ライブプレビューなし）"
-
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 msgid "Add a new web page change detection watch"
 msgstr "新しいウェブページ変更検知ウォッチを追加"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-#: changedetectionio/blueprint/ui/templates/preview.html
-msgid "Go"
-msgstr "移動"
+msgid "Start"
+msgstr "開始"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 msgid "Enter a URL to get started!"
@@ -66,11 +82,6 @@ msgstr "何を達成したいですか？"
 msgid "Select a browser"
 msgstr "ブラウザを選択"
 
-#: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-#, python-format
-msgid "%(browser)s cannot render a live preview, choose a browser below"
-msgstr ""
-
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Select by element"
 msgstr "要素で選択"
@@ -83,17 +94,18 @@ msgstr "選択をクリア"
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "What matters — when to notify me"
-msgstr ""
+msgstr "重要なこと — いつ通知するか"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid ""
 "e.g. Notify me when products go in/out of stock, lead times change by more than a week, or new product variants "
 "appear. Skip review additions."
-msgstr ""
+msgstr "例: 商品の在庫状況が変わったとき、納期が1週間以上変わったとき、新しい商品バリエーションが出たときに通知。レビューの追加は無視。"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Watch group / tag"
 msgstr "ウォッチグループ / タグ"
 
@@ -116,6 +128,11 @@ msgstr "バックアップの最大数に達しました。いくつか削除し
 #: changedetectionio/blueprint/backups/__init__.py
 msgid "Backup building in background, check back in a few minutes."
 msgstr "バックアップをバックグラウンドで作成中です。数分後に再確認してください。"
+
+#: changedetectionio/blueprint/backups/__init__.py changedetectionio/blueprint/backups/restore.py
+#: changedetectionio/blueprint/settings/templates/settings-tabs.html
+msgid "Backups"
+msgstr "バックアップ"
 
 #: changedetectionio/blueprint/backups/__init__.py
 msgid "Backups were deleted."
@@ -149,6 +166,11 @@ msgstr "同じ UUID の既存ウォッチを置き換える"
 msgid "Restore backup"
 msgstr "バックアップを復元"
 
+#: changedetectionio/blueprint/backups/restore.py changedetectionio/blueprint/backups/templates/backup_create.html
+#: changedetectionio/blueprint/backups/templates/backup_restore.html
+msgid "Restore"
+msgstr "復元"
+
 #: changedetectionio/blueprint/backups/restore.py
 msgid "A restore is already running, check back in a few minutes"
 msgstr "復元はすでに実行中です。数分後に再確認してください。"
@@ -178,11 +200,6 @@ msgstr "復元をバックグラウンドで開始しました。数分後に再
 #: changedetectionio/blueprint/backups/templates/backup_restore.html
 msgid "Create"
 msgstr "作成"
-
-#: changedetectionio/blueprint/backups/templates/backup_create.html
-#: changedetectionio/blueprint/backups/templates/backup_restore.html
-msgid "Restore"
-msgstr "復元"
 
 #: changedetectionio/blueprint/backups/templates/backup_create.html
 msgid "A backup is running!"
@@ -240,6 +257,15 @@ msgstr "バックアップに含まれるすべてのウォッチを含めます
 #: changedetectionio/blueprint/backups/templates/backup_restore.html
 msgid "Replace any existing watches of the same UUID?"
 msgstr "同じ UUID の既存ウォッチを置き換えますか？"
+
+#: changedetectionio/blueprint/imports/__init__.py changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/templates/sidebar-nav.html
+msgid "Import"
+msgstr "インポート"
+
+#: changedetectionio/blueprint/imports/__init__.py
+msgid "Import page watches"
+msgstr "ページモニターをインポート"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -380,10 +406,6 @@ msgstr "グループ / タグ名"
 msgid "Recheck time (minutes)"
 msgstr "再チェック時間（分）"
 
-#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/templates/sidebar-nav.html
-msgid "Import"
-msgstr "インポート"
-
 #: changedetectionio/blueprint/mcp/oauth/templates/mcp-oauth-consent.html
 msgid "Sign-in failed"
 msgstr "サインインに失敗しました"
@@ -441,6 +463,7 @@ msgstr "%(host)s に戻ります。"
 #: changedetectionio/blueprint/mcp/oauth/templates/mcp-oauth-consent.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/ui/templates/browser-config-form.html
 #: changedetectionio/blueprint/ui/templates/browser-config-modal.html
 #: changedetectionio/blueprint/ui/templates/clear_all_history.html changedetectionio/templates/base.html
@@ -473,6 +496,10 @@ msgstr "UUID %(uuid)s のウォッチが見つかりません"
 msgid "Watch %(uuid)s does not have enough history snapshots to show changes (need at least 2)"
 msgstr "ウォッチ %(uuid)s には変更を表示するためのスナップショット履歴が不足しています（最低2件必要）"
 
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/ui/browser_config.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "Settings updated."
@@ -483,6 +510,10 @@ msgstr "設定を更新しました。"
 #: changedetectionio/processors/extract.py
 msgid "An error occurred, please see below."
 msgstr "エラーが発生しました。以下をご確認ください。"
+
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/templates/browsers-proxies-tabs.html
+msgid "Proxies"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Password protection removed."
@@ -511,9 +542,19 @@ msgstr "ワーカー数の調整中にエラーが発生しました: {}"
 msgid "Password protection enabled."
 msgstr "パスワード保護が有効になりました。"
 
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
+msgid "Settings"
+msgstr "設定"
+
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr "APIキーが再生成されました。"
+
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "すべてのセッションをログアウトしました。"
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -530,6 +571,12 @@ msgstr "すべての通知をミュートしました。"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "All notifications unmuted."
 msgstr "すべての通知のミュートを解除しました。"
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
+#: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
+#: changedetectionio/blueprint/settings/templates/settings-tabs.html
+msgid "AI / LLM / MCP"
+msgstr "AI / LLM / MCP"
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "MCP settings saved."
@@ -551,7 +598,7 @@ msgstr "公開 MCP アドレスが変更されました。サインイン（OAut
 msgid ""
 "api_key is required when api_base differs from the saved configuration. Refusing to send the stored API key to a "
 "different endpoint."
-msgstr ""
+msgstr "api_base が保存済みの設定と異なる場合は api_key が必要です。保存済みの API キーを別のエンドポイントに送信することはできません。"
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "AI / LLM configuration removed."
@@ -636,6 +683,7 @@ msgid "deleted groups"
 msgstr "削除されたグループ"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/edit.py
 #: changedetectionio/blueprint/ui/templates/browsers-overview.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
@@ -675,99 +723,99 @@ msgstr "動作"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "AI-powered change monitoring"
-msgstr ""
+msgstr "AI による変更監視"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "Configure the connection to your favorite AI assistant service, such as OpenAI, Claude, Google Gemini - move from "
 "\"something changed\" to \"only the thing you care about changed\"."
-msgstr ""
+msgstr "OpenAI、Claude、Google Gemini など、お好みの AI アシスタントサービスへの接続を設定します。「何かが変わった」から「気になることだけが変わった」へ。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "For a short tutorial on how to setup AI integration, see this tutorial."
-msgstr ""
+msgstr "AI 連携の設定方法については、こちらの短いチュートリアルをご覧ください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Intent filtering"
-msgstr ""
+msgstr "インテントフィルタリング"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
 msgid ""
 "Each watch or tag can carry a plain-text intent — %(ex1)s or %(ex2)s. On every detected change the AI evaluates the "
 "diff against it and suppresses irrelevant noise."
-msgstr ""
+msgstr "各ウォッチやタグに、平文のインテント（%(ex1)s や %(ex2)s）を設定できます。変更が検知されるたびに AI が差分をインテントと照らして評価し、無関係なノイズを抑えます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
 msgid ""
 "Tip: intent evaluation benefits from a capable model — recommended %(local)s locally, or %(gpt)s / %(gemini)s. Very "
 "small models (≤3B) may misjudge numeric comparisons."
-msgstr ""
+msgstr "ヒント: インテントの評価には高性能なモデルが向いています。ローカルなら %(local)s、または %(gpt)s / %(gemini)s を推奨します。非常に小さなモデル（≤3B）は数値の比較を誤ることがあります。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
 msgid ""
 "Instead of raw diffs, receive plain-language summaries in notifications — %(ex1)s or %(ex2)s. Set a global default "
 "prompt here, or override per watch or tag."
-msgstr ""
+msgstr "生の差分の代わりに、分かりやすい言葉の要約を通知で受け取れます（%(ex1)s や %(ex2)s）。ここでグローバルなデフォルトプロンプトを設定するか、ウォッチやタグごとに上書きします。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Minimal cost"
-msgstr ""
+msgstr "最小限のコスト"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
 msgid ""
 "The AI sees only a unified diff of what changed — never full page HTML. Low-cost models like %(gpt)s or %(gemini)s "
 "handle this well, typically fractions of a cent per check."
-msgstr ""
+msgstr "AI に渡るのは変更箇所の unified diff だけで、ページ全体の HTML は渡りません。%(gpt)s や %(gemini)s のような低コストモデルで十分に処理でき、通常は1回のチェックあたり1セント未満です。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "AI / LLM configured:"
-msgstr ""
+msgstr "AI / LLM 設定済み:"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Edit provider"
-msgstr ""
+msgstr "プロバイダーを編集"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Configure AI Provider"
-msgstr ""
+msgstr "AI プロバイダーを設定"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "AI Provider"
-msgstr ""
+msgstr "AI プロバイダー"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Master switch — when off, all AI lookups are skipped even if a provider is configured below."
-msgstr ""
+msgstr "マスタースイッチ — オフにすると、下でプロバイダーが設定されていても AI の呼び出しはすべてスキップされます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Third-party data transfer — please read"
-msgstr ""
+msgstr "第三者へのデータ転送 — お読みください"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "When AI features are active, change data from the websites you monitor — including page diffs and extracted text — is"
 " sent to an external AI provider of your choice."
-msgstr ""
+msgstr "AI 機能が有効な場合、監視しているウェブサイトの変更データ（ページの差分や抽出されたテキストを含む）が、選択した外部の AI プロバイダーに送信されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "You are solely responsible for ensuring this complies with the terms of service of each website you monitor."
-msgstr ""
+msgstr "これが監視する各ウェブサイトの利用規約に適合することを確認する責任は、すべてあなたにあります。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "You are solely responsible for compliance with applicable data-protection laws (e.g. GDPR) regarding any personal "
 "data that may appear in monitored content."
-msgstr ""
+msgstr "監視対象のコンテンツに含まれうる個人データについて、適用されるデータ保護法（例: GDPR）を遵守する責任は、すべてあなたにあります。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "API costs charged by your chosen provider are your own responsibility; this software has no visibility into or "
 "control over those charges."
-msgstr ""
+msgstr "選択したプロバイダーが請求する API 料金はあなたの負担です。本ソフトウェアはその料金を把握することも制御することもできません。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
@@ -776,16 +824,19 @@ msgid ""
 "AI output must never be relied upon as complete or accurate. This software is provided as-is with no warranty of any "
 "kind."
 msgstr ""
+"AI / LLM "
+"モデルはハルシネーション（もっともらしく聞こえるが事実と異なる、または完全に作り上げた内容を、確信ありげに出力すること）を起こすことが知られており、その仕組み上、要約の際に重要なデータを省略したり切り詰めたりすることがあります。AI "
+"の出力を完全または正確なものとして信頼してはいけません。本ソフトウェアは現状のまま提供され、いかなる保証もありません。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "By enabling AI features you personally indemnify and hold harmless the creator(s) and contributor(s) of this software"
 " from any claims, damages, or liability arising from this data transfer or your use of AI features."
-msgstr ""
+msgstr "AI 機能を有効にすることで、あなたは個人として、このデータ転送または AI 機能の利用から生じるいかなる請求、損害、責任についても、本ソフトウェアの作成者および貢献者を免責し、補償するものとします。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "I have read and understood the above. I accept full responsibility and indemnify the creator(s) of this software."
-msgstr ""
+msgstr "上記を読み、理解しました。すべての責任を負い、本ソフトウェアの作成者を免責します。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/templates/_common_fields.html
 msgid "Note"
@@ -797,22 +848,24 @@ msgid ""
 "AI / LLM is configured via environment variables (<code>LLM_MODEL=%(model)s</code>%(api_base)s). Remove the "
 "<code>LLM_MODEL</code> environment variable to configure via this form instead."
 msgstr ""
+"AI / LLM は環境変数で設定されています（<code>LLM_MODEL=%(model)s</code>%(api_base)s）。このフォームで設定するには、環境変数 <code>LLM_MODEL</code> "
+"を削除してください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "select a provider"
-msgstr ""
+msgstr "プロバイダーを選択"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "OpenAI-compatible (vLLM, LM Studio, llama.cpp)"
-msgstr ""
+msgstr "OpenAI 互換（vLLM、LM Studio、llama.cpp）"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Saved. Use \"Remove provider\" below to change the provider or key."
-msgstr ""
+msgstr "保存しました。プロバイダーやキーを変更するには、下の「プロバイダーを削除」を使用してください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Only needed for Ollama or custom/self-hosted endpoints. Leave blank for cloud providers."
-msgstr ""
+msgstr "Ollama またはカスタム/セルフホストのエンドポイントでのみ必要です。クラウドプロバイダーの場合は空欄にしてください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
@@ -823,6 +876,9 @@ msgid ""
 "Applied to Ollama and OpenAI-compatible endpoints — other cloud providers (OpenAI, Anthropic, Gemini) keep their "
 "original tight caps."
 msgstr ""
+"推論モデル（Qwen3、DeepSeek-R1、Gemma 3 など）は、最終回答の前に思考過程を出力します。この倍率は、このエンドポイントのすべての <code>max_tokens</code> "
+"上限を引き上げ、推論の余地を確保します。デフォルトは %(default)s です。応答が途中で切れる、または空になる場合は上げ、有料エンドポイントで上限を厳しくしたい場合は下げてください（最小 1x）。Ollama と OpenAI"
+" 互換エンドポイントに適用されます。その他のクラウドプロバイダー（OpenAI、Anthropic、Gemini）は元の厳しい上限のままです。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
@@ -830,119 +886,116 @@ msgid ""
 "--reasoning-budget). Works with Ollama, and on OpenAI-compatible servers (llama.cpp, vLLM) with models whose chat "
 "template supports enable_thinking (Qwen3 and others)."
 msgstr ""
+"サーバーに、先に思考せずに回答するよう求めます。大幅に速くなります。チェックを外すとサーバーが決めます（llama.cpp: --reasoning-budget）。Ollama で動作するほか、OpenAI "
+"互換サーバー（llama.cpp、vLLM）では、チャットテンプレートが enable_thinking に対応するモデル（Qwen3 など）で動作します。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Load available models"
-msgstr ""
+msgstr "利用可能なモデルを読み込む"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Available models"
-msgstr ""
+msgstr "利用可能なモデル"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "choose a model"
-msgstr ""
+msgstr "モデルを選択"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Type a model name or choose from available models"
-msgstr ""
+msgstr "モデル名を入力するか、利用可能なモデルから選択"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "You can edit the model name directly or load available models above. Click Save to apply your change. Leave the API "
 "key blank to keep your saved key."
-msgstr ""
+msgstr "モデル名を直接編集するか、上で利用可能なモデルを読み込めます。「保存」をクリックすると変更が適用されます。保存済みのキーを使い続けるには、API キーを空欄にしてください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Change model"
-msgstr ""
+msgstr "モデルを変更"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Remove AI / LLM configuration?"
-msgstr ""
+msgstr "AI / LLM の設定を削除しますか？"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "This will remove your saved AI provider, model, and API key."
-msgstr ""
-
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
-#: changedetectionio/blueprint/ui/templates/browsers-overview.html
-msgid "Remove"
-msgstr ""
+msgstr "保存済みの AI プロバイダー、モデル、API キーが削除されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Remove provider"
-msgstr ""
+msgstr "プロバイダーを削除"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Test connection"
-msgstr ""
+msgstr "接続テスト"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "Your API key is stored locally and sent only to your chosen provider. On each detected change, the watch's diff and "
 "extracted text are sent to the LLM — no full page HTML."
-msgstr ""
+msgstr "API キーはローカルに保存され、選択したプロバイダーにのみ送信されます。変更が検知されるたびに、ウォッチの差分と抽出されたテキストが LLM に送信されます。ページ全体の HTML は送信されません。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Cache"
-msgstr ""
+msgstr "キャッシュ"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Clear all summary cache?"
-msgstr ""
+msgstr "要約キャッシュをすべてクリアしますか？"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "This will remove all cached AI change summaries across all watches."
-msgstr ""
+msgstr "すべてのウォッチの、キャッシュされた AI 変更要約がすべて削除されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "They will be regenerated on the next check."
-msgstr ""
+msgstr "次回のチェック時に再生成されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Clear cache"
-msgstr ""
+msgstr "キャッシュをクリア"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Clear all summary cache"
-msgstr ""
+msgstr "要約キャッシュをすべてクリア"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Removes all cached AI change summaries across all watches. They will be regenerated on the next check."
-msgstr ""
+msgstr "すべてのウォッチの、キャッシュされた AI 変更要約をすべて削除します。次回のチェック時に再生成されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "Enables litellm verbose output (routed through loguru). Useful when diagnosing provider errors or empty responses. "
 "Leave off in production — generates a lot of log volume."
-msgstr ""
+msgstr "litellm の詳細出力を有効にします（loguru 経由）。プロバイダーのエラーや空の応答を調査するときに役立ちます。本番環境ではオフにしてください。大量のログが出力されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Default AI Change Summary"
-msgstr ""
+msgstr "デフォルトの AI 変更要約"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Used for all watches unless overridden by the watch or its tag/group."
-msgstr ""
+msgstr "ウォッチまたはそのタグ/グループで上書きされない限り、すべてのウォッチに使用されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Modify default prompt"
-msgstr ""
+msgstr "デフォルトプロンプトを変更"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
 msgid ""
 "When enabled, the <code>%(diff)s</code> notification token shows the AI summary instead of the raw diff. Use "
 "<code>%(raw_diff)s</code> to always get the original."
-msgstr ""
+msgstr "有効にすると、通知トークン <code>%(diff)s</code> は生の差分の代わりに AI 要約を表示します。常に元の差分を得るには <code>%(raw_diff)s</code> を使用してください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "When enabled, the AI will be used as a last resort to extract price and stock status from product pages where no "
 "structured metadata (JSON-LD, microdata, OpenGraph) is found."
-msgstr ""
+msgstr "有効にすると、構造化メタデータ（JSON-LD、microdata、OpenGraph）が見つからない商品ページから価格と在庫状況を抽出する最後の手段として、AI が使用されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
@@ -950,172 +1003,176 @@ msgid ""
 "keeps the model default. Thinking tokens improve reasoning quality but count against the output budget. Set to Off if"
 " summaries are being cut short."
 msgstr ""
+"Gemini 2.5 以降のモデル用。Claude Haiku 5.5、Sonnet 5、Sonnet 5.5 "
+"では、「オフ」で思考をオフにし、それ以外の値ではモデルのデフォルトのままになります。思考トークンは推論の質を高めますが、出力予算から消費されます。要約が途中で切れる場合は「オフ」にしてください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "Upper limit on tokens the AI may use when writing a change summary. Higher values allow longer summaries but cost "
 "more."
-msgstr ""
+msgstr "AI が変更要約の作成に使用できるトークンの上限。値を大きくすると長い要約が可能になりますが、コストが増えます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Which baseline the watchlist “Summary” link compares the latest version against by default."
-msgstr ""
+msgstr "ウォッチ一覧の「要約」リンクが、デフォルトで最新バージョンをどの基準と比較するか。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Configure a provider first to unlock behaviour settings."
-msgstr ""
+msgstr "動作設定を使えるようにするには、まずプロバイダーを設定してください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Token & Cost Tracking"
-msgstr ""
+msgstr "トークンとコストの追跡"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "This month"
-msgstr ""
+msgstr "今月"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "tokens"
-msgstr ""
+msgstr "トークン"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
 msgid "%(percent)s%% of %(budget)s"
-msgstr ""
+msgstr "%(budget)s の %(percent)s%%"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "All-time total"
-msgstr ""
+msgstr "累計"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Monthly token budget reached. AI summarisation is paused until next month."
-msgstr ""
+msgstr "月間トークン予算に達しました。AI 要約は来月まで一時停止されます。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Token budget this period"
-msgstr ""
+msgstr "今期のトークン予算"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "(set via <code>LLM_TOKEN_BUDGET_MONTH</code>)"
-msgstr ""
+msgstr "（<code>LLM_TOKEN_BUDGET_MONTH</code> で設定）"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "0 = unlimited"
-msgstr ""
+msgstr "0 = 無制限"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "tokens (0 = unlimited)"
-msgstr ""
+msgstr "トークン（0 = 無制限）"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Current billing period"
-msgstr ""
+msgstr "現在の請求期間"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "(set via <code>LLM_MAX_INPUT_CHARS</code>)"
-msgstr ""
+msgstr "（<code>LLM_MAX_INPUT_CHARS</code> で設定）"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
 msgid "characters — currently enforcing: %(limit)s"
-msgstr ""
+msgstr "文字 — 現在の適用値: %(limit)s"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid ""
 "tokens — skips AI evaluation on a watch once its usage within the current period (monthly) hits this cap (0 = "
 "unlimited)"
-msgstr ""
+msgstr "トークン — 現在の期間（月間）内の使用量がこの上限に達したウォッチは、AI 評価をスキップします（0 = 無制限）"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "No AI usage recorded yet."
-msgstr ""
+msgstr "AI の使用記録はまだありません。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Token budget"
-msgstr ""
+msgstr "トークン予算"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "tokens per month (0 = unlimited)"
-msgstr ""
+msgstr "トークン/月（0 = 無制限）"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "platform.openai.com → API keys"
-msgstr ""
+msgstr "platform.openai.com → API keys"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "console.anthropic.com → API keys"
-msgstr ""
+msgstr "console.anthropic.com → API keys"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "aistudio.google.com → Get API key"
-msgstr ""
+msgstr "aistudio.google.com → Get API key"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "No API key needed for local Ollama"
-msgstr ""
+msgstr "ローカルの Ollama では API キーは不要です"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Bearer token for your self-hosted server (vLLM, LM Studio, etc.)"
-msgstr ""
+msgstr "セルフホストサーバー（vLLM、LM Studio など）用の Bearer トークン"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "openrouter.ai → Keys"
-msgstr ""
+msgstr "openrouter.ai → Keys"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "platform.deepseek.com → API keys"
-msgstr ""
+msgstr "platform.deepseek.com → API keys"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "console.groq.com → API keys"
-msgstr ""
+msgstr "console.groq.com → API keys"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "console.mistral.ai → API keys"
-msgstr ""
+msgstr "console.mistral.ai → API keys"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "api.together.ai → API keys"
-msgstr ""
+msgstr "api.together.ai → API keys"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "console.x.ai → API keys"
-msgstr ""
+msgstr "console.x.ai → API keys"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Select a provider first."
-msgstr ""
+msgstr "先にプロバイダーを選択してください。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Loading…"
-msgstr ""
+msgstr "読み込み中…"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "No models returned by the provider."
-msgstr ""
+msgstr "プロバイダーからモデルが返されませんでした。"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "— choose a model —"
-msgstr ""
+msgstr "— モデルを選択 —"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "models available with your key"
-msgstr ""
+msgstr "件のモデルがこのキーで利用可能"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Request failed"
-msgstr ""
+msgstr "リクエストに失敗しました"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Testing…"
-msgstr ""
+msgstr "テスト中…"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Connected"
-msgstr ""
+msgstr "接続済み"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
-msgstr ""
+msgstr "失敗"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/templates/settings.html
@@ -1144,10 +1201,6 @@ msgstr "接続：%(method)s"
 msgid "Token"
 msgstr "トークン"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/templates/menu.html
-msgid "Settings"
-msgstr "設定"
-
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 msgid ""
 "MCP (Model Context Protocol) is an open standard that lets AI assistants such as Claude, ChatGPT, Cursor and VS Code "
@@ -1159,10 +1212,6 @@ msgid ""
 "Off: the MCP and OAuth endpoints are switched off and no assistant can connect. Everything here can still be set up "
 "first."
 msgstr "オフ：MCP と OAuth のエンドポイントはオフで、アシスタントは接続できません。ここの設定は先に済ませておけます。"
-
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-msgid "Off"
-msgstr "オフ"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 msgid "Look"
@@ -1479,14 +1528,9 @@ msgid "Done"
 msgstr "完了"
 
 #: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html
-msgid "AI / LLM / MCP"
-msgstr ""
-
-#: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI / LLM"
-msgstr ""
+msgstr "AI / LLM"
 
 #: changedetectionio/blueprint/settings/llm/templates/settings-ai-tabs.html
 msgid "Outgoing · your AI provider"
@@ -1501,16 +1545,88 @@ msgid "Incoming · AI assistants"
 msgstr "受信 · AI アシスタント"
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Today"
+msgstr "今日"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Yesterday"
+msgstr "昨日"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notifications: Activity / Queue"
+msgstr "通知: アクティビティ / キュー"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification is not there any more."
+msgstr "その通知はもうありません。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Sending is paused. Notifications wait here, to be edited or sent one by one."
+msgstr "送信は一時停止中です。通知はここで待機し、編集したり1件ずつ送信したりできます。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Sending is on again."
+msgstr "送信を再開しました。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Sending that one now, the rest stay paused."
+msgstr "その1件を今すぐ送信します。残りは一時停止のままです。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification is not waiting any more."
+msgstr "その通知はもう待機していません。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notification changed and queued to be sent again."
+msgstr "通知を変更し、再送信のためキューに追加しました。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notification changed."
+msgstr "通知を変更しました。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "That notification cannot be changed: it is being sent, or was sent already."
+msgstr "その通知は変更できません。送信中か、すでに送信済みです。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Queued to be sent again."
+msgstr "再送信のためキューに追加しました。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/ui/__init__.py
+msgid "Deleted."
+msgstr "削除しました。"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "Unknown notification service"
 msgstr "不明な通知サービス"
 
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Default Notifications"
 msgstr "デフォルト通知"
 
 #: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Activity"
+msgstr "アクティビティ"
+
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 msgid "These notifications apply to all web page watches, or you can configure them per group or per watch separately."
 msgstr "これらの通知はすべてのウェブページウォッチに適用されます。グループやウォッチごとに個別設定もできます。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid "Where to send errors?"
+msgstr "エラーの送信先"
+
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid ""
+"Alerts about a watch that needs attention (a filter that is no longer on the page, a browser step that could not be "
+"run) are sent here."
+msgstr "対応が必要なウォッチに関するアラート(ページに存在しなくなったフィルター、実行できなかったブラウザステップ)はここに送信されます。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
+msgid "Leave empty to send them wherever the notifications of that watch go."
+msgstr "空のままにすると、そのウォッチの通知と同じ宛先に送信されます。"
 
 # 訳注: "Base URL used for the {{base_url}} token in notification links."
 # → 「通知リンクの {{base_url}} トークンに使用するベースURL。」
@@ -1533,17 +1649,338 @@ msgstr "デフォルト値はシステム環境変数です"
 msgid "read more here"
 msgstr "詳しくはこちら"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr "設定に戻る"
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Show less"
+msgstr "表示を減らす"
 
-#: changedetectionio/blueprint/settings/templates/notification-log.html
-msgid "Notification debug log"
-msgstr "通知デバッグログ"
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Show all"
+msgstr "すべて表示"
 
-#: changedetectionio/blueprint/settings/templates/notification-log.html
-msgid "For security this log is emptied on restart."
-msgstr "セキュリティのため、このログは再起動時に消去されます。"
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Delivered"
+msgstr "配信済み"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Sending"
+msgstr "送信中"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Retrying"
+msgstr "再試行中"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Queued"
+msgstr "キュー済み"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr "送信できなかった通知は <strong>%(times)s</strong> 回再試行され（%(delays)s 後）、その後ここに表示されます。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "送信できなかった通知は再試行されず、すぐにここに表示されます。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "<strong>%(days)s</strong> 日間保持され、再送信、編集、削除ができます。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Sending notifications"
+msgstr "通知の送信"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Not paused"
+msgstr "一時停止なし"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
+msgid "Paused"
+msgstr "一時停止中"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing is being sent. From its menu a waiting notification can be edited, or sent now on its own."
+msgstr "何も送信されていません。待機中の通知は、メニューから編集するか、単独で今すぐ送信できます。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Status"
+msgstr "状態"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Service"
+msgstr "サービス"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "Filtering for watch: %(watch)s"
+msgstr "ウォッチで絞り込み中: %(watch)s"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Remove this filter"
+msgstr "このフィルタを削除"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Clear filters"
+msgstr "フィルタをクリア"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "Updated %(time)s"
+msgstr "%(time)s に更新"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Refresh"
+msgstr "更新"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Filter notifications"
+msgstr "通知を絞り込む"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "All services"
+msgstr "すべてのサービス"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/ui/templates/queue.html
+msgid "Watch"
+msgstr "ウォッチ"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Apply"
+msgstr "適用"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Edit notification and send it again"
+msgstr "通知を編集して再送信"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Edit notification before it is sent"
+msgstr "送信前に通知を編集"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Sent to"
+msgstr "送信先"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Style"
+msgstr "スタイル"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "File"
+msgstr "ファイル"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Copy path"
+msgstr "パスをコピー"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Copied"
+msgstr "コピーしました"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "What the last attempt said"
+msgstr "最後の試行の結果"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Body"
+msgstr "本文"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "This is exactly what is sent, for this one notification only. Nothing in it is a token any more."
+msgstr "これが実際に送信される内容で、この通知1件だけに適用されます。トークンはすべて展開済みです。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid ""
+"This notification could not be made from its template, which is what you are editing. Its tokens are filled in when "
+"it is sent again."
+msgstr "この通知はテンプレートから作成できませんでした。いま編集しているのはそのテンプレートです。トークンは再送信時に展開されます。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Save and send again"
+msgstr "保存して再送信"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "(watch deleted)"
+msgstr "（ウォッチ削除済み）"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/templates/_helpers.html
+msgid "Actions"
+msgstr "アクション"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "View logs"
+msgstr "ログを表示"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Copy ID"
+msgstr "ID をコピー"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Delete this notification?"
+msgstr "この通知を削除しますか？"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "It is removed from the list for good. One that is still waiting will not be sent."
+msgstr "一覧から完全に削除されます。待機中の通知は送信されません。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
+msgid "Delete"
+msgstr "削除"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Send now"
+msgstr "今すぐ送信"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Replay"
+msgstr "再実行"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "Attempt %(number)s"
+msgstr "試行 %(number)s"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "失敗キューには何もありません。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "No notifications match these filters."
+msgstr "このフィルタに一致する通知はありません。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "No notifications yet."
+msgstr "通知はまだありません。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "%(total)s notifications"
+msgstr "通知 %(total)s 件"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Newer"
+msgstr "新しい"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr "%(page)s / %(pages)s ページ"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Older"
+msgstr "古い"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Items per page"
+msgstr "1ページあたりの件数"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Notification"
+msgstr "通知"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/templates/_common_fields-notification.html changedetectionio/templates/base.html
+msgid "Close"
+msgstr "閉じる"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Send again"
+msgstr "再送信"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Edit and send again"
+msgstr "編集して再送信"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "ウォッチ UUID %(uuid)s のすべての通知"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Attempts"
+msgstr "試行"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/processors/templates/extract.html
+msgid "Screenshot"
+msgstr "スクリーンショット"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Attached"
+msgstr "添付"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "ID"
+msgstr "ID"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Job ID"
+msgstr "ジョブ ID"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Edited"
+msgstr "編集済み"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Changed by hand before sending"
+msgstr "送信前に手動で変更"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Test"
+msgstr "テスト"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "From a \"Send test notification\" button"
+msgstr "「テスト通知を送信」ボタンから"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "What is sent"
+msgstr "送信内容"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "This notification cannot be made from its template:"
+msgstr "この通知はテンプレートから作成できません:"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid ""
+"This service shows the changes in colour: what is marked (removed), (added), (changed), (into) here is a coloured "
+"block there."
+msgstr "このサービスは変更を色付きで表示します。ここで (removed)、(added)、(changed)、(into) と記された部分は、送信先では色付きのブロックになります。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Copy body"
+msgstr "本文をコピー"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Template"
+msgstr "テンプレート"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Full log"
+msgstr "全ログ"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "No attempt was made yet."
+msgstr "まだ試行されていません。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Choose a notification on the left to see where it went and every attempt made."
+msgstr "左の通知を選ぶと、送信先とすべての試行を確認できます。"
 
 #: changedetectionio/blueprint/settings/templates/proxies.html
 msgid "Tip"
@@ -1581,10 +2018,6 @@ msgid "UI Options"
 msgstr "UI オプション"
 
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
-msgid "Backups"
-msgstr "バックアップ"
-
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Time & Date"
 msgstr "時刻と日付"
 
@@ -1594,7 +2027,7 @@ msgstr "情報"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Install and create shortcut - then \"install\""
-msgstr ""
+msgstr "インストールしてショートカットを作成 - その後「インストール」"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/settings/templates/settings.html
@@ -1622,6 +2055,14 @@ msgid "Set to empty to disable / no limit"
 msgstr "無効/無制限にするには空欄にしてください"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Remove password?"
+msgstr "パスワードを削除しますか？"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Anyone who can reach this page will be able to see and change everything, without signing in."
+msgstr "このページにアクセスできる人は誰でも、ログインせずにすべてを閲覧・変更できるようになります。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Password protection for your changedetection.io application."
 msgstr "changedetection.io アプリケーションのパスワード保護。"
 
@@ -1634,6 +2075,35 @@ msgid "Clear Snapshot History"
 msgstr "スナップショット履歴をクリア"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "ログイン中のすべてのブラウザは、このブラウザも含め、パスワードで再度ログインする必要があります。パスワードは変わりません。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "不明なブラウザ"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "このブラウザ"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "ログイン: %(since)s、最終アクセス: %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "すべてのセッションをログアウトしますか？"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "すべてログアウト"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "すべてのセッションをログアウト"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"
 msgstr "パスワードが有効な場合でもウォッチの変更履歴ページへのアクセスを許可（差分ページの共有に便利）"
 
@@ -1643,24 +2113,24 @@ msgstr "リクエストがコンテンツを返さない、またはHTMLにテ�
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "QR code linking to this changedetection.io instance"
-msgstr ""
+msgstr "この changedetection.io インスタンスへの QR コード"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Install on your phone"
-msgstr ""
+msgstr "スマートフォンにインストール"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 #, python-format
 msgid "Scan this, then use your phone browser's menu%(icon)s and choose \"%(action)s\"."
-msgstr ""
+msgstr "これをスキャンし、スマートフォンのブラウザのメニュー%(icon)s から「%(action)s」を選択します。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "On Android you can then share any web page straight to this install from the share sheet."
-msgstr ""
+msgstr "Android では、共有シートから任意のウェブページをこのインストールに直接共有できます。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "On iPhone the app installs but Safari has no share sheet support."
-msgstr ""
+msgstr "iPhone ではアプリをインストールできますが、Safari は共有シートに対応していません。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Choose a default proxy for all watches"
@@ -1803,7 +2273,8 @@ msgstr "各行は個別に処理され、一致する行は無視されます（
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "正規表現をサポートしています。行全体をスラッシュで囲んでください。"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "これを変更すると比較チェックサムに影響し、アラートが発生する可能性があります"
 
@@ -1937,6 +2408,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr "無効にするとfaviconの取得が不要になるため、ページ取得が高速化する場合があります。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "追加したばかりのモニターは、並び順にかかわらず初回チェックまでリストの先頭に表示されます。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -1951,10 +2426,42 @@ msgid "How \"Checked\" and \"Changed\" times are shown in the watch overview lis
 msgstr "ウォッチ一覧での「前回チェック」「前回変更」時刻の表示形式。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Says in a word how each monitor in the list is doing."
+msgstr "一覧の各モニターの状態をひとことで表示します。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "「デフォルト」ではスキンの設定に従います。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
 msgstr "「折りたたみアイコンレール」は左ナビを細く保ち、マウスオーバーでラベルを表示します。「常に展開」はラベルを常時表示します。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "「自動」は選択した言語に従います。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "固定した方向はこのインストールの全ユーザーに適用されます。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "From the skins folder in your data store or from plugins."
+msgstr "データストアの skins フォルダー、またはプラグインから。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "<a href=\"%(url)s\">Find more themes</a>."
+msgstr "<a href=\"%(url)s\">テーマをもっと探す</a>。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
@@ -1977,6 +2484,14 @@ msgid "No plugins active"
 msgstr "有効なプラグインはありません"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Groups"
+msgstr "グループ"
+
+#: changedetectionio/blueprint/tags/__init__.py
+msgid "A group name cannot have a comma in it, commas are what goes between several groups."
+msgstr "グループ名にカンマは使えません。カンマは複数のグループの区切りに使われます。"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-brace-format
 msgid "The tag \"{}\" already exists"
 msgstr "タグ「{}」はすでに存在します"
@@ -1984,6 +2499,18 @@ msgstr "タグ「{}」はすでに存在します"
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag added"
 msgstr "タグが追加されました"
+
+#: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid ""
+"Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
+"system notification settings."
+msgstr "グループ '%(title)s' はミュート中です：グループ自体の通知設定は使われません。グループ内の監視は、各自またはシステムの通知設定で引き続き送信します。"
+
+#: changedetectionio/blueprint/tags/__init__.py
+#, python-format
+msgid "Group '%(title)s' is unmuted, its notification settings are used again."
+msgstr "グループ '%(title)s' のミュートを解除しました。通知設定が再び使われます。"
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag deleted, removing from watches in background"
@@ -1998,24 +2525,37 @@ msgid "All tags deleted, clearing from watches in background"
 msgstr "すべてのタグを削除しました。バックグラウンドでウォッチからクリアしています。"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Not set - Use system settings default"
+msgstr "未設定 - システム設定のデフォルトを使用"
+
+#: changedetectionio/blueprint/tags/__init__.py
 msgid "Tag not found"
 msgstr "タグが見つかりません"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
+#, python-format
+msgid "Group: %(name)s"
+msgstr "グループ: %(name)s"
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "更新しました"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Don't use"
+msgstr "使用しない"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only if the watch is left on the default"
+msgstr "ウォッチがデフォルトのままの場合のみ"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of the watch's choice"
+msgstr "ウォッチの選択の代わりに"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Activate for individual watches in this tag/group?"
 msgstr "このタグ/グループ内の個別ウォッチに対して有効にしますか？"
-
-#: changedetectionio/blueprint/tags/form.py
-msgid "Override each watch's browser with"
-msgstr ""
-
-#: changedetectionio/blueprint/tags/form.py
-msgid "Browser config"
-msgstr ""
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "Auto-apply to watches with URLs matching"
@@ -2035,19 +2575,47 @@ msgstr "16進数のカラーコードを指定してください（例: #4f8ef7�
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "AI for watches in this group"
-msgstr ""
+msgstr "このグループのウォッチの AI"
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "On, use the settings below"
-msgstr ""
+msgstr "オン、以下の設定を使用"
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "Off for every watch"
-msgstr ""
+msgstr "すべてのウォッチでオフ"
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "Leave it to each watch"
-msgstr ""
+msgstr "各ウォッチに任せる"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Send this group's notifications"
+msgstr "このグループの通知を送信"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Only if the watch has none of its own"
+msgstr "ウォッチに独自の通知がない場合のみ"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "As well as the watch's own"
+msgstr "ウォッチ独自の通知に加えて"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Instead of the watch's own"
+msgstr "ウォッチ独自の通知の代わりに"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's fetch method"
+msgstr "このグループの取得方式を使用"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's proxy"
+msgstr "このグループのプロキシを使用"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's recheck time"
+msgstr "このグループのチェック間隔を使用"
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "Tag name"
@@ -2055,11 +2623,15 @@ msgstr "タグ名"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag-extra-form.html
 msgid "Used for watches in \"Restock & Price detection\" mode"
-msgstr ""
+msgstr "「再入荷＆価格検知」モードのウォッチで使用されます"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Filters & Triggers"
 msgstr "フィルタとトリガー"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "Request"
+msgstr "リクエスト"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid ""
@@ -2079,14 +2651,6 @@ msgstr "カスタム色"
 msgid "Leave unchecked to use the auto-generated colour based on the tag name."
 msgstr "タグ名に基づく自動生成色を使用する場合はチェックを外してください。"
 
-#: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "When enabled, watches in this group use the selected browser and their own Browser choice is hidden."
-msgstr ""
-
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_helpers.html
-msgid "Manage browsers"
-msgstr ""
-
 # 訳注: 日本語を斜体にすると字形が崩れるため、<strong> のみで強調し <i> は外す
 #. CJK fonts lack native italics; allow substitution with conventional local styling. dennis-ignore: W303
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
@@ -2096,6 +2660,37 @@ msgstr "これらの設定は既存のすべてのウォッチ設定に<strong>�
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Text filtering"
 msgstr "テキストフィルタリング"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"What is set here is not used until it is switched on, so it can be set up ahead of time. A watch in several groups "
+"takes the first group that is switched on."
+msgstr "ここで設定した内容は、有効にするまで使用されないため、事前に準備できます。複数のグループに属するウォッチは、有効になっている最初のグループを使用します。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_helpers.html
+msgid "Manage browsers"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+#, python-format
+msgid ""
+"Getting <code>403 Access Denied</code>? Set up the <a href=\"%(url)s\">Web Unlocker proxy with Bright Data</a>, "
+"choose it below, and put those watches in this group."
+msgstr ""
+"<code>403 Access Denied</code> が表示されますか？<a href=\"%(url)s\">Bright Data の Web Unlocker "
+"プロキシ</a>を設定して下で選択し、該当するウォッチをこのグループに入れてください。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
+msgid "The interval/amount of time between each check."
+msgstr "各チェック間の間隔/時間。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Leave empty to keep the system default and only use the time schedule below."
+msgstr "空欄にするとシステム既定の間隔のまま、下のスケジュールのみを使用します。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "The last two send this group's notification separately, with the title, body and format set here."
+msgstr "後の2つは、ここで設定したタイトル・本文・形式でグループの通知を別途送信します。"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "Use with caution!"
@@ -2163,10 +2758,9 @@ msgstr "グループを削除しますか？"
 msgid "<p>Are you sure you want to delete group <strong>%(title)s</strong>?</p><p>This action cannot be undone.</p>"
 msgstr "<p>グループ <strong>%(title)s</strong> を削除してもよいですか？</p><p>この操作は元に戻せません。</p>"
 
-#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/base.html
-msgid "Delete"
-msgstr "削除"
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "<p>Only the group is deleted, its watches are kept.</p>"
+msgstr "<p>グループのみが削除され、ウォッチは保持されます。</p>"
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Deletes and removes tag"
@@ -2217,6 +2811,16 @@ msgstr "{} 件のウォッチを更新しました"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
+msgid "{} watches pinned"
+msgstr "{} 件のモニターを固定しました"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches unpinned"
+msgstr "{} 件のモニターの固定を解除しました"
+
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
+#, python-brace-format
 msgid "{} watches muted"
 msgstr "{} 件のウォッチをミュートしました"
 
@@ -2252,21 +2856,25 @@ msgstr "{} 件のウォッチのブラウザ / 取得方式を更新しました
 
 #: changedetectionio/blueprint/ui/__init__.py
 msgid "Invalid browser / fetch method selected"
-msgstr ""
+msgstr "無効なブラウザ / 取得方式が選択されました"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
 msgid "Proxy updated on {} watches"
-msgstr ""
+msgstr "{} 件のウォッチのプロキシを更新しました"
 
 #: changedetectionio/blueprint/ui/__init__.py
 msgid "Invalid proxy selected"
-msgstr ""
+msgstr "無効なプロキシが選択されました"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
 msgid "{} watches were tagged"
 msgstr "{} 件のウォッチにタグを付けました"
+
+#: changedetectionio/blueprint/ui/__init__.py
+msgid "No group name given"
+msgstr "グループ名が入力されていません"
 
 #: changedetectionio/blueprint/ui/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 msgid "Watch not found"
@@ -2289,14 +2897,14 @@ msgstr "バックグラウンドで履歴のクリアを開始しました"
 msgid "Incorrect confirmation text."
 msgstr "確認テキストが正しくありません。"
 
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Clear Histories"
+msgstr "履歴をすべてクリア"
+
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
 msgid "The watch by UUID {} does not exist."
 msgstr "UUID {} のウォッチは存在しません。"
-
-#: changedetectionio/blueprint/ui/__init__.py
-msgid "Deleted."
-msgstr "削除しました。"
 
 #: changedetectionio/blueprint/ui/__init__.py
 msgid "Cloned, you are editing the new watch."
@@ -2307,18 +2915,26 @@ msgid "Watch is already queued or being checked."
 msgstr "ウォッチはすでにキュー済みまたはチェック中です。"
 
 #: changedetectionio/blueprint/ui/__init__.py
-msgid "Queued 1 watch for rechecking."
-msgstr "1件のウォッチを再チェックのためキューに追加しました。"
+#, python-format
+msgid "Queued %(count)s watch for rechecking"
+msgid_plural "Queued %(count)s watches for rechecking"
+msgstr[0] "%(count)s件のウォッチを再チェックのためキューに追加しました"
+
+#. TRANSLATORS: sentence-final full stop
+#: changedetectionio/blueprint/ui/__init__.py
+msgid "."
+msgstr "。"
 
 #: changedetectionio/blueprint/ui/__init__.py
-#, python-brace-format
-msgid "Queued {count} watches for rechecking ({skipped_count} already queued or running)."
-msgstr "{count} 件のウォッチを再チェックのためキューに追加しました（{skipped_count} 件はすでにキュー済みまたは実行中）。"
+#, python-format
+msgid "%(count)s paused watch was not queued."
+msgid_plural "%(count)s paused watches were not queued."
+msgstr[0] "一時停止中の%(count)s件はキューに追加されませんでした。"
 
 #: changedetectionio/blueprint/ui/__init__.py
-#, python-brace-format
-msgid "Queued {} watches for rechecking."
-msgstr "{} 件のウォッチを再チェックのためキューに追加しました。"
+#, python-format
+msgid " (%(skipped_count)s already queued or running)"
+msgstr "（%(skipped_count)s 件はすでにキュー済みまたは実行中）"
 
 #: changedetectionio/blueprint/ui/__init__.py
 msgid "Queueing watches for rechecking in background..."
@@ -2340,6 +2956,11 @@ msgstr ""
 #: changedetectionio/blueprint/ui/browser_config.py
 msgid "Custom User-Agent"
 msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py changedetectionio/blueprint/ui/templates/browsers-overview.html
+#: changedetectionio/templates/browsers-proxies-tabs.html
+msgid "Browsers"
+msgstr "ブラウザ"
 
 #: changedetectionio/blueprint/ui/browser_config.py
 msgid "This is required for this browser"
@@ -2399,12 +3020,16 @@ msgstr "このウォッチの差分ページを表示するための履歴が不
 #: changedetectionio/blueprint/ui/diff.py
 #, python-format
 msgid "Monthly AI token budget of %(budget)s tokens reached (%(used)s used). Resets next month."
-msgstr ""
+msgstr "月間 AI トークン予算 %(budget)s トークンに達しました（%(used)s 使用）。来月リセットされます。"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/templates/_helpers.html
+msgid "Schedule time limits"
+msgstr "スケジュールの時間制限"
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
 msgid "Could not save the '{}' settings, see the log."
-msgstr ""
+msgstr "'{}' の設定を保存できませんでした。ログを確認してください。"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "No watches to edit"
@@ -2417,11 +3042,6 @@ msgstr "UUID {} のウォッチが見つかりません。"
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "モードを {} に切り替えました。"
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
 msgid "Could not load '{}' processor, processor plugin might be missing. Please select a different processor."
 msgstr "「{}」プロセッサーを読み込めませんでした。プロセッサープラグインが見つからない可能性があります。別のプロセッサーを選択してください。"
 
@@ -2430,11 +3050,6 @@ msgstr "「{}」プロセッサーを読み込めませんでした。プロセ�
 msgid "Could not load '{}' processor, processor plugin might be missing."
 msgstr "「{}」プロセッサーを読み込めませんでした。プロセッサープラグインが見つからない可能性があります。"
 
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/ui/templates/browsers-overview.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr "デフォルト"
-
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
 msgstr "ウォッチを更新しました - 一時停止を解除しました！"
@@ -2442,6 +3057,11 @@ msgstr "ウォッチを更新しました - 一時停止を解除しました！
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch."
 msgstr "ウォッチを更新しました。"
+
+#: changedetectionio/blueprint/ui/edit.py
+#, python-format
+msgid "Edit watch: %(name)s"
+msgstr "モニターを編集: %(name)s"
 
 #: changedetectionio/blueprint/ui/form_browseroptions.py
 msgid "Images"
@@ -2560,9 +3180,10 @@ msgstr ""
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
 msgstr "プレビューを表示できません - 取得/チェックが完了していないか、トリガーに達していません"
 
-#: changedetectionio/blueprint/ui/preview.py
-msgid "Diff"
-msgstr "差分"
+#: changedetectionio/blueprint/ui/preview.py changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/processors/image_ssim_diff/preview.py
+msgid "Preview"
+msgstr "プレビュー"
 
 #: changedetectionio/blueprint/ui/queue.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-brace-format
@@ -2571,7 +3192,11 @@ msgstr "<b>{start} - {end}</b> {record_name} を表示中 / 合計 <b>{total}</b
 
 #: changedetectionio/blueprint/ui/queue.py
 msgid "queued items"
-msgstr ""
+msgstr "キュー内の項目"
+
+#: changedetectionio/blueprint/ui/queue.py changedetectionio/blueprint/ui/templates/queue.html
+msgid "Check queue"
+msgstr "キューのチェック"
 
 #: changedetectionio/blueprint/ui/queue.py
 #, python-brace-format
@@ -2609,7 +3234,6 @@ msgid "Laptop"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/_browser_config_fields.html changedetectionio/blueprint/ui/templates/queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Clear"
 msgstr "クリア"
 
@@ -2693,10 +3317,6 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/browsers-overview.html
 msgid "Make default"
 msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/browsers-overview.html changedetectionio/templates/browsers-proxies-tabs.html
-msgid "Browsers"
-msgstr "ブラウザ"
 
 #: changedetectionio/blueprint/ui/templates/browsers-overview.html
 msgid ""
@@ -2863,11 +3483,11 @@ msgstr "置換"
 
 #: changedetectionio/blueprint/ui/templates/diff.html
 msgid "Include all intermediate snapshots between the selected versions in the AI summary"
-msgstr ""
+msgstr "選択したバージョン間のすべての中間スナップショットを AI 要約に含める"
 
 #: changedetectionio/blueprint/ui/templates/diff.html
 msgid "AI: every change between versions"
-msgstr ""
+msgstr "AI: バージョン間のすべての変更"
 
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/blueprint/ui/templates/preview.html
 msgid "Keyboard:"
@@ -2904,10 +3524,6 @@ msgstr "エラースクリーンショット"
 msgid "Text"
 msgstr "テキスト"
 
-#: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/processors/templates/extract.html
-msgid "Screenshot"
-msgstr "スクリーンショット"
-
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/processors/extract.py
 #: changedetectionio/processors/templates/extract.html
 msgid "Extract Data"
@@ -2927,7 +3543,7 @@ msgstr "最新のリクエストからの現在のエラースクリーンショ
 
 #: changedetectionio/blueprint/ui/templates/diff.html
 msgid "Where in the document the differences are, not when they happened"
-msgstr ""
+msgstr "差分が文書内のどこにあるかを示します（いつ発生したかではありません）"
 
 #: changedetectionio/blueprint/ui/templates/diff.html
 msgid "Pro-tip: You can enable <strong>\"share access when password is enabled\"</strong> from settings."
@@ -2935,7 +3551,7 @@ msgstr "プロのヒント：設定から<strong>「パスワードが有効な�
 
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Generating change summary…"
-msgstr ""
+msgstr "変更要約を生成中…"
 
 #: changedetectionio/blueprint/ui/templates/diff.html
 msgid "Goto single snapshot"
@@ -2968,8 +3584,19 @@ msgid "Screenshot requires Playwright/WebDriver enabled"
 msgstr "スクリーンショットには Playwright/WebDriver の有効化が必要です"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Request"
-msgstr "リクエスト"
+#, python-format
+msgid "Decided by group <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
+msgstr "グループ <a href=\"%(url)s\">%(name)s</a> が決定: <strong>%(value)s</strong>"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "From group <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)s</strong>"
+msgstr "グループ <a href=\"%(url)s\">%(name)s</a> から: <strong>%(value)s</strong>"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "Decided by %(name)s: %(value)s"
+msgstr "%(name)s が決定: %(value)s"
 
 #: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/content_fetchers/base.py
 msgid "Browser Steps"
@@ -2986,6 +3613,17 @@ msgstr "条件"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
 msgstr "統計"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top of lists"
+msgstr "リストの先頭に固定"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Unpin"
+msgstr "固定解除"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3018,33 +3656,15 @@ msgstr "ページタイトルが見つかった場合は自動的に使用され
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Extra Page Title and Link options"
-msgstr ""
+msgstr "ページタイトルとリンクの追加オプション"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Optional - links in the list, history and notifications open this URL instead. Does not change the URL being checked."
-msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "The interval/amount of time between each check."
-msgstr "各チェック間の間隔/時間。"
+msgstr "任意 - 一覧・履歴・通知内のリンクは、チェック対象のURLではなくこのURLを開きます。チェック対象のURLは変更されません。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "空欄にするとシステム設定のデフォルトを使用します"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Using browser config"
-msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "from group"
-msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid ""
-"This group overrides the fetch method for its watches. Change it in the group settings, or turn off the override "
-"there to choose per-watch."
-msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Use the <strong>Basic</strong> method (default) where your watched sites don't need Javascript to render."
@@ -3238,8 +3858,15 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "各テキスト行の前後の空白を削除"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "AI Intent preview"
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
 msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "AI Intent preview"
+msgstr "AI インテントのプレビュー"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Loading..."
@@ -3334,11 +3961,11 @@ msgstr "いいえ"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI tokens (last check)"
-msgstr ""
+msgstr "AI トークン（前回のチェック）"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI tokens (total)"
-msgstr ""
+msgstr "AI トークン（合計）"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Download latest HTML snapshot"
@@ -3385,6 +4012,10 @@ msgid "Select timestamp"
 msgstr "タイムスタンプを選択"
 
 #: changedetectionio/blueprint/ui/templates/preview.html
+msgid "Go"
+msgstr "移動"
+
+#: changedetectionio/blueprint/ui/templates/preview.html
 #: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
 msgid "Current screenshot"
 msgstr "現在のスクリーンショット"
@@ -3424,19 +4055,15 @@ msgstr "キャンセル"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "No workers configured and queue is empty"
-msgstr ""
+msgstr "ワーカーが設定されておらず、キューは空です"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Watch no longer exists"
-msgstr ""
+msgstr "ウォッチはもう存在しません"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Nothing running"
-msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/queue.html
-msgid "Check queue"
-msgstr "キューのチェック"
+msgstr "実行中のものはありません"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Live view of what the workers are doing right now and what is waiting in line."
@@ -3449,11 +4076,6 @@ msgstr "ワーカー"
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Running now"
 msgstr "実行中"
-
-#: changedetectionio/blueprint/ui/templates/queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Queued"
-msgstr "キュー済み"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Clear Queue?"
@@ -3476,12 +4098,8 @@ msgid "Elapsed"
 msgstr "経過"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
-msgid "Status"
-msgstr "状態"
-
-#: changedetectionio/blueprint/ui/templates/queue.html
 msgid "No workers configured (FETCH_WORKERS=0) and queue is empty"
-msgstr ""
+msgstr "ワーカーが設定されておらず（FETCH_WORKERS=0）、キューは空です"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Waiting for new pages to check…"
@@ -3502,7 +4120,7 @@ msgstr "ウォッチを追加しました。"
 
 #: changedetectionio/blueprint/watchlist/__init__.py
 msgid "Nothing shareable was found - no web page link in what you shared."
-msgstr ""
+msgstr "共有できるものが見つかりませんでした。共有された内容にウェブページのリンクがありません。"
 
 #: changedetectionio/blueprint/watchlist/__init__.py
 msgid "records"
@@ -3537,34 +4155,22 @@ msgid "Create a link to share watch config with others"
 msgstr "ウォッチ設定を他の人と共有するリンクを作成"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Detecting restock and price"
-msgstr "再入荷と価格を検知中"
+msgid "Checking"
+msgstr "チェック中"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Not in stock"
-msgstr "在庫なし"
+msgid "Error"
+msgstr "エラー"
+
+#. a status badge of a watch in the list: its page has changed and the change was not looked at yet
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgctxt "watch status"
+msgid "Changed"
+msgstr "変更あり"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/restock_diff/difference.py
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
-msgid "In stock"
-msgstr "在庫あり"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/restock_diff/difference.py
-#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
-msgid "Price"
-msgstr "価格"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#, python-format
-msgid "Price change since previous price (%(prev)s)"
-msgstr "前回価格からの変動（%(prev)s）"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "No information"
-msgstr "情報なし"
+msgid "No change"
+msgstr "変更なし"
 
 #. 'Checked' labels the last-checked time column in the watch overview list, not a checkbox state
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
@@ -3590,13 +4196,9 @@ msgid "Summary"
 msgstr "要約"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-#: changedetectionio/processors/text_json_diff/difference.py
+#: changedetectionio/processors/image_ssim_diff/difference.py changedetectionio/processors/text_json_diff/difference.py
 msgid "History"
 msgstr "履歴"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
-msgid "Preview"
-msgstr "プレビュー"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Changedetection.io can monitor more than just web-pages! See our plugins!"
@@ -3612,7 +4214,7 @@ msgstr "「共有」ウォッチを追加することもできます。"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Goto full history"
-msgstr ""
+msgstr "全履歴に移動"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
@@ -3626,8 +4228,20 @@ msgid "Could not load price history."
 msgstr "価格履歴を読み込めませんでした。"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page URL"
-msgstr "ウェブページURL"
+msgid "Web page"
+msgstr "ウェブページ"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Add"
+msgstr "追加"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group"
+msgstr "グループ"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "グループ名"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
@@ -3643,8 +4257,29 @@ msgid "All"
 msgstr "すべて"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgctxt "group filter"
+msgid "No group"
+msgstr "グループなし"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Also show this group"
+msgstr "このグループも表示"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Show watches in"
+msgstr "表示する監視"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Any of these groups"
+msgstr "いずれかのグループ"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All of these groups"
+msgstr "すべてのグループ"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter watches"
-msgstr ""
+msgstr "ウォッチを絞り込む"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Unread"
@@ -3659,12 +4294,24 @@ msgid "With errors"
 msgstr "エラーあり"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Healthy"
+msgstr "正常"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Filter by type"
 msgstr "種類で絞り込む"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "All types"
 msgstr "全種類"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Filter by browser"
+msgstr "ブラウザーで絞り込み"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "All browsers"
+msgstr "すべてのブラウザー"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Mark all viewed"
@@ -3682,11 +4329,6 @@ msgstr "'%(title)s' 内"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "RSS Feed"
 msgstr "RSSフィード"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/templates/_common_fields-notification.html changedetectionio/templates/base.html
-msgid "Close"
-msgstr "閉じる"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Invert"
@@ -3709,20 +4351,24 @@ msgid "UnMute"
 msgstr "ミュート解除"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Tag"
-msgstr "タグ"
+msgid "Pin"
+msgstr "固定"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Add selected to group"
+msgstr "選択項目をグループに追加"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Set browser / fetch method for selected"
 msgstr "選択項目のブラウザ／取得方式を設定"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Apply"
-msgstr "適用"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Set proxy for selected"
 msgstr "選択項目のプロキシを設定"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Download CSV"
+msgstr "CSV をダウンロード"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Mark viewed"
@@ -3739,10 +4385,6 @@ msgstr "デフォルト通知を使用"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Clear errors"
 msgstr "エラーをクリア"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Clear Histories"
-msgstr "履歴をすべてクリア"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "<p>Are you sure you want to clear history for the selected items?</p><p>This action cannot be undone.</p>"
@@ -3779,10 +4421,6 @@ msgstr "条件に一致する%(total)s件すべてを選択"
 #, python-format
 msgid "All %(total)s matching are selected."
 msgstr "条件に一致する%(total)s件すべてを選択中。"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page"
-msgstr "ウェブページ"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Restock & Price"
@@ -3988,7 +4626,6 @@ msgid "Plain HTTP"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
-#: changedetectionio/realtime/socket_server.py
 msgid "Not yet"
 msgstr "未実施"
 
@@ -3998,59 +4635,38 @@ msgstr "0秒"
 
 #: changedetectionio/flask_app.py
 msgid "year"
-msgstr "年"
-
-#: changedetectionio/flask_app.py
-msgid "years"
-msgstr "年"
+msgid_plural "years"
+msgstr[0] "年"
 
 #: changedetectionio/flask_app.py
 msgid "month"
-msgstr "ヶ月"
-
-#: changedetectionio/flask_app.py
-msgid "months"
-msgstr "ヶ月"
+msgid_plural "months"
+msgstr[0] "ヶ月"
 
 #: changedetectionio/flask_app.py
 msgid "week"
-msgstr "週"
-
-#: changedetectionio/flask_app.py
-msgid "weeks"
-msgstr "週"
+msgid_plural "weeks"
+msgstr[0] "週"
 
 #: changedetectionio/flask_app.py
 msgid "day"
-msgstr "日"
-
-#: changedetectionio/flask_app.py
-msgid "days"
-msgstr "日"
+msgid_plural "days"
+msgstr[0] "日"
 
 #: changedetectionio/flask_app.py
 msgid "hour"
-msgstr "時間"
-
-#: changedetectionio/flask_app.py
-msgid "hours"
-msgstr "時間"
+msgid_plural "hours"
+msgstr[0] "時間"
 
 #: changedetectionio/flask_app.py
 msgid "minute"
-msgstr "分"
-
-#: changedetectionio/flask_app.py
-msgid "minutes"
-msgstr "分"
-
-#: changedetectionio/flask_app.py
-msgid "second"
-msgstr "秒"
+msgid_plural "minutes"
+msgstr[0] "分"
 
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/flask_app.py
-msgid "seconds"
-msgstr "秒"
+msgid "second"
+msgid_plural "seconds"
+msgstr[0] "秒"
 
 #: changedetectionio/flask_app.py
 msgid "Already logged in"
@@ -4059,6 +4675,15 @@ msgstr "すでにログイン済みです"
 #: changedetectionio/flask_app.py
 msgid "You must be logged in, please log in."
 msgstr "ログインが必要です。ログインしてください。"
+
+#: changedetectionio/flask_app.py changedetectionio/templates/login.html
+msgid "Login"
+msgstr "ログイン"
+
+#: changedetectionio/flask_app.py
+#, python-format
+msgid "Sorry, come back in at least %(seconds)s seconds"
+msgstr "%(seconds)s 秒以上待ってからもう一度お試しください"
 
 #: changedetectionio/flask_app.py
 msgid "Incorrect password"
@@ -4071,6 +4696,19 @@ msgstr "時間間隔（週、日、時間、分、または秒）を少なくと
 #: changedetectionio/forms.py
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "グローバル設定を使用しない場合、時間間隔（週、日、時間、分、または秒）を少なくとも1つ指定する必要があります。"
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html changedetectionio/forms.py
+msgid "Remove"
+msgstr "削除"
+
+#: changedetectionio/forms.py
+msgid "Group tag"
+msgstr "グループタグ"
+
+#: changedetectionio/forms.py
+msgid "Also remove any existing group assigned"
+msgstr "割り当て済みの既存グループも削除"
 
 #: changedetectionio/forms.py
 msgid "Invalid time format. Use HH:MM."
@@ -4154,7 +4792,7 @@ msgstr "秒"
 
 #: changedetectionio/forms.py
 msgid "Unknown fetch method."
-msgstr ""
+msgstr "不明な取得方式です。"
 
 #: changedetectionio/forms.py
 msgid "Notification Body and Title is required when a Notification URL is used"
@@ -4164,6 +4802,11 @@ msgstr "通知URLを使用する場合は通知本文とタイトルが必要で
 #, python-format
 msgid "'%s' is not a valid AppRise URL."
 msgstr "'%s' は有効なAppRise URLではありません。"
+
+#: changedetectionio/forms.py
+#, python-format
+msgid "RegEx is too long, at most %(max)s characters."
+msgstr "RegExが長すぎます。最大%(max)s文字です。"
 
 #: changedetectionio/forms.py
 #, python-format
@@ -4194,19 +4837,15 @@ msgid "Invalid value."
 msgstr "無効な値です。"
 
 #: changedetectionio/forms.py
-msgid "Group tag"
-msgstr "グループタグ"
-
-#: changedetectionio/blueprint/ui/templates/queue.html changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
+msgctxt "button"
 msgid "Watch"
-msgstr "ウォッチ"
+msgstr "ウォッチする"
 
 #: changedetectionio/forms.py
 msgid "Processor"
 msgstr "プロセッサー"
 
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/edit.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/ui/edit.py
 #: changedetectionio/blueprint/ui/templates/browser-config-modal.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Browser"
@@ -4256,13 +4895,14 @@ msgstr "1秒以上の値を入力してください"
 msgid "Notification base URL override"
 msgstr "通知ベースURLの上書き"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/forms.py
 msgid "Not set"
 msgstr "未設定"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/blueprint/tags/form.py
-#: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/form_browseroptions.py
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
+#: changedetectionio/blueprint/ui/form_browseroptions.py changedetectionio/forms.py
 msgid "Save"
 msgstr "保存"
 
@@ -4308,13 +4948,13 @@ msgstr "ウェブページ URL"
 
 #: changedetectionio/forms.py
 msgid "Open Link Override"
-msgstr ""
+msgstr "リンク先URLの上書き"
 
 #: changedetectionio/forms.py
 msgid "Group Tag"
 msgstr "グループタグ"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Time Between Check"
 msgstr "チェック間隔"
 
@@ -4324,28 +4964,28 @@ msgstr "チェック間隔とスケジューラーにはグローバル設定を
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
-msgstr ""
+msgstr "AI 変更インテント - 次の場合に通知.."
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/ui/templates/diff.html changedetectionio/forms.py
 msgid "AI Change Summary"
-msgstr ""
+msgstr "AI 変更要約"
 
 #: changedetectionio/blueprint/tags/form.py changedetectionio/forms.py
 msgid "Change Summary prompt - Append or Replace the default?"
-msgstr ""
+msgstr "変更要約プロンプト - デフォルトに追記しますか、置き換えますか？"
 
 #: changedetectionio/blueprint/tags/form.py changedetectionio/forms.py
 msgid "Replace the inherited prompt"
-msgstr ""
+msgstr "継承したプロンプトを置き換える"
 
 #: changedetectionio/blueprint/tags/form.py changedetectionio/forms.py
 msgid "Append to the inherited prompt"
-msgstr ""
+msgstr "継承したプロンプトに追記する"
 
 #: changedetectionio/forms.py
 msgid "AI enabled for this watch?"
-msgstr ""
+msgstr "このウォッチで AI を有効にしますか？"
 
 #: changedetectionio/forms.py
 msgid "CSS/JSONPath/JQ/XPath Filters"
@@ -4363,7 +5003,8 @@ msgstr "指定テキストを含む行を抽出"
 msgid "Extract text"
 msgstr "テキストを抽出"
 
-#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Title"
 msgstr "タイトル"
 
@@ -4400,6 +5041,10 @@ msgid "Strip ignored lines"
 msgstr "無視する行を除外"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "アンカータグのコンテンツをレンダリング"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "テキストの前後の空白を除去"
 
@@ -4427,6 +5072,7 @@ msgstr "テキストが一致している間は変更検知をブロック"
 msgid "Execute JavaScript before change detection"
 msgstr "変更検知前にJavaScriptを実行"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Proxy"
 msgstr "プロキシ"
@@ -4435,20 +5081,22 @@ msgstr "プロキシ"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "フィルタがページで見つからなくなったときに通知を送信"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "ミュート済み"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "オン"
 
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-oauth-grants.html
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
-#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
-#: changedetectionio/forms.py changedetectionio/templates/sidebar-nav.html
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/forms.py
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "通知"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "ミュート済み"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
@@ -4526,6 +5174,10 @@ msgid "Favicons Enabled"
 msgstr "ファビコンを有効化"
 
 #: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "新しい項目を初回チェックまで固定"
+
+#: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"
 msgstr "ウォッチ一覧リストでページの <title> を使用"
 
@@ -4546,8 +5198,41 @@ msgid "Short (1m ago)"
 msgstr "短形式（1m前）"
 
 #: changedetectionio/forms.py
+msgid "Status column"
+msgstr "ステータス列"
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
+msgid "Off"
+msgstr "オフ"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/ui/templates/browsers-overview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+msgid "Default"
+msgstr "デフォルト"
+
+#: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr "ナビゲーションサイドバー"
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "文字方向"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "自動"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "左から右"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "右から左"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "スキン"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"
@@ -4597,13 +5282,9 @@ msgstr "RSS <description> 本文の構築元"
 msgid "RSS \"System default\" template override"
 msgstr "RSS「システムデフォルト」テンプレートの上書き"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "パスワードを削除"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "アンカータグのコンテンツをレンダリング"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
@@ -4631,7 +5312,7 @@ msgstr "通知を送信する前にフィルタが見つからない回数"
 
 #: changedetectionio/forms.py
 msgid "Model"
-msgstr ""
+msgstr "モデル"
 
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "API Key"
@@ -4639,11 +5320,11 @@ msgstr "APIキー"
 
 #: changedetectionio/forms.py
 msgid "API Base URL"
-msgstr ""
+msgstr "API ベース URL"
 
 #: changedetectionio/forms.py
 msgid "Token multiplier for local reasoning models"
-msgstr ""
+msgstr "ローカル推論モデル用のトークン倍率"
 
 #: changedetectionio/forms.py
 msgid "Switch thinking off"
@@ -4651,71 +5332,71 @@ msgstr "思考をオフにする"
 
 #: changedetectionio/forms.py
 msgid "Default AI Change Summary prompt"
-msgstr ""
+msgstr "デフォルトの AI 変更要約プロンプト"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
 msgid "Max tokens per watch per period"
-msgstr ""
+msgstr "期間あたりのウォッチごとの最大トークン数"
 
 #: changedetectionio/forms.py
 msgid "Monthly token budget"
-msgstr ""
+msgstr "月間トークン予算"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
 msgid "Max input characters"
-msgstr ""
+msgstr "最大入力文字数"
 
 #: changedetectionio/forms.py
 msgid "Enable AI / LLM features"
-msgstr ""
+msgstr "AI / LLM 機能を有効にする"
 
 #: changedetectionio/forms.py
 msgid "Replace {{diff}} notification token with AI summary"
-msgstr ""
+msgstr "通知トークン {{diff}} を AI 要約に置き換える"
 
 #: changedetectionio/forms.py
 msgid "Use LLM as a fallback for extracting price and restock info"
-msgstr ""
+msgstr "価格と再入荷情報の抽出のフォールバックとして LLM を使用"
 
 #: changedetectionio/forms.py
 msgid "Enable LLM debug logging"
-msgstr ""
+msgstr "LLM デバッグログを有効にする"
 
 #: changedetectionio/forms.py
 msgid "AI thinking budget (tokens)"
-msgstr ""
+msgstr "AI 思考予算（トークン）"
 
 #: changedetectionio/forms.py
 msgid "Off (no thinking)"
-msgstr ""
+msgstr "オフ（思考なし）"
 
 #: changedetectionio/forms.py
 msgid "Max AI summary length (tokens)"
-msgstr ""
+msgstr "AI 要約の最大長（トークン）"
 
 #: changedetectionio/forms.py
 msgid "When monthly token budget is reached"
-msgstr ""
+msgstr "月間トークン予算に達したとき"
 
 #: changedetectionio/forms.py
 msgid "Skip AI summarisation only (watch still checks)"
-msgstr ""
+msgstr "AI 要約のみスキップ（ウォッチのチェックは継続）"
 
 #: changedetectionio/forms.py
 msgid "Skip the watch check entirely"
-msgstr ""
+msgstr "ウォッチのチェック自体をスキップ"
 
 #: changedetectionio/forms.py
 msgid "Watchlist \"Summary\" link compares"
-msgstr ""
+msgstr "ウォッチ一覧の「要約」リンクの比較対象"
 
 #: changedetectionio/forms.py
 msgid "Previous version (second-last vs latest)"
-msgstr ""
+msgstr "前のバージョン（最新の1つ前と最新）"
 
 #: changedetectionio/forms.py
 msgid "Changes since you last viewed the watch"
-msgstr ""
+msgstr "ウォッチを最後に表示してからの変更"
 
 #: changedetectionio/forms.py
 msgid "Use a full http:// or https:// address, without ?query or #fragment."
@@ -4813,128 +5494,133 @@ msgstr "\"%(header)s\" ヘッダーのテンプレート構文が無効です: %
 
 #: changedetectionio/languages.py
 msgid "just now"
-msgstr ""
+msgstr "たった今"
 
 #: changedetectionio/languages.py
 msgid "right now"
-msgstr ""
+msgstr "今すぐ"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "%ss ago"
-msgstr ""
+msgstr "%s秒前"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "in %ss"
-msgstr ""
+msgstr "%s秒後"
 
 #: changedetectionio/languages.py
 msgid "1m ago"
-msgstr ""
+msgstr "1分前"
 
 #: changedetectionio/languages.py
 msgid "in 1m"
-msgstr ""
+msgstr "1分後"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "%sm ago"
-msgstr ""
+msgstr "%s分前"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "in %sm"
-msgstr ""
+msgstr "%s分後"
 
 #: changedetectionio/languages.py
 msgid "1h ago"
-msgstr ""
+msgstr "1時間前"
 
 #: changedetectionio/languages.py
 msgid "in 1h"
-msgstr ""
+msgstr "1時間後"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "%sh ago"
-msgstr ""
+msgstr "%s時間前"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "in %sh"
-msgstr ""
+msgstr "%s時間後"
 
 #: changedetectionio/languages.py
 msgid "1d ago"
-msgstr ""
+msgstr "1日前"
 
 #: changedetectionio/languages.py
 msgid "in 1d"
-msgstr ""
+msgstr "1日後"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "%sd ago"
-msgstr ""
+msgstr "%s日前"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "in %sd"
-msgstr ""
+msgstr "%s日後"
 
 #: changedetectionio/languages.py
 msgid "1w ago"
-msgstr ""
+msgstr "1週間前"
 
 #: changedetectionio/languages.py
 msgid "in 1w"
-msgstr ""
+msgstr "1週間後"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "%sw ago"
-msgstr ""
+msgstr "%s週間前"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "in %sw"
-msgstr ""
+msgstr "%s週間後"
 
 #: changedetectionio/languages.py
 msgid "1mo ago"
-msgstr ""
+msgstr "1か月前"
 
 #: changedetectionio/languages.py
 msgid "in 1mo"
-msgstr ""
+msgstr "1か月後"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "%smo ago"
-msgstr ""
+msgstr "%sか月前"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "in %smo"
-msgstr ""
+msgstr "%sか月後"
 
 #: changedetectionio/languages.py
 msgid "1yr ago"
-msgstr ""
+msgstr "1年前"
 
 #: changedetectionio/languages.py
 msgid "in 1yr"
-msgstr ""
+msgstr "1年後"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "%syr ago"
-msgstr ""
+msgstr "%s年前"
 
 #: changedetectionio/languages.py
 #, python-format
 msgid "in %syr"
+msgstr "%s年後"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
 
 #: changedetectionio/model/browser_config.py
@@ -4976,6 +5662,17 @@ msgstr "必須"
 #: changedetectionio/notification/apprise_form.py
 msgid "The URL must start with http:// or https://"
 msgstr "URLは http:// または https:// で始まる必要があります"
+
+#: changedetectionio/notification_delivery/Minimum.py
+#, python-format
+msgid ""
+"The '%(name)s' notification queue handler sends each notification straight away and keeps no lists: nothing is shown "
+"here, and a notification that fails is not tried again. Remove %(env)s=%(name)s to use the file queue."
+msgstr "通知キューハンドラー '%(name)s' は各通知をすぐに送信し、一覧を保持しません。ここには何も表示されず、失敗した通知は再試行されません。ファイルキューを使用するには %(env)s=%(name)s を削除してください。"
+
+#: changedetectionio/processors/extract.py
+msgid "That RegEx took too long to run, try a simpler one."
+msgstr "そのRegExは時間がかかりすぎました。より単純なものをお試しください。"
 
 #: changedetectionio/processors/extract.py
 msgid "No matches found while scanning all of the watch history for that RegEx."
@@ -5061,11 +5758,11 @@ msgstr "ビジュアル"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "Screenshot Comparison Settings"
-msgstr ""
+msgstr "スクリーンショット比較の設定"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "What percentage of pixels must change to trigger a detection?"
-msgstr ""
+msgstr "何パーセントのピクセルが変化したら変更として検知しますか？"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 #, python-format
@@ -5074,35 +5771,35 @@ msgstr ""
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "Lower values = more sensitive (detect smaller changes)."
-msgstr ""
+msgstr "低い値 = 感度が高い（小さな変更も検知）。"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "Higher values = less sensitive (only detect larger changes)."
-msgstr ""
+msgstr "高い値 = 感度が低い（大きな変更のみ検知）。"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "Leave blank to use global default (0.1%)."
-msgstr ""
+msgstr "空欄にするとグローバルデフォルト（0.1%）を使用します。"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "How different must an individual pixel be to count as \"changed\"?"
-msgstr ""
+msgstr "個々のピクセルがどの程度異なれば「変化した」とみなしますか？"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "<strong>Low sensitivity (75)</strong> = Only count pixels that changed significantly (0-255 scale)."
-msgstr ""
+msgstr "<strong>低感度 (75)</strong> = 大きく変化したピクセルのみを数えます（0〜255 のスケール）。"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "<strong>High sensitivity (20)</strong> = Count pixels with small changes as different."
-msgstr ""
+msgstr "<strong>高感度 (20)</strong> = わずかに変化したピクセルも差分として数えます。"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "<strong>Very high (0)</strong> = Any pixel change counts."
-msgstr ""
+msgstr "<strong>最高感度 (0)</strong> = どんなピクセルの変化も数えます。"
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "Select \"Use global default\" to inherit the system-wide setting."
-msgstr ""
+msgstr "システム全体の設定を引き継ぐには「グローバルデフォルトを使用」を選択してください。"
 
 #: changedetectionio/processors/restock_diff/difference.py
 msgid "Date"
@@ -5115,6 +5812,19 @@ msgstr "在庫状況"
 #: changedetectionio/processors/restock_diff/difference.py
 msgid "Currency"
 msgstr "通貨"
+
+#: changedetectionio/processors/restock_diff/difference.py
+#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Price"
+msgstr "価格"
+
+#: changedetectionio/processors/restock_diff/difference.py
+#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "In stock"
+msgstr "在庫あり"
 
 #: changedetectionio/processors/restock_diff/difference.py
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5206,10 +5916,11 @@ msgstr ""
 msgid "Detected — %(details)s"
 msgstr ""
 
-#. FIXME: fragment msgids (#4074)
+#. one sentence over the price graph. {price} is a formatted price, e.g. "€84.57"; {count} is how many prices were recorded
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Changes"
-msgstr ""
+#, python-brace-format
+msgid "Average price {price} over {count} recorded prices"
+msgstr "平均価格 {price}（記録された価格 {count} 件）"
 
 #. {pct} is a percentage including the % sign, e.g. "80%"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5226,10 +5937,6 @@ msgstr "追跡中の価格の{pct}より高い"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "No price data available to graph yet."
 msgstr "グラフ化できる価格データがまだありません。"
-
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Average price"
-msgstr "平均価格"
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "Currently low"
@@ -5275,30 +5982,54 @@ msgstr "グラフを描くにはまだ価格データが足りません。監視
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid "Note! A Group tag overrides the restock and price detection here."
-msgstr ""
+msgstr "注意！グループタグがここでの再入荷・価格検知を上書きします。"
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid "Changes in price should trigger a notification"
-msgstr ""
+msgstr "価格が変化したら通知をトリガーします"
 
+# 訳注: 日本語を斜体にすると字形が崩れるため、強調表示は<strong>に置き換える。
+#. CJK fonts lack native italics; allow substitution with conventional local styling. dennis-ignore: W303
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid "Minimum amount, Trigger a change/notification when the price drops <i>below</i> this value."
-msgstr ""
+msgstr "最小金額：価格がこの値を<strong>下回った</strong>ときに変更/通知をトリガーします。"
 
+# 訳注: 日本語を斜体にすると字形が崩れるため、強調表示は<strong>に置き換える。
+#. CJK fonts lack native italics; allow substitution with conventional local styling. dennis-ignore: W303
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid "Maximum amount, Trigger a change/notification when the price rises <i>above</i> this value."
-msgstr ""
+msgstr "最大金額：価格がこの値を<strong>上回った</strong>ときに変更/通知をトリガーします。"
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 #, python-format
 msgid "Price must change more than this % since the previous check to trigger a change."
 msgstr ""
 
+# 訳注: 原文はUSD建ての例だが、日本向けに円建てに置き換え、2%の関係を保っている。
+#. Amounts are illustrative. You may localise the currency and adjust both figures, as long as the 2% relationship is
+#. preserved.
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 msgid ""
 "For example, if the previous check saw the product at $1,000 USD, <strong>2%</strong> would mean it has to change "
 "more than $20 since then."
-msgstr ""
+msgstr "例えば、前回のチェックで商品価格が10万円だった場合、<strong>2%</strong> はそれ以降 2,000円 を超えて変化する必要があることを意味します。"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Detecting restock and price"
+msgstr "再入荷と価格を検知中"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "Not in stock"
+msgstr "在庫なし"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+#, python-format
+msgid "Price change since previous price (%(prev)s)"
+msgstr "前回価格からの変動（%(prev)s）"
+
+#: changedetectionio/processors/restock_diff/templates/restock_diff/watch_list_cell.html
+msgid "No information"
+msgstr "情報なし"
 
 #: changedetectionio/processors/templates/extract.html
 msgid "This tool will extract text data from all of the watch history."
@@ -5380,6 +6111,11 @@ msgid "Fill in the fields to build the URL"
 msgstr "フィールドを入力するとURLが作成されます"
 
 #: changedetectionio/templates/_common_fields-notification.html
+#, python-format
+msgid "Fill in one of: %(choices)s"
+msgstr "次のいずれかを入力してください: %(choices)s"
+
+#: changedetectionio/templates/_common_fields-notification.html
 msgid "Added to the list below"
 msgstr "下のリストに追加しました"
 
@@ -5393,7 +6129,7 @@ msgstr "通知サービスを追加:"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Webhook / API"
-msgstr "Webhook / API"
+msgstr "ウェブフック / API"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "E-mail"
@@ -5415,7 +6151,7 @@ msgstr "すべて表示"
 #: changedetectionio/templates/_common_fields-notification.html
 #, python-format
 msgid "Notification services <a href=\"%(url)s\" target=\"_blank\">powered by Apprise</a>."
-msgstr ""
+msgstr "通知サービスは <a href=\"%(url)s\" target=\"_blank\">Apprise を利用しています</a>。"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "How do I get these?"
@@ -5462,7 +6198,7 @@ msgstr "監視中のURL。"
 msgid ""
 "The Open Link Override set on the watch, otherwise the same as watch_url. Use this when the watched URL is an API "
 "endpoint or RSS feed but you want to link to the real page."
-msgstr ""
+msgstr "ウォッチに設定したリンク先URLの上書き。未設定の場合は watch_url と同じ。監視対象のURLがAPIエンドポイントやRSSフィードで、実際のページにリンクしたい場合に使用します。"
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The UUID of the watch."
@@ -5569,19 +6305,19 @@ msgstr "（アップグレード済み）"
 msgid ""
 "When AI Change Summary is configured, contains the AI-generated description instead of the raw diff. Falls back to "
 "raw diff when not configured."
-msgstr ""
+msgstr "AI 変更要約が設定されている場合、生の差分の代わりに AI が生成した説明が入ります。設定されていない場合は生の差分になります。"
 
 #: changedetectionio/templates/_common_fields.html
 msgid "Always the raw +/- diff, regardless of AI Change Summary setting."
-msgstr ""
+msgstr "AI 変更要約の設定にかかわらず、常に生の +/- 差分。"
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The AI Change Summary text (same as the upgraded {{diff}} — explicit reference)."
-msgstr ""
+msgstr "AI 変更要約のテキスト（置き換え後の {{diff}} と同じ — 明示的な参照）。"
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The AI Change Intent that was evaluated."
-msgstr ""
+msgstr "評価に使われた AI 変更インテント。"
 
 # 訳注: "Warning: Contents of [token1] and [token2] depend on how the difference algorithm perceives the change."
 # → 「警告： [token1] および [token2] の内容は、差分アルゴリズムが変更をどのように認識するかによって異なります。」
@@ -5609,7 +6345,7 @@ msgstr "詳細はこちら"
 
 #: changedetectionio/templates/_common_fields.html
 msgid "Add email notification:"
-msgstr ""
+msgstr "メール通知を追加:"
 
 #: changedetectionio/templates/_common_fields.html
 msgid "Add an email address"
@@ -5617,11 +6353,11 @@ msgstr "メールアドレスを追加"
 
 #: changedetectionio/templates/_common_fields.html
 msgid "Configured list of notifications - Use the \"Add a notification service\" to add to this."
-msgstr ""
+msgstr "設定済みの通知一覧 - 「通知サービスを追加」から追加できます。"
 
 #: changedetectionio/templates/_common_fields.html
-msgid "Notification debug logs"
-msgstr "通知デバッグログ"
+msgid "Notification activity"
+msgstr "通知アクティビティ"
 
 #: changedetectionio/templates/_common_fields.html changedetectionio/templates/edit/include_subtract.html
 msgid "Show advanced help and tips"
@@ -5749,10 +6485,6 @@ msgid "Entry"
 msgstr "エントリー"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Actions"
-msgstr "アクション"
-
-#: changedetectionio/templates/_helpers.html
 msgid "Add a row/rule after"
 msgstr "後に行/ルールを追加"
 
@@ -5767,10 +6499,6 @@ msgstr "現在のスナップショットに対してこのルールを検証"
 #: changedetectionio/templates/_helpers.html
 msgid "Set a hourly/week day schedule"
 msgstr "時間/曜日スケジュールを設定"
-
-#: changedetectionio/templates/_helpers.html
-msgid "Schedule time limits"
-msgstr "スケジュールの時間制限"
 
 #: changedetectionio/templates/_helpers.html
 msgid "Business hours"
@@ -5850,62 +6578,62 @@ msgstr "状態、チェックキュー、現在チェック中のもの。"
 
 #: changedetectionio/templates/_stab.html
 msgid "Settings sections"
-msgstr ""
+msgstr "設定セクション"
 
 #: changedetectionio/templates/base.html
 msgid "Confirm Action"
-msgstr ""
+msgstr "操作の確認"
 
 #: changedetectionio/templates/base.html
 msgid "Are you sure?"
-msgstr ""
+msgstr "よろしいですか？"
 
 #: changedetectionio/templates/base.html
 msgid "<p>Are you sure you want to proceed?</p>"
-msgstr ""
+msgstr "<p>続行してもよろしいですか？</p>"
 
 #: changedetectionio/templates/base.html
 msgid "Confirm"
-msgstr ""
+msgstr "確認"
 
 #: changedetectionio/templates/base.html
 #, python-format
 msgid "Delete %(name)s?"
-msgstr ""
+msgstr "%(name)s を削除しますか？"
 
 #: changedetectionio/templates/base.html
 #, python-format
 msgid "<p>Are you sure you want to delete <strong>%(name)s</strong>?</p><p>This action cannot be undone.</p>"
-msgstr ""
+msgstr "<p><strong>%(name)s</strong> を削除してもよろしいですか？</p><p>この操作は元に戻せません。</p>"
 
 #: changedetectionio/templates/base.html
 #, python-format
 msgid "Unlink %(name)s?"
-msgstr ""
+msgstr "%(name)s のリンクを解除しますか？"
 
 #: changedetectionio/templates/base.html
 #, python-format
 msgid ""
 "<p>Are you sure you want to unlink all watches from <strong>%(name)s</strong>?</p><p>The tag will be kept but watches"
 " will be removed from it.</p>"
-msgstr ""
+msgstr "<p><strong>%(name)s</strong> からすべてのウォッチのリンクを解除してもよろしいですか？</p><p>タグは保持されますが、ウォッチはタグから外されます。</p>"
 
 #: changedetectionio/templates/base.html
 msgid "There was an error communicating with the server."
-msgstr ""
+msgstr "サーバーとの通信中にエラーが発生しました。"
 
 #: changedetectionio/templates/base.html
 msgid "There was a problem processing the request, please reload the page."
-msgstr ""
+msgstr "リクエストの処理中に問題が発生しました。ページを再読み込みしてください。"
 
 #: changedetectionio/templates/base.html
 #, python-format
 msgid "There was a problem processing the request: %(error)s"
-msgstr ""
+msgstr "リクエストの処理中に問題が発生しました: %(error)s"
 
 #: changedetectionio/templates/base.html
 msgid "Existing filters under the 'Filters & Triggers' tab were cleared."
-msgstr ""
+msgstr "「フィルタとトリガー」タブの既存のフィルタをクリアしました。"
 
 #: changedetectionio/templates/base.html
 msgid "Fetching element data.."
@@ -5917,52 +6645,52 @@ msgstr "レンダリング中…"
 
 #: changedetectionio/templates/base.html
 msgid "Draw mode - click and drag to select an area"
-msgstr ""
+msgstr "描画モード - クリック＆ドラッグで範囲を選択"
 
 #: changedetectionio/templates/base.html
 msgid "Hover over elements to select"
-msgstr ""
+msgstr "要素にカーソルを合わせて選択"
 
 #: changedetectionio/templates/base.html
 msgid "Image copied to clipboard!"
-msgstr ""
+msgstr "画像をクリップボードにコピーしました！"
 
 #: changedetectionio/templates/base.html
 msgid "Failed to copy image. Your browser may not support this feature."
-msgstr ""
+msgstr "画像のコピーに失敗しました。お使いのブラウザはこの機能に対応していない可能性があります。"
 
 #: changedetectionio/templates/base.html
 msgid "Please select the text/lines you want to capture first by highlighting with your mouse."
-msgstr ""
+msgstr "まず、取り込みたいテキスト/行をマウスでハイライトして選択してください。"
 
 #: changedetectionio/templates/base.html
 msgid "Please select text within the diff content."
-msgstr ""
+msgstr "差分コンテンツ内のテキストを選択してください。"
 
 #: changedetectionio/templates/base.html
 #, python-format
 msgid "Failed to generate image: %(error)s"
-msgstr ""
+msgstr "画像の生成に失敗しました: %(error)s"
 
 #: changedetectionio/templates/base.html
 msgid "Change Detection Diff"
-msgstr ""
+msgstr "変更検知の差分"
 
 #: changedetectionio/templates/base.html
 msgid "Check out this change detected via changedetection.io"
-msgstr ""
+msgstr "changedetection.io で検知したこの変更をご覧ください"
 
 #: changedetectionio/templates/base.html
 msgid "Please fill in all fields (Field, Operator, and Value) before verifying."
-msgstr ""
+msgstr "検証する前に、すべてのフィールド（フィールド、演算子、値）を入力してください。"
 
 #: changedetectionio/templates/base.html
 msgid "Error verifying condition."
-msgstr ""
+msgstr "条件の検証中にエラーが発生しました。"
 
 #: changedetectionio/templates/base.html
 msgid "Destination email"
-msgstr ""
+msgstr "宛先メールアドレス"
 
 #: changedetectionio/templates/base.html
 msgid "Content after filters"
@@ -5973,8 +6701,16 @@ msgid "Content raw/before filters"
 msgstr "フィルタ前の生の内容"
 
 #: changedetectionio/templates/base.html
+msgid "Move this step up"
+msgstr "このステップを上へ移動"
+
+#: changedetectionio/templates/base.html
+msgid "Move this step down"
+msgstr "このステップを下へ移動"
+
+#: changedetectionio/templates/base.html
 msgid "Main navigation"
-msgstr ""
+msgstr "メインナビゲーション"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"
@@ -5984,7 +6720,7 @@ msgstr "このリンクを共有:"
 msgid "Real-time updates offline"
 msgstr "リアルタイム更新オフライン"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "言語を選択"
 
@@ -5998,23 +6734,23 @@ msgstr "言語サポートはベータ版です。GitHubでPRを作成して改�
 
 #: changedetectionio/templates/base.html
 msgid "AI / LLM not configured"
-msgstr ""
+msgstr "AI / LLM 未設定"
 
 #: changedetectionio/templates/base.html
 msgid "LLM-powered summaries are not yet enabled. Configure an AI provider in Settings to get started."
-msgstr ""
+msgstr "LLM による要約はまだ有効になっていません。開始するには「設定」で AI プロバイダーを設定してください。"
 
 #: changedetectionio/templates/base.html
 msgid "Go to AI / LLM Settings"
-msgstr ""
+msgstr "AI / LLM 設定へ"
 
 #: changedetectionio/templates/base.html changedetectionio/templates/sidebar-nav.html
 msgid "Search"
 msgstr "検索"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL、タイトル、エラーテキスト"
+msgid "URL, UUID, title or error text"
+msgstr "URL、UUID、タイトル、エラーテキスト"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6025,9 +6761,9 @@ msgstr "検索語を入力..."
 msgid "Searching in current group '%(title)s' only"
 msgstr "グループ「%(title)s」内のみを検索"
 
-#: changedetectionio/templates/browsers-proxies-tabs.html
-msgid "Proxies"
-msgstr ""
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "最近の検索"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""
@@ -6035,110 +6771,114 @@ msgid ""
 "<strong>Off</strong> &ndash; no AI for any watch in this group. <strong>Leave it to each watch</strong> &ndash; this "
 "group has no say; each watch uses its own AI settings."
 msgstr ""
+"<strong>オン</strong> &ndash; このグループのすべてのウォッチは、独自の設定を入力していない限り、以下の AI 設定を使用します。<strong>オフ</strong> &ndash; "
+"このグループのどのウォッチにも AI を使用しません。<strong>各ウォッチに任せる</strong> &ndash; このグループは関与せず、各ウォッチが独自の AI 設定を使用します。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 #, python-format
 msgid "Group %(name)s decides this: AI is ON for every watch in that group."
-msgstr ""
+msgstr "グループ %(name)s の設定により、そのグループのすべてのウォッチで AI はオンです。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 #, python-format
 msgid "Group %(name)s decides this: AI is OFF for every watch in that group."
-msgstr ""
+msgstr "グループ %(name)s の設定により、そのグループのすべてのウォッチで AI はオフです。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""
 "Describe what you care about. The AI evaluates every detected change against this and only notifies you when it "
 "matches."
-msgstr ""
+msgstr "気になることを記述してください。AI は検知されたすべての変更をこれと照らして評価し、一致した場合にのみ通知します。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Set a change intent for all watches in this tag/group. Each watch can override with its own."
-msgstr ""
+msgstr "このタグ/グループのすべてのウォッチに変更インテントを設定します。各ウォッチは独自のインテントで上書きできます。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 #, python-format
 msgid "From group '%(name)s': %(value)s"
-msgstr ""
+msgstr "グループ '%(name)s' から: %(value)s"
 
+#. Amounts are illustrative. You may localise the currency.
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "e.g. Alert me when the price drops below $300, or a new product is launched. Ignore footer and navigation changes."
-msgstr ""
+msgstr "例: 価格が $300 を下回ったとき、または新商品が発売されたときに通知。フッターやナビゲーションの変更は無視。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "e.g. Flag price changes or new product launches across all watches in this group"
-msgstr ""
+msgstr "例: このグループのすべてのウォッチで、価格の変更や新商品の発売を知らせる"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Examples:"
-msgstr ""
+msgstr "例:"
 
+#. Amounts are illustrative. You may localise the currency.
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Only notify if the price drops below $200, or a limited-time deal is added"
-msgstr ""
+msgstr "価格が $200 を下回るか、期間限定セールが追加された場合のみ通知"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Alert when a new recall, safety notice, or product withdrawal is published"
-msgstr ""
+msgstr "新しいリコール、安全に関するお知らせ、製品回収が公開されたら通知"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Notify when a new grant round opens or an application deadline is announced"
-msgstr ""
+msgstr "新しい助成金の募集が始まるか、申請期限が発表されたら通知"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Only important if package versions change or a CVE is mentioned"
-msgstr ""
+msgstr "パッケージのバージョンが変わるか、CVE に言及がある場合のみ重要"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 #, python-format
 msgid ""
 "When a change is detected, the AI describes it according to your instructions and replaces <code>%(diff)s</code> in "
 "your notification. Use <code>%(raw_diff)s</code> if you still want the original diff."
-msgstr ""
+msgstr "変更が検知されると、AI が指示に従ってその内容を説明し、通知内の <code>%(diff)s</code> を置き換えます。元の差分も必要な場合は <code>%(raw_diff)s</code> を使用してください。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Describe how changes should be summarised in notifications for all watches in this group."
-msgstr ""
+msgstr "このグループのすべてのウォッチについて、通知で変更をどのように要約するかを記述してください。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""
 "Appending keeps the prompt inherited from the group or from global settings and adds your text after it, so later "
 "edits to that prompt still reach this watch."
-msgstr ""
+msgstr "追記の場合、グループまたはグローバル設定から継承したプロンプトを保ち、その後ろに入力したテキストを追加します。そのため、継承元のプロンプトを後で編集しても、このウォッチに反映されます。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""
 "Appending keeps the prompt inherited from global settings and adds your text after it, so later edits to that prompt "
 "still reach this group."
-msgstr ""
+msgstr "追記の場合、グローバル設定から継承したプロンプトを保ち、その後ろに入力したテキストを追加します。そのため、継承元のプロンプトを後で編集しても、このグループに反映されます。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "List each new item added with its name and price. Translate to English."
-msgstr ""
+msgstr "追加された新しい項目を、名前と価格とともに列挙してください。英語に翻訳してください。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Summarise what events were added or cancelled. Two sentences maximum."
-msgstr ""
+msgstr "追加または中止されたイベントを要約してください。最大2文で。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "Describe the price change: old price, new price, percentage difference."
-msgstr ""
+msgstr "価格の変更を説明してください: 旧価格、新価格、変動率。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid "AI"
-msgstr ""
+msgstr "AI"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 #, python-format
 msgid ""
 "Configure an AI / LLM provider in <a href=\"%(url)s\">Settings → AI / LLM</a> to enable AI Change Intent and AI "
 "Change Summary."
-msgstr ""
+msgstr "AI 変更インテントと AI 変更要約を有効にするには、<a href=\"%(url)s\">設定 → AI / LLM</a> で AI / LLM プロバイダーを設定してください。"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 #, python-format
 msgid "Configure an AI / LLM provider in <a href=\"%(url)s\">Settings → AI / LLM</a> to enable AI features for this group."
-msgstr ""
+msgstr "このグループで AI 機能を有効にするには、<a href=\"%(url)s\">設定 → AI / LLM</a> で AI / LLM プロバイダーを設定してください。"
 
 #: changedetectionio/templates/edit/include_subtract.html
 msgid "Note!: //text() function does not work where the <element> contains <![CDATA[]]>"
@@ -6313,10 +7053,6 @@ msgstr "例 - キーワードを含む行にマッチ"
 msgid "One line per regular-expression/string match"
 msgstr "正規表現/文字列マッチごとに1行"
 
-#: changedetectionio/templates/login.html
-msgid "Login"
-msgstr "ログイン"
-
 #: changedetectionio/templates/menu.html
 msgid "Resume automatic scheduling"
 msgstr "自動スケジューリングを再開"
@@ -6332,10 +7068,6 @@ msgstr "スケジューリング一時停止中 — クリックで再開"
 #: changedetectionio/templates/menu.html
 msgid "Scheduling active — click to pause all"
 msgstr "スケジューリング実行中 — クリックですべて一時停止"
-
-#: changedetectionio/templates/menu.html
-msgid "Paused"
-msgstr "一時停止中"
 
 #: changedetectionio/templates/menu.html
 msgid "Running"
@@ -6414,6 +7146,10 @@ msgid "Queue"
 msgstr "キュー"
 
 #: changedetectionio/templates/sidebar-nav.html
+msgid "Failed notifications"
+msgstr "失敗した通知"
+
+#: changedetectionio/templates/sidebar-nav.html
 msgid "Live activity"
 msgstr "ライブアクティビティ"
 
@@ -6423,7 +7159,7 @@ msgstr "新しいバージョンが利用可能です"
 
 #: changedetectionio/validate_url.py
 msgid "API Base URL is not a valid http(s) URL."
-msgstr ""
+msgstr "API ベース URL が有効な http(s) URL ではありません。"
 
 #: changedetectionio/validate_url.py
 msgid ""
@@ -6431,6 +7167,8 @@ msgid ""
 "allow LLM endpoints on private networks (e.g. a local Ollama server) set the environment variable "
 "ALLOW_IANA_RESTRICTED_ADDRESSES=true and restart."
 msgstr ""
+"API ベース URL がプライベート、ループバック、リンクローカル、または予約済みの IP アドレスに解決されたため、SSRF 防止のためブロックされました。プライベートネットワーク上の LLM エンドポイント（例: ローカルの "
+"Ollama サーバー）を許可するには、環境変数 ALLOW_IANA_RESTRICTED_ADDRESSES=true を設定して再起動してください。"
 
 #: changedetectionio/widgets/ternary_boolean.py
 msgid "Main settings"

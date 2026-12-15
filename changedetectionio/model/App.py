@@ -30,7 +30,7 @@ class model(dict):
                     'proxy': None, # Preferred proxy connection
                     'time_between_check': {'weeks': None, 'days': None, 'hours': 3, 'minutes': None, 'seconds': None},
                     # NOTE: 'timeout' and 'default_ua' were migrated out to per-engine browser
-                    # configs on the /settings/browsers tab (update_36). The plain-client request timeout
+                    # configs on the /settings/browsers tab (update_38). The plain-client request timeout
                     # now defaults via DEFAULT_SETTINGS_REQUESTS_TIMEOUT (processor) and its default
                     # User-Agent via DEFAULT_SETTINGS_HEADERS_USERAGENT (requests fetcher).
                     'workers': int(getenv("DEFAULT_SETTINGS_REQUESTS_WORKERS", "5")),  # Number of threads, lower is better for slow connections
@@ -39,6 +39,8 @@ class model(dict):
                     # Custom notification content
                     'all_paused': False,
                     'all_muted': False,
+                    # Notification activity's "Pause all sending": notifications wait in the queue, nothing is sent
+                    'notifications_paused': False,
                     'api_access_token_enabled': True,
                     'base_url' : None,
                     'empty_pages_are_a_change': False,
@@ -54,6 +56,9 @@ class model(dict):
                     'notification_format': default_notification_format,
                     'notification_title': default_notification_title,
                     'notification_urls': [], # Apprise URL list
+                    # Where error alerts go (filter not found, browser step failed), empty for wherever the
+                    # watch's own notifications go
+                    'notification_errors_urls': [],
                     'pager_size': 50,
                     'password': False,
                     'render_anchor_tag_content': False,
@@ -79,8 +84,12 @@ class model(dict):
                         'open_diff_in_new_tab': True,
                         'socket_io_enabled': True,
                         'favicons_enabled': True,
+                        'pin_new_until_checked': False,  # A watch that was never checked stays at the top of the list, see Watch.is_pinned
                         'timeago_format': 'long',  # 'long' = "1 minute ago", 'short' = "1m ago"
+                        'watchlist_status_column': '',  # '' = default (on, unless the skin says off), 'on' or 'off', see flask_app.watchlist_status_column()
                         'sidebar_mode': MENU_SIDEBAR_ACTIONMODES_DEFAULT,  # one of blueprint.menu_modes.MENU_SIDEBAR_ACTIONMODES
+                        'text_direction': 'auto',  # 'auto' = the direction of the language, 'ltr' or 'rtl', see flask_app.page_direction
+                        'skin': '',  # id of a skin (see changedetectionio/skins), '' for the built-in look
                     },
                 }
             }

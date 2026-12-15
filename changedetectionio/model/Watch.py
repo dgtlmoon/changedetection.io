@@ -31,6 +31,7 @@ from changedetectionio.validate_url import is_safe_valid_url
 from changedetectionio.strtobool import strtobool
 from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
 from changedetectionio import gc_debounce
+from changedetectionio.processors import is_plain_processor_name
 from . import watch_base
 from .persistence import EntityPersistenceMixin
 import os
@@ -43,6 +44,8 @@ from ..html_tools import TRANSLATE_WHITESPACE_TABLE
 
 FAVICON_RESAVE_THRESHOLD_SECONDS=86400
 BROTLI_COMPRESS_SIZE_THRESHOLD = int(os.getenv('SNAPSHOT_BROTLI_COMPRESSION_THRESHOLD', 1024*20))
+# History index keys are unix timestamps; 20 digits is past nanoseconds and far below where int() refuses a string
+HISTORY_KEY_MAX_DIGITS = 20
 
 # Module-level favicon filename cache: data_dir → basename (or None)
 # Keyed by data_dir so it survives Watch object recreation, deepcopy, and concurrent requests.
@@ -61,6 +64,18 @@ def _forget_favicon_filename(data_dir):
 
 minimum_seconds_recheck_time = int(os.getenv('MINIMUM_SECONDS_RECHECK_TIME', 3))
 mtable = {'seconds': 1, 'minutes': 60, 'hours': 3600, 'days': 86400, 'weeks': 86400 * 7}
+
+
+# What is_safe_valid_url() goes by apart from the URL itself, the one tuple for every watch while it stays the same
+_url_rules_now = None
+
+
+def _url_rules():
+    global _url_rules_now
+    rules = (os.getenv('ALLOW_FILE_URI'), os.getenv('SAFE_PROTOCOL_REGEX'), os.getenv('BLOCK_SIMPLEHOSTS'))
+    if rules != _url_rules_now:
+        _url_rules_now = rules
+    return _url_rules_now
 
 
 def time_between_check_to_seconds(value):
@@ -292,6 +307,8 @@ class model(EntityPersistenceMixin, watch_base):
     """
     __newest_history_key = None
     __history_n = 0
+    # (url, _url_rules(), link) of the last URL without a template in it that _resolve_link() was asked for, see there
+    __plain_link = None
     jitter_seconds = 0
 
     def __init__(self, *arg, **kw):
@@ -355,7 +372,18 @@ class model(EntityPersistenceMixin, watch_base):
         Returns 'DISABLED' when the URL is missing/unsafe, or '' when its Jinja2 template
         could not be rendered.
         """
+        # A URL without a template in it gives the same link every time, and whether it is a safe and valid one is
+        # the slow part (several regular expressions and a URL parser): a list of 100,000 watches by name, or the
+        # API's list, asked it for each of them on every request. Kept with the URL it is the answer for, so a
+        # changed URL is looked at again. One with a template ({{ ... }}) is rendered anew every time, as before.
+        url_rules = _url_rules()
+        plain_link = self.__plain_link
+        if plain_link is not None and plain_link[0] == url and plain_link[1] == url_rules:
+            return plain_link[2]
+
         if not is_safe_valid_url(url):
+            if isinstance(url, str) and url and not JINJA2_MARKER_PATTERN.search(url):
+                self.__plain_link = (url, url_rules, 'DISABLED')
             return 'DISABLED'
 
         ready_url = url
@@ -370,9 +398,14 @@ class model(EntityPersistenceMixin, watch_base):
                 from flask import has_request_context
                 if flash_on_template_error and has_request_context():
                     from flask import flash, url_for
+                    from flask_babel import gettext
                     from markupsafe import Markup
-                    message = Markup('<a href="{}#general">The URL {} is invalid and cannot be used, click to edit</a>'.format(
-                        url_for('ui.ui_edit.edit_page', uuid=self.get('uuid')), url))
+                    # The URL is whatever was saved: % on the Markup escapes it, formatting the plain
+                    # string first would put it in the page as markup
+                    message = Markup(gettext('<a href="%(url)s">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>')) % {
+                        'url': url_for('ui.ui_edit.edit_page', uuid=self.get('uuid')) + '#general',
+                        'watch_url': url,
+                    }
                     flash(message, 'error')
                 return ''
 
@@ -382,6 +415,8 @@ class model(EntityPersistenceMixin, watch_base):
         # Also double check it after any Jinja2 formatting just incase
         if not is_safe_valid_url(ready_url):
             return 'DISABLED'
+        if not JINJA2_MARKER_PATTERN.search(url):
+            self.__plain_link = (url, url_rules, ready_url)
         return ready_url
 
     @property
@@ -423,10 +458,16 @@ class model(EntityPersistenceMixin, watch_base):
     def history_index_filename(self):
         # So that you dont try to view different histories in different 'diff' setups, can confuse cdio.
         processor = self.get('processor')
-        if not processor or self.get('processor') == 'text_json_diff':
+        if not processor or processor == 'text_json_diff':
             return 'history.txt'
-        else:
-            return f'history-{processor}.txt'
+
+        # Every reader and writer joins this onto the watch's directory, so it must never hold a path.
+        # Loading a watch already refuses such a name, this is for whatever sets it afterwards.
+        if not is_plain_processor_name(processor):
+            logger.error(f"{self.get('uuid')} - Processor name {processor!r} is not a plain name, using the default history index")
+            return 'history.txt'
+
+        return f'history-{processor}.txt'
 
     def clear_watch(self):
         import pathlib
@@ -445,6 +486,9 @@ class model(EntityPersistenceMixin, watch_base):
         for item in pathlib.Path(str(self.data_dir)).glob("*.*"):
             # Skip processor config files
             if item.name in processor_config_files:
+                continue
+            # A restored backup can bring a sub-directory with a dot in its name, unlink() raises on those
+            if item.is_dir() and not item.is_symlink():
                 continue
             # A save or check running now may rename its .tmp file away between glob() and here
             item.unlink(missing_ok=True)
@@ -503,57 +547,35 @@ class model(EntityPersistenceMixin, watch_base):
         return 'html_requests'
 
     @property
-    def browser_config_override(self):
-        """If a group/tag overrides this watch's browser config, describe it, else None.
+    def _fetch_route(self):
+        """This watch's browser, or the one its groups / a plugin decide for it, and who decided. Same lookup as
+        the check itself uses (pluggy_interface.resolve_fetch_route)."""
+        # This object only holds the datastore's data, the lookup needs the datastore itself
+        from changedetectionio import flask_app
+        datastore = getattr(flask_app, 'datastore', None)
+        if datastore is None:
+            return {'fetch_backend': self.get('fetch_backend'), 'changed_by': {}}
+        from changedetectionio.pluggy_interface import resolve_fetch_route
+        return resolve_fetch_route(self, datastore)
 
-        Uses the group's dedicated enabler (browser_config_overrides_watch), NOT the coarse
-        legacy `overrides_watch` flag. Tags are checked in the watch's tag-list order; the first
-        one whose enabler is on and whose selected config still exists (a user browser OR a
-        built-in engine) wins. Returns {group_uuid, group_title, config_id, label} or None.
-        """
-        from changedetectionio.model.browser_config import list_builtin_browsers
-        if not self._datastore:
-            return None
-        tags = self._datastore['settings']['application'].get('tags', {})
-        store = self.browser_config_store
-        builtins = {b['id']: b for b in list_builtin_browsers()}
-        for tag_uuid in (self.get('tags') or []):
-            tag = tags.get(tag_uuid)
-            if not tag:
-                continue
-            if tag.get('browser_config_overrides_watch') and tag.get('browser_config'):
-                cid = tag.get('browser_config')
-                entry = store.get(cid) if store else None
-                if entry:
-                    label = entry.get('label')
-                elif cid in builtins:
-                    label = builtins[cid]['label']
-                else:
-                    continue  # dangling / unknown - don't apply, fall through
-                return {'group_uuid': tag_uuid, 'group_title': tag.get('title'),
-                        'config_id': cid, 'label': label}
-        return None
+    @property
+    def fetch_backend_after_groups(self):
+        """The browser for this watch after its groups / plugins, 'system' when none of them has one."""
+        return self._fetch_route['fetch_backend'] or 'system'
 
-    def _selected_browser_supports_pdf(self):
-        """Can the browser this watch would use hand back the original PDF bytes?
+    @property
+    def fetch_route_changed_by(self):
+        """Who decided the browser / proxy when it isn't the watch's own choice, see resolve_fetch_route()"""
+        return self._fetch_route['changed_by']
 
-        Resolves the selector chain without the PDF step - group override / watch / 'system' ->
-        global default - then maps it to its engine through the browser-config store, so a named
-        browser config is judged by the engine it is built on. Separate from get_fetch_backend()
-        rather than inlined because that is the method asking, and it must not recurse.
-        """
+    def _browser_supports_pdf(self, selected):
+        """Can this browser hand back the original PDF bytes? A saved browser is judged by the engine it is
+        built on."""
         from changedetectionio import content_fetchers
-
-        override = self.browser_config_override
-        selected = override['config_id'] if override else (self.get('fetch_backend') or 'system')
-        if selected == 'system':
-            selected = self._global_default_fetch_backend
-
         store = self.browser_config_store
         engine = selected
         if store is not None:
             _entry, engine, _cfg = store.engine_and_config(selected)
-
         return bool(getattr(getattr(content_fetchers, engine or '', None), 'supports_pdf', False))
 
     @property
@@ -563,43 +585,26 @@ class model(EntityPersistenceMixin, watch_base):
         Single source of truth for the whole app (content fetcher, watchlist status icon,
         capability checks, browser steps). Resolution order:
 
-            1. PDF watches      -> 'html_requests', but ONLY when the browser they would
-                                    otherwise use cannot hand back the original PDF bytes
-                                    (FetcherCapabilities.supports_pdf) - a browser shows a PDF in
-                                    its built-in viewer, so for the rest we fetch it and
-                                    pdf2html the text instead
-            2. group override   -> the overriding group's browser config id
-            3. the watch's own `fetch_backend`
+            1. a group that is used instead of the watch's own choice ('replace')
+            2. the watch's own `fetch_backend`
+            3. a group that is a fallback for a watch with none of its own
+               (1-3: fetch_backend_after_groups, where a plugin has its say too)
             4. 'system' / unset -> the global Default browser (_global_default_fetch_backend)
+            5. PDF watches      -> 'html_requests', but ONLY when the browser from 1-4 cannot hand
+                                    back the original PDF bytes (FetcherCapabilities.supports_pdf) -
+                                    a browser shows a PDF in its built-in viewer, so for the rest we
+                                    fetch it and pdf2html the text instead
 
         Never returns 'system'. The value is a user browser-config id, a built-in engine name
         ('html_requests'/'html_webdriver'/...). Map it to the concrete
         engine with .resolved_fetch_engine; build the fetcher class/config via
         content_fetchers.resolve_content_fetcher (which consumes this).
         """
-        uuid = self.get('uuid')
-        # A browser renders a PDF in its built-in viewer, so only the fetchers that can hand back
-        # the original bytes (supports_pdf) are any use for one. Checked against the browser this
-        # watch would otherwise resolve to, not against a hardcoded list, so a PDF watch keeps its
-        # chosen browser when that browser can actually do the job.
-        if self.is_pdf and not self._selected_browser_supports_pdf():
-            logger.debug(f"fetch_backend: watch {uuid} is_pdf and its browser cannot supply the "
-                         f"original PDF -> forced 'html_requests'")
-            return 'html_requests'
-
-        override = self.browser_config_override
-        if override:
-            logger.debug(f"fetch_backend: watch {uuid} uses group '{override.get('group_title')}' "
-                         f"override -> '{override['config_id']}'")
-            return override['config_id']
-
-        selected = self.get('fetch_backend') or 'system'
+        selected = self.fetch_backend_after_groups
         if selected == 'system':
-            default = self._global_default_fetch_backend
-            logger.debug(f"fetch_backend: watch {uuid} 'system' -> global default '{default}'")
-            return default
-
-        logger.debug(f"fetch_backend: watch {uuid} -> watch-level '{selected}'")
+            selected = self._global_default_fetch_backend
+        if self.is_pdf and not self._browser_supports_pdf(selected):
+            return 'html_requests'
         return selected
 
     @property
@@ -644,6 +649,23 @@ class model(EntityPersistenceMixin, watch_base):
     def label(self):
         # Used for sorting, display, etc
         return self.get('title') or self.get('page_title') or self.link
+
+    @property
+    def shows_page_title_in_list(self):
+        """The page's <title> is shown for this watch in the watch list and the RSS feeds: the watch's own Yes or
+        No, the system setting when the watch leaves it on "Default" (None)."""
+        own = self.get('use_page_title_in_list')
+        if own is not None:
+            return bool(own)
+        return bool(self._datastore['settings']['application'].get('ui', {}).get('use_page_title_in_list'))
+
+    @property
+    def list_label(self):
+        """What the watch is called in the watch list and the RSS feeds. The watch's own title always wins, the
+        page's <title> only counts when shows_page_title_in_list, the link is the last resort."""
+        if self.shows_page_title_in_list:
+            return self.label
+        return self.get('title') or self.link
 
     @property
     def last_changed(self):
@@ -693,7 +715,15 @@ class model(EntityPersistenceMixin, watch_base):
             with open(fname, "r", encoding='utf-8') as f:
                 for i in f.readlines():
                     if ',' in i:
-                        k, v = i.strip().split(',', 2)
+                        k, v = i.strip().split(',', 1)
+
+                        # The key ends up in snapshot filenames and in int(), and a restored backup can hold
+                        # anything there. The app only ever writes a unix timestamp, take nothing else.
+                        if not (k.isdigit() and k.isascii() and len(k) <= HISTORY_KEY_MAX_DIGITS):
+                            k = k.strip()
+                            if not (k.isdigit() and k.isascii() and len(k) <= HISTORY_KEY_MAX_DIGITS):
+                                logger.warning(f"Skipping history entry of {self.get('uuid')}, its key is not a timestamp: {k[:80]!r}")
+                                continue
 
                         snapshot_fname = os.path.basename(v.strip())
                         entry = dir_entries.get(snapshot_fname)
@@ -780,6 +810,25 @@ class model(EntityPersistenceMixin, watch_base):
 
         # When the 'last viewed' timestamp is less than the oldest snapshot, return oldest
         return sorted_keys[-1]
+
+    def safe_data_path(self, filename):
+        """Path of `filename` directly in this watch's directory, None when it would be anywhere else.
+
+        The name is often built from a snapshot timestamp, which can come from a request or a restored
+        history index, so a path in it (or a symlink under that name) must not lead out of the directory.
+        """
+        filename = str(filename)
+        if not filename or filename in ('.', '..') or '/' in filename or '\\' in filename or '\x00' in filename:
+            logger.warning(f"Refusing filename with a path in it for watch {self.get('uuid')}: {filename[:80]!r}")
+            return None
+
+        base = os.path.realpath(self.data_dir)
+        filepath = os.path.realpath(os.path.join(base, filename))
+        if os.path.dirname(filepath) != base:
+            logger.warning(f"Refusing path outside the watch directory for watch {self.get('uuid')}: {filename[:80]!r}")
+            return None
+
+        return filepath
 
     def get_history_snapshot(self, timestamp=None, filepath=None):
         """
@@ -1329,8 +1378,9 @@ class model(EntityPersistenceMixin, watch_base):
         automatically produces a cache miss and triggers regeneration.
         """
         prompt_hash = self._llm_summary_prompt_hash(prompt)
-        fname = os.path.join(self.data_dir, f'change-summary-{from_version}-to-{to_version}-{prompt_hash}.txt')
-        if not os.path.isfile(fname):
+        # The versions come from request arguments
+        fname = self.safe_data_path(f'change-summary-{from_version}-to-{to_version}-{prompt_hash}.txt')
+        if not fname or not os.path.isfile(fname):
             logger.debug(f"LLM cached diff summary '{fname}' NOT found")
             return ''
         with open(fname, 'r', encoding='utf-8') as f:
@@ -1341,7 +1391,9 @@ class model(EntityPersistenceMixin, watch_base):
         """Persist the AI Change Summary keyed by version pair + prompt hash."""
         self.ensure_data_dir_exists()
         prompt_hash = self._llm_summary_prompt_hash(prompt)
-        fname = os.path.join(self.data_dir, f'change-summary-{from_version}-to-{to_version}-{prompt_hash}.txt')
+        fname = self.safe_data_path(f'change-summary-{from_version}-to-{to_version}-{prompt_hash}.txt')
+        if not fname:
+            return
         tmp = fname + '.tmp'
         try:
             with open(tmp, 'w', encoding='utf-8') as f:
@@ -1358,6 +1410,25 @@ class model(EntityPersistenceMixin, watch_base):
 
     def toggle_pause(self):
         self['paused'] ^= True
+
+    def toggle_pin(self):
+        # 'pinned' is not one of the keys every watch has (model/__init__.py): only a pinned watch carries
+        # it, so the many that are not pinned cost nothing in memory or in their watch.json
+        if self.get('pinned'):
+            self.pop('pinned', None)
+        else:
+            self['pinned'] = True
+
+    @property
+    def is_pinned(self):
+        """Kept at the top of the watch list, whatever the list is sorted by: pinned by hand, or not checked
+        yet while Settings > UI "Pin new items until they are checked the first time" is on (so one that was
+        just added is not lost in a long list)."""
+        if self.get('pinned'):
+            return True
+        if not self.get('last_checked'):
+            return bool(self._datastore['settings']['application'].get('ui', {}).get('pin_new_until_checked'))
+        return False
 
     def mute(self):
         self['notification_muted'] = True
@@ -1415,34 +1486,44 @@ class model(EntityPersistenceMixin, watch_base):
 
 
     def extract_regex_from_all_history(self, regex):
+        """Run the regex over every text snapshot, the matches go to a CSV in the watch's data dir.
+
+        :return: the CSV filename, or False when nothing matched
+        :raises ValueError: the regex is invalid or longer than FIND_CHANGE_MAX_PATTERN
+        :raises TimeoutError: the regex took longer than REGEX_TIMEOUT_SECONDS on one snapshot (catastrophic
+            backtracking), the rest of the history is not scanned
+        """
         import csv
-        import re
         import datetime
+        # The 'regex' package enforces the timeout inside the matcher, so it works in any thread
+        import regex as regex_lib
+        from changedetectionio.jinja2_custom.plugins import regex as regex_plugin
+
+        if len(regex) > self.FIND_CHANGE_MAX_PATTERN:
+            raise ValueError(f"The regex is too long, at most {self.FIND_CHANGE_MAX_PATTERN} characters")
+        try:
+            compiled = regex_lib.compile(regex, regex_lib.MULTILINE)
+        except regex_lib.error as e:
+            raise ValueError(f"Invalid regex: {e}")
+        timeout = regex_plugin.REGEX_TIMEOUT_SECONDS
+
         csv_output_filename = False
         csv_writer = False
         f = None
 
-        # self.history will be keyed with the full path
-        for k, fname in self.history.items():
-            if os.path.isfile(fname):
-                if True:
+        try:
+            # self.history will be keyed with the full path
+            for k, fname in self.history.items():
+                if os.path.isfile(fname):
                     contents = self.get_history_snapshot(timestamp=k)
-                    res = re.findall(regex, contents, re.MULTILINE)
+                    res = compiled.findall(contents, timeout=timeout)
                     if res:
                         if not csv_writer:
                             # A file on the disk can be transferred much faster via flask than a string reply
                             csv_output_filename = f"report-{self.get('uuid')}.csv"
                             f = open(os.path.join(self.data_dir, csv_output_filename), 'w')
-                            # @todo some headers in the future
-                            #fieldnames = ['Epoch seconds', 'Date']
-                            csv_writer = csv.writer(f,
-                                                    delimiter=',',
-                                                    quotechar='"',
-                                                    quoting=csv.QUOTE_MINIMAL,
-                                                    #fieldnames=fieldnames
-                                                    )
+                            csv_writer = csv.writer(f, delimiter=',', quotechar='"', quoting=csv.QUOTE_MINIMAL)
                             csv_writer.writerow(['Epoch seconds', 'Date'])
-                            # csv_writer.writeheader()
 
                         date_str = datetime.datetime.fromtimestamp(int(k)).strftime('%Y-%m-%d %H:%M:%S')
                         for r in res:
@@ -1450,11 +1531,11 @@ class model(EntityPersistenceMixin, watch_base):
                             if isinstance(r, str):
                                 row.append(r)
                             else:
-                                row+=r
+                                row += r
                             csv_writer.writerow(row)
-
-        if f:
-            f.close()
+        finally:
+            if f:
+                f.close()
 
         return csv_output_filename
 
@@ -1677,17 +1758,17 @@ class model(EntityPersistenceMixin, watch_base):
 
     def save_last_fetched_html(self, timestamp, contents):
         self.ensure_data_dir_exists()
-        snapshot_fname = f"{timestamp}.html.br"
-        filepath = os.path.join(self.data_dir, snapshot_fname)
+        filepath = self.safe_data_path(f"{timestamp}.html.br")
+        if not filepath:
+            return
         _brotli_save(contents, filepath, mode=None, fallback_uncompressed=True)
         self._prune_last_fetched_html_snapshots()
 
     def get_fetched_html(self, timestamp):
         import brotli
 
-        snapshot_fname = f"{timestamp}.html.br"
-        filepath = os.path.join(self.data_dir, snapshot_fname)
-        if os.path.isfile(filepath):
+        filepath = self.safe_data_path(f"{timestamp}.html.br")
+        if filepath and os.path.isfile(filepath):
             with open(filepath, 'rb') as f:
                 return (brotli.decompress(f.read()).decode('utf-8'))
 
@@ -1700,12 +1781,15 @@ class model(EntityPersistenceMixin, watch_base):
         if not isinstance(contents, bytes) or b'%PDF' not in contents[:1024]:
             return
         self.ensure_data_dir_exists()
-        self._write_atomic(os.path.join(self.data_dir, f"{timestamp}.pdf"), contents)
+        filepath = self.safe_data_path(f"{timestamp}.pdf")
+        if not filepath:
+            return
+        self._write_atomic(filepath, contents)
         self._prune_last_fetched_pdf_snapshots()
 
     def get_fetched_pdf(self, timestamp):
-        filepath = os.path.join(self.data_dir, f"{timestamp}.pdf")
-        if os.path.isfile(filepath):
+        filepath = self.safe_data_path(f"{timestamp}.pdf")
+        if filepath and os.path.isfile(filepath):
             with open(filepath, 'rb') as f:
                 return f.read()
 
@@ -1717,7 +1801,8 @@ class model(EntityPersistenceMixin, watch_base):
         # (Binary history snapshots are named by md5, so a digits-only name is always ours)
         keep = set(str(k) for k in list(self.history.keys())[-2:])
         for f in Path(self.data_dir).glob('*.pdf'):
-            if f.stem.isdigit() and f.stem not in keep:
+            # is_file(): a restored backup can bring a directory under such a name, unlink() raises on those
+            if f.stem.isdigit() and f.stem not in keep and f.is_file():
                 f.unlink(missing_ok=True)
 
     def _prune_last_fetched_html_snapshots(self):
@@ -1769,7 +1854,8 @@ class model(EntityPersistenceMixin, watch_base):
 
             if self.get('last_notification_error'):
                 txt = safe_jinja.render_fully_escaped(self.get('last_notification_error'))
-                result = f'<div class="notification-error"><a href="{url_for("settings.notification_logs")}">{txt}</a></div>'
+                # To what was sent, tried and failed for this watch only
+                result = f'<div class="notification-error"><a href="{url_for("settings.notifications.queue", watch=self.get("uuid"))}">{txt}</a></div>'
                 output.append(result)
 
         else:
