@@ -362,6 +362,34 @@ def test_ghsa_xjq7_46h5_gcv2_invalid_url_flash_is_escaped(client, live_server, m
     delete_all_watches(client)
 
 
+def test_ghsa_qw99_q5rc_hmvf_edit_dialogs_show_url_as_text(client, live_server, measure_memory_usage, datastore_path):
+    """The Delete and Clear History questions on the edit page must show the watch's URL as text, never as markup."""
+    import html
+    datastore = client.application.config.get('DATASTORE')
+
+    # The markup sits in a string literal that renders to a number, so the check of the rendered URL never sees it
+    url = url_for('test_endpoint', _external=True) + "?q={{'<img src=x onerror=alert(document.domain)>'|length}}"
+    # Paused, nothing is fetched
+    uuid = datastore.add_watch(url=url, extras={'paused': True})
+    assert uuid, "The URL should get through validation"
+    # "Clear History" is only there when there is some
+    datastore.data['watching'][uuid].save_history_blob(contents="some text", timestamp=str(int(time.time())), snapshot_id='test')
+
+    page = client.get(url_for("ui.ui_edit.edit_page", uuid=uuid)).get_data(as_text=True)
+
+    for title in ('Delete Watch?', 'Clear History?'):
+        m = re.search(r'data-confirm-title="%s"\s+data-confirm-message="([^"]*)"' % re.escape(title), page)
+        assert m, f"'{title}' should be on the page"
+        # What the browser reads out of the attribute, which modal.js then uses as HTML
+        question = html.unescape(m.group(1))
+        assert question.startswith('<p>Are you sure you want to'), "The question's own markup still works"
+        assert '<img' not in question
+        shown = re.search(r'<strong>(.*?)</strong>', question).group(1)
+        assert '<' not in shown and html.unescape(shown) == url, "It is shown as the text it is"
+
+    delete_all_watches(client)
+
+
 def test_login_redirect_safe_urls(client, live_server, measure_memory_usage, datastore_path):
     """
     Test that safe redirect URLs work correctly in login flow.
