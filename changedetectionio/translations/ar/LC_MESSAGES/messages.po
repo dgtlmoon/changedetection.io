@@ -3685,10 +3685,6 @@ msgid "Download watch data package"
 msgstr "تنزيل حزمة بيانات المراقبة"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "حذف المراقبة؟"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "هل أنت متأكد من حذف المراقبة الخاصة بـ:"
 
@@ -3697,16 +3693,20 @@ msgid "This action cannot be undone."
 msgstr "لا يمكن التراجع عن هذا الإجراء."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "مسح السجل؟"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "هل أنت متأكد من مسح كل السجل الخاص بـ:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "سيؤدي هذا إلى حذف جميع اللقطات والنسخ السابقة. لا يمكن التراجع عن هذا الإجراء."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "حذف المراقبة؟"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "مسح السجل؟"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
