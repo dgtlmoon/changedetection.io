@@ -61,10 +61,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Set up Python 3.11
+      - name: Set up Python 3.13
         uses: actions/setup-python@v7
         with:
-          python-version: 3.11
+          python-version: "3.13"
 
       - name: Cache pip packages
         uses: actions/cache@v6
