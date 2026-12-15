@@ -331,8 +331,13 @@ class fetcher(Fetcher):
                   watch_uuid=None,
                   ):
 
-        from playwright.async_api import async_playwright
-        import playwright._impl._errors
+        # Not in requirements.txt, it's not available on all platforms
+        try:
+            from playwright.async_api import async_playwright
+            import playwright._impl._errors
+        except ModuleNotFoundError as e:
+            from changedetectionio.content_fetchers.exceptions import BrowserConnectError
+            raise BrowserConnectError(msg="This browser needs the Playwright library, which is not installed (pip install playwright)") from e
         import time
         self.delete_browser_steps_screenshots()
         self.watch_uuid = watch_uuid  # Store for use in screenshot_step

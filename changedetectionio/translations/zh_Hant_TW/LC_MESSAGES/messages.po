@@ -3952,10 +3952,6 @@ msgid "Download watch data package"
 msgstr "下載監測任務資料包"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "刪除監測任務？"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "您確定要刪除以下對象的監測任務："
 
@@ -3964,16 +3960,20 @@ msgid "This action cannot be undone."
 msgstr "此動作無法復原。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "清除歷史記錄？"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "您確定要清除以下項目的所有歷史記錄："
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "這將移除所有快照和先前版本。此動作無法復原。"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "刪除監測任務？"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "清除歷史記錄？"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
