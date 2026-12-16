@@ -9,6 +9,7 @@ import asyncio
 import os
 import threading
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from loguru import logger
 
@@ -21,6 +22,8 @@ currently_processing_uuids = {}
 # Lets the queue UI render "running for Ns" without reaching into worker internals.
 _uuid_started_at = {}
 _uuid_processing_lock = threading.Lock()  # Protects currently_processing_uuids + _uuid_started_at
+# job_id of the last checks that are over, for whoever waits for one check in particular (see is_job_finished)
+_finished_job_ids = deque(maxlen=256)
 
 # Configuration - async workers only
 USE_ASYNC_WORKERS = True
@@ -309,15 +312,18 @@ def claim_uuid_for_processing(uuid, worker_id):
         return True
 
 
-def release_uuid_from_processing(uuid, worker_id):
+def release_uuid_from_processing(uuid, worker_id, job_id=None):
     """
     Release a UUID from processing (thread-safe).
 
     Args:
         uuid: The watch UUID to release
         worker_id: The ID of the worker releasing this UUID
+        job_id: The queue item's job_id, this check of the watch is over
     """
     with _uuid_processing_lock:
+        if job_id:
+            _finished_job_ids.append(job_id)
         # Only remove if this worker owns it (defensive)
         if currently_processing_uuids.get(uuid) == worker_id:
             currently_processing_uuids.pop(uuid, None)
@@ -325,6 +331,12 @@ def release_uuid_from_processing(uuid, worker_id):
             logger.debug(f"Worker {worker_id} released UUID: {uuid}")
         else:
             logger.warning(f"Worker {worker_id} tried to release UUID {uuid} but doesn't own it (owned by {currently_processing_uuids.get(uuid, 'nobody')})")
+
+
+def is_job_finished(job_id):
+    """Is the check that was queued with this job_id over? Only the latest few hundred are known, ask while waiting."""
+    with _uuid_processing_lock:
+        return job_id in _finished_job_ids
 
 
 def set_uuid_processing(uuid, worker_id=None, processing=True):
