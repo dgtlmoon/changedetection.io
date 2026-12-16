@@ -149,6 +149,8 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
             if scheduled_at and checked_watch is not None and checked_watch.get('last_checked', 0) >= int(scheduled_at):
                 logger.debug(f"Worker {worker_id} skipping scheduled check of {uuid}, already checked since it was queued")
                 worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id, job_id=job_id)
+                # Pages may have been told that it is queued or being checked, it is neither now
+                signal('watch_check_update').send(watch_uuid=uuid)
                 continue
 
         except asyncio.TimeoutError:
