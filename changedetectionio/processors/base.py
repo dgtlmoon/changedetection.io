@@ -23,6 +23,10 @@ class difference_detection_processor():
     preferred_proxy = None
     screenshot_format = SCREENSHOT_FORMAT_JPEG
     preferred_diff_mode = None  # 'line', 'word', or None for the notification format default
+    # How long call_browser() may take before the check is stopped with an error. None is the default of
+    # PROCESSOR_MAX_RUNTIME_SECONDS (5 minutes), a processor that is slow by nature sets its own, 0 is no limit.
+    # What call_browser() left running in a thread is not stopped by it, only no longer waited for.
+    max_runtime_seconds = None
     last_raw_content_checksum = None
     worker_id = None
     # The 'item' dict this check was queued with ({'uuid': .., plus any one-shot options such as
