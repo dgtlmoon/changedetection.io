@@ -30,8 +30,8 @@ class difference_detection_processor():
     # 'record_har' or 'proxy'}), set by the worker and handed on to the fetcher in call_browser(). Options in
     # here apply to this one check only and are never stored on the watch.
     queued_metadata = None
-    # Set up by the first fetch_other_url() of a check
-    _other_url_fetcher = None
+    # Set up by the first fetch_url() of a check
+    _url_fetcher = None
 
     def __init__(self, datastore, watch_uuid, worker_id=None):
         self.datastore = datastore
@@ -243,9 +243,10 @@ class difference_detection_processor():
                 request_headers.update({header_name: jinja_render(template_str=value)})
         return request_headers
 
-    async def fetch_other_url(self, url, timeout=None, max_bytes=50 * 1024 * 1024, read_body=True):
-        """Fetch another URL than the watch's own during a check, for a processor that needs more than one
-        (the files a page lists, robots.txt of the site). Plugin API 0.10.0+.
+    async def fetch_url(self, url, timeout=None, max_bytes=50 * 1024 * 1024, read_body=True):
+        """Fetch one URL during a check, for a processor that decides itself what to fetch: a call_browser() of its own
+        that needs more than the watch's URL, or something else (robots.txt of the site, the files a page lists).
+        Plugin API 0.10.0+.
 
         Always with the plain HTTP client, also when the watch uses a browser. Like the watch's own fetch it goes
         through the watch's proxy and never to a private address (redirects are checked too), and it sends the watch's
@@ -256,23 +257,23 @@ class difference_detection_processor():
         max_bytes: refuse a bigger answer, counted after decompression
         read_body: False when only the status code matters, .content is empty then
 
-        Returns OtherUrlResponse: .url (after redirects), .status_code, .headers, .content (bytes). An error status is
-        an answer like any other. Raises OtherUrlFetchFailed when there was no answer, or ProcessorException
+        Returns UrlResponse: .url (after redirects), .status_code, .headers, .content (bytes). An error status is
+        an answer like any other. Raises UrlFetchFailed when there was no answer, or ProcessorException
         when the proxy or groups of the watch are not set up right.
         """
         import requests
-        from changedetectionio.content_fetchers.exceptions import OtherUrlFetchFailed
+        from changedetectionio.content_fetchers.exceptions import UrlFetchFailed
         from changedetectionio.content_fetchers.requests import fetcher as requests_fetcher
 
         loop = asyncio.get_running_loop()
-        if not self._other_url_fetcher:
+        if not self._url_fetcher:
             self._refuse_conflicting_groups()
             proxy_id = self._proxy_for_this_check()
             refused, _, _ = await loop.run_in_executor(None, self.settings_endpoints_checked, self.datastore, proxy_id, None)
             if refused:
                 from changedetectionio.processors.exceptions import ProcessorException
                 raise ProcessorException(message=refused, url=self.watch.link)
-            self._other_url_fetcher = self._new_fetcher(requests_fetcher, 'html_requests', None, proxy_id)
+            self._url_fetcher = self._new_fetcher(requests_fetcher, 'html_requests', None, proxy_id)
 
         site_url = self.watch.link
         if site_url.lower().startswith('source:'):
@@ -282,7 +283,7 @@ class difference_detection_processor():
             another_site = requests.Session().should_strip_auth(site_url, url)
         except ValueError as e:
             # Not a URL, such as http://[oops
-            raise OtherUrlFetchFailed(url=url, message=str(e)) from e
+            raise UrlFetchFailed(url=url, message=str(e)) from e
 
         request_headers = self._request_headers('html_requests')
         if not another_site:
@@ -292,14 +293,14 @@ class difference_detection_processor():
                 'method': 'GET',
                 'body': None,
                 'url': url,
-                'proxy_url': self._other_url_fetcher.selected_proxy_url,
+                'proxy_url': self._url_fetcher.selected_proxy_url,
                 'fetcher': 'html_requests',
             }
             await apply_fetch_request_alter(self.watch, self.datastore, plugin_request)
             request_headers = plugin_request['headers']
 
         timeout = timeout or self.datastore.data['settings']['requests'].get('timeout')
-        return await loop.run_in_executor(None, lambda: self._other_url_fetcher.fetch_other_url_sync(
+        return await loop.run_in_executor(None, lambda: self._url_fetcher.fetch_url_sync(
             url=url, site_url=site_url, request_headers=request_headers, timeout=timeout,
             max_bytes=max_bytes, read_body=read_body))
 

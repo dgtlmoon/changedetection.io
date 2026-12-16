@@ -9,7 +9,7 @@ import asyncio
 from dataclasses import dataclass, field
 
 from changedetectionio import strtobool
-from changedetectionio.content_fetchers.exceptions import BrowserStepsInUnsupportedFetcher, EmptyReply, Non200ErrorCodeReceived, OtherUrlFetchFailed
+from changedetectionio.content_fetchers.exceptions import BrowserStepsInUnsupportedFetcher, EmptyReply, Non200ErrorCodeReceived, UrlFetchFailed
 from changedetectionio.content_fetchers.base import Fetcher
 from changedetectionio.restricted_address_guard import refuse_restricted_addresses
 from changedetectionio.validate_url import is_fetch_url_allowed, is_private_hostname, is_url_private_or_parser_confused
@@ -29,8 +29,8 @@ def headers_for_another_site(headers):
 
 
 @dataclass
-class OtherUrlResponse:
-    """What difference_detection_processor.fetch_other_url() gives back, whatever the status code."""
+class UrlResponse:
+    """What difference_detection_processor.fetch_url() gives back, whatever the status code."""
     url: str  # After redirects
     status_code: int
     headers: dict = field(repr=False)  # Any upper/lower case
@@ -152,8 +152,8 @@ class fetcher(Fetcher):
                 raise Exception("Too many redirects")
         return r
 
-    def fetch_other_url_sync(self, url, site_url, request_headers, timeout, max_bytes, read_body=True):
-        """See difference_detection_processor.fetch_other_url()"""
+    def fetch_url_sync(self, url, site_url, request_headers, timeout, max_bytes, read_body=True):
+        """See difference_detection_processor.fetch_url()"""
         import requests
         from changedetectionio.restricted_address_guard import refusal_in
 
@@ -161,7 +161,7 @@ class fetcher(Fetcher):
         # no Jinja2 (is_fetch_url_allowed() renders it). { and } are not valid in a URL, so this is the same URL
         url = str(url or '').strip().replace('{', '%7B').replace('}', '%7D')
         if urlparse(url).scheme.lower() not in ('http', 'https'):
-            raise OtherUrlFetchFailed(url=url, message="Only http:// and https:// can be fetched")
+            raise UrlFetchFailed(url=url, message="Only http:// and https:// can be fetched")
 
         deadline = time.monotonic() + timeout
         with requests.Session() as session:
@@ -176,15 +176,15 @@ class fetcher(Fetcher):
                         for chunk in r.iter_content(chunk_size=64 * 1024):
                             content += chunk
                             if len(content) > max_bytes:
-                                raise OtherUrlFetchFailed(url=url, message=f"Larger than {max_bytes:,} bytes", too_large=True)
+                                raise UrlFetchFailed(url=url, message=f"Larger than {max_bytes:,} bytes", too_large=True)
                             if time.monotonic() > deadline:
                                 raise TimeoutError("Took too long")
-                    return OtherUrlResponse(url=r.url, status_code=r.status_code, headers=r.headers, content=bytes(content))
-            except OtherUrlFetchFailed:
+                    return UrlResponse(url=r.url, status_code=r.status_code, headers=r.headers, content=bytes(content))
+            except UrlFetchFailed:
                 raise
             except Exception as e:
                 refused = refusal_in(e)
-                raise OtherUrlFetchFailed(url=url, message=str(refused or e)) from e
+                raise UrlFetchFailed(url=url, message=str(refused or e)) from e
 
     def _run_sync(self,
             url,

@@ -97,8 +97,8 @@ class ReplyWithContentButNoText(Exception):
         return
 
 
-class OtherUrlFetchFailed(Exception):
-    """difference_detection_processor.fetch_other_url() got no answer (an error status is an answer)"""
+class UrlFetchFailed(Exception):
+    """difference_detection_processor.fetch_url() got no answer (an error status is an answer)"""
     def __init__(self, url, message, too_large=False):
         self.url = url
         self.too_large = too_large

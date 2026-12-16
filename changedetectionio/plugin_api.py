@@ -67,9 +67,9 @@ async def gather_hook_results(results):
 #   difference_detection_processor - base class of a processor plugin's perform_site_check
 #   get_resolved_processor_config  - (config, source) for a watch's processor, tag override wins
 #   html_to_text                   - HTML to plain text, the same conversion the built-in processors use
-#                                    (fetch_other_url() in it gets more URLs than the watch's own, safely)
+#                                    (fetch_url() in it fetches any URL, safely)
 #   Watch                          - base class of a processor plugin's own Watch, e.g. for snapshot_to_diff_from()
-#   OtherUrlFetchFailed            - what fetch_other_url() raises when there was no answer
+#   UrlFetchFailed            - what fetch_url() raises when there was no answer
 #   Fetcher                        - base class of a register_content_fetcher fetcher
 #   load_plugin_settings           - (datastore_path, plugin_id) -> the dict saved from your plugin_settings_tab
 #   load_watch_plugin_settings     - (watch, plugin_id) -> the dict saved from your ui_edit_request_settings form
@@ -81,7 +81,7 @@ async def gather_hook_results(results):
 if TYPE_CHECKING:
     # Never runs, only tells linters/IDEs/type checkers what the lazy exports below are
     from changedetectionio.content_fetchers.base import Fetcher
-    from changedetectionio.content_fetchers.exceptions import Non200ErrorCodeReceived, OtherUrlFetchFailed
+    from changedetectionio.content_fetchers.exceptions import Non200ErrorCodeReceived, UrlFetchFailed
     from changedetectionio.forms import TimeBetweenCheckForm
     from changedetectionio.model.Watch import model as Watch, time_between_check_to_seconds
     from changedetectionio.html_tools import html_to_text
@@ -95,7 +95,7 @@ _LAZY_EXPORTS = {
     'load_watch_plugin_settings': 'changedetectionio.pluggy_interface',
     'save_watch_plugin_settings': 'changedetectionio.pluggy_interface',
     'Non200ErrorCodeReceived': 'changedetectionio.content_fetchers.exceptions',
-    'OtherUrlFetchFailed': 'changedetectionio.content_fetchers.exceptions',
+    'UrlFetchFailed': 'changedetectionio.content_fetchers.exceptions',
     'TimeBetweenCheckForm': 'changedetectionio.forms',
     # module:name when it is called something else there
     'Watch': 'changedetectionio.model.Watch:model',
@@ -119,7 +119,7 @@ def __getattr__(name):
 __all__ = [
     'Fetcher',
     'Non200ErrorCodeReceived',
-    'OtherUrlFetchFailed',
+    'UrlFetchFailed',
     'PLUGIN_API_VERSION',
     'TimeBetweenCheckForm',
     'Watch',

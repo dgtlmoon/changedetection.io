@@ -8,7 +8,7 @@ import time
 import pytest
 from flask import url_for
 
-from changedetectionio.plugin_api import OtherUrlFetchFailed, Watch, difference_detection_processor, hookimpl
+from changedetectionio.plugin_api import UrlFetchFailed, Watch, difference_detection_processor, hookimpl
 from changedetectionio.pluggy_interface import plugin_manager
 from changedetectionio.tests.util import delete_all_watches, new_mcp_token
 
@@ -93,7 +93,7 @@ def processor(client, live_server):
     delete_all_watches(client)
 
 
-def test_fetch_other_url_sends_what_the_watch_sends(processor, live_server):
+def test_fetch_url_sends_what_the_watch_sends(processor, live_server):
     class Plugin:
         @hookimpl
         def fetch_request_alter(self, watch, datastore, request):
@@ -103,33 +103,33 @@ def test_fetch_other_url_sends_what_the_watch_sends(processor, live_server):
     asked = []
     here = url_for('test_headers', _external=True)
     handler = processor(headers={'X-Mine': '{{ 40 + 2 }}'})
-    plugin_manager.register(Plugin(), name='other-url-test')
+    plugin_manager.register(Plugin(), name='fetch-url-test')
     try:
-        answer = asyncio.run(handler.fetch_other_url(here))
+        answer = asyncio.run(handler.fetch_url(here))
         assert answer.status_code == 200
         assert b'X-Mine:42' in answer.content.replace(b' ', b'')
         assert b'X-From-A-Plugin:yes' in answer.content.replace(b' ', b'')
         assert asked == [here]
 
         # Another site: no plugin is asked to add its login (nobody listens at port 1)
-        with pytest.raises(OtherUrlFetchFailed):
-            asyncio.run(handler.fetch_other_url('http://127.0.0.1:1/'))
+        with pytest.raises(UrlFetchFailed):
+            asyncio.run(handler.fetch_url('http://127.0.0.1:1/'))
         assert asked == [here]
     finally:
-        plugin_manager.unregister(name='other-url-test')
+        plugin_manager.unregister(name='fetch-url-test')
 
 
-def test_fetch_other_url_that_is_no_url(processor):
+def test_fetch_url_that_is_no_url(processor):
     handler = processor()
     for url in ('http://[oops', 'file:///etc/passwd', ''):
-        with pytest.raises(OtherUrlFetchFailed):
-            asyncio.run(handler.fetch_other_url(url))
+        with pytest.raises(UrlFetchFailed):
+            asyncio.run(handler.fetch_url(url))
 
 
-def test_fetch_other_url_goes_through_the_watchs_proxy(processor, monkeypatch):
+def test_fetch_url_goes_through_the_watchs_proxy(processor, monkeypatch):
     handler = processor()
     monkeypatch.setattr(type(handler.datastore), 'proxy_list', {'p1': {'label': 'p1', 'url': 'http://127.0.0.1:1'}})
     handler.queued_metadata = {'proxy': 'p1'}
     # Nobody listens there, so it can only fail when the proxy is used
-    with pytest.raises(OtherUrlFetchFailed, match='(?i)proxy'):
-        asyncio.run(handler.fetch_other_url(url_for('test_endpoint', _external=True)))
+    with pytest.raises(UrlFetchFailed, match='(?i)proxy'):
+        asyncio.run(handler.fetch_url(url_for('test_endpoint', _external=True)))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""fetch_other_url(): the URLs a processor fetches next to the watch's own are chosen by the watched site, so they get
+"""fetch_url(): the URLs a processor fetches next to the watch's own are chosen by the watched site, so they get
 the same protection as the watch's URL, and none of its secrets when they are somewhere else.
 
 Servers on loopback stand in for the sites: another port is another site.
@@ -13,7 +13,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from changedetectionio.content_fetchers.exceptions import OtherUrlFetchFailed
+from changedetectionio.content_fetchers.exceptions import UrlFetchFailed
 from changedetectionio.content_fetchers.requests import fetcher
 
 HEADERS = {'Authorization': 'Bearer secret', 'Cookie': 'session=secret', 'X-Api-Key': 'secret', 'User-Agent': 'the-agent'}
@@ -59,7 +59,7 @@ class _Site(http.server.BaseHTTPRequestHandler):
         pass
 
 
-class TestFetchOtherUrl(unittest.TestCase):
+class TestFetchUrl(unittest.TestCase):
 
     def _site(self):
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _Site)
@@ -83,7 +83,7 @@ class TestFetchOtherUrl(unittest.TestCase):
     def _fetch(self, url, **kwargs):
         args = dict(site_url=self.watched_url, request_headers=dict(HEADERS), timeout=5, max_bytes=1_000_000)
         args.update(kwargs)
-        return fetcher().fetch_other_url_sync(url=url, **args)
+        return fetcher().fetch_url_sync(url=url, **args)
 
     def test_answer(self):
         r = self._fetch(f"{self.watched_url}/a")
@@ -98,7 +98,7 @@ class TestFetchOtherUrl(unittest.TestCase):
         self.assertEqual(self._fetch(f"{self.watched_url}/to?/landing").url, f"{self.watched_url}/landing")
 
     def test_redirect_loop(self):
-        with self.assertRaisesRegex(OtherUrlFetchFailed, 'Too many redirects'):
+        with self.assertRaisesRegex(UrlFetchFailed, 'Too many redirects'):
             self._fetch(f"{self.watched_url}/loop")
 
     def test_the_watchs_site_gets_the_watchs_headers(self):
@@ -118,14 +118,14 @@ class TestFetchOtherUrl(unittest.TestCase):
     def test_private_addresses_are_refused(self):
         self._env(ALLOW_IANA_RESTRICTED_ADDRESSES='false')
         for url in (f"{self.watched_url}/a", 'http://169.254.169.254/latest/meta-data/', 'http://localhost/'):
-            with self.subTest(url), self.assertRaises(OtherUrlFetchFailed):
+            with self.subTest(url), self.assertRaises(UrlFetchFailed):
                 self._fetch(url)
         self.assertEqual(self.watched.seen, [])
 
     def test_private_addresses_are_refused_after_a_redirect(self):
         # Only the watched site's address is allowed, what it redirects to is not
         self._env(ALLOW_IANA_RESTRICTED_ADDRESSES='false', ALLOW_IANA_PRIVATE_HOSTS='127.0.0.1')
-        with self.assertRaisesRegex(OtherUrlFetchFailed, 'Redirect blocked'):
+        with self.assertRaisesRegex(UrlFetchFailed, 'Redirect blocked'):
             self._fetch(f"{self.watched_url}/to?http://127.0.0.2:{self.other.server_address[1]}/a")
         self.assertEqual(self.other.seen, [])
 
@@ -133,7 +133,7 @@ class TestFetchOtherUrl(unittest.TestCase):
         # DNS rebinding: public for the check before, private for the connection
         self._env(ALLOW_IANA_RESTRICTED_ADDRESSES='false')
         with patch('changedetectionio.content_fetchers.requests.is_fetch_url_allowed', return_value=(True, '')):
-            with self.assertRaisesRegex(OtherUrlFetchFailed, 'refused'):
+            with self.assertRaisesRegex(UrlFetchFailed, 'refused'):
                 self._fetch(f"{self.watched_url}/a")
         self.assertEqual(self.watched.seen, [])
 
@@ -141,7 +141,7 @@ class TestFetchOtherUrl(unittest.TestCase):
         # ALLOW_FILE_URI is about what the owner of the app enters as the watch's URL
         self._env(ALLOW_FILE_URI='true')
         for url in ('file:///etc/passwd', 'source:http://127.0.0.1/', 'ftp://127.0.0.1/', '/relative', '', None):
-            with self.subTest(url), self.assertRaisesRegex(OtherUrlFetchFailed, 'Only http'):
+            with self.subTest(url), self.assertRaisesRegex(UrlFetchFailed, 'Only http'):
                 self._fetch(url)
 
     def test_jinja2_in_it_is_not_rendered(self):
@@ -151,7 +151,7 @@ class TestFetchOtherUrl(unittest.TestCase):
         self.assertNotIn('49', self.watched.seen[0][0])
 
     def test_too_large_counts_after_decompression(self):
-        with self.assertRaises(OtherUrlFetchFailed) as e:
+        with self.assertRaises(UrlFetchFailed) as e:
             self._fetch(f"{self.watched_url}/bomb")
         self.assertTrue(e.exception.too_large)
         self.assertEqual(len(self._fetch(f"{self.watched_url}/bomb", max_bytes=20_000_000).content), 20_000_000)
@@ -162,12 +162,12 @@ class TestFetchOtherUrl(unittest.TestCase):
 
     def test_timeout_is_for_all_of_it(self):
         started = time.monotonic()
-        with self.assertRaisesRegex(OtherUrlFetchFailed, 'Took too long'):
+        with self.assertRaisesRegex(UrlFetchFailed, 'Took too long'):
             self._fetch(f"{self.watched_url}/drip", timeout=1, max_bytes=100_000_000)
         self.assertLess(time.monotonic() - started, 4)
 
     def test_nobody_answers(self):
-        with self.assertRaises(OtherUrlFetchFailed) as e:
+        with self.assertRaises(UrlFetchFailed) as e:
             self._fetch('http://127.0.0.1:1/')
         self.assertFalse(e.exception.too_large)
 
