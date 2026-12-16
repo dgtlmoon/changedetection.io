@@ -220,7 +220,8 @@ def apprise_http_custom_handler(
             raise ValueError(
                 f"Notification target '{notification_url_for_logs(url)}' is a private/reserved address "
                 f"or contains a parser-differential payload. "
-                f"Set ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true or ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
+                f"Set ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true or ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow, "
+                f"or add only its hostname or address to ALLOW_IANA_PRIVATE_HOSTS."
             )
 
     # The check above is the friendly early error. This is what holds: the address the connection really uses
