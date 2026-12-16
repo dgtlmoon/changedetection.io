@@ -161,7 +161,7 @@ class import_distill_io_json(Importer):
                 try:
                     # @todo we only support CSS ones at the moment
                     if d_config['selections'][0]['frames'][0]['excludes'][0]['type'] == 'css':
-                        extras['subtractive_selectors'] = d_config['selections'][0]['frames'][0]['excludes'][0]['expr']
+                        extras['subtractive_selectors'] = [d_config['selections'][0]['frames'][0]['excludes'][0]['expr']]
                 except KeyError:
                     pass
                 except IndexError:

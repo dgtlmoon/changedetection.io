@@ -152,6 +152,35 @@ def test_import_distillio(client, live_server, measure_memory_usage, datastore_p
     # Clear flask alerts
     res = client.get(url_for("watchlist.index"))
 
+def test_import_distillio_css_exclude(client, live_server, measure_memory_usage, datastore_path):
+    '''A Distill.io CSS exclude must be stored as a list of selectors, a bare string is split into one selector per character when the watch is checked'''
+    import json
+
+    delete_all_watches(client)
+
+    config = {'selections': [{'frames': [{'index': 0,
+                                          'excludes': [{'type': 'css', 'expr': '.ad-banner'}],
+                                          'includes': [{'type': 'css', 'expr': '#main'}]}]}]}
+    distill_data = json.dumps({'data': [{'name': 'Exclude test',
+                                         'uri': 'https://example.com/distill-exclude-test',
+                                         'config': json.dumps(config),
+                                         'tags': []}]})
+
+    res = client.post(
+        url_for('imports.import_page'),
+        data={'distill-io': distill_data, 'urls': ''},
+        follow_redirects=True,
+    )
+    assert b'1 Imported from Distill.io' in res.data
+
+    watches = [w for w in live_server.app.config['DATASTORE'].data['watching'].values()
+               if w.get('url') == 'https://example.com/distill-exclude-test']
+    assert len(watches) == 1
+    assert watches[0].get('include_filters') == ['#main']
+    assert watches[0].get('subtractive_selectors') == ['.ad-banner']
+
+    delete_all_watches(client)
+
 def test_import_custom_xlsx(client, live_server, measure_memory_usage, datastore_path):
     """Test can upload a excel spreadsheet and the watches are created correctly"""
 
