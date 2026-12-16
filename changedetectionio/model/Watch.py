@@ -139,7 +139,6 @@ def _brotli_save(contents, filepath, mode=None, fallback_uncompressed=False):
         Exception: if compression fails and fallback_uncompressed is False
     """
     import brotli
-    import gc
     import ctypes
 
     # Ensure contents are bytes
@@ -878,7 +877,6 @@ class model(EntityPersistenceMixin, watch_base):
 
     def history_trim(self, newest_n_items):
         from pathlib import Path
-        import gc
         # Sort by timestamp (key)
         sorted_items = sorted(self.history.items(), key=lambda x: int(x[0]))
 

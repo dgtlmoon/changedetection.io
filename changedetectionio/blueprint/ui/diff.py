@@ -2,16 +2,11 @@ from flask import Blueprint, request, redirect, url_for, flash, render_template,
 from flask_babel import gettext
 
 import re
-import importlib
 from loguru import logger
 from markupsafe import Markup
 
 from changedetectionio.diff import (
-    REMOVED_STYLE, ADDED_STYLE, REMOVED_INNER_STYLE, ADDED_INNER_STYLE,
-    REMOVED_PLACEMARKER_OPEN, REMOVED_PLACEMARKER_CLOSED,
-    ADDED_PLACEMARKER_OPEN, ADDED_PLACEMARKER_CLOSED,
-    CHANGED_PLACEMARKER_OPEN, CHANGED_PLACEMARKER_CLOSED,
-    CHANGED_INTO_PLACEMARKER_OPEN, CHANGED_INTO_PLACEMARKER_CLOSED
+    REMOVED_STYLE, ADDED_STYLE, REMOVED_INNER_STYLE, ADDED_INNER_STYLE
 )
 from changedetectionio.store import ChangeDetectionStore
 from changedetectionio.blueprint import plaintext_response

@@ -10,7 +10,7 @@ from changedetectionio import strtobool
 from changedetectionio.content_fetchers.exceptions import BrowserStepsInUnsupportedFetcher, EmptyReply, Non200ErrorCodeReceived
 from changedetectionio.content_fetchers.base import Fetcher
 from changedetectionio.restricted_address_guard import refuse_restricted_addresses
-from changedetectionio.validate_url import is_fetch_url_allowed, is_private_hostname, is_url_private_or_parser_confused
+from changedetectionio.validate_url import is_fetch_url_allowed, is_url_private_or_parser_confused
 
 
 # The headers of a watch that go along when a redirect leaves the site of the watch's URL: how to answer, never who
@@ -60,7 +60,6 @@ class fetcher(Fetcher):
 
         import chardet
         import requests
-        from requests.exceptions import ProxyError, ConnectionError, RequestException
 
         if self.browser_steps:
             raise BrowserStepsInUnsupportedFetcher(url=url)

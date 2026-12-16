@@ -1,7 +1,5 @@
 import os
-import time
 
-from loguru import logger
 from changedetectionio.content_fetchers.base import Fetcher
 
 
@@ -30,8 +28,6 @@ class fetcher(Fetcher):
 
     def __init__(self, proxy_override=None, custom_browser_connection_url=None, **kwargs):
         super().__init__(**kwargs)
-        from urllib.parse import urlparse
-        from selenium.webdriver.common.proxy import Proxy
 
         # .strip('"') is going to save someone a lot of time when they accidently wrap the env value
         if not custom_browser_connection_url:

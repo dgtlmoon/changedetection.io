@@ -2,7 +2,6 @@
 Language configuration for i18n support
 Automatically discovers available languages from translations directory
 """
-import os
 from pathlib import Path
 
 

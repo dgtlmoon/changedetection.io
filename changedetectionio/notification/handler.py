@@ -385,9 +385,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     from apprise import NotifyFormat
     from .apprise_plugin.assets import apprise_asset
     from changedetectionio.jinja2_custom import render as jinja_render
-    from . import USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH, default_notification_format, valid_notification_formats
+    from . import USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH, default_notification_format
     # be sure its registered
-    from .apprise_plugin.custom_handlers import apprise_http_custom_handler
+    from .apprise_plugin.custom_handlers import apprise_http_custom_handler  # noqa: F401
     # Register custom Discord plugin
     from .apprise_plugin.discord import NotifyDiscordCustom
 

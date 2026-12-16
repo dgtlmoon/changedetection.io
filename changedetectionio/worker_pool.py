@@ -8,7 +8,6 @@ Each worker runs in its own thread with its own event loop for isolation.
 import asyncio
 import os
 import threading
-import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from loguru import logger

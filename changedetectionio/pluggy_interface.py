@@ -19,7 +19,7 @@ LEGACY_CONDITIONS_NAMESPACE = "changedetectionio_conditions"
 
 hookspec = pluggy.HookspecMarker(PLUGIN_NAMESPACE)
 # The marker lives in plugin_api (the public plugin module), see the comment there
-from changedetectionio.plugin_api import hookimpl
+from changedetectionio.plugin_api import hookimpl  # noqa: F401
 
 # A plugin that raises is logged and counted, and the hook carries on with the other plugins.
 # After this many failures in a row the plugin is reported as "errored" (it is still called).
