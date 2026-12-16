@@ -209,6 +209,7 @@ def render(watch, datastore, request, url_for, render_template, flash, redirect,
         except Exception as e:
             logger.warning(f"Could not load llm-diff-summary for {uuid}: {e}")
 
+    from changedetectionio.pluggy_interface import collect_watch_history_tabs
     output = render_template("diff.html",
                              #initial_scroll_line_number=100,
                              bottom_horizontal_offscreen_contents=offscreen_content,
@@ -219,6 +220,7 @@ def render(watch, datastore, request, url_for, render_template, flash, redirect,
                              diff_prefs=diff_prefs,
                              extra_classes=' '.join(filter(None, ['difference-page', 'llm-configured' if llm_configured else ''])),
                              extra_stylesheets=extra_stylesheets,
+                             extra_tabs=collect_watch_history_tabs(watch, datastore, page='difference'),
                              extra_title=f" - {watch.label} - {gettext('History')}",
                              extract_form=extract_form,
                              from_version=str(from_version),

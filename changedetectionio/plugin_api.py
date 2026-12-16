@@ -69,7 +69,14 @@ async def gather_hook_results(results):
 #   html_to_text                   - HTML to plain text, the same conversion the built-in processors use
 #                                    (fetch_url() in it fetches any URL, safely)
 #   Watch                          - base class of a processor plugin's own Watch, e.g. for snapshot_to_diff_from()
-#   UrlFetchFailed            - what fetch_url() raises when there was no answer
+#   UrlFetchFailed                 - what fetch_url() raises when there was no answer
+#   text_difference_detection_processor - base class for a processor that makes its own text (a report): set self.fetcher.content
+#                                    and the filters, triggers and conditions of text watches work on it
+#   ProcessorException             - raise it with message= and url=, the message is shown as the error of the watch
+#   UnchangedSinceLastCheck        - raise it in run_changedetection() when there is nothing new, no snapshot is made
+#   set_watch_minitext_status      - (watch, text), the small text in the watch list while a check runs
+#   WatchEditForm                  - base class of the processor_settings_form in a processor plugin's forms.py
+#   StringListField                - form field with one value on each line, its data is a list
 #   Fetcher                        - base class of a register_content_fetcher fetcher
 #   load_plugin_settings           - (datastore_path, plugin_id) -> the dict saved from your plugin_settings_tab
 #   load_watch_plugin_settings     - (watch, plugin_id) -> the dict saved from your ui_edit_request_settings form
@@ -81,13 +88,20 @@ async def gather_hook_results(results):
 if TYPE_CHECKING:
     # Never runs, only tells linters/IDEs/type checkers what the lazy exports below are
     from changedetectionio.content_fetchers.base import Fetcher
-    from changedetectionio.content_fetchers.exceptions import Non200ErrorCodeReceived, UrlFetchFailed
-    from changedetectionio.forms import TimeBetweenCheckForm
+    from changedetectionio.content_fetchers.exceptions import (
+        Non200ErrorCodeReceived,
+        UrlFetchFailed,
+        checksumFromPreviousCheckWasTheSame as UnchangedSinceLastCheck,
+    )
+    from changedetectionio.forms import StringListField, TimeBetweenCheckForm, processor_text_json_diff_form as WatchEditForm
     from changedetectionio.model.Watch import model as Watch, time_between_check_to_seconds
     from changedetectionio.html_tools import html_to_text
     from changedetectionio.pluggy_interface import load_plugin_settings, load_watch_plugin_settings, save_watch_plugin_settings
     from changedetectionio.processors import get_resolved_processor_config
     from changedetectionio.processors.base import difference_detection_processor
+    from changedetectionio.processors.exceptions import ProcessorException
+    from changedetectionio.processors.text_json_diff.processor import perform_site_check as text_difference_detection_processor
+    from changedetectionio.worker import set_watch_minitext_status
 
 _LAZY_EXPORTS = {
     'Fetcher': 'changedetectionio.content_fetchers.base',
@@ -99,6 +113,12 @@ _LAZY_EXPORTS = {
     'TimeBetweenCheckForm': 'changedetectionio.forms',
     # module:name when it is called something else there
     'Watch': 'changedetectionio.model.Watch:model',
+    'WatchEditForm': 'changedetectionio.forms:processor_text_json_diff_form',
+    'StringListField': 'changedetectionio.forms',
+    'ProcessorException': 'changedetectionio.processors.exceptions',
+    'UnchangedSinceLastCheck': 'changedetectionio.content_fetchers.exceptions:checksumFromPreviousCheckWasTheSame',
+    'set_watch_minitext_status': 'changedetectionio.worker',
+    'text_difference_detection_processor': 'changedetectionio.processors.text_json_diff.processor:perform_site_check',
     'time_between_check_to_seconds': 'changedetectionio.model.Watch',
     'difference_detection_processor': 'changedetectionio.processors.base',
     'get_resolved_processor_config': 'changedetectionio.processors',
@@ -119,10 +139,14 @@ def __getattr__(name):
 __all__ = [
     'Fetcher',
     'Non200ErrorCodeReceived',
-    'UrlFetchFailed',
     'PLUGIN_API_VERSION',
+    'ProcessorException',
+    'StringListField',
     'TimeBetweenCheckForm',
+    'UnchangedSinceLastCheck',
+    'UrlFetchFailed',
     'Watch',
+    'WatchEditForm',
     'await_me_maybe',
     'difference_detection_processor',
     'gather_hook_results',
@@ -132,5 +156,7 @@ __all__ = [
     'load_plugin_settings',
     'load_watch_plugin_settings',
     'save_watch_plugin_settings',
+    'set_watch_minitext_status',
+    'text_difference_detection_processor',
     'time_between_check_to_seconds',
 ]
