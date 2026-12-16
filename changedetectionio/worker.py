@@ -109,7 +109,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
             checked_watch = datastore.data['watching'].get(uuid)
             if scheduled_at and checked_watch is not None and checked_watch.get('last_checked', 0) >= int(scheduled_at):
                 logger.debug(f"Worker {worker_id} skipping scheduled check of {uuid}, already checked since it was queued")
-                worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id)
+                worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id, job_id=job_id)
                 continue
 
         except asyncio.TimeoutError:
@@ -765,7 +765,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                 # Release UUID from processing AFTER all cleanup and hooks complete (thread-safe)
                 # This ensures wait_for_all_checks() waits for finalize hooks to complete
                 try:
-                    worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id)
+                    worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id, job_id=job_id)
                 except Exception as release_error:
                     logger.error(f"Worker {worker_id} error releasing UUID: {release_error}")
                     logger.exception(f"Worker {worker_id} full exception details:")
