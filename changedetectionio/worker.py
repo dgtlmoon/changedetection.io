@@ -83,7 +83,7 @@ async def _with_max_runtime(coroutine, seconds, url):
     raise ProcessorException(message=f"The check took longer than {seconds} seconds and was stopped", url=url)
 
 
-async def async_update_worker(worker_id, q, notification_q, app, datastore, executor=None):
+async def async_update_worker(worker_id, q, notification_q, app, datastore, executor=None, leaving=None):
     """
     Async worker function that processes watch check jobs from the queue.
 
@@ -94,6 +94,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
         app: Flask application instance
         datastore: Application datastore
         executor: ThreadPoolExecutor for queue operations (optional)
+        leaving: threading.Event, set when this worker is not needed any more: it finishes what it has and ends (optional)
 
     Returns:
         "restart" if worker should restart, "shutdown" for clean exit
@@ -115,7 +116,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
     thread_name = threading.current_thread().name
     logger.info(f"Starting async worker {worker_id} on thread '{thread_name}' (max_jobs={max_jobs}, max_runtime={max_runtime_seconds}s)")
 
-    while not app.config.exit.is_set():
+    while not app.config.exit.is_set() and not (leaving and leaving.is_set()):
         update_handler = None
         finalize_handler = None  # The handler update_finalize gets, see below
         watch = None
