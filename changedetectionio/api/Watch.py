@@ -312,7 +312,7 @@ class WatchHistoryDiff(Resource):
         no_markup = strtobool(request.args.get('no_markup', 'false'))
 
         # Retrieve snapshot contents
-        from_version_file_contents = watch.get_history_snapshot(from_timestamp)
+        from_version_file_contents = watch.snapshot_to_diff_from(watch.get_history_snapshot(from_timestamp))
         to_version_file_contents = watch.get_history_snapshot(to_timestamp)
 
         # Get diff preferences from query parameters (matching UI preferences in DIFF_PREFERENCES_CONFIG)

@@ -513,7 +513,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                                     # Capture from_version before new snapshot is added
                                     _llm_from_version = _watch_dates[-1] if _watch_dates else None
                                     if _watch_dates:
-                                        _prev_text = watch.get_history_snapshot(timestamp=_watch_dates[-1]) or ''
+                                        _prev_text = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=_watch_dates[-1]) or '')
                                         from difflib import unified_diff as _unified_diff
                                         _diff_lines = list(_unified_diff(
                                             _prev_text.splitlines(keepends=True),

@@ -4,10 +4,12 @@ from urllib.parse import urljoin, urlparse
 import hashlib
 import os
 import re
+import time
 import asyncio
+from dataclasses import dataclass, field
 
 from changedetectionio import strtobool
-from changedetectionio.content_fetchers.exceptions import BrowserStepsInUnsupportedFetcher, EmptyReply, Non200ErrorCodeReceived
+from changedetectionio.content_fetchers.exceptions import BrowserStepsInUnsupportedFetcher, EmptyReply, Non200ErrorCodeReceived, OtherUrlFetchFailed
 from changedetectionio.content_fetchers.base import Fetcher
 from changedetectionio.restricted_address_guard import refuse_restricted_addresses
 from changedetectionio.validate_url import is_fetch_url_allowed, is_private_hostname, is_url_private_or_parser_confused
@@ -24,6 +26,15 @@ HEADERS_KEPT_FOR_ANOTHER_SITE = frozenset((
 def headers_for_another_site(headers):
     return {k: v for k, v in (headers or {}).items()
             if k.lower() in HEADERS_KEPT_FOR_ANOTHER_SITE or k.lower().startswith('sec-')}
+
+
+@dataclass
+class OtherUrlResponse:
+    """What difference_detection_processor.fetch_other_url() gives back, whatever the status code."""
+    url: str  # After redirects
+    status_code: int
+    headers: dict = field(repr=False)  # Any upper/lower case
+    content: bytes = field(repr=False)
 
 
 # "html_requests" is listed as the default fetcher in store.py!
@@ -43,6 +54,137 @@ class fetcher(Fetcher):
         super().__init__(**kwargs)
         self.proxy_override = proxy_override
         # browser_connection_url is none because its always 'launched locally'
+
+    def _proxies(self):
+        # Allows override the proxy on a per-request basis
+        # https://requests.readthedocs.io/en/latest/user/advanced/#socks
+        # Should also work with `socks5://user:pass@host:port` type syntax.
+        if self.proxy_override:
+            return {'http': self.proxy_override, 'https': self.proxy_override, 'ftp': self.proxy_override}
+
+        proxies = {}
+        if self.system_http_proxy:
+            proxies['http'] = self.system_http_proxy
+        if self.system_https_proxy:
+            proxies['https'] = self.system_https_proxy
+        return proxies
+
+    def _request_following_redirects(self, session, method, url, headers, body=None, timeout=None, deadline=None, stream=False):
+        """One request, through the proxy of this fetcher, never to a private address (unless that is allowed).
+
+        deadline: a time.monotonic() that all the requests together have to stay within, next to the timeout of each."""
+        allow_iana_restricted = strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
+        proxies = self._proxies()
+
+        def hop_timeout():
+            if deadline is None:
+                return timeout
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("Took too long")
+            return min(timeout, left) if timeout else left
+
+        # Fresh check at fetch time, the add-time one may be long out of date.
+        # Shared with every other fetch entry point, so the scheme allowlist and the
+        # parser-differential rejection (GHSA-rph4-96w6-q594) stay in step here too.
+        # Per-redirect-hop re-validation is done separately in the loop below.
+        ok, reason = is_fetch_url_allowed(url)
+        if not ok:
+            raise Exception(reason)
+
+        # Those checks do their own DNS lookup, the connection does another (DNS rebinding). Inside this
+        # the address each connection really uses is the one checked. The proxy does the resolving when
+        # there is one, and may itself be on the private network.
+        # A proxy is the operator's own and may be private, apart from one added in Settings
+        proxy_may_be_private = not self.proxy_override or getattr(self, 'proxy_may_be_private', True)
+        with refuse_restricted_addresses(exempt_urls=proxies.values() if proxy_may_be_private else ()):
+            r = session.request(method=method,
+                                data=body,
+                                url=url,
+                                headers=headers,
+                                timeout=hop_timeout(),
+                                proxies=proxies,
+                                verify=False,
+                                stream=stream,
+                                allow_redirects=False)
+
+            # Why redirects are followed here, by hand, and not by the HTTP client (allow_redirects=False above
+            # and below):
+            #
+            # 1. The HTTP client follows a redirect without anyone seeing where it goes. A public site could
+            #    answer "302 Location: http://169.254.169.254/..." (or a LAN address) and the watch would
+            #    fetch it (CVE-2026-27696). So each hop is read from the Location header, its address is
+            #    checked like the watch's own URL, and only then requested.
+            #
+            # 2. Taking this over from the HTTP client also took over what it did on the way: it dropped
+            #    Authorization when a redirect went to another host. It never dropped Cookie or a custom
+            #    header (an API key). A watch's headers are a login for the site of its URL, so when a hop
+            #    leaves that site only the headers of headers_for_another_site() go along, and they stay off
+            #    for the hops after it. A redirect within the site keeps them all.
+            #
+            # Redirects are always followed, there is no setting for it. Every hop after the first is a GET.
+            current_url = url
+            hop_headers = headers
+            for _ in range(10):
+                if not r.is_redirect:
+                    break
+                location = r.headers.get('Location', '')
+                redirect_url = urljoin(current_url, location)
+                if not allow_iana_restricted:
+                    if is_url_private_or_parser_confused(redirect_url):
+                        raise Exception(f"Redirect blocked: '{redirect_url}' resolves to a private/reserved IP address "
+                                        f"or contains a parser-differential payload.")
+                # The watch's headers were set up for the site of its URL. Off to another one, only the ones
+                # that say nothing about who is asking go along, and they stay off for the hops after it
+                if hop_headers is headers and session.should_strip_auth(url, redirect_url):
+                    hop_headers = headers_for_another_site(headers)
+                current_url = redirect_url
+                if stream:
+                    r.close()
+                r = session.request('GET', redirect_url,
+                                    headers=hop_headers,
+                                    timeout=hop_timeout(),
+                                    proxies=proxies,
+                                    verify=False,
+                                    stream=stream,
+                                    allow_redirects=False)
+            else:
+                raise Exception("Too many redirects")
+        return r
+
+    def fetch_other_url_sync(self, url, site_url, request_headers, timeout, max_bytes, read_body=True):
+        """See difference_detection_processor.fetch_other_url()"""
+        import requests
+        from changedetectionio.restricted_address_guard import refusal_in
+
+        # These URLs are written by somebody else's site: never file:// etc, also when a watch may use that, and
+        # no Jinja2 (is_fetch_url_allowed() renders it). { and } are not valid in a URL, so this is the same URL
+        url = str(url or '').strip().replace('{', '%7B').replace('}', '%7D')
+        if urlparse(url).scheme.lower() not in ('http', 'https'):
+            raise OtherUrlFetchFailed(url=url, message="Only http:// and https:// can be fetched")
+
+        deadline = time.monotonic() + timeout
+        with requests.Session() as session:
+            if session.should_strip_auth(site_url, url):
+                request_headers = headers_for_another_site(request_headers)
+            try:
+                with self._request_following_redirects(session=session, method='GET', url=url, headers=request_headers,
+                                                       timeout=timeout, deadline=deadline, stream=True) as r:
+                    content = bytearray()
+                    if read_body:
+                        # Counted after decompression, a small answer can be a very large one
+                        for chunk in r.iter_content(chunk_size=64 * 1024):
+                            content += chunk
+                            if len(content) > max_bytes:
+                                raise OtherUrlFetchFailed(url=url, message=f"Larger than {max_bytes:,} bytes", too_large=True)
+                            if time.monotonic() > deadline:
+                                raise TimeoutError("Took too long")
+                    return OtherUrlResponse(url=r.url, status_code=r.status_code, headers=r.headers, content=bytes(content))
+            except OtherUrlFetchFailed:
+                raise
+            except Exception as e:
+                refused = refusal_in(e)
+                raise OtherUrlFetchFailed(url=url, message=str(refused or e)) from e
 
     def _run_sync(self,
             url,
@@ -65,19 +207,7 @@ class fetcher(Fetcher):
         if self.browser_steps:
             raise BrowserStepsInUnsupportedFetcher(url=url)
 
-        proxies = {}
-
-        # Allows override the proxy on a per-request basis
-        # https://requests.readthedocs.io/en/latest/user/advanced/#socks
-        # Should also work with `socks5://user:pass@host:port` type syntax.
-
-        if self.proxy_override:
-            proxies = {'http': self.proxy_override, 'https': self.proxy_override, 'ftp': self.proxy_override}
-        else:
-            if self.system_http_proxy:
-                proxies['http'] = self.system_http_proxy
-            if self.system_https_proxy:
-                proxies['https'] = self.system_https_proxy
+        proxies = self._proxies()
 
         session = requests.Session()
 
@@ -106,7 +236,6 @@ class fetcher(Fetcher):
         # The hook sees the response of every hop, including the redirects followed by hand below
         har_responses = None
         if self.har_record_wanted(watch_uuid):
-            import time
             logger.info(f"[{watch_uuid}] Recording network traffic (HAR) of this fetch")
             har_responses = []
             session.hooks['response'].append(
@@ -116,71 +245,13 @@ class fetcher(Fetcher):
             from requests_file import FileAdapter
             session.mount('file://', FileAdapter())
 
-        allow_iana_restricted = strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
-
         try:
-            # Fresh check at fetch time, the add-time one may be long out of date.
-            # Shared with every other fetch entry point, so the scheme allowlist and the
-            # parser-differential rejection (GHSA-rph4-96w6-q594) stay in step here too.
-            # Per-redirect-hop re-validation is done separately in the loop below.
-            ok, reason = is_fetch_url_allowed(url)
-            if not ok:
-                raise Exception(reason)
-
-            # Those checks do their own DNS lookup, the connection does another (DNS rebinding). Inside this
-            # the address each connection really uses is the one checked. The proxy does the resolving when
-            # there is one, and may itself be on the private network.
-            # A proxy is the operator's own and may be private, apart from one added in Settings
-            proxy_may_be_private = not self.proxy_override or getattr(self, 'proxy_may_be_private', True)
-            with refuse_restricted_addresses(exempt_urls=proxies.values() if proxy_may_be_private else ()):
-                r = session.request(method=request_method,
-                                    data=request_body.encode('utf-8') if type(request_body) is str else request_body,
-                                    url=url,
-                                    headers=request_headers,
-                                    timeout=timeout,
-                                    proxies=proxies,
-                                    verify=False,
-                                    allow_redirects=False)
-
-                # Why redirects are followed here, by hand, and not by the HTTP client (allow_redirects=False above
-                # and below):
-                #
-                # 1. The HTTP client follows a redirect without anyone seeing where it goes. A public site could
-                #    answer "302 Location: http://169.254.169.254/..." (or a LAN address) and the watch would
-                #    fetch it (CVE-2026-27696). So each hop is read from the Location header, its address is
-                #    checked like the watch's own URL, and only then requested.
-                #
-                # 2. Taking this over from the HTTP client also took over what it did on the way: it dropped
-                #    Authorization when a redirect went to another host. It never dropped Cookie or a custom
-                #    header (an API key). A watch's headers are a login for the site of its URL, so when a hop
-                #    leaves that site only the headers of headers_for_another_site() go along, and they stay off
-                #    for the hops after it. A redirect within the site keeps them all.
-                #
-                # Redirects are always followed, there is no setting for it. Every hop after the first is a GET.
-                current_url = url
-                hop_headers = request_headers
-                for _ in range(10):
-                    if not r.is_redirect:
-                        break
-                    location = r.headers.get('Location', '')
-                    redirect_url = urljoin(current_url, location)
-                    if not allow_iana_restricted:
-                        if is_url_private_or_parser_confused(redirect_url):
-                            raise Exception(f"Redirect blocked: '{redirect_url}' resolves to a private/reserved IP address "
-                                            f"or contains a parser-differential payload.")
-                    # The watch's headers were set up for the site of its URL. Off to another one, only the ones
-                    # that say nothing about who is asking go along, and they stay off for the hops after it
-                    if hop_headers is request_headers and session.should_strip_auth(url, redirect_url):
-                        hop_headers = headers_for_another_site(request_headers)
-                    current_url = redirect_url
-                    r = session.request('GET', redirect_url,
-                                        headers=hop_headers,
-                                        timeout=timeout,
-                                        proxies=proxies,
-                                        verify=False,
-                                        allow_redirects=False)
-                else:
-                    raise Exception("Too many redirects")
+            r = self._request_following_redirects(session=session,
+                                                  method=request_method,
+                                                  url=url,
+                                                  headers=request_headers,
+                                                  body=request_body.encode('utf-8') if type(request_body) is str else request_body,
+                                                  timeout=timeout)
 
         except Exception as e:
             msg = str(e)

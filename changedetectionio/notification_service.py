@@ -548,7 +548,7 @@ class NotificationService:
         current_snapshot = "Example text: example test\nExample text: change detection is fantastic\nExample text: even more examples\nExample text: a lot more examples"
 
         if len(dates) > 1:
-            prev_snapshot = watch.get_history_snapshot(timestamp=dates[date_index_from])
+            prev_snapshot = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=dates[date_index_from]))
             current_snapshot = watch.get_history_snapshot(timestamp=dates[date_index_to])
 
 
