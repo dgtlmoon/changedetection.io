@@ -35,6 +35,7 @@ class UrlResponse:
     status_code: int
     headers: dict = field(repr=False)  # Any upper/lower case
     content: bytes = field(repr=False)
+    response_time: int | None = None  # Milliseconds until the server began to answer, redirects included. None: not known
 
 
 # "html_requests" is listed as the default fetcher in store.py!
@@ -163,13 +164,15 @@ class fetcher(Fetcher):
         if urlparse(url).scheme.lower() not in ('http', 'https'):
             raise UrlFetchFailed(url=url, message="Only http:// and https:// can be fetched")
 
-        deadline = time.monotonic() + timeout
+        started = time.monotonic()
+        deadline = started + timeout
         with requests.Session() as session:
             if session.should_strip_auth(site_url, url):
                 request_headers = headers_for_another_site(request_headers)
             try:
                 with self._request_following_redirects(session=session, method='GET', url=url, headers=request_headers,
                                                        timeout=timeout, deadline=deadline, stream=True) as r:
+                    response_time = round((time.monotonic() - started) * 1000)
                     content = bytearray()
                     if read_body:
                         # Counted after decompression, a small answer can be a very large one
@@ -179,7 +182,7 @@ class fetcher(Fetcher):
                                 raise UrlFetchFailed(url=url, message=f"Larger than {max_bytes:,} bytes", too_large=True)
                             if time.monotonic() > deadline:
                                 raise TimeoutError("Took too long")
-                    return UrlResponse(url=r.url, status_code=r.status_code, headers=r.headers, content=bytes(content))
+                    return UrlResponse(url=r.url, status_code=r.status_code, headers=r.headers, content=bytes(content), response_time=response_time)
             except UrlFetchFailed:
                 raise
             except Exception as e:
