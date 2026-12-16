@@ -120,9 +120,8 @@ def test_check_that_never_ends(client, live_server, monkeypatch):
     monkeypatch.setattr(perform_site_check, 'max_runtime_seconds', 1)
 
     datastore = client.application.config['DATASTORE']
-    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    uuid = datastore.add_watch(url=url_for('test_endpoint', content_type='text/html', content='hello', _external=True))
     client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
-    client.get(url_for("ui.form_watch_checknow"), follow_redirects=True)
     wait_for_all_checks(client)
     watch = datastore.data['watching'][uuid]
     assert watch['last_error'] == "The check took longer than 1 seconds and was stopped"
