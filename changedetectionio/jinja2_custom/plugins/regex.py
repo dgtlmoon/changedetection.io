@@ -74,6 +74,19 @@ def regex_replace(value: str, pattern: str, replacement: str = '', count: int = 
         # The 'regex' package enforces the timeout inside the matcher itself, so unlike
         # signal.alarm() it works in any thread (notifications are rendered in the
         # notification runner threads, previews in the Flask request threads)
+        if len(replacement) * (len(value_str) + 1) > MAX_INPUT_SIZE or '\\' in replacement:
+            # Every match could put in a long text, or (\\1) all of what matched again: stop when it is too long
+            made = 0
+
+            def expand(match):
+                nonlocal made
+                text = match.expand(replacement)
+                made += len(text)
+                if made > MAX_INPUT_SIZE:
+                    raise ValueError("the result is too long")
+                return text
+            return regex.sub(pattern, expand, value_str, count=count, timeout=REGEX_TIMEOUT_SECONDS)
+
         return regex.sub(pattern, replacement, value_str, count=count, timeout=REGEX_TIMEOUT_SECONDS)
 
     except TimeoutError:

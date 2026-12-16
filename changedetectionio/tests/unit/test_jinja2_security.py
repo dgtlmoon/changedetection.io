@@ -101,16 +101,16 @@ class TestJinja2RenderLimits(unittest.TestCase):
     def test_output_stops_at_its_limit(self):
         import time
         from unittest import mock
-        from changedetectionio.jinja2_custom import safe_jinja as module
+        from changedetectionio.jinja2_custom import limits
         seen = []
 
         def note(i):
             seen.append(i)
             return 'x' * 100
 
-        with mock.patch.object(module, 'JINJA2_MAX_RETURN_PAYLOAD_SIZE', 1000):
+        with mock.patch.object(limits, 'JINJA2_MAX_RETURN_PAYLOAD_SIZE', 1000):
             started = time.time()
-            rendered = module.render('{% for i in seq %}{% for j in seq %}{{ note(j) }}{% endfor %}{% endfor %}',
+            rendered = safe_jinja.render('{% for i in seq %}{% for j in seq %}{{ note(j) }}{% endfor %}{% endfor %}',
                                      seq=list(range(100000)), note=note)
         self.assertEqual(len(rendered), 1000)
         self.assertLess(len(seen), 50, "The rest of the 10,000,000,000 rounds was never made")
@@ -127,10 +127,93 @@ class TestJinja2RenderLimits(unittest.TestCase):
     def test_render_has_a_time_limit(self):
         import jinja2
         from unittest import mock
-        from changedetectionio.jinja2_custom import safe_jinja as module
-        with mock.patch.object(module, 'JINJA2_MAX_RENDER_SECONDS', -1):
+        from changedetectionio.jinja2_custom import limits
+        with mock.patch.object(limits, 'JINJA2_MAX_RENDER_SECONDS', -1):
             with self.assertRaises(jinja2.exceptions.SecurityError):
-                module.render('{% for i in seq %}x{% endfor %}', seq=[1, 2, 3])
+                safe_jinja.render('{% for i in seq %}x{% endfor %}', seq=[1, 2, 3])
+
+
+    def test_nothing_long_is_made_on_the_way(self):
+        """GHSA-q7g5-84g8-3cjr - no output and few rounds, but a text (or list, or number) that grows without end.
+        With a small limit, so that one that isn't refused any more fails here and doesn't take all the memory"""
+        import jinja2
+        from unittest import mock
+        from changedetectionio.jinja2_custom import limits
+        doubled = "{% set ns = namespace(x='a' * 100) %}{% for i in range(12) %}{% set ns.x = REPLACE %}{% endfor %}"
+        doubled_list = "{% set ns = namespace(x=[1], y=[1]) %}{% for i in range(12) %}{% set ns.x = [ns.x, ns.x] %}{% endfor %}"
+        long_text = "{% set b = 'a' * 9000 %}"
+        templates = [doubled.replace('REPLACE', doubling) for doubling in (
+            'ns.x + ns.x', 'ns.x ~ ns.x', '[ns.x, ns.x]|join', "''.join([ns.x, ns.x])", "'%s%s'|format(ns.x, ns.x)",
+            "'%s%s' % (ns.x, ns.x)", "'{0}{0}'.format(ns.x)", "ns.x|replace('a', 'aa')", "ns.x.replace('a', 'aa')",
+            "ns.x|map('replace', 'a', 'aa')|join")]
+        templates += [
+            doubled.replace('{% set ns.x = REPLACE %}', '{% set y %}{{ ns.x }}{{ ns.x }}{% endset %}{% set ns.x = y %}'),
+            '{% macro m(t) %}{{ t }}{{ t }}{% endmacro %}' + doubled.replace('REPLACE', 'm(ns.x)'),
+            doubled_list, doubled_list.replace('[ns.x, ns.x]', "{'a': ns.x, 'b': ns.x}"), doubled_list.replace('[ns.x, ns.x]', '(ns.x, ns.x)'),
+            long_text + "{% set c = b|replace('a', b) %}",
+            long_text + "{% set c = b.translate({97: b}) %}",
+            long_text + "{% set c = ['a', 'a', 'a']|join(b) %}",
+            long_text + "{% set c = [b] * 100 %}",
+            long_text + "{% set c = [b, b]|string %}",
+            long_text + "{% set c = range(100)|map('center', 9000)|list %}",
+            "{% set c = 'a'|center(99999) %}", "{% set c = 'a'.center(99999) %}", "{% set c = 'a'.ljust(99999) %}",
+            "{% set c = 'a'.rjust(99999) %}", "{% set c = 'a'.zfill(99999) %}", "{% set c = '\\t'.expandtabs(99999) %}",
+            "{% set c = '\\t'.expandtabs(tabsize=99999) %}", "{% set c = 'a\\nb'|indent(99999) %}",
+            "{% set c = [1]|tojson(indent=99999) %}", "{% set c = [1]|batch(99999, 'a')|list %}",
+            "{% set c = [1]|slice(99999)|list %}", "{% set c = lipsum(n=99999) %}", "{% set c = (5).to_bytes(99999) %}",
+            "{% set c = '%99999d' % 1 %}", "{% set c = '%*d' % (99999, 1) %}", "{% set c = '%.99999f'|format(1) %}",
+            "{% set c = '{:>99999}'.format('a') %}", "{% set c = '{:>{w}}'.format('a', w=99999) %}",
+            "{% set c = '{x:>99999}'.format_map({'x': 1}) %}", "{% now 'utc', '%99999d' %}", "{% set c = 0|unixtime('%99999d') %}",
+            "{% set c = 1.5|round(99999) %}",
+            "{% set ns = namespace(x=7) %}{% for i in range(20) %}{% set ns.x = ns.x * ns.x %}{% endfor %}",
+        ]
+        with mock.patch.object(limits, 'JINJA2_MAX_RETURN_PAYLOAD_SIZE', 10000):
+            for template in templates:
+                with self.subTest(template=template):
+                    with self.assertRaises(jinja2.exceptions.SecurityError):
+                        safe_jinja.render(template)
+
+            # Each within the limit, not all of them together
+            with self.assertRaises(jinja2.exceptions.SecurityError):
+                safe_jinja.render("{% set ns = namespace(l=[]) %}{% for i in range(50) %}"
+                                  "{% set ns.l = [('a' * 5000) ~ i] %}{% endfor %}")
+
+    def test_time_limit_without_range_or_output(self):
+        import jinja2
+        import time
+        from unittest import mock
+        from changedetectionio.jinja2_custom import limits
+        for template in ('{% macro m(n) %}{% if n > 0 %}{{ m(n - 1) }}{{ m(n - 1) }}{% endif %}{% endmacro %}{{ m(40) }}',
+                         "{% set b = 'a' * 100000 %}{% for i in b %}{% for j in b %}{% endfor %}{% endfor %}"):
+            with mock.patch.object(limits, 'JINJA2_MAX_RENDER_SECONDS', 0.3):
+                started = time.time()
+                with self.assertRaises(jinja2.exceptions.SecurityError, msg=template):
+                    safe_jinja.render(template)
+                self.assertLess(time.time() - started, 5)
+
+    def test_url_with_a_template_that_grows_is_refused(self):
+        from unittest import mock
+        from changedetectionio.jinja2_custom import limits
+        from changedetectionio.validate_url import is_safe_valid_url
+        url = "https://example.com/{% set ns=namespace(x='a'*100) %}{% for i in range(REPLACE) %}{% set ns.x=ns.x~ns.x %}{% endfor %}"
+        with mock.patch.object(limits, 'JINJA2_MAX_RETURN_PAYLOAD_SIZE', 10000):
+            self.assertTrue(is_safe_valid_url(url.replace('REPLACE', '3')))
+            self.assertFalse(is_safe_valid_url(url.replace('REPLACE', '12')))
+
+    def test_templates_that_look_alike_are_fine(self):
+        for template, expected in (
+                ("{% set ns = namespace(t='') %}{% for i in range(5) %}{% set ns.t = ns.t ~ i ~ ',' %}{% endfor %}{{ ns.t }}", '0,1,2,3,4,'),
+                ("{% for k, v in {'a': 1, 'b': [2, 3]}.items() %}{{ loop.index }}/{{ loop.length }}{{ k }}{{ v }} {% endfor %}", '1/2a1 2/2b[2, 3] '),
+                ("{% for i in [1, 2, 3] if i > 1 %}{{ i }}{{ loop.last }}{% else %}none{% endfor %}", '2False3True'),
+                ("{% for n in [{'t': 'a', 'c': [{'t': 'b'}]}] recursive %}{{ n.t }}{% if n.c %}{{ loop(n.c) }}{% endif %}{% endfor %}", 'ab'),
+                ("{% set a, b = 1, 'x' %}{{ (a, b) }}{{ a ~ none ~ b }}", "(1, 'x')1Nonex"),
+                ("{{ ['b', 'a']|sort|map('upper')|join(', ') }}{{ 'a'|center(5) }}{{ '%05.1f' % 2.25 }}{{ '{:,}'.format(1234) }}", 'A, B  a  002.21,234'),
+                ("{{ 'line one'|regex_replace('line (\\w+)', '<\\\\1>') }}{{ 'aa'|regex_replace('a', 'b') }}", '<one>bb')):
+            self.assertEqual(safe_jinja.render(template), expected, template)
+
+        # What comes from outside and is already longer is cut where the output ends, as before
+        long_diff = 'x' * (safe_jinja.JINJA2_MAX_RETURN_PAYLOAD_SIZE + 10)
+        self.assertEqual(len(safe_jinja.render('{{ diff|upper }}', diff=long_diff)), safe_jinja.JINJA2_MAX_RETURN_PAYLOAD_SIZE)
 
 
 
