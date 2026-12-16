@@ -27,6 +27,8 @@ from loguru import logger
 
 IN_PYTEST = "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
 DEFER_SLEEP_TIME_ALREADY_QUEUED = 0.3 if IN_PYTEST else 10.0
+# What a check that ran out of time gets to clean up after itself
+PROCESSOR_CANCEL_GRACE_SECONDS = 15
 
 
 def set_watch_minitext_status(watch, status):
@@ -42,6 +44,43 @@ def set_watch_minitext_status(watch, status):
     safe_status = _MINITEXT_STATUS_SAFE_RE.sub('', str(status))[:_MINITEXT_STATUS_MAX_LEN]
     watch['__check_status'] = safe_status
     signal('watch_small_status_comment').send(watch_uuid=watch['uuid'], status=safe_status)
+
+
+def _max_runtime_seconds(update_handler):
+    """How long this processor's call_browser() may take, 0 is no limit"""
+    own = getattr(update_handler, 'max_runtime_seconds', None)
+    if own is not None:
+        return own
+    configured = os.getenv('PROCESSOR_MAX_RUNTIME_SECONDS', '').strip()
+    if configured:
+        return int(configured)
+    # Somebody who already gave the browser longer than the default meant it
+    return max(300, int(os.getenv('PUPPETEER_MAX_PROCESSING_TIMEOUT_SECONDS', 180)) + 30)
+
+
+async def _with_max_runtime(coroutine, seconds, url):
+    """Wait for coroutine, at most this many seconds. Not asyncio.wait_for(): its TimeoutError looks the same as one that
+    the fetcher itself raised, and it waits forever for something that doesn't react to being cancelled."""
+    if not seconds:
+        return await coroutine
+
+    task = asyncio.ensure_future(coroutine)
+    try:
+        done, _ = await asyncio.wait({task}, timeout=seconds)
+    except asyncio.CancelledError:
+        # The worker itself is being stopped
+        task.cancel()
+        raise
+    if done:
+        return task.result()
+
+    task.cancel()
+    # Time to close its browser etc
+    done, _ = await asyncio.wait({task}, timeout=PROCESSOR_CANCEL_GRACE_SECONDS)
+    if done and not task.cancelled():
+        # Looked at, or asyncio logs "exception was never retrieved"
+        task.exception()
+    raise ProcessorException(message=f"The check took longer than {seconds} seconds and was stopped", url=url)
 
 
 async def async_update_worker(worker_id, q, notification_q, app, datastore, executor=None):
@@ -206,7 +245,8 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     set_watch_minitext_status(watch, "Fetching...")
 
                     # All fetchers are now async, so call directly
-                    await update_handler.call_browser()
+                    # with a time limit, one check that never ends would keep this worker from all other watches
+                    await _with_max_runtime(update_handler.call_browser(), _max_runtime_seconds(update_handler), url=watch['url'])
 
                     # The fetch is the long part of a check, the watch can be deleted while it runs
                     if uuid not in datastore.data['watching']:
