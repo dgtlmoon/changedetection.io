@@ -219,7 +219,7 @@ class TestDNSRebind(unittest.TestCase):
 
         # The address is listed: whichever hostname resolves to it, also where it is connected to
         with patch.dict('os.environ', {'ALLOW_IANA_PRIVATE_HOSTS': '127.0.0.1'}):
-            self.assertTrue(is_fetch_url_allowed(f'http://localhost:{self.port}/')[0])
+            self.assertTrue(is_fetch_url_allowed(f'http://127.0.0.1:{self.port}/')[0])
             self.assertEqual(self._fetch_through_proxy(added_in_settings=True), INTERNAL_SECRET)
             self.assertEqual(pin_to_checked_address(f"ws://{REBIND_HOSTNAME}:3000"), "ws://127.0.0.1:3000")
             # Only asking whether it is local (for a longer timeout) is not about what is allowed
@@ -229,6 +229,14 @@ class TestDNSRebind(unittest.TestCase):
         with patch.dict('os.environ', {'ALLOW_IANA_PRIVATE_HOSTS': REBIND_HOSTNAME}):
             self.assertEqual(self._fetch_through_proxy(added_in_settings=True), INTERNAL_SECRET)
             self.assertFalse(is_fetch_url_allowed(f'http://localhost:{self.port}/')[0])
+
+        # A hostname with several addresses: each private one has to be listed
+        both = [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('::1', 0, 0, 0)),
+                (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('127.0.0.1', 0))]
+        with patch('_socket.getaddrinfo', return_value=both):
+            for entries, allowed in (('127.0.0.1', False), ('127.0.0.1,::1', True), ('localhost', True)):
+                with patch.dict('os.environ', {'ALLOW_IANA_PRIVATE_HOSTS': entries}):
+                    self.assertIs(is_fetch_url_allowed('http://localhost/')[0], allowed, entries)
 
     def test_private_hosts_list_entries(self):
         from changedetectionio.validate_url import is_private_host_allowed
