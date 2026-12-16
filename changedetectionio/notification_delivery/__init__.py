@@ -89,7 +89,8 @@ class IANARestrictedHardFail(NotificationHardFail):
             "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE nor ALLOW_IANA_RESTRICTED_ADDRESSES is set",
             user_message="This notification goes to a private or reserved address, so it was not sent. "
                          "To allow that for notifications set the environment variable "
-                         "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true and restart, then send it again. "
+                         "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true, or add only its hostname or address to "
+                         "ALLOW_IANA_PRIVATE_HOSTS, and restart, then send it again. "
                          "(ALLOW_IANA_RESTRICTED_ADDRESSES=true allows it for everything, watches included.)")
 
 

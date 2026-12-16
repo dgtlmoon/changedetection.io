@@ -1020,8 +1020,17 @@ def test_private_address_is_refused_for_every_service_and_kept_as_failed(client,
         from changedetectionio.validate_url import is_fetch_url_allowed
         assert not is_fetch_url_allowed(f"http://127.0.0.1:{port}/")[0]
 
-        # Allowed for everything allows it too
+        # Only some hosts are allowed: this one is delivered, another private one is still refused
         monkeypatch.delenv('ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE')
+        monkeypatch.setenv('ALLOW_IANA_PRIVATE_HOSTS', 'localhost')
+        for service in ('json', 'post'):
+            assert send_as_the_runner_does(f"{service}://localhost:{port}/listed") is None
+            assert isinstance(send_as_the_runner_does(f"{service}://127.0.0.1:{port}/hook"), IANARestrictedHardFail)
+        assert [hit.split('?')[0] for hit in hits[2:]] == ['POST /listed', 'POST /listed']
+        del hits[2:]
+        monkeypatch.delenv('ALLOW_IANA_PRIVATE_HOSTS')
+
+        # Allowed for everything allows it too
         monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'true')
         assert send_as_the_runner_does(f"json://127.0.0.1:{port}/hook") is None
         assert [hit.split('?')[0] for hit in hits] == ['POST /hook'] * 3
