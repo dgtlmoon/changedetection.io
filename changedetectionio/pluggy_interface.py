@@ -49,6 +49,24 @@ class ChangeDetectionSpec:
         pass
 
     @hookspec
+    def processor_for_url(url, datastore):
+        """Which processor suits a URL that is being added, when the address says enough. Plugin API 0.10.0+.
+
+        For new watches only, and never against somebody's choice: in the forms it is selected while the URL is typed, where it can
+        be changed back. Where no processor is given (API, command line, or an import left on the default) it is used.
+
+        This runs while somebody types: look at the address only, no network. It can be incomplete or no URL at all.
+
+        Args:
+            url: As typed
+            datastore: The application datastore
+
+        Returns:
+            str or None: the name of a processor, or None for no opinion
+        """
+        pass
+
+    @hookspec
     def watch_history_tabs(watch, datastore, page):
         """Add tabs to the History (difference) and Preview page of a watch, next to its screenshot. Plugin API 0.10.0+.
 
@@ -1575,6 +1593,27 @@ def apply_recheck_seconds_override(watch, datastore, seconds):
         logger.warning(f"recheck_seconds_override returned {override!r}, expected seconds")
         return seconds
     return override if override > 0 else seconds
+
+
+def processor_for_url(url, datastore):
+    """The processor that a plugin wants for this new URL (processor_for_url hook), or None. Only one that can be chosen."""
+    hook = plugin_manager.hook.processor_for_url
+    url = (url or '').strip()
+    if not url or not hook.get_hookimpls():
+        return None
+    from changedetectionio.processors import available_processors
+    try:
+        answers = hook(url=url, datastore=datastore)
+    except Exception as e:
+        # The URL can still be added
+        logger.error(f"processor_for_url hook failed: {e}")
+        return None
+    available = {name for name, _ in available_processors()}
+    for name in answers:
+        if name in available:
+            return name
+        logger.warning(f"processor_for_url returned {name!r}, which is not an available processor")
+    return None
 
 
 def apply_update_handler_alter(update_handler, watch, datastore):

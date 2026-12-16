@@ -74,6 +74,10 @@ class import_url_list(Importer):
             processor=None
             ):
 
+        from changedetectionio.pluggy_interface import processor_for_url
+        from changedetectionio.processors import get_default_processor
+        default_processor = get_default_processor()
+
         urls = data.split("\n")
         good = 0
         now = time.time()
@@ -103,7 +107,9 @@ class import_url_list(Importer):
 
                 extras = None
                 if processor:
-                    extras = {'processor': processor}
+                    # There is one choice for the whole list, so when that is still the default a plugin may know better for some
+                    suggested = processor_for_url(url, datastore) if processor == default_processor else None
+                    extras = {'processor': suggested or processor}
                 new_uuid = datastore.add_watch(url=url.strip(), tag=tags, save_immediately=False, extras=extras)
 
                 if new_uuid:

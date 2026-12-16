@@ -72,6 +72,14 @@ def run_preloaded_first_check(datastore, uuid):
 def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMetaData, watch_check_update):
     views_blueprint = Blueprint('ui_views', __name__, template_folder="../ui/templates")
 
+    @views_blueprint.route("/form/add/processor-for-url", methods=['GET'])
+    @login_optionally_required
+    def processor_for_url():
+        """For the add forms, see static/js/processor-for-url.js"""
+        from flask import jsonify
+        from changedetectionio import pluggy_interface
+        return jsonify({'processor': pluggy_interface.processor_for_url(request.args.get('url', ''), datastore)})
+
     @views_blueprint.route("/form/add/quickwatch", methods=['POST'])
     @login_optionally_required
     def form_quick_watch_add():
