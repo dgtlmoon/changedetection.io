@@ -33,7 +33,6 @@ from wtforms import (
     StringField,
     SubmitField,
     TextAreaField,
-    fields,
     validators,
     widgets
 )

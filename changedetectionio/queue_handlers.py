@@ -1,6 +1,6 @@
 from blinker import signal
 from loguru import logger
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any, Optional
 import heapq
 import queue
 import threading
@@ -40,8 +40,6 @@ class RecheckPriorityQueue:
 
     def __init__(self, maxsize: int = 0):
         try:
-            import asyncio
-
             # Sync interface: threading.Queue for ticker thread and Flask routes
             self._notification_queue = queue.Queue(maxsize=maxsize if maxsize > 0 else 0)
 

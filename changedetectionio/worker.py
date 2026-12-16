@@ -360,7 +360,6 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         continue
 
                     error_step = e.step_n
-                    from playwright._impl._errors import TimeoutError, Error
 
                     # Generally enough info for TimeoutError (couldnt locate the element after default seconds)
                     err_text = f"Browser step at position {error_step} could not run, check the watch, add a delay if necessary, view Browser Steps to see screenshot at that step."
@@ -494,7 +493,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                             try:
                                 from changedetectionio.llm.evaluator import (
                                     evaluate_change, llm_enabled_for_watch, resolve_intent,
-                                    resolve_llm_field, summarise_change, _runtime_llm_config,
+                                    summarise_change, _runtime_llm_config,
                                 )
                                 # Per-watch (or group-wide) AI on/off — #4204. Checked before
                                 # any diff work so a switched-off watch costs nothing.

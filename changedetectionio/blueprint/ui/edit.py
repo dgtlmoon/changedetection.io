@@ -1,5 +1,4 @@
 from copy import deepcopy
-import importlib
 import os
 from flask import Blueprint, request, redirect, url_for, flash, render_template, render_template_string, abort
 from flask_babel import gettext
@@ -413,7 +412,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             # JQ is difficult to install on windows and must be manually added (outside requirements.txt)
             jq_support = True
             try:
-                import jq
+                import jq  # noqa: F401
             except ModuleNotFoundError:
                 jq_support = False
 

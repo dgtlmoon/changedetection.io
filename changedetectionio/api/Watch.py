@@ -11,7 +11,6 @@ from changedetectionio.listing_scope import one_listing
 from flask import request, make_response, send_from_directory
 from flask_restful import abort, Resource
 from loguru import logger
-import copy
 
 from . import validate_openapi_request, strip_internal_api_fields, get_processor_api_fields
 from ..notification import valid_notification_formats
