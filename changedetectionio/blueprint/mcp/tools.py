@@ -1437,12 +1437,19 @@ def _check_marks(watches):
     return {w.get('uuid'): (w.get('check_count', 0), w.last_changed) for w in watches}
 
 
-def _check_states(ctx, watches, before, in_flight=()):
+def _checked_state(w, mark):
+    return {'state': 'checked', 'last_checked': _iso(w['last_checked']),
+            'changed': bool(w.last_changed and w.last_changed != mark[1]), 'error': w.get('last_error') or None}
+
+
+def _check_states(ctx, watches, before, in_flight=(), job_ids=None):
     """Where each check is: 'checked' (with whether it changed and any error), 'checking' or 'queued' (position).
     before: _check_marks() from before they were queued.
     in_flight: the monitors that were not queued because a check of them was already queued or running. That
     check is the one being waited for, and it can be past the point where it counts itself (check_count) when
-    `before` is read: when it is over there is then no higher count to tell by, only that it is no longer going."""
+    `before` is read: when it is over there is then no higher count to tell by, only that it is no longer going.
+    job_ids: {uuid: job_id} of the checks with options for that one check. Only that check is the answer: another one
+    may be running when it is asked for, the worker holds ours back until that is over."""
     import time
     from changedetectionio import worker_pool
     positions = ctx.update_q.get_queue_positions() if ctx.update_q is not None and hasattr(ctx.update_q, 'get_queue_positions') else {}
@@ -1452,14 +1459,27 @@ def _check_states(ctx, watches, before, in_flight=()):
     for w in watches:
         uuid = w.get('uuid')
         state = {'uuid': uuid, 'title': w.label}
-        if uuid in running:
+        job_id = (job_ids or {}).get(uuid)
+        if job_id:
+            done = worker_pool.is_job_finished(job_id)
+            removed = uuid not in ctx.datastore.data['watching']
+        else:
+            done = w.get('check_count', 0) > before[uuid][0] or (uuid in in_flight and w.get('last_checked'))
+            removed = False
+        if removed:
+            state.update(state='not queued')
+        elif job_id and done:
+            state.update(_checked_state(w, before[uuid]))
+        elif uuid in running:
             started = worker_pool.get_uuid_started_at(uuid)
             state.update(state='checking', running_seconds=round(time.time() - started) if started else None)
         elif uuid in positions:
             state.update(state='queued', position=positions[uuid], queued_total=queued_total)
-        elif w.get('check_count', 0) > before[uuid][0] or (uuid in in_flight and w.get('last_checked')):
-            state.update(state='checked', last_checked=_iso(w['last_checked']),
-                         changed=bool(w.last_changed and w.last_changed != before[uuid][1]), error=w.get('last_error') or None)
+        elif done:
+            state.update(_checked_state(w, before[uuid]))
+        elif job_id:
+            # Between the queue and a worker, or held back by a worker until the check before it is over
+            state.update(state='queued', position=None, queued_total=queued_total)
         else:
             state.update(state='not queued')
         states.append(state)
@@ -1471,6 +1491,8 @@ def _describe_state(s):
         return (f"checked, {'CHANGED' if s['changed'] else 'no change'}" + (f", error: {s['error']}" if s['error'] else ''))
     if s['state'] == 'checking':
         return f"checking now ({s['running_seconds']}s so far)"
+    if s['state'] == 'queued' and not s['position']:
+        return 'queued, about to start'
     if s['state'] == 'queued':
         return f"queued, position {s['position']} of {s['queued_total']}"
     return 'not queued'
@@ -1519,7 +1541,9 @@ def recheck_watches(ctx, args):
         from changedetectionio import worker_pool
         busy = set(ctx.update_q.get_queued_uuids()) | set(worker_pool.get_running_uuids())
         in_flight = {w.get('uuid') for w in watches if w.get('uuid') in busy}
-    queued, skipped = queue_rechecks(ctx.update_q, [w.get('uuid') for w in watches], metadata=metadata or None)
+    # With options only the check that has them is the one to wait for, not one that was already going
+    job_ids = {} if metadata else None
+    queued, skipped = queue_rechecks(ctx.update_q, [w.get('uuid') for w in watches], metadata=metadata or None, job_ids=job_ids)
     text = f"Queued {queued} monitors for a recheck" + (f" ({skipped} already queued or running)" if skipped else '')
     if notes:
         text += ', for this one check only: ' + ' and '.join(notes)
@@ -1534,7 +1558,7 @@ def recheck_watches(ctx, args):
     # (and greenlets, in gevent mode) run in the meantime
     deadline = time.monotonic() + _int(args, 'wait_seconds', 30, 1, RECHECK_WAIT_MAX_SECONDS)
     while True:
-        states = _check_states(ctx, watches, before, in_flight=in_flight)
+        states = _check_states(ctx, watches, before, in_flight=in_flight, job_ids=job_ids)
         # 'not queued' right after queueing can be a worker that has taken it but not yet marked it running, so it
         # only counts as settled after a few seconds
         settled = ('checked', 'not queued') if time.time() - started > 3 else ('checked',)

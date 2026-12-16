@@ -15,7 +15,6 @@ def test_select_custom(client, live_server, measure_memory_usage, datastore_path
         data={
             "requests-time_between_check-minutes": 180,
             "application-ignore_whitespace": "y",
-            "application-fetch_backend": 'html_webdriver' if os.getenv('PLAYWRIGHT_DRIVER_URL') else 'html_requests',
             "requests-extra_proxies-0-proxy_name": "custom-test-proxy",
             # test:awesome is set in tests/proxy_list/squid-passwords.txt
             "requests-extra_proxies-0-proxy_url": "http://test:awesome@squid-custom:3128",
@@ -24,6 +23,14 @@ def test_select_custom(client, live_server, measure_memory_usage, datastore_path
     )
 
     assert b"Settings updated." in res.data
+
+    if os.getenv('PLAYWRIGHT_DRIVER_URL'):
+        # The default browser is set on the Browsers page, no longer by application-fetch_backend on the settings page
+        res = client.post(
+            url_for("ui.browser_config.browser_config_set_default", config_id="html_webdriver"),
+            follow_redirects=True
+        )
+        assert b"Default browser set" in res.data
 
     res = client.post(
         url_for("imports.import_page"),

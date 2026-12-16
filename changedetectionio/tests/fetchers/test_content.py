@@ -112,11 +112,16 @@ def test_favicon_falls_back_to_the_browsers_own_copy(client, live_server, measur
         data={
             "application-empty_pages_are_a_change": "",
             "requests-time_between_check-minutes": 180,
-            'application-fetch_backend': "html_webdriver",
             'application-ui-favicons_enabled': "y",
         },
         follow_redirects=True
     )
+    # The default browser is set on the Browsers page, no longer by application-fetch_backend on the settings page
+    res = client.post(
+        url_for("ui.browser_config.browser_config_set_default", config_id="html_webdriver"),
+        follow_redirects=True
+    )
+    assert b"Default browser set" in res.data
 
     datastore = live_server.app.config['DATASTORE']
     uuid = datastore.add_watch(url=_cdio(url_for('test_favicon_page', key='fallback', _external=True)))
