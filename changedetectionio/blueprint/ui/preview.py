@@ -57,11 +57,13 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         # Fallback: if processor doesn't have preview module, use default text preview
         content = []
-        versions = []
         timestamp = None
 
         extra_stylesheets = [url_for('static_content', group='styles', filename='diff.css')]
-        is_html_webdriver = watch.fetcher_supports_screenshots
+        # Resolve via the datastore so a group override / named browser config's engine is honoured
+        # (watch.fetcher_supports_screenshots can't see the store to resolve those).
+        from changedetectionio.pluggy_interface import get_fetcher_capabilities
+        is_html_webdriver = get_fetcher_capabilities(watch, datastore).get('supports_screenshots', False)
 
         triggered_line_numbers = []
         ignored_line_numbers = []
@@ -71,14 +73,13 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         # No snapshot, with or without an error (never fetched, or a 200 response with empty content),
         # is nothing to preview.
         history = watch.history
-        if not history:
+        versions = list(history.keys())
+        if not versions:
             flash(gettext("Preview unavailable - No fetch/check completed or triggers not reached"), "error")
         else:
             # So prepare the latest preview or not
             preferred_version = request.values.get('version') if request.method == 'POST' else request.args.get('version')
 
-
-            versions = list(history.keys())
             timestamp = versions[-1]
             if preferred_version and preferred_version in versions:
                 timestamp = preferred_version

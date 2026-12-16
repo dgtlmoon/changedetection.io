@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
-{% from '_helpers.html' import render_field, render_checkbox_field, render_button, render_ternary_field, render_time_schedule_form %}
+{% from '_helpers.html' import render_field, render_checkbox_field, render_button, render_ternary_field, render_time_schedule_form, render_plugin_settings_sections, render_browser_choice_field %}
 {% from '_common_fields.html' import render_common_settings_form %}
 <script>
     const notification_base_url="{{url_for('ui.ui_notification.ajax_callback_send_notification_test', mode="group-settings")}}";
@@ -99,6 +99,7 @@
                     </script>
                 </fieldset>
             </div>
+
 {%- if not llm_features_disabled %}
             <div class="tab-pane-inner" id="ai-llm">
                 {% include "edit/include_llm_intent.html" %}
@@ -133,9 +134,11 @@
                         {{ render_field(form.fetch_backend_group_mode) }}
                     </div>
                     <div class="pure-control-group inline-radio {{ 'group-setting-off' if form.fetch_backend_group_mode.data == 'off' }}" data-dimmed-while-off="fetch_backend_group_mode">
-                        {{ render_field(form.fetch_backend) }}
+                        {{ render_browser_choice_field(form.fetch_backend, browser_variation_ids) }}
+                        <span class="pure-form-message-inline"><a href="{{ url_for('ui.browser_config.browsers_overview') }}">{{ _('Manage browsers') }}</a></span>
                     </div>
                 </fieldset>
+                {{ render_plugin_settings_sections(form, plugin_settings_sections) }}
             </div>
             {% if form.proxy %}
             <div class="tab-pane-inner" id="proxy">
@@ -143,7 +146,7 @@
                     {#- First on the tab, and outside the part that is dimmed while the group's proxy is switched off -#}
                     <div class="proxy-provider-tip">
                         <img src="{{ url_for('static_content', group='images', filename='brightdata.svg') }}" alt="Bright Data">
-                        <span>{{ _('Getting <code>403 Access Denied</code>? Set up the <a href="%(url)s">Web Unlocker proxy with Bright Data</a>, choose it below, and put those watches in this group.', url=url_for('settings.settings_page') ~ '#proxies')|safe }}</span>
+                        <span>{{ _('Getting <code>403 Access Denied</code>? Set up the <a href="%(url)s">Web Unlocker proxy with Bright Data</a>, choose it below, and put those watches in this group.', url=url_for('settings.proxies_page'))|safe }}</span>
                     </div>
                     <div class="pure-control-group">
                         <span class="pure-form-message-inline">

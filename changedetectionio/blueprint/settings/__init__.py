@@ -35,6 +35,41 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         construct_notifications_blueprint(datastore), url_prefix='/notifications',
     )
 
+    @settings_blueprint.route("/proxies", methods=['GET', 'POST'])
+    @login_optionally_required
+    def proxies_page():
+        """The proxies added in the UI (settings.requests.extra_proxies) and the CAPTCHA / proxy
+        provider notes - the Proxies tab next to Browsers (/settings/browsers)."""
+        from changedetectionio.validate_url import settings_proxies_refused
+
+        def private_proxy_warnings():
+            """A proxy that is saved at a private address that is not allowed (it is from before that limit): checks
+            that use it are refused, say so here by its name. Only these few, and only on this page."""
+            refused_note = gettext("Until then, checks that use it are refused.")
+            return [f"{reason} {refused_note}" for reason in settings_proxies_refused(datastore.data['settings']['requests'])]
+
+        from changedetectionio import forms
+        if request.method == 'POST':
+            # Only what was submitted: with the stored list passed as well, a row posted without
+            # one of its fields would quietly take that field from the stored row at its position
+            form = forms.ProxiesSettingsForm(formdata=request.form)
+        else:
+            stored = datastore.data['settings']['requests'].get('extra_proxies') or []
+            form = forms.ProxiesSettingsForm(data={'requests': {'extra_proxies': stored}})
+        if request.method == 'POST':
+            if form.validate():
+                datastore.data['settings']['requests']['extra_proxies'] = form.data['requests']['extra_proxies']
+                datastore.commit()
+                flash(gettext("Settings updated."))
+                for warning in private_proxy_warnings():
+                    flash(warning, 'warning')
+                return redirect(url_for('settings.proxies_page'))
+            flash(gettext("An error occurred, please see below."), "error")
+        return render_template("proxies.html",
+                               extra_title=f" - {gettext('Proxies')}",
+                               form=form,
+                               private_endpoint_warnings=private_proxy_warnings())
+
     @settings_blueprint.route("", methods=['GET', "POST"])
     @login_optionally_required
     def settings_page():
@@ -61,10 +96,23 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             default['proxy_list'] = available_proxies[0]
 
         # Don't use form.data on POST so that it doesnt overrid the checkbox status from the POST status
-        form = forms.globalSettingsForm(formdata=request.form if request.method == 'POST' else None,
+        # Plugin sections (hook settings_form_section, scope 'global'), saved in
+        # settings.application.plugin_settings
+        from changedetectionio.plugin_settings import form_class_with_sections, get_settings_sections, save_sections
+        plugin_sections = get_settings_sections('global')
+        stored_plugin_settings = datastore.data['settings']['application'].get('plugin_settings') or {}
+        for section in plugin_sections:
+            default[section.field_name] = dict(stored_plugin_settings.get(section.plugin_id) or {})
+        form = form_class_with_sections(forms.globalSettingsForm, plugin_sections)(
+                                        formdata=request.form if request.method == 'POST' else None,
                                         data=default,
                                         extra_notification_tokens=datastore.get_unique_notification_tokens_available()
                                         )
+
+        # The global "Default browser" was migrated to the /settings/browsers tab (its per-row radio
+        # writes settings.application.fetch_backend). Drop the inherited fetch_backend field so a
+        # settings save never renders, validates, or clobbers the default - /settings/browsers owns it now.
+        del form.application.form.fetch_backend
 
         if datastore.proxy_list is None:
             # @todo - Couldn't get setattr() etc dynamic addition working, so remove it instead
@@ -78,7 +126,6 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         skin_field = form.application.form.ui.form.skin
         skin_field.choices = list(skin_field.choices) + available_skins()
 
-        settings_saved = False
         if request.method == 'POST':
             # Password unset is a GET, but we can lock the session to a salted env password to always need the password
             if form.application.form.data.get('removepassword_button', False):
@@ -105,6 +152,9 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                     app_update.pop(nf, None)
 
                 datastore.data['settings']['application'].update(app_update)
+                problem = save_sections(form, plugin_sections, datastore.data['settings']['application'])
+                if problem:
+                    flash(problem, 'error')
                 # The skin chosen here is the one shown from now on: a skin this browser was looking at through
                 # ?skin= (kept in its session, see selected_skin_id) would otherwise go on hiding the choice
                 from flask import session
@@ -172,20 +222,9 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                         save_plugin_settings(datastore.datastore_path, plugin_id, plugin_form.data)
 
                 flash(gettext("Settings updated."))
-                settings_saved = True
 
             else:
                 flash(gettext("An error occurred, please see below."), "error")
-
-        # A proxy or browser that is saved at a private address that is not allowed (it is from before that limit):
-        # checks that use it are refused, say so here by its name. Only these few, and only on this page.
-        from changedetectionio.validate_url import settings_endpoints_refused
-        refused_note = gettext("Until then, checks that use it are refused.")
-        private_endpoint_warnings = [f"{reason} {refused_note}"
-                                     for reason in settings_endpoints_refused(datastore.data['settings']['requests'])]
-        if request.method == 'POST' and settings_saved:
-            for warning in private_endpoint_warnings:
-                flash(warning, 'warning')
 
         # Convert to ISO 8601 format, all date/time relative events stored as UTC time
         utc_time = datetime.now(ZoneInfo("UTC")).isoformat()
@@ -213,6 +252,15 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             # Instantiate the form with existing settings
             plugin_forms[plugin_id] = form_class(data=settings)
 
+        # Read-only label for the global "Default browser" (managed on the /settings/browsers tab).
+        from changedetectionio.model.browser_config import list_builtin_browsers
+        _default_id = datastore.get_default_backend()
+        _default_entry = datastore.browser_config_store.get(_default_id)
+        if _default_entry:
+            default_browser_label = _default_entry.get('label') or _default_id
+        else:
+            default_browser_label = dict((b['id'], b['label']) for b in list_builtin_browsers()).get(_default_id, _default_id)
+
         # "Log out all sessions": the browsers that are logged in, when there is a password to log in with
         login_sessions_list = []
         if datastore.data['settings']['application'].get('password') or os.getenv("SALTED_PASS", False):
@@ -225,7 +273,9 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         output = render_template("settings.html",
                                 extra_title=f" - {gettext('Settings')}",
                                 section_title=gettext('Settings'),
+                                plugin_settings_sections=plugin_sections,
                                 active_plugins=active_plugins,
+                                default_browser_label=default_browser_label,
                                 api_key=datastore.data['settings']['application'].get('api_access_token'),
                                 python_version=python_version,
                                 uptime_seconds=uptime_seconds,
@@ -243,7 +293,6 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                 utc_time=utc_time,
                                 plugin_tabs=plugin_tabs,
                                 plugin_forms=plugin_forms,
-                                private_endpoint_warnings=private_endpoint_warnings,
                                 )
 
         return output

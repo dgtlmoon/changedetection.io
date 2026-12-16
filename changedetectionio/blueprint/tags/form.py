@@ -43,6 +43,7 @@ GROUP_SETTING_MODE_CHOICES = [
 
 class group_restock_settings_form(restock_settings_form):
     overrides_watch = BooleanField(_l('Activate for individual watches in this tag/group?'), default=False)
+
     url_match_pattern = StringField(_l('Auto-apply to watches with URLs matching'),
                                     render_kw={"placeholder": _l("e.g. *://example.com/* or github.com/myorg")})
     # Rendered into a <style> block, so only a plain hex colour is accepted, see colour.py

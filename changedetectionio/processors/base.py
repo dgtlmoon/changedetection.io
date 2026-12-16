@@ -106,6 +106,17 @@ class difference_detection_processor():
             logger.warning(f"Failed to read checksum file for {self.watch_uuid}: {e}")
             self.last_raw_content_checksum = None
 
+    def add_watch_ui_processor_preview(self, html_content, url=None):
+        """Optional Add-Watch-UI preview hook.
+
+        Return a short human string describing what THIS processor would read off the just-fetched
+        page (shown under the processor picker on /add-watch-ui, so the user can see the processor
+        "works" before saving), or None for no preview. Best-effort UI sugar - the caller swallows
+        exceptions and treats None/empty as "show nothing". Override in a processor to opt in; the
+        default is no preview. Runs against the raw fetched HTML, so it does not need a saved watch.
+        """
+        return None
+
     async def validate_url_is_fetchable(self):
         """Pre-flight fetch gate for the regular check path (all fetchers, since they all come
         through call_browser()). The scheme/file:///private-IP rules live in
@@ -178,6 +189,24 @@ class difference_detection_processor():
         logger.info(f"Using preloaded Add-Watch snapshot for {self.watch.get('uuid')} - skipping network fetch")
         return True
 
+    def _use_plugin_response(self, browser_request, empty_pages_are_a_change, ignore_status_codes):
+        """Fill the fetcher from a page a plugin supplied (BrowserRequest.response), with the same
+        empty-page and status-code rules the fetchers apply."""
+        from changedetectionio.content_fetchers.exceptions import EmptyReply, Non200ErrorCodeReceived
+        response = browser_request.response
+        content = response.content or ''
+        status_code = response.status_code or 200
+        self.fetcher.content = content
+        self.fetcher.raw_content = content.encode('utf-8') if isinstance(content, str) else content
+        self.fetcher.status_code = status_code
+        self.fetcher.headers = dict(response.headers or {})
+        logger.debug(f"Watch {self.watch_uuid}: using the page a plugin supplied (status {status_code}), "
+                     f"'{browser_request.fetcher_name}' was not run")
+        if not content.strip() and not empty_pages_are_a_change:
+            raise EmptyReply(url=browser_request.url, status_code=status_code)
+        if status_code != 200 and not ignore_status_codes:
+            raise Non200ErrorCodeReceived(url=browser_request.url, status_code=status_code, page_html=content)
+
     def _proxy_for_this_check(self):
         """The proxy key to fetch with: a one-shot 'proxy' this check was queued with (queued_metadata), else the
         watch's/system's. The one-shot value is only ever a key of the configured proxy list, or 'no-proxy' for a
@@ -238,10 +267,10 @@ class difference_detection_processor():
                 url=url)
 
         # Resolve which content fetcher this watch should use. This is the single source of
-        # truth (watch -> group -> system, extra_browser_/pdf/browser_steps overrides etc);
+        # truth (watch -> group -> system, pdf/browser_steps overrides etc);
         # the resolved backend name is stamped onto the fetcher instance below.
         from changedetectionio.content_fetchers import resolve_content_fetcher
-        fetcher_obj, prefer_fetch_backend, custom_browser_connection_url = resolve_content_fetcher(
+        fetcher_obj, prefer_fetch_backend, custom_browser_connection_url, browser_config = resolve_content_fetcher(
             watch=self.watch, datastore=self.datastore)
 
         # A plugin may pick another fetcher for this check only (the select_fetch_backend hook)
@@ -251,26 +280,33 @@ class difference_detection_processor():
 
         # A proxy or browser that was added in Settings is somebody's input like the watch URL is: not at a
         # private address, unless that is allowed. (Looks the hostname up, so not on the event loop.)
+        browser_endpoint = getattr(browser_config, 'connection_url', None)
         refused, checked_proxy_url, checked_browser_url = await asyncio.get_running_loop().run_in_executor(
-            None, self.settings_endpoints_checked, self.datastore, preferred_proxy_id,
-            custom_browser_connection_url if not plugin_choice else None)
+            None, self.settings_endpoints_checked, self.datastore, preferred_proxy_id, browser_endpoint)
         if refused:
             raise Exception(refused)
         # What a browser connects to itself: by the address that was checked, not by a hostname it looks up again
-        self._checked_proxy_urls = {preferred_proxy_id: checked_proxy_url}
-        if not plugin_choice:
-            custom_browser_connection_url = checked_browser_url
+        if browser_endpoint:
+            browser_config = browser_config.model_copy(update={'connection_url': checked_browser_url})
 
-        self.fetcher = self._new_fetcher(fetcher_obj, prefer_fetch_backend, custom_browser_connection_url,
-                                         preferred_proxy_id)
+        self._configured_proxy = None
+        proxy_url = None
+        if preferred_proxy_id:
+            proxy = self.datastore.proxy_list.get(preferred_proxy_id)
+            self._configured_proxy = {'url': proxy.get('url'), 'checked_url': checked_proxy_url or proxy.get('url'),
+                                      'from_settings': bool(proxy.get('from_settings')), 'label': proxy.get('label')}
+            proxy_url = self._proxy_url_for_fetcher(proxy.get('url'), prefer_fetch_backend)
+            logger.debug(f"Selected proxy key '{preferred_proxy_id}' as proxy URL '{redact_proxy_url(proxy_url)}' for {url}")
 
         # Tweak the base config with the per-watch ones
         from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
         request_headers = CaseInsensitiveDict()
 
-        ua = self.datastore.data['settings']['requests'].get('default_ua')
-        if ua and ua.get(prefer_fetch_backend):
-            request_headers.update({'User-Agent': ua.get(prefer_fetch_backend)})
+        # Profile-level User-Agent from the selected browser config (migrated from the old
+        # per-backend settings.requests.default_ua). Applied before the watch's own headers so an
+        # explicit per-watch User-Agent still overrides it. Honoured by every engine.
+        if browser_config:
+            browser_config.apply_user_agent(request_headers)
 
         request_headers.update(self.watch.get('headers', {}))
         request_headers.update(self.datastore.get_all_base_headers())
@@ -289,28 +325,42 @@ class difference_detection_processor():
             if isinstance(value, str) and JINJA2_MARKER_PATTERN.search(value):
                 request_headers.update({header_name: jinja_render(template_str=value)})
 
-        timeout = self.datastore.data['settings']['requests'].get('timeout')
-
         request_body = self.watch.get('body')
         if request_body and JINJA2_MARKER_PATTERN.search(request_body):
             request_body = jinja_render(template_str=request_body)
 
-        request_method = self.watch.get('method')
+        # Everything about to go to the browser, in one place, so plugins can change any of it
+        # (headers, cookies, proxy, method, body) - see changedetectionio/browser_lifecycle.py
+        from changedetectionio.browser_lifecycle import (BrowserRequest, apply_browser_request_alter,
+                                                         apply_browser_request_finished)
+        browser_request = BrowserRequest(
+            url=url,
+            fetcher_name=prefer_fetch_backend,
+            fetcher_class=fetcher_obj,
+            browser_config=browser_config,
+            headers=request_headers,
+            proxy_url=proxy_url,
+            method=self.watch.get('method'),
+            body=request_body,
+            watch_uuid=self.watch_uuid,
+            purpose='check',
+        )
+        # Raises to stop the fetch, the plugin's message becomes the watch's error
+        await apply_browser_request_alter(browser_request, watch=self.watch, datastore=self.datastore)
 
-        # Plugins have the last word on the request, e.g. an Authorization header (fetch_request_alter hook)
-        from changedetectionio.pluggy_interface import apply_fetch_request_alter
-        plugin_request = {
-            'headers': request_headers,
-            'method': request_method,
-            'body': request_body,
-            'url': url,
-            'proxy_url': self.fetcher.selected_proxy_url,
-            'fetcher': prefer_fetch_backend,
-        }
-        await apply_fetch_request_alter(self.watch, self.datastore, plugin_request)
-        request_headers = plugin_request['headers']
-        request_method = plugin_request['method']
-        request_body = plugin_request['body']
+        # Everything a fetcher (this one, or a fallback a plugin offers) is set up with
+        fetcher_setup = dict(proxy_url=browser_request.proxy_url,
+                             browser_config=browser_config,
+                             cookies=browser_request.cookies_for_browser())
+        self.fetcher = self._new_fetcher(fetcher_obj, prefer_fetch_backend, custom_browser_connection_url, **fetcher_setup)
+
+        # Requests timeout now lives on the plain client's browser config (FetcherConfig.timeout,
+        # default DEFAULT_REQUEST_TIMEOUT_SECONDS; existing installs migrated by update_38), and the
+        # requests fetcher applies that via effective_timeout(). This is only a defensive base value
+        # for the unusual case where no browser config is resolved at all; browsers ignore it (they
+        # use their own navigation timeouts).
+        timeout = self.datastore.data['settings']['requests'].get('timeout') \
+            or int(os.getenv('DEFAULT_SETTINGS_REQUESTS_TIMEOUT', 45))
 
         ignore_status_codes = self.watch.get('ignore_status_codes', False)
 
@@ -319,32 +369,62 @@ class difference_detection_processor():
 
         # And here we go! call the right browser with browser-specific settings
         empty_pages_are_a_change = self.datastore.data['settings']['application'].get('empty_pages_are_a_change', False)
-        run_args = dict(
-            current_include_filters=self.watch.get('include_filters'),
-            empty_pages_are_a_change=empty_pages_are_a_change,
-            fetch_favicon=self.watch.favicon_is_expired() and self.datastore.data['settings']['application'].get('ui', {}).get('favicons_enabled', True),
-            ignore_status_codes=ignore_status_codes,
-            is_binary=is_binary,
-            request_body=request_body,
-            request_headers=request_headers,
-            request_method=request_method,
-            screenshot_format=self.screenshot_format,
-            timeout=timeout,
-            url=url,
-            watch_uuid=self.watch_uuid,
-        )
-        from changedetectionio.content_fetchers.exceptions import checksumFromPreviousCheckWasTheSame
-        # All fetchers are now async
+        fetch_error = None
         try:
-            await self.fetcher.run(**run_args)
-        except checksumFromPreviousCheckWasTheSame:
-            # Not a failure, the page is just the same as last time
-            raise
-        except Exception as failed_fetch:
-            await self._fetch_with_fallbacks(failed_fetch, prefer_fetch_backend, preferred_proxy_id, run_args)
+            # Plugins have the last word on the request, e.g. an Authorization header (fetch_request_alter hook,
+            # Plugin API 0.7.0+). It gets the request as the browser_request_alter plugins left it, and what it
+            # changes goes back into it. Inside the try so a plugin failing here still gets browser_request_finished.
+            from changedetectionio.pluggy_interface import apply_fetch_request_alter
+            plugin_request = {
+                'headers': browser_request.headers,
+                'method': browser_request.method,
+                'body': browser_request.body,
+                'url': url,
+                'proxy_url': self.fetcher.selected_proxy_url,
+                'fetcher': prefer_fetch_backend,
+            }
+            await apply_fetch_request_alter(self.watch, self.datastore, plugin_request)
+            browser_request.headers = plugin_request['headers']
+            browser_request.method = plugin_request['method']
+            browser_request.body = plugin_request['body']
 
-        # @todo .quit here could go on close object, so we can run JS if change-detected
-        await self.fetcher.quit(watch=self.watch)
+            if browser_request.response is not None:
+                # A plugin already has the page, use it instead of running the browser
+                self._use_plugin_response(browser_request, empty_pages_are_a_change, ignore_status_codes)
+            else:
+                run_args = dict(
+                    current_include_filters=self.watch.get('include_filters'),
+                    empty_pages_are_a_change=empty_pages_are_a_change,
+                    fetch_favicon=self.watch.favicon_is_expired() and self.datastore.data['settings']['application'].get('ui', {}).get('favicons_enabled', True),
+                    ignore_status_codes=ignore_status_codes,
+                    is_binary=is_binary,
+                    request_body=browser_request.body,
+                    request_headers=browser_request.headers,
+                    request_method=browser_request.method,
+                    screenshot_format=self.screenshot_format,
+                    timeout=timeout,
+                    url=url,
+                    watch_uuid=self.watch_uuid,
+                )
+                from changedetectionio.content_fetchers.exceptions import checksumFromPreviousCheckWasTheSame
+                # All fetchers are now async
+                try:
+                    await self.fetcher.run(**run_args)
+                except checksumFromPreviousCheckWasTheSame:
+                    # Not a failure, the page is just the same as last time
+                    raise
+                except Exception as failed_fetch:
+                    await self._fetch_with_fallbacks(failed_fetch, prefer_fetch_backend, run_args, fetcher_setup)
+
+                # @todo .quit here could go on close object, so we can run JS if change-detected
+                await self.fetcher.quit(watch=self.watch)
+        except BaseException as e:
+            fetch_error = e
+            raise
+        finally:
+            # Always, so plugins can clean up whatever they set up in browser_request_alter()
+            await apply_browser_request_finished(browser_request, fetcher=self.fetcher, error=fetch_error,
+                                                 watch=self.watch, datastore=self.datastore)
 
         # Sanitize lone surrogates - these can appear when servers return malformed/mixed-encoding
         # content that gets decoded into surrogate characters (e.g. \udcad). Without this,
@@ -377,7 +457,7 @@ class difference_detection_processor():
             return fetcher_obj, choice, None
         return None
 
-    async def _fetch_with_fallbacks(self, failed_fetch, failed_backend, preferred_proxy_id, run_args):
+    async def _fetch_with_fallbacks(self, failed_fetch, failed_backend, run_args, fetcher_setup):
         """The fetch raised: retry with the fetchers plugins offer (select_fetch_backend hook), best first, each
         at most once, up to FETCH_FALLBACK_MAX_ATTEMPTS. Re-raises the last error when nothing (else) works."""
         from changedetectionio.content_fetchers.exceptions import checksumFromPreviousCheckWasTheSame
@@ -395,7 +475,7 @@ class difference_detection_processor():
             logger.info(f"Watch {self.watch.get('uuid')} - '{failed_backend}' failed ({type(failed_fetch).__name__}"
                         f"{f' {failed_fetch.status_code}' if getattr(failed_fetch, 'status_code', None) else ''}), "
                         f"retrying with '{backend_name}'")
-            self.fetcher = self._new_fetcher(fetcher_obj, backend_name, custom_browser_connection_url, preferred_proxy_id)
+            self.fetcher = self._new_fetcher(fetcher_obj, backend_name, custom_browser_connection_url, **fetcher_setup)
             # The first fetcher of this check that failed, so a fallback knows it's one
             self.fetcher.fallback_from = tried[0]
             tried.append(backend_name)
@@ -409,12 +489,12 @@ class difference_detection_processor():
         raise failed_fetch
 
     @staticmethod
-    def settings_endpoints_checked(datastore, preferred_proxy_id, extra_browser_connection_url):
+    def settings_endpoints_checked(datastore, preferred_proxy_id, browser_connection_url):
         """(refusal, proxy_url, browser_connection_url) for the proxy and the browser of a check.
 
         refusal: why this check may not use its proxy or its browser, None when it may.
-        The two URLs are what to connect to: as they were set up, or when they were added in Settings ("Extra
-        Proxies", "Extra Browsers") with the hostname replaced by its checked address, so that a browser (which
+        The two URLs are what to connect to: as they were set up, or when they were added in Settings (the
+        Proxies and Browsers pages) with the hostname replaced by its checked address, so that a browser (which
         does its own DNS lookup) can not be answered with some other address.
 
         A proxy from proxies.json and a browser from the environment are the operator's own, are very often on
@@ -445,45 +525,54 @@ class difference_detection_processor():
                                          settings_proxy_refusal_message, proxy.get('label'))
             if refusal:
                 return refusal, None, None
-        if extra_browser_connection_url:
-            # Its name in Settings, the caller only has the address
-            saved_browsers = (getattr(datastore, 'data', None) or {}).get('settings', {}).get('requests', {}).get('extra_browsers') or []
-            browser_name = next((b.get('browser_name') for b in saved_browsers
-                                 if b.get('browser_connection_url') == extra_browser_connection_url), None)
-            refusal, extra_browser_connection_url = checked(extra_browser_connection_url, is_settings_browser_url_allowed,
-                                                            'ALLOW_BROWSERS_IANA_PRIVATE', settings_browser_refusal_message,
-                                                            browser_name)
+        if browser_connection_url:
+            # Its name on the Browsers page, the caller only has the address
+            store = getattr(datastore, 'browser_config_store', None)
+            browser_name = next((b.get('label') for b in (store.all().values() if store else ())
+                                 if b['browser_config'].get('connection_url') == browser_connection_url), None)
+            refusal, browser_connection_url = checked(browser_connection_url, is_settings_browser_url_allowed,
+                                                      'ALLOW_BROWSERS_IANA_PRIVATE', settings_browser_refusal_message,
+                                                      browser_name)
             if refusal:
                 return refusal, None, None
-        return None, proxy_url, extra_browser_connection_url
+        return None, proxy_url, browser_connection_url
 
     @staticmethod
-    def settings_endpoints_refusal(datastore, preferred_proxy_id, extra_browser_connection_url):
+    def settings_endpoints_refusal(datastore, preferred_proxy_id, browser_connection_url):
         """Why this check may not use its proxy or its browser, or None when it may."""
         return difference_detection_processor.settings_endpoints_checked(
-            datastore, preferred_proxy_id, extra_browser_connection_url)[0]
+            datastore, preferred_proxy_id, browser_connection_url)[0]
 
-    def _new_fetcher(self, fetcher_obj, backend_name, custom_browser_connection_url, preferred_proxy_id):
-        """An instance of fetcher_obj set up for this watch: proxy, browser steps, render delay, JS to run."""
-        proxy_url = None
+    def _proxy_url_for_fetcher(self, proxy_url, backend_name):
+        """The form of our own proxy's URL this fetcher gets. The plain HTTP fetcher connects to its proxy itself,
+        with the address checked as it does; everything else hands the proxy to a browser: by its checked address.
+        A proxy a plugin set (browser_request_alter) is left as it is."""
+        configured = getattr(self, '_configured_proxy', None)
+        if not configured or proxy_url not in (configured['url'], configured['checked_url']):
+            return proxy_url
+        return configured['url'] if backend_name == 'html_requests' else configured['checked_url']
+
+    def _new_fetcher(self, fetcher_obj, backend_name, custom_browser_connection_url, proxy_url=None,
+                     browser_config=None, cookies=None):
+        """An instance of fetcher_obj set up for this watch: proxy, browser config, cookies, browser steps,
+        render delay, JS to run. proxy_url and cookies are what the BrowserRequest plugins left."""
+        # Applied after the plugins so none of them can undo it: an engine that reaches the web
+        # through someone else's browser service handles its own egress, so our proxy must not be
+        # layered on top (Fetcher.ignores_proxy_setting).
+        if proxy_url and getattr(fetcher_obj, 'ignores_proxy_setting', False):
+            logger.debug(f"Skipping proxy data - '{backend_name}' connects to an "
+                         f"external browser service that handles its own egress.")
+            proxy_url = None
+
+        proxy_url = self._proxy_url_for_fetcher(proxy_url, backend_name)
         proxy_may_be_private = True
         proxy_name_in_settings = None
-        if preferred_proxy_id:
-            # Custom browser endpoints should NOT have a proxy added
-            if not backend_name.startswith('extra_browser_'):
-                proxy = self.datastore.proxy_list.get(preferred_proxy_id)
-                proxy_url = proxy.get('url')
-                # The plain HTTP fetcher connects to its proxy itself, with the address checked as it does.
-                # Everything else hands the proxy to a browser: by its checked address.
-                if backend_name != 'html_requests':
-                    proxy_url = getattr(self, '_checked_proxy_urls', {}).get(preferred_proxy_id) or proxy_url
-                if proxy.get('from_settings'):
-                    from changedetectionio.validate_url import settings_proxies_may_be_private
-                    proxy_may_be_private = settings_proxies_may_be_private()
-                    proxy_name_in_settings = proxy.get('label')
-                logger.debug(f"Selected proxy key '{preferred_proxy_id}' as proxy URL '{redact_proxy_url(proxy_url)}' for {self.watch.link}")
-            else:
-                logger.debug("Skipping adding proxy data when custom Browser endpoint is specified. ")
+        configured = getattr(self, '_configured_proxy', None)
+        if (proxy_url and configured and configured['from_settings']
+                and proxy_url in (configured['url'], configured['checked_url'])):
+            from changedetectionio.validate_url import settings_proxies_may_be_private
+            proxy_may_be_private = settings_proxies_may_be_private()
+            proxy_name_in_settings = configured['label']
 
         logger.debug(f"Using proxy '{redact_proxy_url(proxy_url)}' for {self.watch['uuid']}")
 
@@ -498,6 +587,21 @@ class difference_detection_processor():
         # Stamp the resolved backend name so downstream consumers (processors, plugins)
         # can read it directly instead of re-deriving it from the fetcher class name.
         fetcher.backend_name = backend_name
+        # Inject the resolved per-watch browser behaviour; fetchers that read it apply what
+        # they can, others ignore it. Never None so consumers can read attributes freely.
+        fetcher.browser_config = browser_config
+        # Cookies from plugins, scoped to the watched URL unless they name their own domain/url
+        fetcher.cookies = cookies
+        if cookies and not getattr(fetcher_obj, 'supports_cookies', False):
+            logger.warning(f"'{backend_name}' can't set cookies, ignoring {len(cookies)} "
+                           f"cookie(s) for watch {self.watch_uuid}")
+        try:
+            logger.debug(
+                f"Watch {self.watch.get('uuid')} fetch: backend='{backend_name}' "
+                f"browser_config={browser_config.model_dump(exclude={'connection_url'}) if browser_config else None}"
+            )
+        except Exception as e:
+            logger.debug(f"Could not log browser_config: {e}")
         # and the proxy, for plugins that send their own requests for this check (fetch_request_alter hook)
         fetcher.selected_proxy_url = proxy_url
         # False: the address its proxy really connects to is checked too (a hostname can answer with a public

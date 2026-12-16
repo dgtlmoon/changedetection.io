@@ -318,34 +318,27 @@ def test_watch_list_fetcher_icon_follows_watch_then_group_then_system(client, li
     assert icons()[group_fallback] == (True, False)
 
 
-def test_fetch_method_options_show_the_fetcher_icon(client, live_server, measure_memory_usage, datastore_path, setup):
+def test_browser_options_show_the_browser_icon(client, live_server, measure_memory_usage, datastore_path, setup):
     import re
     datastore = setup
     group_uuid, _ = _group(datastore, 'Shops')
     watch_uuid, _ = _watch(datastore)
 
-    def option_icons(url, field_id='fetch_backend'):
+    for url in (url_for("ui.ui_edit.edit_page", uuid=watch_uuid), url_for("tags.form_tag_edit", uuid=group_uuid)):
         html = client.get(url).data.decode()
-        field = re.search(rf'<ul[^>]*id="{field_id}".*?</ul>', html, re.DOTALL).group(0)
-        # value -> its label, an option without an icon is the text alone (no empty space left for one)
-        return dict(re.findall(r'value="([^"]+)">\s*<label[^>]*>(.*?)</label>', field))
-
-    for url, field_id, unset in ((url_for("ui.ui_edit.edit_page", uuid=watch_uuid), 'fetch_backend', 'system'),
-                                 (url_for("tags.form_tag_edit", uuid=group_uuid), 'fetch_backend', 'system'),
-                                 (url_for("settings.settings_page"), 'application-fetch_backend', None)):
-        icons = option_icons(url, field_id)
-        assert '<span class="fetcher-option-icon"><img' in icons['html_requests'], url
-        assert 'basic-fetcher.svg' in icons['html_requests'], url
-        assert 'title="Using basic HTTP fetcher"' in icons['html_requests'], url
-        assert 'google-chrome-icon.png' in icons['html_webdriver'], url
-        if unset:
-            assert 'fetcher-option-icon' not in icons[unset] and '<img' not in icons[unset], url
+        field = re.search(r'<ul id="fetch_backend".*?</ul>', html, re.DOTALL).group(0)
+        options = {re.search(r'value="([^"]+)"', li).group(1): li for li in field.split('<li>')[1:]}
+        assert 'basic-fetcher.svg' in options['html_requests'], url
+        assert 'title="Using basic HTTP fetcher"' in options['html_requests'], url
+        assert 'google-chrome-icon.png' in options['html_webdriver'], url
+        # "Default" has the icon of what the default browser is now
+        assert 'basic-fetcher.svg' in options['system'], url
 
     # The same list in the watch list's 'Browser' dialog
     html = client.get(url_for("watchlist.index")).data.decode()
     dialog = re.search(r'<template id="bulk-browser-options">.*?</template>', html, re.DOTALL).group(0)
-    assert re.search(r'value="html_requests"> <span class="fetcher-option-icon"><img[^>]*basic-fetcher\.svg', dialog)
-    assert re.search(r'value="system" checked> [^<]', dialog), "No icon, no space for one"
+    assert re.search(r'value="html_requests" > <span class="fetcher-option-icon"><img[^>]*basic-fetcher\.svg', dialog)
+    assert re.search(r'value="system" checked>', dialog)
 
 
 def test_group_fetch_backend_that_was_removed_is_an_error_on_the_watch(client, live_server, measure_memory_usage, datastore_path, setup):

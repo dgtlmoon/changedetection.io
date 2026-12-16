@@ -167,10 +167,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         return redirect(url_for('tags.tags_overview_page'))
 
     def _prepare_request_fields(form):
-        """Choices for the group's fetch method and proxy, the same ones a watch is offered."""
-        form.fetch_backend.choices = [c for c in form.fetch_backend.choices if c[0] != 'system']
-        for p in datastore.extra_browsers:
-            form.fetch_backend.choices.append(p)
+        """Choices for the group's browser and proxy, the same ones a watch is offered."""
+        from changedetectionio.model.browser_config import list_watch_browser_choices
+        form.fetch_backend.label.text = gettext('Browser')
+        form.fetch_backend.choices = [c for c in list_watch_browser_choices(datastore) if c[0] != 'system']
         form.fetch_backend.choices.append(("system", gettext('Not set - Use system settings default')))
         if not form.fetch_backend.data:
             form.fetch_backend.data = 'system'
@@ -200,13 +200,16 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             flash(gettext("Tag not found"), "error")
             return redirect(url_for('watchlist.index'))
 
-        form = group_restock_settings_form(
+        # Plugin sections (hook settings_form_section, scope 'tag'), saved in plugin_settings
+        from changedetectionio.plugin_settings import form_class_with_sections, form_data_with_sections, get_settings_sections
+        plugin_sections = get_settings_sections('tag')
+        form = form_class_with_sections(group_restock_settings_form, plugin_sections)(
                                        formdata=request.form if request.method == 'POST' else None,
-                                       data=default,
+                                       data=form_data_with_sections(default, plugin_sections, default.get('plugin_settings'))
+                                            if plugin_sections else default,
                                        extra_notification_tokens=datastore.get_unique_notification_tokens_available(),
                                        default_system_settings = datastore.data['settings'],
                                        )
-
         _prepare_request_fields(form)
 
         # Bridge API-stored processor_config_* values into the form's FormField sub-forms.
@@ -225,11 +228,14 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                     break
 
         from zoneinfo import available_timezones
+        from changedetectionio.model.browser_config import list_user_variation_ids
         template_args = {
             'available_timezones': sorted(available_timezones()),
             'timezone_default_config': datastore.data['settings']['application'].get('scheduler_timezone_default'),
             'data': default,
             'form': form,
+            # {id: engine short name} of the browsers the user added, so the picker links them
+            'browser_variation_ids': list_user_variation_ids(datastore),
             'watch': default,
             'extra_notification_token_placeholder_info': datastore.get_unique_notification_token_placeholders_available(),
             'llm_configured': bool(_get_llm_config(datastore)),
@@ -256,6 +262,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  llm_features_disabled=is_llm_features_disabled(),
                                  matching_watches=matching_watches,
                                  settings_application=datastore.data['settings']['application'],
+                                 plugin_settings_sections=plugin_sections,
                                  # Same wording as the heading above the tabs
                                  extra_title=f" - {gettext('Group: %(name)s', name=default.get('title', ''))}",
                                  section_title=gettext('Group: %(name)s', name=default.get('title', '')),
@@ -274,7 +281,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         tag = datastore.data['settings']['application']['tags'].get(uuid)
 
-        form = group_restock_settings_form(formdata=request.form if request.method == 'POST' else None,
+        from changedetectionio.plugin_settings import form_class_with_sections, get_settings_sections, save_sections
+        plugin_sections = get_settings_sections('tag')
+        form = form_class_with_sections(group_restock_settings_form, plugin_sections)(
+                               formdata=request.form if request.method == 'POST' else None,
                                data=tag,
                                extra_notification_tokens=datastore.get_unique_notification_tokens_available()
                                )
@@ -315,6 +325,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('tags.form_tag_edit', uuid=uuid))
 
         tag.update(changes)
+        # Plugin sections go into plugin_settings, not next to the group's own fields
+        problem = save_sections(form, plugin_sections, tag)
+        if problem:
+            flash(problem, 'error')
         tag['processor'] = 'restock_diff'
         tag.commit()
 

@@ -200,28 +200,6 @@ class WatchListGroupForm(Form):
     bulk_groups_replace = BooleanField(_l('Also remove any existing group assigned'), default=False)
 
 
-class FetcherRadioWidget:
-    """The 'Fetch Method' radio list (<ul><li><input> <label>) with the fetcher's status icon at the start of each
-    label, the same icon the watch list shows for it (the fetcher_option_icon macro of _helpers.html). An option
-    without one ('System settings default', 'Not set') is the text alone."""
-
-    def __call__(self, field, **kwargs):
-        from flask import get_template_attribute
-        from markupsafe import Markup, escape
-        from wtforms.widgets import html_params
-
-        icon_for = get_template_attribute('_helpers.html', 'fetcher_option_icon')
-        kwargs.setdefault("id", field.id)
-        html = [f"<ul {html_params(**kwargs)}>"]
-        for subfield in field:
-            html.append(
-                f'<li>{subfield()} <label for="{escape(subfield.id)}">'
-                f'{icon_for(subfield.data)}{escape(subfield.label.text)}</label></li>'
-            )
-        html.append("</ul>")
-        return Markup("".join(html))
-
-
 class LabelAfterInputTableWidget(widgets.TableWidget):
     """
     Variant of WTForms' TableWidget that renders the input cell before the label cell,
@@ -539,7 +517,7 @@ class ValidateContentFetcherIsReady(object):
     def __call__(self, form, field):
         return
 
-# AttributeError: module 'changedetectionio.content_fetcher' has no attribute 'extra_browser_unlocked<>ASDF213r123r'
+# AttributeError: module 'changedetectionio.content_fetcher' has no attribute 'html_unlocked<>ASDF213r123r'
         # Better would be a radiohandler that keeps a reference to each class
         # if field.data is not None and field.data != 'system':
         #     klass = getattr(content_fetcher, field.data)
@@ -582,18 +560,14 @@ class ValidateKnownContentFetcher(object):
 
     def __call__(self, form, field):
         from flask import current_app
-        from changedetectionio import content_fetchers
+        from changedetectionio.model.browser_config import is_valid_browser_selector
 
         if not field.data:
             return
 
-        allowed = {'system'} | {name for name, _description in content_fetchers.available_fetchers()}
         datastore = current_app.config.get('DATASTORE')
-        if datastore:
-            allowed |= {value for value, _label in datastore.extra_browsers}
-
-        if field.data not in allowed:
-            logger.warning(f"Rejected unknown fetch_backend {field.data!r} - known: {sorted(allowed)}")
+        if not is_valid_browser_selector(field.data, datastore):
+            logger.warning(f"Rejected unknown fetch_backend {field.data!r}")
             raise ValidationError(self.message or gettext("Unknown fetch method."))
 
 
@@ -976,7 +950,7 @@ class commonSettingsForm(Form):
     def __init__(self, formdata=None, obj=None, prefix="", data=None, meta=None, **kwargs):
         super().__init__(formdata, obj, prefix, data, meta, **kwargs)
 
-    fetch_backend = RadioField(_l('Fetch Method'), choices=content_fetchers.available_fetchers(), widget=FetcherRadioWidget(), validators=[ValidateContentFetcherIsReady()])
+    fetch_backend = RadioField(_l('Fetch Method'), choices=content_fetchers.available_fetchers(), validators=[ValidateContentFetcherIsReady()])
     processor = RadioField( label=_l("Processor - What do you want to achieve?"), choices=lambda: processors.available_processors(), default=processors.get_default_processor)
     scheduler_timezone_default = StringField(_l("Default timezone for watch check scheduler"), render_kw={"list": "timezones"}, validators=[validateTimeZoneName()])
     webdriver_delay = IntegerField(_l('Wait seconds before extracting text'), validators=[validators.Optional(), validators.NumberRange(min=1, message=_l("Should contain one or more seconds"))])
@@ -1181,24 +1155,10 @@ class SingleExtraProxy(Form):
         ValidateSimpleURL()
     ], render_kw={"placeholder": "socks5:// or regular proxy http://user:pass@...:3128", "size":50})
 
-class SingleExtraBrowser(Form):
-    browser_name = StringField(_l('Name'), [validators.Optional()], render_kw={"placeholder": _l("Name")})
-    browser_connection_url = StringField(_l('Browser connection URL'), [
-        validators.Optional(),
-        ValidateStartsWithRegex(
-            regex=r'^(wss?|ws)://',
-            flags=re.IGNORECASE,
-            message=_l('Browser URLs must start with wss:// or ws://')
-        ),
-        ValidateSimpleURL()
-    ], render_kw={"placeholder": "wss://brightdata... wss://oxylabs etc", "size":50})
-
-class DefaultUAInputForm(Form):
-    html_requests = StringField(_l('Plaintext requests'), validators=[validators.Optional()], render_kw={"placeholder": "<default>"})
-    if os.getenv("PLAYWRIGHT_DRIVER_URL") or os.getenv("WEBDRIVER_URL"):
-        html_webdriver = StringField(_l('Chrome requests'), validators=[validators.Optional()], render_kw={"placeholder": "<default>"})
-
 # datastore.data['settings']['requests']..
+# NOTE: the plain-client request timeout and per-engine default User-Agent were migrated out of
+# here to per-engine browser configs on the /settings/browsers tab (update_38), so there is no `timeout`
+# field or `default_ua` sub-form anymore.
 class globalSettingsRequestForm(Form):
     time_between_check = RequiredFormField(TimeBetweenCheckForm, label=_l('Time Between Check'))
     time_schedule_limit = FormField(ScheduleLimitForm)
@@ -1206,32 +1166,28 @@ class globalSettingsRequestForm(Form):
     jitter_seconds = IntegerField(_l('Random jitter seconds ± check'),
                                   render_kw={"style": "width: 5em;"},
                                   validators=[validators.NumberRange(min=0, message=_l("Should contain zero or more seconds"))])
-    
+
     workers = IntegerField(_l('Number of fetch workers'),
                           render_kw={"style": "width: 5em;"},
                           validators=[validators.NumberRange(min=1, max=50,
                                                              message=_l("Should be between 1 and 50"))])
 
-    timeout = IntegerField(_l('Requests timeout in seconds'),
-                           render_kw={"style": "width: 5em;"},
-                           validators=[validators.NumberRange(min=1, max=999,
-                                                              message=_l("Should be between 1 and 999"))])
+    # The extra proxies list is its own page now (/settings/proxies, ProxiesSettingsForm), so a
+    # save of this form can't touch settings.requests.extra_proxies
 
+
+class ExtraProxiesRequestsForm(Form):
+    """settings.requests.extra_proxies - the proxies added in the UI."""
     extra_proxies = FieldList(FormField(SingleExtraProxy), min_entries=5)
-    extra_browsers = FieldList(FormField(SingleExtraBrowser), min_entries=5)
-
-    default_ua = FormField(DefaultUAInputForm, label=_l("Default User-Agent overrides"))
 
     def validate_extra_proxies(self, extra_validators=None):
         for e in self.data['extra_proxies']:
             if e.get('proxy_name') or e.get('proxy_url'):
-                if not e.get('proxy_name','').strip() or not e.get('proxy_url','').strip():
+                # (a field left out of the POST is None, not '')
+                if not (e.get('proxy_name') or '').strip() or not (e.get('proxy_url') or '').strip():
                     self.extra_proxies.errors.append(gettext('Both a name, and a Proxy URL is required.'))
                     return False
         self._refuse_new_private_addresses('extra_proxies', 'proxy_url', 'is_settings_proxy_url_allowed')
-
-    def validate_extra_browsers(self, extra_validators=None):
-        self._refuse_new_private_addresses('extra_browsers', 'browser_connection_url', 'is_settings_browser_url_allowed')
 
     def _refuse_new_private_addresses(self, fieldname, url_key, check_name):
         """A proxy/browser that is added or changed may not be at a private address (unless that is allowed).
@@ -1253,6 +1209,13 @@ class globalSettingsRequestForm(Form):
                 # On the URL's own field, that is where the page shows the errors of these lists
                 url_field.errors = list(url_field.errors) + [reason]
                 raise ValidationError(reason)
+
+
+class ProxiesSettingsForm(Form):
+    """The /settings/proxies page. Nested under `requests` like the settings it stores, which
+    also keeps the field names it had on /settings (requests-extra_proxies-N-proxy_name ...)."""
+    requests = FormField(ExtraProxiesRequestsForm)
+    save_button = SubmitField(_l('Save'), render_kw={"class": "pure-button pure-button-primary"})
 
 class globalSettingsApplicationUIForm(Form):
     open_diff_in_new_tab = BooleanField(_l("Open 'History' page in a new tab"), default=True, validators=[validators.Optional()])
@@ -1283,7 +1246,11 @@ class globalSettingsApplicationForm(commonSettingsForm):
 
     api_access_token_enabled = BooleanField(_l('API access token security check enabled'), default=True, validators=[validators.Optional()])
     empty_pages_are_a_change =  BooleanField(_l('Treat empty pages as a change?'), default=False)
-    fetch_backend = RadioField(_l('Fetch Method'), default="html_requests", choices=content_fetchers.available_fetchers(), widget=FetcherRadioWidget(), validators=[ValidateContentFetcherIsReady()])
+    # NOTE: the global "Default browser" is NOT a field here anymore - all browser choice was
+    # migrated to the /settings/browsers tab (set-default writes settings.application.fetch_backend). The
+    # inherited commonSettingsForm.fetch_backend field is del()'d from this form in the settings
+    # blueprint so a settings save never touches the default. Watches still pick a browser via
+    # their own commonSettingsForm.fetch_backend (processor_text_json_diff_form).
     global_ignore_text = StringListField(_l('Ignore Text'), [ValidateListRegex()])
     global_subtractive_selectors = StringListField(_l('Remove elements'), [ValidateCSSJSONXPATHInput(allow_json=False)])
     ignore_whitespace = BooleanField(_l('Ignore whitespace'))

@@ -345,19 +345,25 @@ def settings_browser_refusal_message(name=None):
     return _settings_endpoint_refusal_message('ALLOW_BROWSERS_IANA_PRIVATE', 'browser', name)
 
 
-def settings_endpoints_refused(requests_settings):
-    """The refusal message for every proxy and browser saved in Settings that a check may not use, by its name.
+def settings_proxies_refused(requests_settings):
+    """The refusal message for every proxy saved in Settings that a check may not use, by its name.
     These were saved before the private address limit (or before the address became a private one), a check
     that uses one is refused. Looks hostnames up, so for the settings page only, never per watch."""
     refused = []
-    for list_key, name_key, url_key, is_allowed, refusal_message in (
-            ('extra_proxies', 'proxy_name', 'proxy_url', is_settings_proxy_url_allowed, settings_proxy_refusal_message),
-            ('extra_browsers', 'browser_name', 'browser_connection_url', is_settings_browser_url_allowed,
-             settings_browser_refusal_message)):
-        for entry in requests_settings.get(list_key) or []:
-            name, url = (entry.get(name_key) or '').strip(), (entry.get(url_key) or '').strip()
-            if name and url and not is_allowed(url)[0]:
-                refused.append(refusal_message(name))
+    for entry in requests_settings.get('extra_proxies') or []:
+        name, url = (entry.get('proxy_name') or '').strip(), (entry.get('proxy_url') or '').strip()
+        if name and url and not is_settings_proxy_url_allowed(url)[0]:
+            refused.append(settings_proxy_refusal_message(name))
+    return refused
+
+
+def settings_browsers_refused(browser_config_store):
+    """Same as settings_proxies_refused(), for the saved browsers that connect to an address of their own."""
+    refused = []
+    for browser in browser_config_store.all().values():
+        url = browser['browser_config'].get('connection_url')
+        if url and not is_settings_browser_url_allowed(url)[0]:
+            refused.append(settings_browser_refusal_message(browser.get('label')))
     return refused
 
 
@@ -368,13 +374,13 @@ def settings_proxies_may_be_private():
 
 
 def is_settings_proxy_url_allowed(url):
-    """A proxy added in Settings ("Extra Proxies"). The ones in proxies.json are the operator's own and are not
+    """A proxy added in Settings (the Proxies page). The ones in proxies.json are the operator's own and are not
     asked about here."""
     return _settings_endpoint_allowed(url, 'ALLOW_PROXIES_IANA_PRIVATE', 'proxy')
 
 
 def is_settings_browser_url_allowed(url):
-    """A browser added in Settings ("Extra Browsers"). ALLOW_BROWSERS_IANA_PRIVATE=true allows private
+    """A browser added in Settings (the Browsers page). ALLOW_BROWSERS_IANA_PRIVATE=true allows private
     addresses for these only."""
     return _settings_endpoint_allowed(url, 'ALLOW_BROWSERS_IANA_PRIVATE', 'browser')
 

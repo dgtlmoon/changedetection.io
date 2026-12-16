@@ -33,11 +33,16 @@ def test_busy_page_is_fetched_without_waiting_on_it(client, live_server, measure
         data={
             "application-empty_pages_are_a_change": "",
             "requests-time_between_check-minutes": 180,
-            'application-fetch_backend': "html_webdriver",
         },
         follow_redirects=True
     )
     assert b"Settings updated." in res.data
+    # The default browser is set on the Browsers page, no longer by application-fetch_backend on the settings page
+    res = client.post(
+        url_for("ui.browser_config.browser_config_set_default", config_id="html_webdriver"),
+        follow_redirects=True
+    )
+    assert b"Default browser set" in res.data
 
     datastore = live_server.app.config['DATASTORE']
     uuid = datastore.add_watch(url=_cdio(url_for('test_busy_page', key='busy', _external=True)))

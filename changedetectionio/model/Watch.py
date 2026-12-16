@@ -523,78 +523,113 @@ class model(EntityPersistenceMixin, watch_base):
         return self.get('url', '').startswith('source:')
 
     @property
-    def get_fetch_backend(self):
+    def browser_config_store(self):
+        """A read-only, file-backed view of browsers.json for THIS watch.
+
+        The Watch only holds the raw settings data dict (self._datastore), not the full
+        ChangeDetectionStore, so it can't reach the shared browser_config_store directly. The
+        per-path registry hands back that same shared (mtime-cached) instance so the watch can
+        self-resolve its browser config (id -> engine, group overrides) without threading the
+        store through every call, and without re-reading browsers.json per watch per render.
         """
-        Get the fetch backend for this watch with special case handling.
-
-        CHAIN RESOLUTION OPPORTUNITY:
-        Currently returns watch.fetch_backend directly, but doesn't implement
-        Watch → Tag → Global resolution chain. With Pydantic:
-
-        @computed_field
-        def resolved_fetch_backend(self) -> str:
-            # Special case: PDFs always use html_requests
-            if self.is_pdf:
-                return 'html_requests'
-
-            # Watch override
-            if self.fetch_backend and self.fetch_backend != 'system':
-                return self.fetch_backend
-
-            # Tag override (first tag with overrides_watch=True wins)
-            for tag_uuid in self.tags:
-                tag = self._datastore.get_tag(tag_uuid)
-                if tag.overrides_watch and tag.fetch_backend:
-                    return tag.fetch_backend
-
-            # Global default
-            return self._datastore.settings.fetch_backend
-        """
-        # Maybe also if is_image etc?
-        # Browsers show a PDF in their built-in viewer, only some fetchers can get the original PDF out of it,
-        # the others fall back to html_requests (same as resolve_content_fetcher() does at fetch time)
-        if self.is_pdf:
-            from changedetectionio import content_fetchers
-            fetcher_name = self.fetch_backend_after_groups
-            if not fetcher_name or fetcher_name == 'system':
-                fetcher_name = self._datastore['settings']['application'].get('fetch_backend')
-            if fetcher_name and fetcher_name.startswith('extra_browser_'):
-                fetcher_name = 'html_webdriver'
-            if not getattr(getattr(content_fetchers, fetcher_name or '', None), 'supports_pdf', False):
-                return 'html_requests'
-
-        return self.fetch_backend_after_groups
+        from changedetectionio.model.browser_config import get_browser_config_store
+        if not self._datastore_path:
+            return None
+        return get_browser_config_store(self._datastore_path)
 
     @property
-    def fetch_backend_after_groups(self):
-        """This watch's fetch method, or the one its groups / a plugin decide for it. 'system' when none of
-        them has one. Same lookup as the check itself uses (pluggy_interface.resolve_fetch_route).
+    def _global_default_fetch_backend(self):
+        """The global 'Default browser' (settings.application.fetch_backend) - the single source
+        of truth that BOTH /settings/browsers (per-row radio) and Settings->Fetching write. May be a
+        built-in engine name or a user browser-config id."""
+        if self._datastore:
+            return self._datastore['settings']['application'].get('fetch_backend', 'html_requests')
+        return 'html_requests'
 
-        Not a _private name: pickling a watch (__getstate__) stores every single-underscore attribute."""
+    @property
+    def _fetch_route(self):
+        """This watch's browser, or the one its groups / a plugin decide for it, and who decided. Same lookup as
+        the check itself uses (pluggy_interface.resolve_fetch_route)."""
         # This object only holds the datastore's data, the lookup needs the datastore itself
         from changedetectionio import flask_app
         datastore = getattr(flask_app, 'datastore', None)
         if datastore is None:
-            return self.get('fetch_backend')
+            return {'fetch_backend': self.get('fetch_backend'), 'changed_by': {}}
         from changedetectionio.pluggy_interface import resolve_fetch_route
-        return resolve_fetch_route(self, datastore)['fetch_backend']
+        return resolve_fetch_route(self, datastore)
+
+    @property
+    def fetch_backend_after_groups(self):
+        """The browser for this watch after its groups / plugins, 'system' when none of them has one."""
+        return self._fetch_route['fetch_backend'] or 'system'
+
+    @property
+    def fetch_route_changed_by(self):
+        """Who decided the browser / proxy when it isn't the watch's own choice, see resolve_fetch_route()"""
+        return self._fetch_route['changed_by']
+
+    def _browser_supports_pdf(self, selected):
+        """Can this browser hand back the original PDF bytes? A saved browser is judged by the engine it is
+        built on."""
+        from changedetectionio import content_fetchers
+        store = self.browser_config_store
+        engine = selected
+        if store is not None:
+            _entry, engine, _cfg = store.engine_and_config(selected)
+        return bool(getattr(getattr(content_fetchers, engine or '', None), 'supports_pdf', False))
+
+    @property
+    def get_fetch_backend(self):
+        """THE fully-resolved browser/engine selector this watch fetches with.
+
+        Single source of truth for the whole app (content fetcher, watchlist status icon,
+        capability checks, browser steps). Resolution order:
+
+            1. a group that is used instead of the watch's own choice ('replace')
+            2. the watch's own `fetch_backend`
+            3. a group that is a fallback for a watch with none of its own
+               (1-3: fetch_backend_after_groups, where a plugin has its say too)
+            4. 'system' / unset -> the global Default browser (_global_default_fetch_backend)
+            5. PDF watches      -> 'html_requests', but ONLY when the browser from 1-4 cannot hand
+                                    back the original PDF bytes (FetcherCapabilities.supports_pdf) -
+                                    a browser shows a PDF in its built-in viewer, so for the rest we
+                                    fetch it and pdf2html the text instead
+
+        Never returns 'system'. The value is a user browser-config id, a built-in engine name
+        ('html_requests'/'html_webdriver'/...). Map it to the concrete
+        engine with .resolved_fetch_engine; build the fetcher class/config via
+        content_fetchers.resolve_content_fetcher (which consumes this).
+        """
+        selected = self.fetch_backend_after_groups
+        if selected == 'system':
+            selected = self._global_default_fetch_backend
+        if self.is_pdf and not self._browser_supports_pdf(selected):
+            return 'html_requests'
+        return selected
+
+    @property
+    def resolved_fetch_engine(self):
+        """The concrete engine name behind .get_fetch_backend - maps a browser-config id to its
+        base_fetcher, or passes a built-in engine name straight through. Used for capability
+        checks and the watchlist status icon so they agree with what actually fetches the page."""
+        store = self.browser_config_store
+        if store is None:
+            engine = self.get_fetch_backend or 'html_requests'
+        else:
+            _entry, engine, _cfg = store.engine_and_config(self.get_fetch_backend)
+            engine = engine or 'html_requests'
+        # Same plugin override the fetch applies, so capability checks agree with what will fetch
+        from changedetectionio.plugin_settings import apply_fetch_engine_override
+        return apply_fetch_engine_override(self, engine)
 
     @property
     def fetcher_supports_screenshots(self):
-        """Return True if the fetcher configured for this watch supports screenshots.
-
-        Resolves 'system' via self._datastore, then checks supports_screenshots on
-        the actual fetcher class. Works for built-in and plugin fetchers alike.
-        """
+        """True if the fetcher this watch resolves to supports screenshots. Honours group
+        overrides + browser-config ids (via .resolved_fetch_engine). Works for built-in and
+        plugin fetchers alike."""
         from changedetectionio import content_fetchers
         from changedetectionio.content_fetchers.base import FetcherCapabilities
-
-        fetcher_name = self.get_fetch_backend  # already handles is_pdf → html_requests when needed
-        if not fetcher_name or fetcher_name == 'system':
-            fetcher_name = self._datastore['settings']['application'].get('fetch_backend', 'html_requests')
-
-        # Shared capability model - handles an unknown/None fetcher class (all-False)
-        fetcher_class = getattr(content_fetchers, fetcher_name, None)
+        fetcher_class = getattr(content_fetchers, self.resolved_fetch_engine, None)
         return FetcherCapabilities.from_fetcher(fetcher_class).supports_screenshots
 
     @property

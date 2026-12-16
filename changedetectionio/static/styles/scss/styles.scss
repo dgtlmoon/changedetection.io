@@ -7,7 +7,7 @@
 @use "parts/arrows";
 @use "parts/browser-steps";
 @use "parts/extra_proxies";
-@use "parts/extra_browsers";
+@use "parts/browsers";
 @use "parts/pagination";
 @use "parts/spinners";
 @use "parts/darkmode";
@@ -240,18 +240,11 @@ html:lang(ar) {
   vertical-align: middle;
 }
 
-// The icon at the start of a 'Fetch Method' option (fetcher_option_icon macro), an option without an icon has no
+// The icon at the start of a 'Browser' option (browser_option_icon macro), an option without an icon has no
 // slot at all. Centred on the text by the flex row, not by a baseline.
 label:has(> .fetcher-option-icon) {
   display: inline-flex;
   align-items: center;
-}
-
-// Every option of such a list is as tall as one with an icon, so the rows are evenly spaced
-ul:has(.fetcher-option-icon) > li > label {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--status-icon-size);
 }
 
 .fetcher-option-icon {

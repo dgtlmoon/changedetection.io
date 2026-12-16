@@ -474,6 +474,8 @@ msgstr "سيُعاد توجيهك إلى %(host)s."
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#: changedetectionio/blueprint/ui/templates/browser-config-form.html
+#: changedetectionio/blueprint/ui/templates/browser-config-modal.html
 #: changedetectionio/blueprint/ui/templates/clear_all_history.html changedetectionio/templates/base.html
 msgid "Cancel"
 msgstr "إلغاء"
@@ -504,6 +506,25 @@ msgstr "لم يُعثر على المراقبة ذات المعرّف UUID %(uui
 msgid "Watch %(uuid)s does not have enough history snapshots to show changes (need at least 2)"
 msgstr "المراقبة %(uuid)s لا تحتوي على لقطات سجل كافية لعرض التغييرات (تحتاج إلى لقطتين على الأقل)"
 
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/ui/browser_config.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
+#: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Settings updated."
+msgstr "تم تحديث الإعدادات."
+
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
+#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/ui/edit.py
+#: changedetectionio/processors/extract.py
+msgid "An error occurred, please see below."
+msgstr "حدث خطأ، يُرجى الاطلاع أدناه."
+
+#: changedetectionio/blueprint/settings/__init__.py changedetectionio/templates/browsers-proxies-tabs.html
+msgid "Proxies"
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Password protection removed."
 msgstr "تمت إزالة حماية كلمة المرور."
@@ -530,21 +551,6 @@ msgstr "خطأ في تعديل العمّال: {}"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Password protection enabled."
 msgstr "تم تفعيل حماية كلمة المرور."
-
-#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
-#: changedetectionio/blueprint/settings/notifications/__init__.py
-msgid "Settings updated."
-msgstr "تم تحديث الإعدادات."
-
-#: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
-#: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/blueprint/ui/edit.py
-#: changedetectionio/processors/extract.py
-msgid "An error occurred, please see below."
-msgstr "حدث خطأ، يُرجى الاطلاع أدناه."
-
-#: changedetectionio/blueprint/settings/__init__.py
-msgid "Until then, checks that use it are refused."
-msgstr ""
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
@@ -689,6 +695,7 @@ msgstr "مجموعات محذوفة"
 #: changedetectionio/blueprint/settings/llm/templates/_mcp-tokens.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/tags/templates/groups-overview.html changedetectionio/blueprint/ui/edit.py
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 msgid "Edit"
 msgstr "تعديل"
@@ -2037,6 +2044,26 @@ msgstr "لم تُجرَ أي محاولة بعد."
 msgid "Choose a notification on the left to see where it went and every attempt made."
 msgstr "اختر إشعارًا من اليسار لترى وجهته وكل محاولة أُجريت."
 
+#: changedetectionio/blueprint/settings/templates/proxies.html
+msgid "Tip"
+msgstr "نصيحة"
+
+#: changedetectionio/blueprint/settings/templates/proxies.html
+msgid "\"Residential\" and \"Mobile\" proxy type can be more successful than \"Data Center\" for blocked websites."
+msgstr "قد يكون نوعا الوكيل «السكني» و«المحمول» أنجح من «مراكز البيانات» للمواقع المحظورة."
+
+#: changedetectionio/blueprint/settings/templates/proxies.html
+msgid "\"Name\" will be used for selecting the proxy in the Watch Edit settings"
+msgstr "سيُستخدم «الاسم» لاختيار الوكيل في إعدادات تعديل المراقبة"
+
+#: changedetectionio/blueprint/settings/templates/proxies.html
+msgid ""
+"SOCKS5 proxies with authentication are only supported with 'plain requests' fetcher, for other fetchers you should "
+"whitelist the IP access instead"
+msgstr ""
+"وكلاء SOCKS5 المصادَق عليها مدعومة فقط مع الجالب «plain requests»، أما الجالبون الآخرون فينبغي عليك السماح بالوصول "
+"عبر عنوان IP بدلًا من ذلك"
+
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/edit.html
 msgid "General"
@@ -2057,10 +2084,6 @@ msgstr "خيارات الواجهة"
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Time & Date"
 msgstr "الوقت والتاريخ"
-
-#: changedetectionio/blueprint/settings/templates/settings-tabs.html
-msgid "CAPTCHA & Proxies"
-msgstr "CAPTCHA والوكلاء"
 
 #: changedetectionio/blueprint/settings/templates/settings-tabs.html
 msgid "Info"
@@ -2177,17 +2200,30 @@ msgstr "على iPhone يتم تثبيت التطبيق، لكن Safari لا يد
 msgid "Choose a default proxy for all watches"
 msgstr "اختر وكيلًا (بروكسي) افتراضيًا لجميع المراقبات"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
-msgid "Use the <strong>Basic</strong> method (default) where your watched sites don't need Javascript to render."
-msgstr "استخدم طريقة <strong>Basic</strong> (الافتراضية) للمواقع التي لا تحتاج إلى JavaScript لعرض محتواها."
-
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
-msgid ""
-"The <strong>Chrome/Javascript</strong> method requires a network connection to a running WebDriver+Chrome server, set"
-" by the ENV var 'WEBDRIVER_URL'."
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Manage proxies"
 msgstr ""
-"تتطلب طريقة <strong>Chrome/Javascript</strong> اتصالًا بخادم WebDriver+Chrome قيد التشغيل، يُحدَّد عبر متغيّر البيئة "
-"'WEBDRIVER_URL'."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Default browser"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Set default browser"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Manage browsers &amp; set default"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every watch uses this browser unless it (or its group) picks another one."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Add screen sizes, languages, timezones and choose the default on the <a href=\"%(url)s\">Browsers</a> page."
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
 msgid ""
@@ -2225,8 +2261,11 @@ msgid "Example - 3 seconds random jitter could trigger up to 3 seconds earlier o
 msgstr "مثال: تذبذب عشوائي قدره 3 ثوانٍ قد يُبكّر التنفيذ بحد أقصاه 3 ثوانٍ، أو يؤخره بحد أقصاه 3 ثوانٍ"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "For regular plain requests (not chrome based), maximum number of seconds until timeout, 1-999."
-msgstr "للطلبات العادية البسيطة (غير المعتمدة على Chrome)، الحد الأقصى لعدد الثواني حتى انتهاء المهلة، من 1 إلى 999."
+#, python-format
+msgid ""
+"The plain-requests timeout and the default User-Agent are now set per browser on the <a href=\"%(url)s\">Browsers</a>"
+" page (Edit the browser, under “HTTP request options”)."
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Applied to all requests."
@@ -2486,26 +2525,6 @@ msgid "<a href=\"%(url)s\">Find more themes</a>."
 msgstr "<a href=\"%(url)s\">اعثر على مظاهر أخرى</a>."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
-msgid "Tip"
-msgstr "نصيحة"
-
-#: changedetectionio/blueprint/settings/templates/settings.html
-msgid "\"Residential\" and \"Mobile\" proxy type can be more successful than \"Data Center\" for blocked websites."
-msgstr "قد يكون نوعا الوكيل «السكني» و«المحمول» أنجح من «مراكز البيانات» للمواقع المحظورة."
-
-#: changedetectionio/blueprint/settings/templates/settings.html
-msgid "\"Name\" will be used for selecting the proxy in the Watch Edit settings"
-msgstr "سيُستخدم «الاسم» لاختيار الوكيل في إعدادات تعديل المراقبة"
-
-#: changedetectionio/blueprint/settings/templates/settings.html
-msgid ""
-"SOCKS5 proxies with authentication are only supported with 'plain requests' fetcher, for other fetchers you should "
-"whitelist the IP access instead"
-msgstr ""
-"وكلاء SOCKS5 المصادَق عليها مدعومة فقط مع الجالب «plain requests»، أما الجالبون الآخرون فينبغي عليك السماح بالوصول "
-"عبر عنوان IP بدلًا من ذلك"
-
-#: changedetectionio/blueprint/settings/templates/settings.html
 #, python-format
 msgid ""
 "changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
@@ -2720,6 +2739,10 @@ msgid ""
 msgstr ""
 "لا يُستخدم ما يُضبط هنا حتى يُفعَّل، لذا يمكن إعداده مسبقًا. والمراقبة الموجودة في عدة مجموعات تأخذ أول مجموعة "
 "مُفعَّلة."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_helpers.html
+msgid "Manage browsers"
+msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 #, python-format
@@ -3013,6 +3036,66 @@ msgstr "تعذّرت المشاركة، حدث خطأ أثناء التواصل 
 msgid "Language set to auto-detect from browser"
 msgstr "تم ضبط اللغة على الكشف التلقائي من المتصفح"
 
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "no"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "Custom User-Agent"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py changedetectionio/blueprint/ui/templates/browsers-overview.html
+#: changedetectionio/templates/browsers-proxies-tabs.html
+msgid "Browsers"
+msgstr "المتصفحات"
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "This is required for this browser"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "Browser configuration is locked on this instance"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "Unknown base browser"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "A browser with this name already exists"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "Browser added"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "Browser config not found"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "Browser config updated"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "This is the default browser, choose another default before removing it"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+#, python-format
+msgid ""
+"This browser is still in use (watches: %(watches)s, groups: %(groups)s), switch them to another browser before "
+"removing it - <a href=\"%(url)s\">show its watches</a>"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "Browser config removed"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/browser_config.py
+msgid "Default browser set"
+msgstr ""
+
 #: changedetectionio/blueprint/ui/diff.py changedetectionio/blueprint/ui/preview.py
 msgid "No history found for the specified link, bad link?"
 msgstr "لم يُعثر على سجل للرابط المحدد، هل الرابط غير صحيح؟"
@@ -3056,10 +3139,6 @@ msgstr "تعذّر تحميل معالج '{}'، ربما تكون إضافة ا�
 msgid "Could not load '{}' processor, processor plugin might be missing."
 msgstr "تعذّر تحميل معالج '{}'، ربما تكون إضافة المعالج مفقودة."
 
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "System settings default"
-msgstr "الافتراضي من إعدادات النظام"
-
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
 msgstr "تم تحديث المراقبة - وتم استئنافها!"
@@ -3072,6 +3151,119 @@ msgstr "تم تحديث المراقبة."
 #, python-format
 msgid "Edit watch: %(name)s"
 msgstr "تعديل المراقِب: %(name)s"
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Images"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Fonts"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Media (audio/video)"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Stylesheets (CSS)"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Scripts (JS)"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "XHR / fetch"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "WebSockets"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Desktop (default size)"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Custom size"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Desktop"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Phones"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Tablets"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Give this browser config a name"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "e.g. Desktop Full-HD, Mobile de-DE"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Emulate device"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Pixel density"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Viewport width"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Viewport height"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Locale"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Timezone"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Browser engine"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Delete temporary browser files after each check"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Block asset types"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Block URL patterns"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Browser connection URL"
+msgstr "عنوان URL لاتصال المتصفح"
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "Request timeout (seconds)"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "User-Agent"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/form_browseroptions.py
+msgid "A custom size needs a width and a height"
+msgstr ""
 
 #: changedetectionio/blueprint/ui/preview.py
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
@@ -3099,6 +3291,181 @@ msgstr "قائمة انتظار الفحص"
 #, python-brace-format
 msgid "Queue cleared ({} items removed)."
 msgstr "تم مسح قائمة الانتظار (تمت إزالة {} عنصرًا)."
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Based on the browser"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "A friendly name, e.g. “Mobile” or “German desktop”."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Which browser engine to launch locally."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Screen & device"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid ""
+"Load pages as this phone or tablet would: its screen size, touch, mobile layout and User-Agent. Many sites serve a "
+"simpler page to phones."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Leave empty for 1. Higher values only make screenshots sharper (and much larger), the page layout stays the same."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Laptop"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html changedetectionio/blueprint/ui/templates/queue.html
+msgid "Clear"
+msgstr "مسح"
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Set by the emulated device above."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Browser endpoint"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Address of the external browser to connect to, e.g. a Bright Data or Oxylabs Scraping Browser."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "More instructions and examples here"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Start typing to search - e.g. <code>de-DE</code>, <code>en-GB</code>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Start typing to search - e.g. <code>Europe/Berlin</code>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Use my current timezone"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Maximum seconds to wait for the response (plain HTTP client only)."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Sent as the User-Agent header for requests using this browser, leave blank for the default."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Warning: modifying this can increase the uniqueness of your browser and may have unintended consequences."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "Skip downloads (save bandwidth)"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/_browser_config_fields.html
+msgid "One address pattern per line, e.g. <code>*.ttf</code>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browser-config-form.html
+#: changedetectionio/blueprint/ui/templates/browser-config-modal.html
+msgid "Edit browser"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browser-config-form.html
+#: changedetectionio/blueprint/ui/templates/browser-config-modal.html
+msgid "Add a browser variation"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browser-config-form.html
+#: changedetectionio/blueprint/ui/templates/browser-config-modal.html
+msgid "Language & timezone"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browser-config-form.html
+#: changedetectionio/blueprint/ui/templates/browser-config-modal.html
+msgid "Request options"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+#, python-format
+msgid "Watches: %(watches)s, groups: %(groups)s"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "Set as the default browser"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "Make default"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid ""
+"These are the available browsers. Adding, editing and removing browsers is locked on this instance — you can still "
+"choose the default browser below."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid ""
+"Browsers fetch your pages. Choose the default, or save your own variation of one with a different screen size, "
+"language or timezone."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "How this works"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "The <strong>default</strong> browser is used by every watch, unless the watch or its group picks another one."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid ""
+"A <strong>variation</strong> is a browser with your own settings saved under a name, ready to use on any watch or "
+"group."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "plain text, no JavaScript"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "needs setup"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "Variations"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "Still in use - switch its watches, groups or the default to another browser first"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "Remove this browser?"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "Add variation"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid "No interactive browser is available."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html
+msgid ""
+"Connect a Chrome/Playwright browser (e.g. set <code>PLAYWRIGHT_DRIVER_URL</code>) or install the Playwright library "
+"to configure browsers here."
+msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/clear_all_history.html
 msgid "This will remove version history (snapshots) for ALL watches, but keep your list of URLs!"
@@ -3317,11 +3684,11 @@ msgstr "من المجموعة <a href=\"%(url)s\">%(name)s</a>: <strong>%(value)
 msgid "Decided by %(name)s: %(value)s"
 msgstr "يُحدَّد بواسطة %(name)s: %(value)s"
 
-#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/content_fetchers/base.py
 msgid "Browser Steps"
 msgstr "خطوات المتصفح"
 
-#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/ui/templates/edit.html changedetectionio/content_fetchers/base.py
 msgid "Visual Filter Selector"
 msgstr "محدد المرشّح المرئي"
 
@@ -3384,6 +3751,18 @@ msgstr "اختياري - الروابط في القائمة والسجل وال�
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "اتركه فارغًا لاستخدام الافتراضي من إعدادات النظام"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Use the <strong>Basic</strong> method (default) where your watched sites don't need Javascript to render."
+msgstr "استخدم طريقة <strong>Basic</strong> (الافتراضية) للمواقع التي لا تحتاج إلى JavaScript لعرض محتواها."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid ""
+"The <strong>Chrome/Javascript</strong> method requires a network connection to a running WebDriver+Chrome server, set"
+" by the ENV var 'WEBDRIVER_URL'."
+msgstr ""
+"تتطلب طريقة <strong>Chrome/Javascript</strong> اتصالًا بخادم WebDriver+Chrome قيد التشغيل، يُحدَّد عبر متغيّر البيئة "
+"'WEBDRIVER_URL'."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Connect using Bright Data and Oxylabs Proxies, find out more here."
@@ -3793,10 +4172,6 @@ msgstr "مسح قائمة الانتظار؟"
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "<p>This will remove every pending check from the queue.</p><p>Running checks will continue.</p>"
 msgstr "<p>سيؤدي هذا إلى إزالة كل فحص معلّق من قائمة الانتظار.</p><p>ستستمر الفحوصات قيد التشغيل.</p>"
-
-#: changedetectionio/blueprint/ui/templates/queue.html
-msgid "Clear"
-msgstr "مسح"
 
 #: changedetectionio/blueprint/ui/templates/queue.html
 msgid "Clear Queue"
@@ -4306,9 +4681,37 @@ msgstr "عدد الكلمات (أحدث لقطة)"
 msgid "Word count is a simple measure of content length, calculated by splitting text on whitespace."
 msgstr "عدد الكلمات مقياس بسيط لطول المحتوى، يُحسب بتقسيم النص عند المسافات."
 
+#: changedetectionio/content_fetchers/base.py
+msgid "Screenshots"
+msgstr ""
+
+#: changedetectionio/content_fetchers/base.py
+msgid "Mobile emulation"
+msgstr ""
+
+#: changedetectionio/content_fetchers/base.py
+msgid "Block images & assets"
+msgstr ""
+
+#: changedetectionio/content_fetchers/base.py
+msgid "PDF"
+msgstr ""
+
+#: changedetectionio/content_fetchers/external_cdp.py
+msgid "External browser"
+msgstr ""
+
+#: changedetectionio/content_fetchers/playwright_builtin.py
+msgid "Local Playwright"
+msgstr ""
+
 #: changedetectionio/content_fetchers/requests.py
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr "عميل Plaintext/HTTP بسيط وسريع"
+
+#: changedetectionio/content_fetchers/requests.py
+msgid "Plain HTTP"
+msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
@@ -4417,7 +4820,8 @@ msgstr "يجب تحديد فاصل زمني واحد على الأقل (أساب
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "يجب تحديد فاصل زمني واحد على الأقل (أسابيع، أيام، ساعات، دقائق، أو ثوانٍ) عند عدم استخدام الإعدادات العامة."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/ui/templates/browsers-overview.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "إزالة"
 
@@ -4564,6 +4968,8 @@ msgstr "المراقبة"
 msgid "Processor"
 msgstr "المعالج"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/ui/edit.py
+#: changedetectionio/blueprint/ui/templates/browser-config-modal.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Browser"
 msgstr "المتصفح"
@@ -4619,7 +5025,7 @@ msgstr "غير مضبوط"
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/ui/form_browseroptions.py changedetectionio/forms.py
 msgid "Save"
 msgstr "حفظ"
 
@@ -4845,7 +5251,8 @@ msgstr "عدد عناصر السجل المحفوظة لكل مراقبة"
 msgid "Body must be empty when Request Method is set to GET"
 msgstr "يجب أن يكون النص فارغًا عندما تكون طريقة الطلب GET"
 
-#: changedetectionio/blueprint/tags/form.py changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/ui/form_browseroptions.py
+#: changedetectionio/forms.py
 msgid "Name"
 msgstr "الاسم"
 
@@ -4856,22 +5263,6 @@ msgstr "عنوان URL للوكيل"
 #: changedetectionio/forms.py
 msgid "Proxy URLs must start with http://, https:// or socks5://"
 msgstr "يجب أن تبدأ عناوين URL للوكيل بـ http:// أو https:// أو socks5://"
-
-#: changedetectionio/forms.py
-msgid "Browser connection URL"
-msgstr "عنوان URL لاتصال المتصفح"
-
-#: changedetectionio/forms.py
-msgid "Browser URLs must start with wss:// or ws://"
-msgstr "يجب أن تبدأ عناوين URL للمتصفح بـ wss:// أو ws://"
-
-#: changedetectionio/forms.py
-msgid "Plaintext requests"
-msgstr "طلبات Plaintext"
-
-#: changedetectionio/forms.py
-msgid "Chrome requests"
-msgstr "طلبات Chrome"
 
 #: changedetectionio/forms.py
 msgid "Default proxy"
@@ -4888,18 +5279,6 @@ msgstr "عدد عمال الجلب"
 #: changedetectionio/forms.py
 msgid "Should be between 1 and 50"
 msgstr "يجب أن يكون بين 1 و 50"
-
-#: changedetectionio/forms.py
-msgid "Requests timeout in seconds"
-msgstr "مهلة الطلبات بالثواني"
-
-#: changedetectionio/forms.py
-msgid "Should be between 1 and 999"
-msgstr "يجب أن يكون بين 1 و 999"
-
-#: changedetectionio/forms.py
-msgid "Default User-Agent overrides"
-msgstr "تجاوزات User-Agent الافتراضية"
 
 #: changedetectionio/forms.py
 msgid "Both a name, and a Proxy URL is required."
@@ -4949,8 +5328,8 @@ msgstr "عمود الحالة"
 msgid "Off"
 msgstr "إيقاف"
 
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/ui/templates/browsers-overview.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Default"
 msgstr "افتراضي"
 
@@ -5367,6 +5746,10 @@ msgstr "بعد %s ع"
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
 
+#: changedetectionio/model/browser_config.py
+msgid "Default (system settings)"
+msgstr ""
+
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
 msgstr "بريد إلكتروني مخصص"
@@ -5634,6 +6017,29 @@ msgstr "يكتشف ما إذا عاد المنتج إلى التوفر"
 #: changedetectionio/processors/restock_diff/processor.py
 msgid "Restock"
 msgstr "إعادة التوفر"
+
+#: changedetectionio/processors/restock_diff/processor.py
+msgid "More than one price detected on this page - restock/price detection needs a single-product page."
+msgstr ""
+
+#: changedetectionio/processors/restock_diff/processor.py
+msgid "No price or stock information was detected on this page."
+msgstr ""
+
+#: changedetectionio/processors/restock_diff/processor.py
+#, python-format
+msgid "price: %(price)s"
+msgstr ""
+
+#: changedetectionio/processors/restock_diff/processor.py
+#, python-format
+msgid "availability: %(availability)s"
+msgstr ""
+
+#: changedetectionio/processors/restock_diff/processor.py
+#, python-format
+msgid "Detected — %(details)s"
+msgstr ""
 
 #. one sentence over the price graph. {price} is a formatted price, e.g. "€84.57"; {count} is how many prices were recorded
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -6858,16 +7264,8 @@ msgid "Import lists of web pages"
 msgstr "استيراد قوائم صفحات الويب"
 
 #: changedetectionio/templates/sidebar-nav.html
-msgid "Browsers (coming soon)"
-msgstr "المتصفحات (قريبًا)"
-
-#: changedetectionio/templates/sidebar-nav.html
-msgid "Browsers"
-msgstr "المتصفحات"
-
-#: changedetectionio/templates/sidebar-nav.html
-msgid "soon"
-msgstr "قريبًا"
+msgid "Browsers & Proxies"
+msgstr ""
 
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Search, or Use Alt+S Key"

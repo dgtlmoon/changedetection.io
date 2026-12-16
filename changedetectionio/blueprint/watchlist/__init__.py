@@ -73,6 +73,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         unread_count = 0
         processor_counts = {}
         browser_counts = {}
+        from changedetectionio.model.browser_config import watch_browser_ids
         list_filters = wl_filters.list_filters_from_args(datastore, request.args)
         for uuid, watch in datastore.data['watching'].items():
             # The processor facet is counted over the tag/search base (ignoring the
@@ -90,9 +91,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             if list_filters['processor'] and proc != list_filters['processor']:
                 continue
             # The browser facet, counted the same way: over everything but the selected browser
-            browser = wl_filters.watch_browser(datastore, watch)
-            browser_counts[browser] = browser_counts.get(browser, 0) + 1
-            if list_filters['browser'] and browser != list_filters['browser']:
+            browsers = watch_browser_ids(watch)
+            for browser in browsers:
+                browser_counts[browser] = browser_counts.get(browser, 0) + 1
+            if list_filters['browser'] and list_filters['browser'] not in browsers:
                 continue
             if watch.get('last_error'):
                 errored_count += 1
@@ -151,12 +153,13 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         # By name whatever its capitals: "apple" before "Zebra"
         sorted_tags = sorted(datastore.data['settings']['application'].get('tags').items(), key=lambda x: (x[1].get('title') or '').casefold())
 
-        from changedetectionio import content_fetchers
-        available_fetchers = content_fetchers.available_fetchers()
-        # The browsers in use, by the name they have on a watch's "Fetch Method": [(name, label, count)]
-        fetcher_labels = {name: str(label) for name, label in available_fetchers}
-        fetcher_labels.update({name: str(label) for name, label in datastore.extra_browsers})
-        browser_choices = sorted(((name, fetcher_labels.get(name, name), count) for name, count in browser_counts.items() if name),
+        # The same "Browser" choices as a watch's edit page (system default, built-ins, the user's own) for the
+        # bulk "Browser" dialog
+        from changedetectionio.model.browser_config import list_watch_browser_choices
+        bulk_browser_choices = list_watch_browser_choices(datastore)
+        # The browsers in use, by the same names: [(id, label, count)]
+        browser_labels = {name: str(label) for name, label in bulk_browser_choices}
+        browser_choices = sorted(((name, browser_labels.get(name, name), count) for name, count in browser_counts.items()),
                                  key=lambda c: c[1].casefold())
 
         from changedetectionio.llm.evaluator import get_llm_config as _get_llm_config
@@ -201,7 +204,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             generate_tag_colors=processors.generate_processor_badge_colors,
             wcag_text_color=processors.wcag_text_color,
             guid=datastore.data['app_guid'],
-            available_fetchers=available_fetchers,
+            bulk_browser_choices=bulk_browser_choices,
             #header=_("todo - tag name etc"),
             hosted_sticky=os.getenv("SALTED_PASS", False) == False,
             now_time_server=round(time.time()),

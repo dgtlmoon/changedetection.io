@@ -22,7 +22,7 @@ def test_watch_fetch_backend_that_is_a_module_name_uses_the_default_fetcher(clie
             uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'fetch_backend': name})
             watch = datastore.data['watching'][uuid]
 
-            fetcher_class, _, _ = resolve_content_fetcher(watch, datastore)
+            fetcher_class, *_ = resolve_content_fetcher(watch, datastore)
             assert fetcher_class is content_fetchers.html_requests, f"'{name}' resolved to {fetcher_class!r}"
 
             client.post(url_for("ui.form_watch_checknow", uuid=uuid), follow_redirects=True)

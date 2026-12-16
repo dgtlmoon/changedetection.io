@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A proxy or a browser that is added in Settings ("Extra Proxies", "Extra Browsers") is somebody's input like a
+"""A proxy or a browser that is added in Settings (the Proxies and Browsers pages) is somebody's input like a
 watch URL is, so it may not be at a private/reserved address unless that is allowed. The operator's own
 (proxies.json) always may."""
 import json
@@ -14,56 +14,107 @@ PRIVATE_PROXY = 'http://someuser:s3cr3t-pw@127.0.0.1:3128'
 PRIVATE_BROWSER = 'ws://127.0.0.1:3000/?token=s3cr3t-token'
 
 
-def _save_settings(client, **fields):
-    data = {"requests-time_between_check-minutes": 180, "application-fetch_backend": "html_requests"}
-    data.update(fields)
-    return client.post(url_for("settings.settings_page"), data=data, follow_redirects=True).data.decode()
+def _save_proxies(client, **fields):
+    return client.post(url_for("settings.proxies_page"), data=fields, follow_redirects=True).data.decode()
 
 
 def _proxy_fields(url):
     return {"requests-extra_proxies-0-proxy_name": "mine", "requests-extra_proxies-0-proxy_url": url}
 
 
-def _browser_fields(url):
-    return {"requests-extra_browsers-0-browser_name": "mine", "requests-extra_browsers-0-browser_connection_url": url}
+def _add_browser(client, url, label='mine'):
+    return client.post(url_for("ui.browser_config.browser_config_add", base_fetcher='html_external_cdp'),
+                       data={'label': label, 'connection_url': url}, follow_redirects=True).data.decode()
 
 
-def test_private_proxy_or_browser_is_not_saved(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+def _saved_browser(datastore, label='mine'):
+    return next((cid for cid, b in datastore.browser_config_store.all().items() if b['label'] == label), None)
+
+
+def test_private_proxy_is_not_saved(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
     datastore = client.application.config.get('DATASTORE')
     requests_settings = datastore.data['settings']['requests']
     monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false')
+    fields = _proxy_fields(PRIVATE_PROXY)
 
-    for fields, key, override in ((_proxy_fields(PRIVATE_PROXY), 'extra_proxies', 'ALLOW_PROXIES_IANA_PRIVATE'),
-                                  (_browser_fields(PRIVATE_BROWSER), 'extra_browsers', 'ALLOW_BROWSERS_IANA_PRIVATE')):
-        page = _save_settings(client, **fields)
-        assert 'is at a private or reserved address' in page and f'{override}=true' in page
-        assert not [e for e in requests_settings.get(key) or [] if e.get('proxy_url') or e.get('browser_connection_url')]
+    page = _save_proxies(client, **fields)
+    assert 'is at a private or reserved address' in page and 'ALLOW_PROXIES_IANA_PRIVATE=true' in page
+    assert not [e for e in requests_settings.get('extra_proxies') or [] if e.get('proxy_url')]
 
-        # Allowing the other kind does not allow this kind
-        other = 'ALLOW_BROWSERS_IANA_PRIVATE' if key == 'extra_proxies' else 'ALLOW_PROXIES_IANA_PRIVATE'
-        monkeypatch.setenv(other, 'true')
-        assert 'is at a private or reserved address' in _save_settings(client, **fields)
-        monkeypatch.delenv(other)
+    # Allowing browsers does not allow proxies
+    monkeypatch.setenv('ALLOW_BROWSERS_IANA_PRIVATE', 'true')
+    assert 'is at a private or reserved address' in _save_proxies(client, **fields)
+    monkeypatch.delenv('ALLOW_BROWSERS_IANA_PRIVATE')
 
-        # Allowed for this kind
-        monkeypatch.setenv(override, 'true')
-        assert 'is at a private or reserved address' not in _save_settings(client, **fields)
-        assert [e for e in requests_settings[key] if e.get('proxy_url') or e.get('browser_connection_url')]
-        monkeypatch.delenv(override)
+    monkeypatch.setenv('ALLOW_PROXIES_IANA_PRIVATE', 'true')
+    assert 'is at a private or reserved address' not in _save_proxies(client, **fields)
+    assert [e for e in requests_settings['extra_proxies'] if e.get('proxy_url')]
+    monkeypatch.delenv('ALLOW_PROXIES_IANA_PRIVATE')
 
-        # Already saved (from before this limit): the settings can still be saved with it there, with a warning
-        # about it in place of the error on its field
-        page = _save_settings(client, **fields)
-        what = 'proxy' if key == 'extra_proxies' else 'browser'
-        assert f'This {what} is at a private or reserved address' not in page and 'Settings updated' in page
-        assert f'The {what} "mine" (added in Settings) is at a private or reserved address' in _warnings_shown(page)[0]
+    # Already saved (from before this limit): the page can still be saved with it there, with a warning
+    # about it in place of the error on its field
+    page = _save_proxies(client, **fields)
+    assert 'This proxy is at a private or reserved address' not in page and 'Settings updated' in page
+    assert 'The proxy "mine" (added in Settings) is at a private or reserved address' in _warnings_shown(page)[0]
 
     # A public address is fine, without anything being allowed
-    assert 'is at a private or reserved address' not in _save_settings(
-        client, **_proxy_fields('http://93.184.216.34:3128'), **_browser_fields('ws://93.184.216.34:3000'))
-
+    assert 'is at a private or reserved address' not in _save_proxies(client, **_proxy_fields('http://93.184.216.34:3128'))
     requests_settings['extra_proxies'] = []
-    requests_settings['extra_browsers'] = []
+
+
+def test_private_browser_is_not_saved(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    datastore = client.application.config.get('DATASTORE')
+    monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false')
+
+    page = _add_browser(client, PRIVATE_BROWSER)
+    assert 'This browser is at a private or reserved address' in page and 'ALLOW_BROWSERS_IANA_PRIVATE=true' in page
+    assert not _saved_browser(datastore)
+
+    # Allowing proxies does not allow browsers
+    monkeypatch.setenv('ALLOW_PROXIES_IANA_PRIVATE', 'true')
+    assert 'This browser is at a private or reserved address' in _add_browser(client, PRIVATE_BROWSER)
+    monkeypatch.delenv('ALLOW_PROXIES_IANA_PRIVATE')
+
+    monkeypatch.setenv('ALLOW_BROWSERS_IANA_PRIVATE', 'true')
+    assert 'is at a private or reserved address' not in _add_browser(client, PRIVATE_BROWSER)
+    browser = _saved_browser(datastore)
+    assert browser
+    monkeypatch.delenv('ALLOW_BROWSERS_IANA_PRIVATE')
+
+    # Already saved (from before this limit): the rest of it can still be changed, not its address to another private one
+    edit_url = url_for("ui.browser_config.browser_config_edit", config_id=browser)
+    page = client.post(edit_url, data={'label': 'renamed', 'connection_url': PRIVATE_BROWSER}, follow_redirects=True).data.decode()
+    assert 'Browser config updated' in page and _saved_browser(datastore, 'renamed')
+    page = client.post(edit_url, data={'label': 'renamed', 'connection_url': 'ws://10.0.0.1:3000'}, follow_redirects=True).data.decode()
+    assert 'This browser is at a private or reserved address' in page
+    assert datastore.browser_config_store.get(browser)['browser_config']['connection_url'] == PRIVATE_BROWSER
+
+    # The browsers page says so, by its name and without its address
+    shown = _browser_warnings_shown(client)
+    assert 'The browser "renamed" (added in Settings) is at a private or reserved address' in shown
+    assert 's3cr3t-token' not in shown and '127.0.0.1' not in shown
+
+    # A check that uses it is refused, and so is the live preview
+    async def url_is_fine(self):
+        return None
+    monkeypatch.setattr(difference_detection_processor, 'validate_url_is_fetchable', url_is_fine)
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'fetch_backend': browser})
+    client.post(url_for("ui.form_watch_checknow", uuid=uuid), follow_redirects=True)
+    wait_for_all_checks(client)
+    watch = datastore.data['watching'][uuid]
+    assert 'The browser "renamed" (added in Settings) is at a private or reserved address' in (watch.get('last_error') or '')
+    assert watch.history_n == 0
+    res = client.post(url_for('add_watch_ui.add_watch_ui_snapshot'),
+                      data={'url': 'http://93.184.216.34/', 'fetch_backend': browser})
+    assert res.status_code == 400 and b'is at a private or reserved address' in res.data
+    res = client.post(url_for("browser_steps.browsersteps_start_session", uuid=uuid))
+    assert res.status_code == 401 and b'is at a private or reserved address' in res.data
+    delete_all_watches(client)
+    datastore.browser_config_store.delete(browser)
+
+    # A public address is fine, without anything being allowed
+    assert 'is at a private or reserved address' not in _add_browser(client, 'ws://93.184.216.34:3000')
+    datastore.browser_config_store.delete(_saved_browser(datastore))
 
 
 def test_private_proxy_or_browser_from_settings_is_refused_when_used(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
@@ -85,11 +136,11 @@ def test_private_proxy_or_browser_from_settings_is_refused_when_used(client, liv
     reason = refusal(datastore, None, PRIVATE_BROWSER)
     assert 'This browser is at a private or reserved address' in reason and 'ALLOW_BROWSERS_IANA_PRIVATE=true' in reason
     assert '127.0.0.1' not in reason and 's3cr3t' not in reason
-    datastore.data['settings']['requests']['extra_browsers'] = [{'browser_name': 'stealthy', 'browser_connection_url': PRIVATE_BROWSER}]
+    stealthy = datastore.browser_config_store.add('stealthy', 'html_external_cdp', {'connection_url': PRIVATE_BROWSER})
     reason = refusal(datastore, None, PRIVATE_BROWSER)
     assert 'The browser "stealthy" (added in Settings) is at a private or reserved address' in reason
     assert '127.0.0.1' not in reason and 's3cr3t' not in reason
-    datastore.data['settings']['requests']['extra_browsers'] = []
+    datastore.browser_config_store.delete(stealthy)
 
     monkeypatch.setenv('ALLOW_PROXIES_IANA_PRIVATE', 'true')
     assert refusal(datastore, from_settings, None) is None
@@ -126,7 +177,15 @@ def _warnings_shown(page):
     return html.unescape(flashed), html.unescape(by_the_list.group(1) if by_the_list else '')
 
 
-def test_settings_page_warns_about_saved_private_proxy_or_browser(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+def _browser_warnings_shown(client):
+    import html
+    import re
+    page = client.get(url_for("ui.browser_config.browsers_overview")).data.decode()
+    found = re.search(r'id="private-endpoint-warnings">(.*?)</div>\s*</div>', page, re.S)
+    return html.unescape(found.group(1) if found else '')
+
+
+def test_proxies_page_warns_about_saved_private_proxy(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
     """One that was saved before the limit stays saved and is refused when a check uses it: the settings page
     says so, by its name."""
     datastore = client.application.config.get('DATASTORE')
@@ -137,56 +196,47 @@ def test_settings_page_warns_about_saved_private_proxy_or_browser(client, live_s
         json.dump({'operators-own': {'label': 'Operators own', 'url': PRIVATE_PROXY}}, f)
     requests_settings['extra_proxies'] = [{'proxy_name': 'old-internal', 'proxy_url': PRIVATE_PROXY},
                                           {'proxy_name': 'public-one', 'proxy_url': 'http://93.184.216.34:3128'}]
-    requests_settings['extra_browsers'] = [{'browser_name': 'old-browser', 'browser_connection_url': PRIVATE_BROWSER}]
     fields = {"requests-extra_proxies-0-proxy_name": "old-internal", "requests-extra_proxies-0-proxy_url": PRIVATE_PROXY,
-              "requests-extra_proxies-1-proxy_name": "public-one", "requests-extra_proxies-1-proxy_url": "http://93.184.216.34:3128",
-              "requests-extra_browsers-0-browser_name": "old-browser", "requests-extra_browsers-0-browser_connection_url": PRIVATE_BROWSER}
+              "requests-extra_proxies-1-proxy_name": "public-one", "requests-extra_proxies-1-proxy_url": "http://93.184.216.34:3128"}
 
     proxy_warning = ('The proxy "old-internal" (added in Settings) is at a private or reserved address, which is not allowed. '
                      'Set ALLOW_PROXIES_IANA_PRIVATE=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which '
                      'allows it for everything) and restart. Until then, checks that use it are refused.')
-    browser_warning = 'The browser "old-browser" (added in Settings) is at a private or reserved address'
 
     def assert_no_secrets(text):
         for secret in ('s3cr3t-pw', 's3cr3t-token', 'someuser', '127.0.0.1'):
             assert secret not in text, "Only the name, an address has its password in it"
 
     # Opening the page: next to the lists, nothing flashed
-    flashed, by_the_list = _warnings_shown(client.get(url_for("settings.settings_page")).data.decode())
+    flashed, by_the_list = _warnings_shown(client.get(url_for("settings.proxies_page")).data.decode())
     assert not flashed
-    assert proxy_warning in by_the_list and browser_warning in by_the_list
-    assert 'ALLOW_BROWSERS_IANA_PRIVATE=true' in by_the_list
+    assert proxy_warning in by_the_list
     assert 'public-one' not in by_the_list and 'Operators own' not in by_the_list
     assert_no_secrets(by_the_list)
 
     # Saving: it is saved, and flashed too
-    page = _save_settings(client, **fields)
+    page = _save_proxies(client, **fields)
     assert 'Settings updated' in page
     flashed, by_the_list = _warnings_shown(page)
     for shown in (flashed, by_the_list):
-        assert proxy_warning in shown and browser_warning in shown
+        assert proxy_warning in shown
         assert 'public-one' not in shown and 'Operators own' not in shown
         assert_no_secrets(shown)
     assert [e for e in requests_settings['extra_proxies'] if e.get('proxy_url') == PRIVATE_PROXY], "Still saved"
 
     # A save that is refused (a new private one) flashes its error only
-    page = _save_settings(client, **{**fields, "requests-extra_proxies-2-proxy_name": "new-internal",
+    page = _save_proxies(client, **{**fields, "requests-extra_proxies-2-proxy_name": "new-internal",
                                      "requests-extra_proxies-2-proxy_url": "http://10.0.0.1:3128"})
     assert 'Settings updated' not in page and 'This proxy is at a private or reserved address' in page
     assert not _warnings_shown(page)[0]
 
-    # Allowed for one kind: only the other is warned about
+    # Allowed: nothing to warn about
     monkeypatch.setenv('ALLOW_PROXIES_IANA_PRIVATE', 'true')
-    flashed, by_the_list = _warnings_shown(_save_settings(client, **fields))
-    assert 'old-internal' not in flashed + by_the_list
-    assert browser_warning in flashed and browser_warning in by_the_list
-    monkeypatch.setenv('ALLOW_BROWSERS_IANA_PRIVATE', 'true')
-    assert _warnings_shown(_save_settings(client, **fields)) == ('', '')
-    assert _warnings_shown(client.get(url_for("settings.settings_page")).data.decode()) == ('', '')
+    assert _warnings_shown(_save_proxies(client, **fields)) == ('', '')
+    assert _warnings_shown(client.get(url_for("settings.proxies_page")).data.decode()) == ('', '')
 
     os.unlink(os.path.join(datastore_path, 'proxies.json'))
     requests_settings['extra_proxies'] = []
-    requests_settings['extra_browsers'] = []
 
 
 def test_private_proxy_from_group_or_system_default_is_refused(client, live_server, measure_memory_usage, datastore_path, monkeypatch):

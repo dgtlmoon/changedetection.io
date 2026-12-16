@@ -86,6 +86,7 @@ def list_filters_from_args(datastore, args):
         'unread_only': args.get('unread') == "1",
         'deals': args.get('deals') == "1",
         'processor': (args.get('processor') or '').strip(),
+        # A browser id (built-in name or saved browser), see watch_matches_browser()
         'browser': (args.get('browser') or '').strip(),
         'tag_uuids': tag_uuids,
         'tag_match_all': tag_match_all,
@@ -127,13 +128,13 @@ def watch_matches_tag(datastore, watch, f):
     return (all if f['tag_match_all'] else any)(uuid in watch_tags for uuid in f['tag_uuids'])
 
 
-def watch_browser(datastore, watch):
-    """What fetches this watch (a fetcher's name, 'html_requests', 'extra_browser_...'): its own choice or the
-    one its groups decide, the system's when it is left on the default. What its row shows the icon of."""
-    fetcher = watch.get_fetch_backend
-    if not fetcher or fetcher == 'system':
-        fetcher = datastore.data['settings']['application'].get('fetch_backend')
-    return fetcher or ''
+def watch_matches_browser(watch, f):
+    """?browser=<id> - the watches that use that browser, whichever level chose it (the watch,
+    one of its groups or the system default). See model.browser_config.watch_browser_ids()."""
+    if not f['browser']:
+        return True
+    from changedetectionio.model.browser_config import watch_browser_ids
+    return f['browser'] in watch_browser_ids(watch)
 
 
 def watch_in_context(datastore, watch, f):
@@ -142,7 +143,7 @@ def watch_in_context(datastore, watch, f):
         return False
     if f['processor'] and watch.get('processor') != f['processor']:
         return False
-    if f['browser'] and watch_browser(datastore, watch) != f['browser']:
+    if not watch_matches_browser(watch, f):
         return False
     return True
 

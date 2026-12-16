@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
-{% from '_helpers.html' import render_field, render_checkbox_field, render_button, render_time_schedule_form, only_playwright_type_watches_warning, highlight_trigger_ignored_explainer, render_conditions_fieldlist_of_formfields_as_table, render_ternary_field %}
+{% from '_helpers.html' import render_field, render_checkbox_field, render_button, render_time_schedule_form, only_playwright_type_watches_warning, highlight_trigger_ignored_explainer, render_conditions_fieldlist_of_formfields_as_table, render_ternary_field, render_browser_choice_field, render_plugin_settings_sections %}
 {% from '_common_fields.html' import render_common_settings_form %}
 {#- Says who decided a setting when it is not the watch's own: a group (with a link to it) or a plugin.
     The name and value are user text and |safe is on the whole sentence, so they are escaped here. -#}
@@ -37,7 +37,6 @@
     const email_notification_prefix=JSON.parse('{{ emailprefix|tojson }}');
 {% endif %}
     const notification_base_url="{{url_for('ui.ui_notification.ajax_callback_send_notification_test', watch_uuid=uuid)}}";
-    const playwright_enabled={% if playwright_enabled %}true{% else %}false{% endif %};
     const recheck_proxy_start_url="{{url_for('check_proxies.start_check', uuid=uuid)}}";
     const proxy_recheck_status_url="{{url_for('check_proxies.get_recheck_status', uuid=uuid)}}";
     const screenshot_url="{{url_for('static_content', group='screenshot', filename=uuid)}}";
@@ -50,7 +49,9 @@
 <script src="{{url_for('static_content', group='js', filename='watch-settings.js')}}" defer></script>
 <script src="{{url_for('static_content', group='js', filename='notifications.js')}}" defer></script>
 <script src="{{url_for('static_content', group='js', filename='visual-selector.js')}}" defer></script>
-{% if playwright_enabled %}
+{# With the tab it drives: whenever this watch's browser can run browser steps, whichever one it
+   is (a local-launch or plugin browser needs no PLAYWRIGHT_DRIVER_URL) #}
+{% if capabilities.supports_browser_steps %}
 <script src="{{url_for('static_content', group='js', filename='browser-steps.js')}}" defer></script>
 {% endif %}
 
@@ -71,7 +72,8 @@
             {% if capabilities.supports_browser_steps %}
             <li class="tab"><a id="browsersteps-tab" href="#browser-steps">{{ _('Browser Steps') }}</a></li>
             {% endif %}
-            {% if capabilities.supports_visual_selector %}
+            {# Both the processor and the watch's browser must support it: element positions only come from a real browser #}
+            {% if capabilities.supports_visual_selector and capabilities.supports_xpath_element_data %}
             <li class="tab"><a id="visualselector-tab" href="#visualselector">{{ _('Visual Filter Selector') }}</a></li>
             {% endif %}
             {% if not llm_features_disabled %}
@@ -183,13 +185,14 @@
             <div class="tab-pane-inner" id="request">
                     {{ decided_elsewhere_note(fetch_route.changed_by.fetch_backend, 'request') }}
                     <div class="pure-control-group inline-radio {{ 'decided-elsewhere' if fetch_route.changed_by.fetch_backend and fetch_route.changed_by.fetch_backend.replaces_watch is not false }}">
-                        {{ render_field(form.fetch_backend, class="fetch-backend") }}
+                        {{ render_browser_choice_field(form.fetch_backend, browser_variation_ids, class="fetch-backend") }}
                         <span class="pure-form-message-inline">
                             <p>{{ _('Use the <strong>Basic</strong> method (default) where your watched sites don\'t need Javascript to render.')|safe }}</p>
                             <p>{{ _('The <strong>Chrome/Javascript</strong> method requires a network connection to a running WebDriver+Chrome server, set by the ENV var \'WEBDRIVER_URL\'.')|safe }}</p>
                             {{ _('Tip:') }} <a href="https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration#brightdata-proxy-support">{{ _('Connect using Bright Data and Oxylabs Proxies, find out more here.') }}</a>
                         </span>
                     </div>
+                    {{ render_plugin_settings_sections(form, plugin_settings_sections) }}
                 {% if form.proxy %}
                     {{ decided_elsewhere_note(fetch_route.changed_by.proxy, 'proxy') }}
                     <div class="pure-control-group inline-radio {{ 'decided-elsewhere' if fetch_route.changed_by.proxy and fetch_route.changed_by.proxy.replaces_watch is not false }}">
@@ -485,7 +488,7 @@ Math: {{ 1 + 1 }}") }}
             {{ extra_form_content|safe }}
             </div>
         {% endif %}
-            {% if capabilities.supports_visual_selector %}
+            {% if capabilities.supports_visual_selector and capabilities.supports_xpath_element_data %}
             <div class="tab-pane-inner visual-selector-ui" id="visualselector">
                 <img class="beta-logo" src="{{url_for('static_content', group='images', filename='beta-logo.png')}}" alt="New beta functionality">
 
