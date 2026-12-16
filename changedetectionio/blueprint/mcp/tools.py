@@ -388,7 +388,7 @@ def get_watch(ctx, args):
     # The latest change, so "what changed on X?" is one call
     latest = None
     if len(keys) >= 2:
-        lines = _unified(watch.get_history_snapshot(timestamp=str(keys[-2])) or '',
+        lines = _unified(watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=str(keys[-2])) or ''),
                          watch.get_history_snapshot(timestamp=str(keys[-1])) or '', keys[-2], keys[-1], 1)
         truncated = len(lines) > LATEST_CHANGE_MAX_LINES
         if truncated:
@@ -460,7 +460,7 @@ def get_diff(ctx, args):
     from_key = _snapshot_key(watch, args.get('from'), 'previous')
     if from_key >= to_key:
         raise ToolError("'from' must be an earlier snapshot than 'to'")
-    before = watch.get_history_snapshot(timestamp=str(from_key)) or ''
+    before = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=str(from_key)) or '')
     after = watch.get_history_snapshot(timestamp=str(to_key)) or ''
     context = _int(args, 'context', 3, 0, 20)
     lines = _word_diff(before, after, context) if args.get('word_diff') else _unified(before, after, from_key, to_key, context)
@@ -1791,7 +1791,7 @@ def send_test_notification(ctx, args):
     previous = "Example text: example test\nExample text: change detection is cool\n"
     current = "Example text: example test\nExample text: change detection is fantastic\n"
     if len(dates) > 1:
-        previous = watch.get_history_snapshot(timestamp=dates[-2])
+        previous = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=dates[-2]))
         current = watch.get_history_snapshot(timestamp=dates[-1])
     n_object = NotificationContextData({'watch_url': watch.get('url'), 'watch_open_url': watch.open_link_override or watch.get('url'),
                                         'notification_urls': urls,

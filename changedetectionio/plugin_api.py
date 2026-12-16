@@ -38,7 +38,7 @@ hookimpl = pluggy.HookimplMarker("changedetectionio")
 
 # Version of this public API, not of changedetection.io. Below 1.0 it can still change between
 # minor versions; from 1.0 on, breaking changes mean a major version bump.
-PLUGIN_API_VERSION = "0.9.0"
+PLUGIN_API_VERSION = "0.10.0"
 
 
 async def await_me_maybe(value):
@@ -67,6 +67,9 @@ async def gather_hook_results(results):
 #   difference_detection_processor - base class of a processor plugin's perform_site_check
 #   get_resolved_processor_config  - (config, source) for a watch's processor, tag override wins
 #   html_to_text                   - HTML to plain text, the same conversion the built-in processors use
+#                                    (fetch_url() in it fetches any URL, safely)
+#   Watch                          - base class of a processor plugin's own Watch, e.g. for snapshot_to_diff_from()
+#   UrlFetchFailed            - what fetch_url() raises when there was no answer
 #   Fetcher                        - base class of a register_content_fetcher fetcher
 #   load_plugin_settings           - (datastore_path, plugin_id) -> the dict saved from your plugin_settings_tab
 #   load_watch_plugin_settings     - (watch, plugin_id) -> the dict saved from your ui_edit_request_settings form
@@ -78,9 +81,9 @@ async def gather_hook_results(results):
 if TYPE_CHECKING:
     # Never runs, only tells linters/IDEs/type checkers what the lazy exports below are
     from changedetectionio.content_fetchers.base import Fetcher
-    from changedetectionio.content_fetchers.exceptions import Non200ErrorCodeReceived
+    from changedetectionio.content_fetchers.exceptions import Non200ErrorCodeReceived, UrlFetchFailed
     from changedetectionio.forms import TimeBetweenCheckForm
-    from changedetectionio.model.Watch import time_between_check_to_seconds
+    from changedetectionio.model.Watch import model as Watch, time_between_check_to_seconds
     from changedetectionio.html_tools import html_to_text
     from changedetectionio.pluggy_interface import load_plugin_settings, load_watch_plugin_settings, save_watch_plugin_settings
     from changedetectionio.processors import get_resolved_processor_config
@@ -92,7 +95,10 @@ _LAZY_EXPORTS = {
     'load_watch_plugin_settings': 'changedetectionio.pluggy_interface',
     'save_watch_plugin_settings': 'changedetectionio.pluggy_interface',
     'Non200ErrorCodeReceived': 'changedetectionio.content_fetchers.exceptions',
+    'UrlFetchFailed': 'changedetectionio.content_fetchers.exceptions',
     'TimeBetweenCheckForm': 'changedetectionio.forms',
+    # module:name when it is called something else there
+    'Watch': 'changedetectionio.model.Watch:model',
     'time_between_check_to_seconds': 'changedetectionio.model.Watch',
     'difference_detection_processor': 'changedetectionio.processors.base',
     'get_resolved_processor_config': 'changedetectionio.processors',
@@ -103,7 +109,8 @@ _LAZY_EXPORTS = {
 def __getattr__(name):
     if name in _LAZY_EXPORTS:
         import importlib
-        value = getattr(importlib.import_module(_LAZY_EXPORTS[name]), name)
+        module_name, _, name_there = _LAZY_EXPORTS[name].partition(':')
+        value = getattr(importlib.import_module(module_name), name_there or name)
         globals()[name] = value
         return value
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -112,8 +119,10 @@ def __getattr__(name):
 __all__ = [
     'Fetcher',
     'Non200ErrorCodeReceived',
+    'UrlFetchFailed',
     'PLUGIN_API_VERSION',
     'TimeBetweenCheckForm',
+    'Watch',
     'await_me_maybe',
     'difference_detection_processor',
     'gather_hook_results',

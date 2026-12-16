@@ -811,6 +811,15 @@ class model(EntityPersistenceMixin, watch_base):
 
         return filepath
 
+    def snapshot_to_diff_from(self, contents):
+        """The older one of two snapshots, as it is compared with the newer one (notifications, the difference page,
+        API, RSS, AI summary..).
+
+        For the Watch class of a processor whose snapshots are a report that ends with what changed: without taking
+        that part out here, the changes of last time are in the difference as removed lines. Plugin API 0.10.0+.
+        """
+        return contents
+
     def get_history_snapshot(self, timestamp=None, filepath=None):
         """
         Accepts either timestamp or filepath

@@ -280,7 +280,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return '\n'.join(out)
 
         try:
-            from_text = watch.get_history_snapshot(timestamp=from_version)
+            from_text = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=from_version))
             to_text = watch.get_history_snapshot(timestamp=to_version)
         except Exception as e:
             return None, None, ({'summary': None, 'error': f'Could not read snapshots: {e}',
@@ -301,7 +301,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             for i in range(len(steps) - 1):
                 a_ts, b_ts = steps[i], steps[i + 1]
                 try:
-                    a_text = watch.get_history_snapshot(timestamp=a_ts) or ''
+                    a_text = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=a_ts) or '')
                     b_text = watch.get_history_snapshot(timestamp=b_ts) or ''
                 except Exception:
                     continue
@@ -765,7 +765,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                 return plaintext_response('Snapshot not found', 404)
 
         try:
-            from_text = watch.get_history_snapshot(timestamp=from_version)
+            from_text = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=from_version))
             to_text   = watch.get_history_snapshot(timestamp=to_version)
         except Exception as e:
             # Never reflect the exception text. Besides the KeyError guarded above, this
