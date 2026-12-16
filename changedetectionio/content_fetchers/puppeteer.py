@@ -887,6 +887,11 @@ class fetcher(Fetcher):
             logger.critical(response)
             raise PageUnloadable(url=url, status_code=None, message=str(e))
 
+        if self.navigation_wanted:
+            await self.note_navigation(response)
+            if self.navigation_only:
+                return
+
         # From here on the page's own scripts are held still. Everything below reads the page as it
         # stands and none of it needs the page to do anything - but a page that keeps the browser's
         # main thread busy (an animation drawn without a GPU) makes every one of those reads queue

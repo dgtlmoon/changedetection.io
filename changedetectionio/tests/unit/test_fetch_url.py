@@ -89,6 +89,7 @@ class TestFetchUrl(unittest.TestCase):
         r = self._fetch(f"{self.watched_url}/a")
         self.assertEqual((r.status_code, r.content, r.url), (200, b'hello', f"{self.watched_url}/a"))
         self.assertEqual(r.headers['content-length'], '5')
+        self.assertIsInstance(r.response_time, int)
 
     def test_an_error_status_is_an_answer(self):
         r = self._fetch(f"{self.watched_url}/404")

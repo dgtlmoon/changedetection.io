@@ -70,6 +70,7 @@ async def gather_hook_results(results):
 #                                    (fetch_url() in it fetches any URL, safely)
 #   Watch                          - base class of a processor plugin's own Watch, e.g. for snapshot_to_diff_from()
 #   UrlFetchFailed                 - what fetch_url() raises when there was no answer
+#   BrowserConnectError            - and when the browser of the watch isn't there (with_watch_fetcher=True)
 #   text_difference_detection_processor - base class for a processor that makes its own text (a report): set self.fetcher.content
 #                                    and the filters, triggers and conditions of text watches work on it
 #   ProcessorException             - raise it with message= and url=, the message is shown as the error of the watch
@@ -89,6 +90,7 @@ if TYPE_CHECKING:
     # Never runs, only tells linters/IDEs/type checkers what the lazy exports below are
     from changedetectionio.content_fetchers.base import Fetcher
     from changedetectionio.content_fetchers.exceptions import (
+        BrowserConnectError,
         Non200ErrorCodeReceived,
         UrlFetchFailed,
         checksumFromPreviousCheckWasTheSame as UnchangedSinceLastCheck,
@@ -109,6 +111,7 @@ _LAZY_EXPORTS = {
     'load_watch_plugin_settings': 'changedetectionio.pluggy_interface',
     'save_watch_plugin_settings': 'changedetectionio.pluggy_interface',
     'Non200ErrorCodeReceived': 'changedetectionio.content_fetchers.exceptions',
+    'BrowserConnectError': 'changedetectionio.content_fetchers.exceptions',
     'UrlFetchFailed': 'changedetectionio.content_fetchers.exceptions',
     'TimeBetweenCheckForm': 'changedetectionio.forms',
     # module:name when it is called something else there
@@ -144,6 +147,7 @@ __all__ = [
     'StringListField',
     'TimeBetweenCheckForm',
     'UnchangedSinceLastCheck',
+    'BrowserConnectError',
     'UrlFetchFailed',
     'Watch',
     'WatchEditForm',

@@ -16,6 +16,7 @@ class fetcher(Fetcher):
     supports_browser_steps = False
     supports_screenshots = True
     supports_xpath_element_data = True
+    supports_status_code = False  # Always says 200
 
     @classmethod
     def get_status_icon_data(cls):
@@ -135,7 +136,7 @@ class fetcher(Fetcher):
                     # Selenium doesn't automatically wait for actions as good as Playwright, so wait again
                     driver.implicitly_wait(int(os.getenv("WEBDRIVER_DELAY_BEFORE_CONTENT_READY", 5)))
 
-                # @todo - how to check this? is it possible?
+                # @todo - how to check this? is it possible? (supports_status_code)
                 self.status_code = 200
                 # @todo somehow we should try to get this working for WebDriver
                 # raise EmptyReply(url=url, status_code=r.status_code)
