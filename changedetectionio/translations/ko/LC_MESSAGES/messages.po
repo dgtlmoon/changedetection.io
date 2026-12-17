@@ -462,7 +462,8 @@ msgstr "%(host)s(으)로 돌아갑니다."
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/ui/templates/clear_all_history.html changedetectionio/templates/base.html
+#: changedetectionio/blueprint/ui/templates/clear_all_history.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html changedetectionio/templates/base.html
 msgid "Cancel"
 msgstr "취소"
 
@@ -3734,6 +3735,10 @@ msgid "Watch added."
 msgstr "모니터링이 추가되었습니다."
 
 #: changedetectionio/blueprint/watchlist/__init__.py
+msgid "Invalid toggle request"
+msgstr ""
+
+#: changedetectionio/blueprint/watchlist/__init__.py
 msgid "Nothing shareable was found - no web page link in what you shared."
 msgstr "공유할 수 있는 항목이 없습니다 - 공유한 내용에 웹페이지 링크가 없습니다."
 
@@ -3742,10 +3747,12 @@ msgid "records"
 msgstr "항목"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html
 msgid "Pause checks"
 msgstr "확인 일시중지"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html
 msgid "UnPause checks"
 msgstr "확인 재개"
 

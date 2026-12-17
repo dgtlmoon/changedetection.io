@@ -464,7 +464,8 @@ msgstr "%(host)s に戻ります。"
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/ui/templates/clear_all_history.html changedetectionio/templates/base.html
+#: changedetectionio/blueprint/ui/templates/clear_all_history.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html changedetectionio/templates/base.html
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -3744,6 +3745,10 @@ msgid "Watch added."
 msgstr "ウォッチを追加しました。"
 
 #: changedetectionio/blueprint/watchlist/__init__.py
+msgid "Invalid toggle request"
+msgstr ""
+
+#: changedetectionio/blueprint/watchlist/__init__.py
 msgid "Nothing shareable was found - no web page link in what you shared."
 msgstr "共有できるものが見つかりませんでした。共有された内容にウェブページのリンクがありません。"
 
@@ -3752,10 +3757,12 @@ msgid "records"
 msgstr "件"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html
 msgid "Pause checks"
 msgstr "チェックを一時停止"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html
 msgid "UnPause checks"
 msgstr "チェックを再開"
 

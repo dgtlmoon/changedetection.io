@@ -464,7 +464,8 @@ msgstr "你將被送回 %(host)s。"
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/ui/templates/clear_all_history.html changedetectionio/templates/base.html
+#: changedetectionio/blueprint/ui/templates/clear_all_history.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html changedetectionio/templates/base.html
 msgid "Cancel"
 msgstr "取消"
 
@@ -3720,6 +3721,10 @@ msgid "Watch added."
 msgstr "監測任務已新增。"
 
 #: changedetectionio/blueprint/watchlist/__init__.py
+msgid "Invalid toggle request"
+msgstr ""
+
+#: changedetectionio/blueprint/watchlist/__init__.py
 msgid "Nothing shareable was found - no web page link in what you shared."
 msgstr "找不到可分享的內容 - 您分享的內容中沒有網頁連結。"
 
@@ -3728,10 +3733,12 @@ msgid "records"
 msgstr "筆記錄"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html
 msgid "Pause checks"
 msgstr "暫停檢查"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html
 msgid "UnPause checks"
 msgstr "取消暫停檢查"
 
