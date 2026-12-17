@@ -37,6 +37,14 @@ ul#top-right-menu {
   // Every item says its words the same way, whether it is a pill, a link or a toggle
   font-size: var(--font-size-top-menu);
   font-weight: var(--font-weight-top-menu);
+  @media (max-width: $desktop-wide-breakpoint) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  @media (max-width: 374px) {
+    column-gap: $common-gap * 0.5;
+  }
   .toggle-button {
     padding: 0;
     font: inherit;

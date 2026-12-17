@@ -175,7 +175,8 @@
           <!-- Collapsible menu items (hidden on mobile, shown in drawer) -->
           {% include "menu.html" %}
 
-          <li class="" id="heart-us">
+          <li id="heart-us">
+              <button type="button" class="bare-btn" aria-label="Support changedetection.io" aria-controls="overlay" aria-expanded="false">
                 <svg
                    fill="green"
                    class="bi bi-heart"
@@ -186,6 +187,7 @@
                    >
                   <path id="heartpath" d="M 5.338316,0.50302766 C 0.71136983,0.50647126 -3.9576371,7.2707777 8.5004254,15.503028 23.833425,5.3700277 13.220206,-2.5384409 8.6762066,1.6475589 c -0.060791,0.054322 -0.11943,0.1110064 -0.1757812,0.1699219 -0.057,-0.059 -0.1157813,-0.116875 -0.1757812,-0.171875 C 7.4724566,0.86129334 6.4060729,0.50223298 5.338316,0.50302766 Z" style="fill:transparent;fill-opacity:1;stroke:#ff0000;stroke-opacity:1" />
                 </svg>
+              </button>
           </li>
           <!-- Hamburger menu button (mobile only) -->
           <li class="">
@@ -202,7 +204,7 @@
 
       <!-- Mobile menu drawer -->
       <div class="mobile-menu-overlay" id="mobile-menu-overlay"></div>
-      <div class="mobile-menu-drawer" id="mobile-menu-drawer">
+      <div class="mobile-menu-drawer" id="mobile-menu-drawer" inert>
         {% if current_user.is_authenticated or not has_password %}
         <nav class="mobile-menu-section mobile-menu-section--primary" aria-label="{{ _('Main navigation') }}">
           {#- id_suffix: this is the second copy of the sidebar and the menu on the page, and an id is for one element -#}
@@ -221,7 +223,7 @@
 
     </div>
     <section class="content" role="main">
-        <div id="overlay">
+        <div id="overlay" inert>
             <div class="content">
                 <h4>Try our Chrome extension</h4>
                 <p>
