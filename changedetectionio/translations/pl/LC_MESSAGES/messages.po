@@ -6495,6 +6495,10 @@ msgid "Main navigation"
 msgstr "Nawigacja główna"
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr ""
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr "Udostępnij ten link:"
 

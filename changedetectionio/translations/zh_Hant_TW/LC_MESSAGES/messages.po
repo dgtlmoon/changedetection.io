@@ -6266,6 +6266,10 @@ msgid "Main navigation"
 msgstr "主導覽列"
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr ""
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr "分享此連結："
 
