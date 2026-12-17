@@ -894,7 +894,12 @@ class model(EntityPersistenceMixin, watch_base):
         logger.info( f"[{self.get('uuid')}] Trimming history to most recent {newest_n_items} items, keeping {len(keep_part)} items deleting {len(delete_part)} items.")
 
         if delete_part:
+            # A snapshot is named after the checksum of its text, a page that went back to earlier text
+            # shares its file with the older item
+            still_used = set(keep_part.values())
             for item in delete_part.items():
+                if item[1] in still_used:
+                    continue
                 try:
                     Path(item[1]).unlink(missing_ok=True)
                 except Exception as e:
