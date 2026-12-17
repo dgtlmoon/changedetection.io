@@ -41,29 +41,46 @@ class TestRestockOffSetting(unittest.TestCase):
         
         shutil.rmtree(self.test_datastore_path, ignore_errors=True)
 
-    def test_off_with_nothing_extractable_still_raises_with_price_specific_message(self):
-        """'off' + a page with nothing extractable at all must still raise (there's nothing to
-        track on future checks either), but the message must talk about price, not restock/stock
-        data, since the user turned stock checking off."""
+    def _price_watch(self, **settings):
         uuid = self.store.add_watch(url='https://example.com/product', extras={'processor': 'restock_diff'})
         watch = self.store.data['watching'][uuid]
 
         proc = perform_site_check(self.store, uuid)
         proc.update_extra_watch_config(
             'restock_diff.json',
-            {'restock_diff': {'in_stock_processing': 'off', 'follow_price_changes': True}},
+            {'restock_diff': {'in_stock_processing': 'off', 'follow_price_changes': True, **settings}},
             merge=False,
         )
 
         proc.fetcher = Fetcher()
-        proc.fetcher.content = NOTHING_EXTRACTABLE_HTML
         proc.fetcher.headers = {}
         proc.fetcher.status_code = 200
         proc.fetcher.instock_data = None
         proc.fetcher.backend_name = None
         proc.fetcher.screenshot = None
         proc.fetcher.xpath_data = None
+        return watch, proc
 
+    def test_off_tracks_price_changes_to_and_from_zero(self):
+        watch, proc = self._price_watch(price_change_threshold_percent=5)
+        for old, new, expected in [(10.0, 0.0, True), (0.0, 10.0, True), (0.0, 0.0, False)]:
+            with self.subTest(old=old, new=new):
+                watch['restock'] = {'price': old}
+                proc.fetcher.content = f"""<script type="application/ld+json">
+                {{"@context":"https://schema.org","@type":"Product","name":"Sample",
+                 "offers":{{"@type":"Offer","price":"{new:.2f}","priceCurrency":"USD"}}}}
+                </script>"""
+                changed, update, snapshot = proc.run_changedetection(watch)
+                self.assertEqual(changed, expected)
+                self.assertEqual(update['restock']['price'], new)
+                self.assertTrue(snapshot.endswith(f"Price: {new}"))
+
+    def test_off_with_nothing_extractable_still_raises_with_price_specific_message(self):
+        """'off' + a page with nothing extractable at all must still raise (there's nothing to
+        track on future checks either), but the message must talk about price, not restock/stock
+        data, since the user turned stock checking off."""
+        watch, proc = self._price_watch()
+        proc.fetcher.content = NOTHING_EXTRACTABLE_HTML
         with self.assertRaises(ProcessorException) as ctx:
             proc.run_changedetection(watch)
 
