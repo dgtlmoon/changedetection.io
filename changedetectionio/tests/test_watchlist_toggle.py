@@ -44,6 +44,20 @@ def test_toggle_get_is_side_effect_free(client, live_server, measure_memory_usag
             assert bool(datastore.data['watching'][uuid].get('paused')) is paused
 
 
+def test_toggle_head_is_side_effect_free(client, live_server, measure_memory_usage, datastore_path):
+    datastore = client.application.config.get('DATASTORE')
+    base_url = url_for('test_endpoint', _external=True)
+
+    for paused in (False, True):
+        uuid = datastore.add_watch(url=f'{base_url}?head_paused={paused}', extras={'paused': paused})
+        toggle_url = url_for('watchlist.toggle', op='pause', uuid=uuid)
+
+        res = client.head(toggle_url)
+        assert res.status_code == 200
+        assert res.data == b''
+        assert bool(datastore.data['watching'][uuid].get('paused')) is paused
+
+
 def test_toggle_get_invalid_parameters_redirect_without_changes(client, live_server, measure_memory_usage, datastore_path):
     datastore = client.application.config.get('DATASTORE')
     uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
@@ -99,8 +113,8 @@ def test_toggle_get_renders_csrf_post_form_without_store(client, live_server, me
     assert re.search(r'<input[^>]*type="hidden"[^>]*name="csrf_token"[^>]*value="[^"]+"', page)
     assert re.search(r'<button[^>]*type="submit"', page)
     assert 'Pause checks' in page
-    assert "getElementById('watch-toggle-form')" in page
-    assert '.submit()' in page
+    assert "getElementById('watch-toggle-form')" not in page
+    assert 'form.submit()' not in page
 
     no_tag_url = url_for('watchlist.toggle', op='pause', uuid=uuid)
     page = client.get(no_tag_url).data.decode()

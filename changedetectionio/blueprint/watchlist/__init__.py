@@ -29,7 +29,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         tag = request.args.get('tag')
         watch = datastore.data['watching'].get(uuid)
 
-        if request.method == 'GET':
+        # GET and HEAD are safe methods; only POST may change watch state.
+        if request.method != 'POST':
             if op != 'pause':
                 flash(_('Invalid toggle request'), 'error')
                 return redirect(url_for('watchlist.index', tag=tag))

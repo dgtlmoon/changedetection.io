@@ -16,13 +16,5 @@
       <a class="pure-button button-cancel" href="{{ url_for('watchlist.index', tag=tag) }}">{{ _('Cancel') }}</a>
     </fieldset>
   </form>
-  <script>
-    (function () {
-      var form = document.getElementById('watch-toggle-form');
-      if (form) {
-        form.submit();
-      }
-    })();
-  </script>
 </div>
 {% endblock %}
