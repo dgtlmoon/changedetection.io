@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: changedetection.io 0.71.3\n"
+"Project-Id-Version: changedetection.io 0.71.4\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-17 13:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -3560,10 +3560,6 @@ msgid "Download watch data package"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr ""
 
@@ -3572,15 +3568,19 @@ msgid "This action cannot be undone."
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html

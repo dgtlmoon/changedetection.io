@@ -1,4 +1,6 @@
+import functools
 import ipaddress
+import os
 import re
 import socket
 import sys
@@ -145,6 +147,68 @@ def is_special_purpose_ip(ip):
     return False, ''
 
 
+class _PrivateHosts:
+    """The parsed list of ALLOW_IANA_PRIVATE_HOSTS, comma separated:
+
+      ha-notify        this hostname, whichever private address it resolves to
+      *.lan            every name under .lan. Elsewhere a * stays within its part of the name: nas* is "nas1"
+                       and not "nas.example.com"
+      192.168.1.5, 192.168.1.*, 192.168.1.0/24, fd00::/8
+                       these addresses, whichever hostname resolves to them
+
+    An entry that is none of these allows nothing, and is logged.
+    """
+
+    def __init__(self, value):
+        self._hostnames = []
+        self._networks = []
+        for entry in filter(None, (e.strip().lower() for e in value.split(','))):
+            if not self._add(entry):
+                logger.warning(f"ALLOW_IANA_PRIVATE_HOSTS: '{entry}' is not a hostname, address or subnet "
+                               f"(it can't have a port or http://), ignored.")
+
+    def _add(self, entry):
+        network = entry.strip('[]')
+        # 192.168.1.* is a subnet. As a hostname pattern it would also be "192.168.1.example.com"
+        octets = network.split('.')
+        fixed = [o for o in octets if o != '*']
+        if fixed and len(fixed) < len(octets) <= 4 and fixed == octets[:len(fixed)] and all(o.isdecimal() for o in fixed):
+            network = '.'.join(fixed + ['0'] * (4 - len(fixed))) + f'/{8 * len(fixed)}'
+        try:
+            self._networks.append(ipaddress.ip_network(network, strict=False))
+            return True
+        except ValueError:
+            pass
+        # A * on its own would be every container name and nothing else, whoever writes that wants
+        # ALLOW_IANA_RESTRICTED_ADDRESSES=true
+        if not re.fullmatch(r'[\w.*-]+', entry) or re.fullmatch(r'[\d.*]+', entry):
+            return False
+        under, name = (r'.+\.', entry[2:]) if entry.startswith('*.') else ('', entry)
+        self._hostnames.append(re.compile(under + r'[^.]*'.join(re.escape(part) for part in name.rstrip('.').split('*'))))
+        return True
+
+    def allows(self, hostname, ip):
+        # ::ffff:192.168.1.5 connects to 192.168.1.5
+        ip = getattr(ip, 'ipv4_mapped', None) or ip
+        if any(ip.version == network.version and ip in network for network in self._networks):
+            return True
+        # Whoever controls the DNS of a listed hostname chooses where it goes. Never to link-local, the cloud
+        # metadata service (169.254.169.254) is there: that takes an entry with the address
+        if ip.is_link_local:
+            return False
+        hostname = hostname.lower().rstrip('.')
+        return any(pattern.fullmatch(hostname) for pattern in self._hostnames)
+
+
+_parse_private_hosts = functools.lru_cache(maxsize=8)(_PrivateHosts)
+
+
+def is_private_host_allowed(hostname, ip):
+    """Is this private/reserved address, that hostname resolved to, one that ALLOW_IANA_PRIVATE_HOSTS allows?
+    For everything that connects somewhere: watches, notifications, proxies, browsers, the AI endpoint."""
+    return _parse_private_hosts(os.getenv('ALLOW_IANA_PRIVATE_HOSTS', '')).allows(hostname, ip)
+
+
 # fe80::/10 itself. Not ip.is_link_local: from Python 3.13 that is also True for an IPv4-mapped
 # address such as ::ffff:169.254.169.254, which is not link-local IPv6 at all - it is IPv4 cloud
 # metadata, and connecting to it works.
@@ -185,7 +249,8 @@ def is_private_hostname(hostname, classify_only=False):
 
     classify_only=True is for callers that only want to know whether a host is local
     (e.g. picking a longer LLM timeout) and are not refusing anything - logs at debug
-    instead of a misleading "refused" warning (issue #4700).
+    instead of a misleading "refused" warning (issue #4700). ALLOW_IANA_PRIVATE_HOSTS makes no difference for
+    these, a local host is local whether it is allowed or not.
 
     Unresolvable hostnames return False (allow them) — DNS may be temporarily unavailable
     or the domain not yet live. The actual DNS rebinding attack is mitigated by fetch-time
@@ -210,7 +275,7 @@ def is_private_hostname(hostname, classify_only=False):
             family, sockaddr = info[0], info[4]
             ip = ipaddress.ip_address(sockaddr[0])
             blocked, why = is_special_purpose_ip(ip)
-            if not blocked:
+            if not blocked or (not classify_only and is_private_host_allowed(hostname, ip)):
                 allowed_addresses += 1
                 continue
             if _is_unreachable_link_local(family, ip, sockaddr):
@@ -333,7 +398,7 @@ def _settings_endpoint_refusal_message(override_env, what, name=None):
     which = f'The {what} "{name}" (added in Settings)' if name else f"This {what}"
     return (f"{which} is at a private or reserved address, which is not allowed. "
             f"Set {override_env}=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which allows "
-            f"it for everything) and restart.")
+            f"it for everything), or add its hostname or address to ALLOW_IANA_PRIVATE_HOSTS, and restart.")
 
 
 def settings_proxy_refusal_message(name=None):
@@ -458,7 +523,8 @@ def is_fetch_url_allowed(url):
             return False, (
                 f"Fetch blocked: '{url}' resolves to a private/reserved IP address "
                 f"or contains a parser-differential payload. "
-                f"Set ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
+                f"Set ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow, or add only its hostname or address to "
+                f"ALLOW_IANA_PRIVATE_HOSTS."
             )
 
     return True, ''

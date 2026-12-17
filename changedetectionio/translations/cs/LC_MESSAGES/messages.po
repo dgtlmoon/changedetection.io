@@ -3619,10 +3619,6 @@ msgid "Download watch data package"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "Smazat sledování?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Opravdu chcete smazat sledování pro:"
 
@@ -3631,16 +3627,20 @@ msgid "This action cannot be undone."
 msgstr "Tuto akci nelze vrátit zpět."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Vymazat historii?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Opravdu chcete vymazat celou historii pro:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "Smazat sledování?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Vymazat historii?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"

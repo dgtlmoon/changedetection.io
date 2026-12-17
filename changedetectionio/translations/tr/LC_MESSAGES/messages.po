@@ -3670,10 +3670,6 @@ msgid "Download watch data package"
 msgstr "İzleyici veri paketini indir"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "İzleyici Silinsin mi?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Şunun için izleyiciyi silmek istediğinizden emin misiniz:"
 
@@ -3682,16 +3678,20 @@ msgid "This action cannot be undone."
 msgstr "Bu işlem geri alınamaz."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Geçmiş Temizlensin mi?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Şunun için tüm geçmişi temizlemek istediğinizden emin misiniz:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Bu, tüm anlık görüntüleri ve önceki sürümleri kaldıracaktır. Bu işlem geri alınamaz."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "İzleyici Silinsin mi?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Geçmiş Temizlensin mi?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"

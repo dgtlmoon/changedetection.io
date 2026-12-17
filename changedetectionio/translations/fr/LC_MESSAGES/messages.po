@@ -3138,7 +3138,7 @@ msgstr "Moniteur mis à jour - pause levée !"
 
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch."
-msgstr "Supprimer les montres ?"
+msgstr "Moniteur mis à jour."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-format
@@ -3503,7 +3503,7 @@ msgstr "Les variables sont prises en charge dans les valeurs d'en-tête de requ�
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Alert! Extra headers file found and will be added to this watch!"
-msgstr "Alerte! Fichier d'en-têtes supplémentaire trouvé et sera ajouté à cette montre !"
+msgstr "Alerte ! Un fichier d'en-têtes supplémentaires a été trouvé et sera ajouté à ce moniteur !"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Headers can be also read from a file in your data-directory"
@@ -3771,20 +3771,12 @@ msgid "Download watch data package"
 msgstr "Télécharger les données du moniteur"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "Supprimer le moniteur ?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
-msgstr "Êtes-vous sûr de vouloir supprimer la montre pour :"
+msgstr "Êtes-vous sûr de vouloir supprimer le moniteur pour :"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This action cannot be undone."
 msgstr "Cette action ne peut pas être annulée."
-
-#: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Effacer les historiques"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
@@ -3793,6 +3785,14 @@ msgstr "Êtes-vous sûr de vouloir effacer tout l'historique pour :"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Cela supprimera tous les instantanés et versions précédentes. Cette action ne peut pas être annulée."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "Supprimer le moniteur ?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Effacer les historiques"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
@@ -4210,7 +4210,7 @@ msgstr "Effacer/réinitialiser l'historique"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Delete Watches?"
-msgstr "Supprimer les montres ?"
+msgstr "Supprimer les moniteurs ?"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "<p><strong>Are you sure you want to delete the selected watches?</strong></p><p>This action cannot be undone.</p>"

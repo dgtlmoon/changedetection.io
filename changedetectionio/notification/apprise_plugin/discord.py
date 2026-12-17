@@ -58,7 +58,6 @@ class NotifyDiscordCustom(NotifyDiscord):
         Send Discord message with embeds in the original diff order.
         Preserves the sequence: unchanged -> removed -> added -> unchanged, etc.
         """
-        from datetime import datetime, timezone
 
         payload = {
             "tts": self.tts,

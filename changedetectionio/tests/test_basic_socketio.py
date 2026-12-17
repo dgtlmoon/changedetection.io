@@ -235,6 +235,42 @@ def test_watch_list_row_is_sent_with_stock_and_price(client, live_server, measur
     delete_all_watches(client)
 
 
+def test_watch_list_row_is_not_left_checking_by_a_skipped_check(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    """A watch that was queued twice is checked once, the second one is dropped as soon as a worker takes it. A row
+    made in that moment says "Checking now", and it stayed like that because nothing was sent when it was dropped."""
+    from changedetectionio import queuedWatchMetaData, worker_pool
+    from changedetectionio.flask_app import app, update_q, watch_check_update
+    datastore = client.application.config.get('DATASTORE')
+
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    datastore.data['watching'][uuid]['last_checked'] = int(time.time())
+    page = _list_page(app, client, [uuid])
+
+    real_claim = worker_pool.claim_uuid_for_processing
+    claimed = []
+
+    def claim(claimed_uuid, worker_id):
+        # The row that is sent because the watch was queued is made while the worker has it already
+        result = real_claim(claimed_uuid, worker_id)
+        if result and claimed_uuid == uuid:
+            claimed.append(claimed_uuid)
+            watch_check_update.send(watch_uuid=uuid)
+        return result
+
+    monkeypatch.setattr(worker_pool, 'claim_uuid_for_processing', claim)
+    scheduled_at = datastore.data['watching'][uuid]['last_checked']
+    worker_pool.queue_item_async_safe(update_q, queuedWatchMetaData.PrioritizedItem(
+        priority=scheduled_at, item={'uuid': uuid, 'scheduled_at': scheduled_at}))
+
+    row = _latest_row(page, uuid)
+    assert claimed and not datastore.data['watching'][uuid].history_n, "A worker took it, and did not check it"
+    classes = re.search(r'<tr[^>]* class="([^"]*)"', row)[1].split()
+    assert 'checking-now' not in classes and 'queued' not in classes
+
+    page.disconnect()
+    delete_all_watches(client)
+
+
 def test_watch_list_row_is_sent_with_groups_and_title(client, live_server, measure_memory_usage, datastore_path):
     """A group given to a watch after the page was loaded (the "Group" action, its edit page in another tab) was
     not shown until a reload."""

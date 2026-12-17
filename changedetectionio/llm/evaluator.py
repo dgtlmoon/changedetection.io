@@ -39,7 +39,7 @@ from changedetectionio.model.LLMSettings import (
     LLMSettings,
     LLM_DEFAULT_MAX_INPUT_CHARS as _DEFAULT_MAX_INPUT_CHARS,
     LLM_DEFAULT_MAX_SUMMARY_TOKENS,
-    LLM_DEFAULT_THINKING_BUDGET,
+    LLM_DEFAULT_THINKING_BUDGET,  # noqa: F401
 )
 
 

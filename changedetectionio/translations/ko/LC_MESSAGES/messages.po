@@ -3588,10 +3588,6 @@ msgid "Download watch data package"
 msgstr "모니터링 데이터 패키지 다운로드"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "모니터링을 삭제하시겠습니까?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "다음 모니터링을 삭제하시겠습니까?"
 
@@ -3600,16 +3596,20 @@ msgid "This action cannot be undone."
 msgstr "이 작업은 취소할 수 없습니다."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "기록 지우기"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "정말로 다음의 기록을 모두 지우시겠습니까?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "이 작업은 모든 스냅샷과 이전 버전을 삭제합니다. 되돌릴 수 없습니다."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "모니터링을 삭제하시겠습니까?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "기록 지우기"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"

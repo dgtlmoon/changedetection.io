@@ -6,7 +6,7 @@
 
 from loguru import logger
 
-from changedetectionio.content_fetchers import SCREENSHOT_MAX_HEIGHT_DEFAULT, SCREENSHOT_DEFAULT_QUALITY
+from changedetectionio.content_fetchers import SCREENSHOT_DEFAULT_QUALITY
 
 def stitch_images_worker_raw_bytes(pipe_conn, original_page_height, capture_height):
     """

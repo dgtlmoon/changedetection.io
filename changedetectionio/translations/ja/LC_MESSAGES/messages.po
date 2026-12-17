@@ -3598,10 +3598,6 @@ msgid "Download watch data package"
 msgstr "ウォッチデータパッケージをダウンロード"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "ウォッチを削除しますか?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "次のウォッチを削除してもよいですか:"
 
@@ -3610,16 +3606,20 @@ msgid "This action cannot be undone."
 msgstr "この操作は元に戻せません。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "履歴をクリアしますか?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "次のすべての履歴をクリアしてもよいですか:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "すべてのスナップショットと以前のバージョンが削除されます。この操作は元に戻せません。"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "ウォッチを削除しますか?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "履歴をクリアしますか?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"

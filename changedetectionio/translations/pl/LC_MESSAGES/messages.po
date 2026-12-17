@@ -3766,10 +3766,6 @@ msgid "Download watch data package"
 msgstr "Pobierz pakiet danych obserwacji"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "Usunąć obserwację?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Czy na pewno chcesz usunąć obserwację dotyczącą:"
 
@@ -3778,16 +3774,20 @@ msgid "This action cannot be undone."
 msgstr "Tej czynności nie można cofnąć."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Wyczyścić historię?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Czy na pewno chcesz usunąć całą historię dla:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Spowoduje to usunięcie wszystkich migawek i poprzednich wersji. Tego działania nie można cofnąć."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "Usunąć obserwację?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Wyczyścić historię?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"

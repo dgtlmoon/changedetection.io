@@ -3669,10 +3669,6 @@ msgid "Download watch data package"
 msgstr "Baixar pacote de dados do monitoramento"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "Excluir Monitoramento?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Tem certeza que deseja excluir o monitoramento para:"
 
@@ -3681,16 +3677,20 @@ msgid "This action cannot be undone."
 msgstr "Esta ação não pode ser desfeita."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Limpar Histórico?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Tem certeza que deseja limpar todo o histórico de:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Isso removerá todos os instantâneos e versões anteriores. Esta ação não pode ser desfeita."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "Excluir Monitoramento?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Limpar Histórico?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"

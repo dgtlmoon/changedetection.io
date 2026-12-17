@@ -863,6 +863,13 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         if apply_extras.get('tags'):
             apply_extras['tags'] = list(set(apply_extras.get('tags')))
 
+        # Nobody chose one: a plugin may know what suits this URL
+        if not apply_extras.get('processor'):
+            from changedetectionio.pluggy_interface import processor_for_url
+            suggested = processor_for_url(url, self)
+            if suggested:
+                apply_extras['processor'] = suggested
+
         # 'processor' reaches here from callers that do NOT enum-validate it the way the API does:
         # /imports/import passes request.values through verbatim, and the share-link path above
         # takes it straight out of remote JSON. It later becomes a config filename

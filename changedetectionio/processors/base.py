@@ -8,7 +8,6 @@ from changedetectionio.validate_url import validate_fetch_url_async
 from copy import deepcopy
 from abc import abstractmethod
 import os
-from urllib.parse import urlparse
 from loguru import logger
 
 SCREENSHOT_FORMAT_JPEG = 'JPEG'
@@ -24,12 +23,18 @@ class difference_detection_processor():
     preferred_proxy = None
     screenshot_format = SCREENSHOT_FORMAT_JPEG
     preferred_diff_mode = None  # 'line', 'word', or None for the notification format default
+    # How long call_browser() may take before the check is stopped with an error. None is the default of
+    # PROCESSOR_MAX_RUNTIME_SECONDS (5 minutes), a processor that is slow by nature sets its own, 0 is no limit.
+    # What call_browser() left running in a thread is not stopped by it, only no longer waited for.
+    max_runtime_seconds = None
     last_raw_content_checksum = None
     worker_id = None
     # The 'item' dict this check was queued with ({'uuid': .., plus any one-shot options such as
     # 'record_har' or 'proxy'}), set by the worker and handed on to the fetcher in call_browser(). Options in
     # here apply to this one check only and are never stored on the watch.
     queued_metadata = None
+    # Set up by the first fetch_url() of a check
+    _url_fetcher = None
 
     def __init__(self, datastore, watch_uuid, worker_id=None):
         self.datastore = datastore
@@ -203,15 +208,7 @@ class difference_detection_processor():
                 url=self.watch.link)
         return self.datastore.get_preferred_proxy_for_watch(uuid=self.watch.get('uuid'))
 
-    async def call_browser(self, preferred_proxy_id=None):
-
-        from requests.structures import CaseInsensitiveDict
-
-        url = self.watch.link
-
-        # Scheme allowlist (file:// etc), parser-differential and private/reserved IP checks.
-        await self.validate_url_is_fetchable()
-
+    def _refuse_conflicting_groups(self):
         # Several groups that decide this watch's fetch method, proxy or recheck time differently: say so on the
         # watch before anything is fetched, never pick one of them by the order they happen to be in
         from changedetectionio.model.group_settings import WatchConfigConflict, watch_check_conflict_proxy_request_timecheck
@@ -219,7 +216,178 @@ class difference_detection_processor():
             watch_check_conflict_proxy_request_timecheck(self.watch.get('uuid'), self.datastore)
         except WatchConfigConflict as e:
             from changedetectionio.processors.exceptions import ProcessorException
-            raise ProcessorException(message=e.message, url=url)
+            raise ProcessorException(message=e.message, url=self.watch.link)
+
+    def _request_headers(self, backend_name):
+        """The headers to send: the fetcher's default User-Agent, then the watch's, the groups' and the headers files"""
+        from requests.structures import CaseInsensitiveDict
+        from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
+        request_headers = CaseInsensitiveDict()
+
+        ua = self.datastore.data['settings']['requests'].get('default_ua')
+        if ua and ua.get(backend_name):
+            request_headers.update({'User-Agent': ua.get(backend_name)})
+
+        request_headers.update(self.watch.get('headers', {}))
+        request_headers.update(self.datastore.get_all_base_headers())
+        request_headers.update(self.datastore.get_all_headers_in_textfile_for_watch(uuid=self.watch.get('uuid')))
+
+        # https://github.com/psf/requests/issues/4525
+        # Requests doesnt yet support brotli encoding, so don't put 'br' here, be totally sure that the user cannot
+        # do this by accident.
+        if 'Accept-Encoding' in request_headers and "br" in request_headers['Accept-Encoding']:
+            request_headers['Accept-Encoding'] = request_headers['Accept-Encoding'].replace(', br', '')
+
+        # Only render values that really contain Jinja2, so a literal like {%22 (URL-encoded JSON) is sent as-is,
+        # the same rule the edit form validates with
+        for header_name in request_headers:
+            value = request_headers.get(header_name)
+            if isinstance(value, str) and JINJA2_MARKER_PATTERN.search(value):
+                request_headers.update({header_name: jinja_render(template_str=value)})
+        return request_headers
+
+    async def fetch_url(self, url, timeout=None, max_bytes=50 * 1024 * 1024, read_body=True, with_watch_fetcher=False):
+        """Fetch one URL during a check, for a processor that decides itself what to fetch: a call_browser() of its own
+        that needs more than the watch's URL, or something else (robots.txt of the site, the files a page lists).
+        Plugin API 0.10.0+.
+
+        With the plain HTTP client, also when the watch uses a browser (but see with_watch_fetcher). Like the watch's
+        own fetch it goes through the watch's proxy and never to a private address (redirects are checked too), and it
+        sends the watch's headers. To another site than the watch's go only those that don't say who is asking (no Authorization, Cookie..).
+        The fetch_request_alter hook of plugins is asked for URLs on the watch's own site.
+
+        timeout: seconds for all of it, redirects and download. Default is the request timeout from Settings
+        max_bytes: refuse a bigger answer, counted after decompression
+        read_body: False when only the status code matters, .content is empty then
+        with_watch_fetcher: True opens it the way the watch is opened, in its browser when it has one, for pages that
+            refuse anything else. Takes seconds for each. As for the watch, only the URL itself is checked for a private
+            address, not where the browser is sent from there. .content is then the page as the browser has it. Not the
+            watch's browser steps or JavaScript, those are for its own page. Still the plain HTTP client when the
+            fetcher of the watch doesn't know the status code (Selenium)
+
+        Returns UrlResponse: .url (after redirects), .status_code, .headers, .content (bytes), .response_time (ms until
+        the server began to answer, or None). An error status is an answer like any other. Raises UrlFetchFailed when
+        there was no answer, ProcessorException when the proxy or groups of the watch are not set up right, and
+        BrowserConnectError when the browser itself is not there (that says nothing about the URL).
+        """
+        from changedetectionio.content_fetchers.requests import fetcher as requests_fetcher
+
+        timeout = timeout or self.datastore.data['settings']['requests'].get('timeout')
+        if with_watch_fetcher:
+            fetcher_obj, backend_name, browser_url, proxy_id = await self._fetcher_for_this_check()
+            # (A fetch method that is gone is the plain client under its old name)
+            if fetcher_obj is not requests_fetcher and fetcher_obj.supports_status_code:
+                fetcher = self._new_fetcher(fetcher_obj, backend_name, browser_url, proxy_id)
+                return await self._fetch_url_in_browser(fetcher, url, timeout, max_bytes, read_body)
+
+        loop = asyncio.get_running_loop()
+        if not self._url_fetcher:
+            self._refuse_conflicting_groups()
+            proxy_id = self._proxy_for_this_check()
+            refused, _, _ = await loop.run_in_executor(None, self.settings_endpoints_checked, self.datastore, proxy_id, None)
+            if refused:
+                from changedetectionio.processors.exceptions import ProcessorException
+                raise ProcessorException(message=refused, url=self.watch.link)
+            self._url_fetcher = self._new_fetcher(requests_fetcher, 'html_requests', None, proxy_id)
+
+        site_url, _, request_headers = await self._request_to(url, self._url_fetcher)
+        return await loop.run_in_executor(None, lambda: self._url_fetcher.fetch_url_sync(
+            url=url, site_url=site_url, request_headers=request_headers, timeout=timeout,
+            max_bytes=max_bytes, read_body=read_body))
+
+    async def _request_to(self, url, fetcher):
+        """(address of the watch, is `url` on another site than that, headers) for fetch_url()"""
+        import requests
+        from changedetectionio.content_fetchers.exceptions import UrlFetchFailed
+
+        site_url = self.watch.link
+        if site_url.lower().startswith('source:'):
+            site_url = site_url[len('source:'):].strip()
+        try:
+            another_site = requests.Session().should_strip_auth(site_url, url)
+        except ValueError as e:
+            # Not a URL, such as http://[oops
+            raise UrlFetchFailed(url=url, message=str(e)) from e
+
+        request_headers = self._request_headers(fetcher.backend_name)
+        if not another_site:
+            from changedetectionio.pluggy_interface import apply_fetch_request_alter
+            plugin_request = {
+                'headers': request_headers,
+                'method': 'GET',
+                'body': None,
+                'url': url,
+                'proxy_url': fetcher.selected_proxy_url,
+                'fetcher': fetcher.backend_name,
+            }
+            await apply_fetch_request_alter(self.watch, self.datastore, plugin_request)
+            request_headers = plugin_request['headers']
+        return site_url, another_site, request_headers
+
+    async def _fetch_url_in_browser(self, fetcher, url, timeout, max_bytes, read_body):
+        """fetch_url() with the browser of the watch"""
+        from urllib.parse import urldefrag, urlsplit
+        from requests.structures import CaseInsensitiveDict
+        from changedetectionio.content_fetchers.exceptions import BrowserConnectError, UrlFetchFailed
+        from changedetectionio.content_fetchers.requests import UrlResponse, headers_for_another_site
+
+        # Written by somebody else's site, as in fetch_url_sync(): only http(s), and no Jinja2
+        url = str(url or '').strip().replace('{', '%7B').replace('}', '%7D')
+        _, another_site, request_headers = await self._request_to(url, fetcher)
+        if urlsplit(url).scheme.lower() not in ('http', 'https'):
+            raise UrlFetchFailed(url=url, message="Only http:// and https:// can be fetched")
+        try:
+            await validate_fetch_url_async(url)
+        except ValueError as e:
+            raise UrlFetchFailed(url=url, message=str(e)) from e
+
+        # These are for the page of the watch, and its files (screenshots of the steps, HAR record) stay as they are
+        fetcher.browser_steps = None
+        fetcher.browser_steps_screenshot_path = None
+        fetcher.webdriver_js_execute_code = None
+        fetcher.watch_data_dir = None
+        fetcher.navigation_wanted = True
+        fetcher.navigation_only = not read_body
+        try:
+            await asyncio.wait_for(fetcher.run(
+                current_include_filters=None,
+                empty_pages_are_a_change=True,
+                fetch_favicon=False,
+                ignore_status_codes=True,
+                is_binary=False,
+                request_body=None,
+                request_headers=headers_for_another_site(request_headers) if another_site else request_headers,
+                request_method='GET',
+                screenshot_format=self.screenshot_format,
+                timeout=timeout,
+                url=url,
+                watch_uuid=self.watch_uuid,
+            ), timeout=timeout)
+        except BrowserConnectError:
+            raise
+        except Exception as e:
+            # It can have had its answer and then not make a screenshot of it: the answer is what was asked for
+            if not (fetcher.status_code or getattr(e, 'status_code', None)):
+                message = "Took too long" if isinstance(e, asyncio.TimeoutError) else getattr(e, 'msg', '') or getattr(e, 'message', '') or str(e)
+                raise UrlFetchFailed(url=url, message=message or type(e).__name__) from e
+            fetcher.status_code = fetcher.status_code or e.status_code
+        finally:
+            await fetcher.quit(watch=self.watch)
+
+        content = (fetcher.content or '') if read_body else ''
+        if isinstance(content, str):
+            content = content.encode('utf-8', errors='replace')
+        if len(content) > max_bytes:
+            raise UrlFetchFailed(url=url, message=f"Larger than {max_bytes:,} bytes", too_large=True)
+        # The browser leaves the #part out
+        final_url = url if not fetcher.final_url or fetcher.final_url == urldefrag(url).url else fetcher.final_url
+        return UrlResponse(url=final_url, status_code=fetcher.status_code, headers=CaseInsensitiveDict(fetcher.headers or {}), content=content,
+                           response_time=fetcher.response_time)
+
+    async def _fetcher_for_this_check(self, preferred_proxy_id=None):
+        """How this watch is fetched, with what its groups and plugins decide:
+        (fetcher class, its name, connection URL of a custom browser, proxy key). Raises when it is not set up right."""
+        self._refuse_conflicting_groups()
 
         # Proxy ID "key"
         preferred_proxy_id = preferred_proxy_id if preferred_proxy_id else self._proxy_for_this_check()
@@ -235,7 +403,7 @@ class difference_detection_processor():
             raise ProcessorException(
                 message=f"Group '{decided_by.get('label')}' tried to use fetch method '{route['fetch_backend']}' "
                         f"but it doesn't exist, please fix the group",
-                url=url)
+                url=self.watch.link)
 
         # Resolve which content fetcher this watch should use. This is the single source of
         # truth (watch -> group -> system, extra_browser_/pdf/browser_steps overrides etc);
@@ -255,42 +423,31 @@ class difference_detection_processor():
             None, self.settings_endpoints_checked, self.datastore, preferred_proxy_id,
             custom_browser_connection_url if not plugin_choice else None)
         if refused:
-            raise Exception(refused)
+            from changedetectionio.processors.exceptions import ProcessorException
+            raise ProcessorException(message=refused, url=self.watch.link)
         # What a browser connects to itself: by the address that was checked, not by a hostname it looks up again
         self._checked_proxy_urls = {preferred_proxy_id: checked_proxy_url}
         if not plugin_choice:
             custom_browser_connection_url = checked_browser_url
+        return fetcher_obj, prefer_fetch_backend, custom_browser_connection_url, preferred_proxy_id
+
+    async def call_browser(self, preferred_proxy_id=None):
+
+        url = self.watch.link
+
+        # Scheme allowlist (file:// etc), parser-differential and private/reserved IP checks.
+        await self.validate_url_is_fetchable()
+
+        fetcher_obj, prefer_fetch_backend, custom_browser_connection_url, preferred_proxy_id = await self._fetcher_for_this_check(preferred_proxy_id)
 
         self.fetcher = self._new_fetcher(fetcher_obj, prefer_fetch_backend, custom_browser_connection_url,
                                          preferred_proxy_id)
 
-        # Tweak the base config with the per-watch ones
-        from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
-        request_headers = CaseInsensitiveDict()
-
-        ua = self.datastore.data['settings']['requests'].get('default_ua')
-        if ua and ua.get(prefer_fetch_backend):
-            request_headers.update({'User-Agent': ua.get(prefer_fetch_backend)})
-
-        request_headers.update(self.watch.get('headers', {}))
-        request_headers.update(self.datastore.get_all_base_headers())
-        request_headers.update(self.datastore.get_all_headers_in_textfile_for_watch(uuid=self.watch.get('uuid')))
-
-        # https://github.com/psf/requests/issues/4525
-        # Requests doesnt yet support brotli encoding, so don't put 'br' here, be totally sure that the user cannot
-        # do this by accident.
-        if 'Accept-Encoding' in request_headers and "br" in request_headers['Accept-Encoding']:
-            request_headers['Accept-Encoding'] = request_headers['Accept-Encoding'].replace(', br', '')
-
-        # Only render values that really contain Jinja2, so a literal like {%22 (URL-encoded JSON) is sent as-is,
-        # the same rule the edit form validates with
-        for header_name in request_headers:
-            value = request_headers.get(header_name)
-            if isinstance(value, str) and JINJA2_MARKER_PATTERN.search(value):
-                request_headers.update({header_name: jinja_render(template_str=value)})
+        request_headers = self._request_headers(prefer_fetch_backend)
 
         timeout = self.datastore.data['settings']['requests'].get('timeout')
 
+        from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
         request_body = self.watch.get('body')
         if request_body and JINJA2_MARKER_PATTERN.search(request_body):
             request_body = jinja_render(template_str=request_body)

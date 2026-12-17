@@ -34,7 +34,6 @@ def _search_prop_by_value(matches, value):
                 return prop[1]  # Yield the desired value and exit the function
 
 def _deduplicate_prices(data):
-    import re
 
     '''
     Some price data has multiple entries, OR it has a single entry with ['$159', '159', 159, "$ 159"] or just "159"

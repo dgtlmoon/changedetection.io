@@ -3651,10 +3651,6 @@ msgid "Download watch data package"
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "Видалити завдання?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Ви впевнені, що хочете видалити завдання для:"
 
@@ -3663,16 +3659,20 @@ msgid "This action cannot be undone."
 msgstr "Цю дію неможливо скасувати."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Очистити історію?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Ви впевнені, що хочете очистити всю історію для:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Це видалить усі знімки та попередні версії. Цю дію неможливо скасувати."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "Видалити завдання?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Очистити історію?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
