@@ -163,10 +163,13 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         logger.info(f"Rehydrating {watch_count} watches...")
         watching_rehydrated = {}
         for uuid, watch_dict in self.__data.get('watching', {}).items():
-            if isinstance(watch_dict, dict):
+            if isinstance(watch_dict, Watch.model):
+                # _load_watches() already made a Watch of it, only a watch still kept in the settings file (the old format) is a dict
+                watching_rehydrated[uuid] = watch_dict
+            elif isinstance(watch_dict, dict):
                 watching_rehydrated[uuid] = self.rehydrate_entity(uuid, watch_dict)
             else:
-                logger.error(f"Watch UUID {uuid} already rehydrated")
+                logger.error(f"Watch UUID {uuid} is not a valid watch, skipping")
 
         self.__data['watching'] = watching_rehydrated
         logger.success(f"Rehydrated {watch_count} watches into Watch objects")
