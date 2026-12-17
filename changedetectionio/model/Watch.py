@@ -34,6 +34,7 @@ from changedetectionio import gc_debounce
 from changedetectionio.processors import is_plain_processor_name
 from . import watch_base
 from .persistence import EntityPersistenceMixin
+import hashlib
 import os
 import re
 import time
@@ -924,12 +925,21 @@ class model(EntityPersistenceMixin, watch_base):
 
     # Save some text file to the appropriate path and bump the history
     # result_obj from fetch_site_status.run()
-    def save_history_blob(self, contents, timestamp, snapshot_id):
+    def save_history_blob(self, contents, timestamp, snapshot_id=None):
+        """
+        The file is named after the checksum of what is saved in it, so the same text is stored only once.
+        Not after 'previous_md5', that is without the ignored text, different texts can have the same one.
 
+        snapshot_id is not used anymore, it is still accepted because plugins can pass it.
+        """
         logger.trace(f"{self.get('uuid')} - Updating {self.history_index_filename} with timestamp {timestamp}")
 
         self.ensure_data_dir_exists()
         skip_brotli = strtobool(os.getenv('DISABLE_BROTLI_TEXT_SNAPSHOT', 'False'))
+
+        data = contents if isinstance(contents, bytes) else contents.encode('utf-8')
+        # sha256 and not md5, an existing file with an md5 name can hold another text than its name says
+        checksum = hashlib.sha256(data).hexdigest()
 
         # Binary data - detect file type and save without compression
         if isinstance(contents, bytes):
@@ -945,9 +955,9 @@ class model(EntityPersistenceMixin, watch_base):
                 logger.warning(f"puremagic detection failed: {e}, using 'bin' extension")
                 ext = 'bin'
 
-            snapshot_fname = f"{snapshot_id}.{ext}"
+            snapshot_fname = f"{checksum}.{ext}"
             dest = os.path.join(self.data_dir, snapshot_fname)
-            self._write_atomic(dest, contents)
+            self._write_atomic(dest, data)
             logger.trace(f"Saved binary snapshot as {snapshot_fname} ({len(contents)} bytes)")
 
         # Text data - use brotli compression if enabled and above threshold
@@ -955,25 +965,25 @@ class model(EntityPersistenceMixin, watch_base):
             if not skip_brotli and len(contents) > BROTLI_COMPRESS_SIZE_THRESHOLD:
                 # Compressed text
                 import brotli
-                snapshot_fname = f"{snapshot_id}.txt.br"
+                snapshot_fname = f"{checksum}.txt.br"
                 dest = os.path.join(self.data_dir, snapshot_fname)
 
                 if not os.path.exists(dest):
                     try:
-                        actual_dest = _brotli_save(contents, dest, mode=brotli.MODE_TEXT, fallback_uncompressed=True)
+                        actual_dest = _brotli_save(data, dest, mode=brotli.MODE_TEXT, fallback_uncompressed=True)
                         if actual_dest != dest:
                             snapshot_fname = os.path.basename(actual_dest)
                     except Exception as e:
                         logger.error(f"{self.get('uuid')} - Brotli compression failed: {e}")
                         # Fallback to uncompressed
-                        snapshot_fname = f"{snapshot_id}.txt"
+                        snapshot_fname = f"{checksum}.txt"
                         dest = os.path.join(self.data_dir, snapshot_fname)
-                        self._write_atomic(dest, contents.encode('utf-8'))
+                        self._write_atomic(dest, data)
             else:
                 # Plain text
-                snapshot_fname = f"{snapshot_id}.txt"
+                snapshot_fname = f"{checksum}.txt"
                 dest = os.path.join(self.data_dir, snapshot_fname)
-                self._write_atomic(dest, contents.encode('utf-8'))
+                self._write_atomic(dest, data)
 
         # Append to history.txt atomically
         index_fname = os.path.join(self.data_dir, self.history_index_filename)

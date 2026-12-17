@@ -634,8 +634,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                                 await asyncio.sleep(1)
 
                             watch.save_history_blob(contents=contents,
-                                                    timestamp=int(fetch_start_time),
-                                                    snapshot_id=update_obj.get('previous_md5', 'none'))
+                                                    timestamp=int(fetch_start_time))
 
                             # Save AI summary file now that the new snapshot is committed —
                             # watch.history.keys()[-1] now reflects the just-saved version,
