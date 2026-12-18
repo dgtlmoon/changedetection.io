@@ -908,3 +908,28 @@ button.edit-pin {
     }
   }
 }
+
+// A setting that a link pointed out (?attention=<field name>, static/js/watch-settings.js): it pulses a few times
+// and then stays quietly marked, so it is still found after looking away
+@keyframes needs-attention-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; background-color: transparent; }
+  50% { box-shadow: 0 0 0 6px var(--color-background-button-primary-alpha, rgba(24, 119, 242, 0.22)); background-color: rgba(24, 119, 242, 0.08); }
+}
+
+.needs-attention {
+  border-radius: 8px;
+  outline: 2px solid var(--color-link, #1877f2);
+  outline-offset: 6px;
+  animation: needs-attention-pulse 1.1s ease-in-out 4;
+
+  .needs-attention-choice label {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
