@@ -27,7 +27,7 @@ def test_a_check_still_running_is_waited_for(client, live_server, measure_memory
     datastore = client.application.config.get('DATASTORE')
     uuid = _start_slow_check(client, datastore, delay=2)
 
-    assert wait_for_running_checks() is True
+    assert wait_for_running_checks(timeout=10) is True
 
     # Nothing of it is left to be written later: it is done and its result is on the watch
     assert worker_pool.get_running_uuids() == []
@@ -45,6 +45,9 @@ def test_a_check_that_takes_too_long_is_reported(client, live_server, measure_me
 
 
 def test_nothing_to_wait_for_returns_at_once(client, live_server, measure_memory_usage, datastore_path):
+    # A check that the test before this one left behind may still be going
+    assert wait_for_running_checks(timeout=10) is True
+
     started = time.time()
     assert wait_for_running_checks() is True
     assert time.time() - started < 0.2

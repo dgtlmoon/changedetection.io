@@ -217,12 +217,13 @@ def measure_memory_usage(request):
 #    assert peak_memory_kb < 150 * 1024, f"Memory usage exceeded 150MB: {peak_human}"
 
 
-def wait_for_running_checks(timeout=15):
+def wait_for_running_checks(timeout=2):
     """Wait until no worker is checking a watch any more.
 
     A check a test left running saves its watch when it is done. Landing after the files of that test were removed,
     that save put the watch back on disk and the next test started with it, so the end of a test waits for such a
-    check first.
+    check first. Once the watch is out of the datastore a check saves nothing more (update_watch() skips a watch
+    that is gone), so the wait only has to cover a save that was already under way.
 
     The worker is not stopped instead: the check it was in the middle of is then thrown away whenever the garbage
     collector gets to it, in whichever thread that happens to be, and its clean-up takes locks that thread may
@@ -435,10 +436,11 @@ def prepare_test_function(live_server, datastore_path):
             except:
                 break
 
-        # Before the files go: a check still running would save its watch again after they are removed
-        wait_for_running_checks()
-
+        # With its watch gone a check that is still running saves nothing more, only a save it is in the middle of
+        # still lands, so give a check that is nearly done the time to end before the files go. Not longer: some
+        # tests leave a check behind that keeps fetching for half a minute
         datastore.data['watching'] = {}
+        wait_for_running_checks(timeout=2)
 
         # Delete any old watch metadata JSON files
         base_path = Path(datastore.datastore_path).resolve()
