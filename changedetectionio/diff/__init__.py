@@ -352,7 +352,10 @@ def customSequenceMatcher(
     compare_before = [prepare_line(line) for line in before]
     compare_after = [prepare_line(line) for line in after]
 
-    cruncher = difflib.SequenceMatcher(isjunk=lambda x: x in " \t", a=compare_before, b=compare_after)
+    # Every line may anchor a match. With isjunk (blank lines) and autojunk (any line on more than 1%
+    # of a 200+ line text), a page of similar items such as search results had almost nothing left to
+    # anchor on, and one new item came out as the whole list replaced.
+    cruncher = difflib.SequenceMatcher(None, a=compare_before, b=compare_after, autojunk=False)
 
     # When context_lines is set and include_equal is False, we need to track which equal lines to include
     if context_lines > 0 and not include_equal:
