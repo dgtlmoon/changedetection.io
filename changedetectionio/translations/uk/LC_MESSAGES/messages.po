@@ -5897,6 +5897,13 @@ msgid "args, e.g."
 msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
+
+#: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
 msgstr "Вивід diff - тільки зміни, додавання та видалення —"
 
