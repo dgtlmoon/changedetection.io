@@ -421,6 +421,13 @@ class fetcher(Fetcher):
                 await browser.close()
                 raise PageUnloadable(url=url, status_code=None, message=str(e))
 
+            if self.navigation_wanted:
+                await self.note_navigation(response)
+                if self.navigation_only:
+                    await context.close()
+                    await browser.close()
+                    return
+
             if fetch_favicon:
                 try:
                     self.favicon_blob = await self.page.evaluate(FAVICON_FETCHER_JS)

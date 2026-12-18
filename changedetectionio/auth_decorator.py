@@ -1,7 +1,6 @@
 import os
 from functools import wraps
-from flask import current_app, redirect, request
-from loguru import logger
+from flask import request
 
 # Endpoints exempt from auth when `shared_diff_access` is enabled.
 # Must be exact endpoint names — substring matching (GHSA-vwgh-2hvh-4xm5)

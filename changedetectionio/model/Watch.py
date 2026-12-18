@@ -29,13 +29,14 @@ from blinker import signal
 from changedetectionio.validate_url import is_safe_valid_url
 
 from changedetectionio.strtobool import strtobool
-from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
+from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, needs_process, render as jinja_render
 from changedetectionio import gc_debounce
 from changedetectionio.processors import is_plain_processor_name
 from . import watch_base
 from .persistence import EntityPersistenceMixin
 import os
 import re
+import time
 from pathlib import Path
 from loguru import logger
 
@@ -68,6 +69,8 @@ mtable = {'seconds': 1, 'minutes': 60, 'hours': 3600, 'days': 86400, 'weeks': 86
 
 # What is_safe_valid_url() goes by apart from the URL itself, the one tuple for every watch while it stays the same
 _url_rules_now = None
+# How long the link of a watch is kept when its URL has a template that is rendered in a process of its own
+ISOLATED_LINK_SECONDS = 60
 
 
 def _url_rules():
@@ -136,7 +139,6 @@ def _brotli_save(contents, filepath, mode=None, fallback_uncompressed=False):
         Exception: if compression fails and fallback_uncompressed is False
     """
     import brotli
-    import gc
     import ctypes
 
     # Ensure contents are bytes
@@ -309,6 +311,8 @@ class model(EntityPersistenceMixin, watch_base):
     __history_n = 0
     # (url, _url_rules(), link) of the last URL without a template in it that _resolve_link() was asked for, see there
     __plain_link = None
+    # {url: (until, _url_rules(), link)} of URLs with a template that is rendered in a process of its own, see _resolve_link()
+    __isolated_links = None
     jitter_seconds = 0
 
     def __init__(self, *arg, **kw):
@@ -367,6 +371,18 @@ class model(EntityPersistenceMixin, watch_base):
         return int(self.newest_history_key) > int(self['last_viewed']) and self.__history_n >= 2
 
     def _resolve_link(self, url, flash_on_template_error=True):
+        """_resolve_link_now(), kept for a minute when the URL has a template that needs a process (a loop, a macro..):
+        a page of the watch list asks for the link of every watch a few times, with 0.06 seconds for each render."""
+        if not isinstance(url, str) or not JINJA2_MARKER_PATTERN.search(url) or not needs_process(url):
+            return self._resolve_link_now(url, flash_on_template_error)
+        now, rules = time.monotonic(), _url_rules()
+        kept = {u: k for u, k in (self.__isolated_links or {}).items() if k[0] > now and k[1] == rules}
+        if url not in kept:
+            kept[url] = (now + ISOLATED_LINK_SECONDS, rules, self._resolve_link_now(url, flash_on_template_error))
+        self.__isolated_links = kept
+        return kept[url][2]
+
+    def _resolve_link_now(self, url, flash_on_template_error=True):
         """Validate, Jinja2-render and de-'source:' a URL so it is safe to put in an href.
 
         Returns 'DISABLED' when the URL is missing/unsafe, or '' when its Jinja2 template
@@ -795,6 +811,15 @@ class model(EntityPersistenceMixin, watch_base):
 
         return filepath
 
+    def snapshot_to_diff_from(self, contents):
+        """The older one of two snapshots, as it is compared with the newer one (notifications, the difference page,
+        API, RSS, AI summary..).
+
+        For the Watch class of a processor whose snapshots are a report that ends with what changed: without taking
+        that part out here, the changes of last time are in the difference as removed lines. Plugin API 0.10.0+.
+        """
+        return contents
+
     def get_history_snapshot(self, timestamp=None, filepath=None):
         """
         Accepts either timestamp or filepath
@@ -861,7 +886,6 @@ class model(EntityPersistenceMixin, watch_base):
 
     def history_trim(self, newest_n_items):
         from pathlib import Path
-        import gc
         # Sort by timestamp (key)
         sorted_items = sorted(self.history.items(), key=lambda x: int(x[0]))
 
@@ -870,7 +894,12 @@ class model(EntityPersistenceMixin, watch_base):
         logger.info( f"[{self.get('uuid')}] Trimming history to most recent {newest_n_items} items, keeping {len(keep_part)} items deleting {len(delete_part)} items.")
 
         if delete_part:
+            # A snapshot is named after the checksum of its text, a page that went back to earlier text
+            # shares its file with the older item
+            still_used = set(keep_part.values())
             for item in delete_part.items():
+                if item[1] in still_used:
+                    continue
                 try:
                     Path(item[1]).unlink(missing_ok=True)
                 except Exception as e:

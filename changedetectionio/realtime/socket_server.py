@@ -528,7 +528,7 @@ def init_socketio(app, datastore):
     if socketio_mode == 'gevent':
         # Use gevent mode (higher concurrency but platform limitations)
         try:
-            import gevent
+            import gevent  # noqa: F401
             async_mode = 'gevent'
             logger.info(f"SOCKETIO_MODE=gevent: Using {async_mode} mode for Socket.IO")
         except ImportError:

@@ -26,7 +26,7 @@ def password_marker(password):
 # Faster JSON serialization, stdlib json is used when it is missing.
 # meteorjson is the maintained fork of orjson with the same API. Never import the original orjson here
 try:
-    import meteorjson as orjson
+    import meteorjson as orjson  # noqa: F401
     HAS_ORJSON = True
 except ImportError:
     HAS_ORJSON = False

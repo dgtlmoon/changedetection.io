@@ -21,7 +21,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         from changedetectionio.notification.apprise_plugin.assets import apprise_asset
         from changedetectionio.jinja2_custom import render as jinja_render
 
-        from changedetectionio.notification.apprise_plugin.custom_handlers import apprise_http_custom_handler
+        from changedetectionio.notification.apprise_plugin.custom_handlers import apprise_http_custom_handler  # noqa: F401
 
         apobj = apprise.Apprise(asset=apprise_asset)
 
@@ -107,7 +107,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             current_snapshot = "Example text: example test\nExample text: change detection is fantastic\nExample text: even more examples\nExample text: a lot more examples"
 
             if len(dates) > 1:
-                prev_snapshot = watch.get_history_snapshot(timestamp=dates[-2])
+                prev_snapshot = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=dates[-2]))
                 current_snapshot = watch.get_history_snapshot(timestamp=dates[-1])
 
             n_object.update(set_basic_notification_vars(current_snapshot=current_snapshot,

@@ -163,10 +163,13 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         logger.info(f"Rehydrating {watch_count} watches...")
         watching_rehydrated = {}
         for uuid, watch_dict in self.__data.get('watching', {}).items():
-            if isinstance(watch_dict, dict):
+            if isinstance(watch_dict, Watch.model):
+                # _load_watches() already made a Watch of it, only a watch still kept in the settings file (the old format) is a dict
+                watching_rehydrated[uuid] = watch_dict
+            elif isinstance(watch_dict, dict):
                 watching_rehydrated[uuid] = self.rehydrate_entity(uuid, watch_dict)
             else:
-                logger.error(f"Watch UUID {uuid} already rehydrated")
+                logger.error(f"Watch UUID {uuid} is not a valid watch, skipping")
 
         self.__data['watching'] = watching_rehydrated
         logger.success(f"Rehydrated {watch_count} watches into Watch objects")
@@ -862,6 +865,13 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         # Make any uuids unique
         if apply_extras.get('tags'):
             apply_extras['tags'] = list(set(apply_extras.get('tags')))
+
+        # Nobody chose one: a plugin may know what suits this URL
+        if not apply_extras.get('processor'):
+            from changedetectionio.pluggy_interface import processor_for_url
+            suggested = processor_for_url(url, self)
+            if suggested:
+                apply_extras['processor'] = suggested
 
         # 'processor' reaches here from callers that do NOT enum-validate it the way the API does:
         # /imports/import passes request.values through verbatim, and the share-link path above

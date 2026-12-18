@@ -8,7 +8,6 @@ and exporting to CSV format. This is the default extractor that all processors
 
 import os
 from flask_babel import gettext
-from loguru import logger
 
 
 def render_form(watch, datastore, request, url_for, render_template, flash, redirect, extract_form=None):
