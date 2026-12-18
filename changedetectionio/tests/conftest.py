@@ -217,36 +217,29 @@ def measure_memory_usage(request):
 #    assert peak_memory_kb < 150 * 1024, f"Memory usage exceeded 150MB: {peak_human}"
 
 
-def stop_workers_still_checking(app, datastore, timeout=5):
-    """Stop every worker that is still checking a watch, wait until its thread has ended and put a new worker in
-    its place.
+def wait_for_running_checks(timeout=15):
+    """Wait until no worker is checking a watch any more.
 
     A check a test left running saves its watch when it is done. Landing after the files of that test were removed,
-    that save put the watch back on disk and the next test started with it. A stopped worker never gets to its
-    save, and once its thread has ended nothing of that check can write any more.
+    that save put the watch back on disk and the next test started with it, so the end of a test waits for such a
+    check first.
 
-    Returns the watch UUIDs whose check was stopped.
+    The worker is not stopped instead: the check it was in the middle of is then thrown away whenever the garbage
+    collector gets to it, in whichever thread that happens to be, and its clean-up takes locks that thread may
+    already hold.
+
+    Returns False when a check was still running after `timeout` seconds.
     """
+    import time
     from changedetectionio import worker_pool
-    from changedetectionio.flask_app import update_q, notification_q
 
-    stopped = []
-    for uuid in worker_pool.get_running_uuids():
-        with worker_pool._uuid_processing_lock:
-            worker_id = worker_pool.currently_processing_uuids.get(uuid)
-        worker = next((w for w in worker_pool.worker_threads + worker_pool._still_leaving()
-                       if w.worker_id == worker_id), None)
-        thread = worker.thread if worker else None
-
-        worker_pool.cancel_running_uuid(uuid, update_q=update_q, notification_q=notification_q, app=app,
-                                        datastore=datastore)
-        if thread is not None:
-            thread.join(timeout)
-            if thread.is_alive():
-                logger.warning(f"Worker {worker_id} checking {uuid} did not end within {timeout}s of being stopped")
-        stopped.append(uuid)
-
-    return stopped
+    deadline = time.monotonic() + timeout
+    while worker_pool.get_running_uuids():
+        if time.monotonic() > deadline:
+            logger.warning(f"Checks still running {timeout}s after the test ended: {worker_pool.get_running_uuids()}")
+            return False
+        time.sleep(0.01)
+    return True
 
 
 def cleanup(datastore_path):
@@ -443,7 +436,7 @@ def prepare_test_function(live_server, datastore_path):
                 break
 
         # Before the files go: a check still running would save its watch again after they are removed
-        stop_workers_still_checking(live_server.app, datastore)
+        wait_for_running_checks()
 
         datastore.data['watching'] = {}
 
