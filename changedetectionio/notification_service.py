@@ -209,8 +209,8 @@ class FormattableTimestamp(FormattableToken):
 
     def __new__(cls, timestamp):
         dt = datetime.datetime.fromtimestamp(int(timestamp), tz=pytz.UTC)
-        local_tz = datetime.datetime.now().astimezone().tzinfo
-        dt_local = dt.astimezone(local_tz)
+        # The offset in force at that moment, not today's: with daylight saving they differ
+        dt_local = dt.astimezone()
         try:
             formatted = dt_local.strftime(cls._DEFAULT_FORMAT)
         except Exception:
