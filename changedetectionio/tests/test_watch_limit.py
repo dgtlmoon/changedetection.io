@@ -83,6 +83,28 @@ def test_api_import_refuses_the_whole_batch(client, live_server, measure_memory_
     delete_all_watches(client)
 
 
+def test_api_import_counts_duplicate_urls_once_at_watch_limit(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    datastore = live_server.app.config['DATASTORE']
+    api_key = datastore.data['settings']['application']['api_access_token']
+    headers = {'x-api-key': api_key, 'content-type': 'text/plain'}
+    test_url = 'https://example.com/news'
+    urls = f'{test_url}\n{test_url}\nhttps://EXAMPLE.com/news'
+
+    monkeypatch.setenv('PAGE_WATCH_LIMIT', '1')
+
+    res = client.post(url_for("import", dedupe='false', paused='true'), data=urls, headers=headers)
+    assert res.status_code == 429
+    assert not datastore.data['watching']
+
+    res = client.post(url_for("import", paused='true'), data=urls, headers=headers)
+    assert res.status_code == 200, res.get_data(as_text=True)
+    uuid, = res.json
+    assert len(datastore.data['watching']) == 1
+    assert datastore.data['watching'][uuid]['url'] == test_url
+
+    delete_all_watches(client)
+
+
 def test_quick_watch_add_refused_at_limit(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
     datastore = live_server.app.config['DATASTORE']
     test_url = url_for('test_endpoint', _external=True)
