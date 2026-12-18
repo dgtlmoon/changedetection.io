@@ -575,6 +575,44 @@ class ChangeDetectionSpec:
         """
         pass
 
+    @hookspec
+    def watch_list_error_actions(watch, datastore, last_error):
+        """Links offered next to the error of a watch in the watch list, for example to switch a watch that a site
+        blocked to another fetcher. Plugin API 0.11.0+.
+
+        Shown after the error text, before the built-in "Try other proxies/location" link of a 403.
+
+        This runs for every watch that has an error on every watch list render, so stay in memory: no disk,
+        network or other slow work. Look at last_error (and the watch) to decide if you have something to offer.
+
+        Args:
+            watch: The Watch model instance
+            datastore: The application datastore
+            last_error: The error of the watch, as stored (plain text)
+
+        Returns:
+            None, a dict, or a list of dicts:
+                {
+                    'label': str,            # the link's text, already translated. Escaped when rendered
+                    'endpoint': str,         # Flask endpoint for url_for(), or give 'url' instead
+                    'endpoint_args': dict,   # optional, arguments for url_for(), e.g. {'uuid': watch.get('uuid')}
+                                             # To send somebody to a setting of the watch, link to its edit page with
+                                             # the tab as '_anchor' and the field to point out as 'attention':
+                                             # 'endpoint': 'ui.ui_edit.edit_page', 'endpoint_args': {'uuid': ...,
+                                             # '_anchor': 'request', 'attention': 'fetch_backend',
+                                             # 'attention_value': 'html_myfetcher'}. The field then pulses a few
+                                             # times, and with 'attention_value' that one choice of it stands out.
+                    'url': str,              # used when there's no 'endpoint'
+                    'title': str,            # optional tooltip
+                    'icon': {                # optional, a small image before the link
+                        'filename': 'my-icon.svg',
+                        'group': 'plugin',   # 'plugin' = your plugin_static_path() directory
+                        'alt': 'Alt text',
+                    },
+                }
+        """
+        pass
+
     @hookspec(firstresult=True)
     def get_api_watch_processor_state(watch, processor_name, context):
         """Return the current processor state of a watch for the REST API.
@@ -1085,6 +1123,38 @@ def collect_watch_list_extra_text(watch):
     except Exception as e:
         logger.error(f"watch_list_extra_text failed: {e}")
     return notes
+
+
+def collect_watch_list_error_actions(watch, datastore, last_error):
+    """All plugins' links for this watch's error (watch_list_error_actions), as HTML that is safe to put in the page:
+    '<img ...> <a href="...">Label</a>, <a ...>Other</a>' or '' when there are none. Needs a request context."""
+    from flask import url_for
+    from markupsafe import Markup, escape
+
+    links = []
+    try:
+        results = plugin_manager.hook.watch_list_error_actions(watch=watch, datastore=datastore, last_error=last_error)
+    except Exception as e:
+        logger.error(f"watch_list_error_actions failed: {e}")
+        return Markup('')
+    for result in reversed(results):
+        for entry in (result if isinstance(result, (list, tuple)) else [result]):
+            if not isinstance(entry, dict) or not entry.get('label'):
+                continue
+            try:
+                url = url_for(entry['endpoint'], **(entry.get('endpoint_args') or {})) if entry.get('endpoint') else entry.get('url')
+                icon = entry.get('icon') or {}
+                icon_url = url_for('static_content', group=icon.get('group') or 'plugin', filename=icon['filename']) if icon.get('filename') else None
+            except Exception as e:
+                logger.error(f"watch_list_error_actions: no URL for '{entry.get('label')}': {e}")
+                continue
+            if not url:
+                continue
+            image = Markup('<img class="watch-error-action-icon" src="{}" alt="{}" style="height: 1em; vertical-align: text-bottom;"> ').format(
+                icon_url, icon.get('alt') or '') if icon_url else Markup('')
+            links.append(image + Markup('<a class="watch-error-action" href="{}" title="{}">{}</a>').format(
+                url, entry.get('title') or entry['label'], escape(entry['label'])))
+    return Markup(', ').join(links)
 
 
 _HISTORY_TAB_ID_RE = re.compile(r'[a-z][a-z0-9-]*')

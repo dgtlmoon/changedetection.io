@@ -136,3 +136,26 @@ $(document).on('click', 'button.edit-pin', function () {
             btn.classList.remove('is-saving');
         });
 });
+
+// A link from elsewhere can point out one setting: /edit/<uuid>?attention=fetch_backend&attention_value=html_x#request
+// opens the tab of the hash as always, then that field pulses a few times so it is found without reading the page.
+// With attention_value the one choice (radio or option) with that value stands out. Nothing is changed or saved.
+$(function () {
+    const params = new URLSearchParams(window.location.search);
+    const name = params.get('attention');
+    if (!name || !/^[A-Za-z0-9_-]+$/.test(name)) return;
+    const $field = $('[name="' + name + '"]').first();
+    if (!$field.length) return;
+    const $group = $field.closest('.pure-control-group, fieldset');
+    const value = params.get('attention_value');
+    // After the tabs have shown the one the hash names
+    setTimeout(function () {
+        $group.addClass('needs-attention');
+        if (value) {
+            $('[name="' + name + '"]').filter(function () { return this.value === value; }).closest('li').addClass('needs-attention-choice');
+        }
+        if ($group[0] && $group[0].scrollIntoView) {
+            $group[0].scrollIntoView({block: 'center', behavior: 'smooth'});
+        }
+    }, 250);
+});
