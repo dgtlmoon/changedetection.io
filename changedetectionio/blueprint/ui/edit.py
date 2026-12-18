@@ -7,6 +7,7 @@ from loguru import logger
 from changedetectionio.store import ChangeDetectionStore
 from changedetectionio.auth_decorator import login_optionally_required
 from changedetectionio.time_handler import default_timezone_name, is_within_schedule
+from changedetectionio.model.Watch import time_between_check_to_seconds
 from changedetectionio import worker_pool
 from changedetectionio.llm.evaluator import get_llm_config as _get_llm_config
 
@@ -480,6 +481,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 'fetch_route': _fetch_route_for_edit_page(watch, datastore, form),
                 # Same for the recheck interval and time schedule
                 'recheck_time_decided': _recheck_time_for_edit_page(watch, datastore),
+                # What "Use the system default instead" would give
+                'system_recheck_seconds': time_between_check_to_seconds(datastore.data['settings']['requests'].get('time_between_check')),
             }
 
             included_content = None

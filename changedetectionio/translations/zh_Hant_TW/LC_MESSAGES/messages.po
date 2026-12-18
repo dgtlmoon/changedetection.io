@@ -3276,6 +3276,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr "選填 - 列表、歷史記錄與通知中的連結將改為開啟此 URL。這不會變更正在檢查的 URL。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "每 %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "留空以使用系統設定預設值"
 
@@ -4529,8 +4534,8 @@ msgid "Time Between Check"
 msgstr "檢查間隔"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "檢查與排程時間使用全域設定。"
+msgid "Use the system default instead"
+msgstr "改用系統預設值"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."

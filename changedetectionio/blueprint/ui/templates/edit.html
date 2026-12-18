@@ -151,14 +151,17 @@
 
                     <div class="pure-control-group time-between-check border-fieldset {{ 'decided-elsewhere' if recheck_time_decided and recheck_time_decided.replaces_watch }}">
                         {{ decided_elsewhere_note(recheck_time_decided, 'recheck-time') }}
-                        {{ render_checkbox_field(form.time_between_check_use_default, class="use-default-timecheck") }}
-                        <br>
                         <div id="time-check-widget-wrapper">
                             {{ render_field(form.time_between_check, class="time-check-widget") }}
 
                             <span class="pure-form-message-inline">
                              {{ _('The interval/amount of time between each check.') }}
                             </span>
+                        </div>
+                        <div class="checkbox use-default-timecheck-wrapper">
+                            {{ form.time_between_check_use_default(class="use-default-timecheck") }}
+                            <label for="{{ form.time_between_check_use_default.id }}">{{ form.time_between_check_use_default.label.text }}
+                                <span class="system-default-interval">({{ _('every %(time)s', time=system_recheck_seconds|format_duration) }})</span></label>
                         </div>
                         <div id="time-between-check-schedule">
                             <!-- Start Time and End Time -->
