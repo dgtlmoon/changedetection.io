@@ -49,9 +49,8 @@ To verify this works:
 
 import json
 import contextlib
-import os
 import re
-from urllib.parse import unquote_plus, urlparse
+from urllib.parse import unquote_plus
 
 import requests
 from apprise import plugins
@@ -62,7 +61,7 @@ from loguru import logger
 from requests.structures import CaseInsensitiveDict
 
 from changedetectionio.restricted_address_guard import refuse_restricted_addresses
-from changedetectionio.validate_url import is_private_hostname, is_url_private_or_parser_confused, notification_private_destinations_allowed
+from changedetectionio.validate_url import is_private_hostname, is_url_private_or_parser_confused, notification_private_destinations_allowed  # noqa: F401
 from changedetectionio.notification.masking import notification_url_for_logs
 
 SUPPORTED_HTTP_METHODS = {"get", "post", "put", "delete", "patch", "head"}
@@ -220,7 +219,8 @@ def apprise_http_custom_handler(
             raise ValueError(
                 f"Notification target '{notification_url_for_logs(url)}' is a private/reserved address "
                 f"or contains a parser-differential payload. "
-                f"Set ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true or ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
+                f"Set ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true or ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow, "
+                f"or add only its hostname or address to ALLOW_IANA_PRIVATE_HOSTS."
             )
 
     # The check above is the friendly early error. This is what holds: the address the connection really uses

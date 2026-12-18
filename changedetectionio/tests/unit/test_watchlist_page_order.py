@@ -4,6 +4,7 @@ watch are worked out once for a whole list. Both have to give what the slow way 
 
 import itertools
 import os
+import time
 import random
 import unittest
 from unittest import mock
@@ -180,6 +181,21 @@ class TestWatchLinkIsValidatedOnceForItsUrl(unittest.TestCase):
                 self.assertEqual(watch.link, 'https://changedetection.io/?n=1')
                 self.assertEqual(watch.link, 'https://changedetection.io/?n=2')
         self.assertEqual(render.call_count, 2)
+
+    def test_a_url_that_needs_a_process_is_kept_for_a_minute(self):
+        from changedetectionio.jinja2_custom import isolated_render
+        watch = self._watch('https://changedetection.io/?n={% for i in range(3) %}{{ i }}{% endfor %}')
+        with mock.patch.object(isolated_render, 'run_isolated', wraps=isolated_render.run_isolated) as run:
+            for _ in range(5):
+                self.assertEqual(watch.link, 'https://changedetection.io/?n=012')
+            asked = run.call_count
+            self.assertLessEqual(asked, 2)
+            watch['url'] = 'https://changedetection.io/?n={% for i in range(4) %}{{ i }}{% endfor %}'
+            self.assertEqual(watch.link, 'https://changedetection.io/?n=0123', "Another URL is never answered with the old link")
+            asked = run.call_count
+            with mock.patch('changedetectionio.model.Watch.time.monotonic', return_value=time.monotonic() + 61):
+                self.assertEqual(watch.link, 'https://changedetection.io/?n=0123')
+            self.assertGreater(run.call_count, asked)
 
     def test_the_other_link_of_a_watch_has_its_own_answer(self):
         # "Link to Open" goes through the same code with another URL

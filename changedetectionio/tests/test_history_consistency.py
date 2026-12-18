@@ -272,3 +272,31 @@ def test_history_trim_global_override_in_watch(client, live_server, measure_memo
 
     delete_all_watches(client)
 
+
+def test_history_trim_keeps_snapshot_of_text_seen_before(client, live_server, measure_memory_usage, datastore_path):
+    # A snapshot file is named after the checksum of its text, so a page that goes back to earlier text
+    # is saved under the name of the older history item, which the trim then deleted
+    test_url = url_for('test_endpoint', _external=True)
+    limit = 2
+    res = client.post(
+        url_for("settings.settings_page"),
+        data={"application-history_snapshot_max_length": limit},
+        follow_redirects=True
+    )
+    assert b'Settings updated' in res.data
+
+    uuid = None
+    for text in ("In stock", "Sold out", "In stock"):
+        with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as f:
+            f.write(f"<html>{text}</html>")
+        if not uuid:
+            uuid = client.application.config.get('DATASTORE').add_watch(url=test_url)
+        client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+        wait_for_all_checks(client)
+
+    watch = live_server.app.config['DATASTORE'].data['watching'][uuid]
+    history = watch.history
+    assert len(history) == limit
+    assert [watch.get_history_snapshot(timestamp=k) for k in history] == ["Sold out", "In stock"]
+
+    delete_all_watches(client)

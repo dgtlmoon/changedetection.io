@@ -227,7 +227,7 @@ def update_watch(datastore, uuid, data):
     processors.save_processor_config(datastore, uuid, processor_config_data)
 
 
-def queue_rechecks(update_q, uuids, metadata=None):
+def queue_rechecks(update_q, uuids, metadata=None, job_ids=None):
     """Queue watches for a recheck without waiting for them. Skips ones already queued or running.
 
     metadata: one-shot options for these checks only, added to each queue item (the worker hands it to the
@@ -235,21 +235,29 @@ def queue_rechecks(update_q, uuids, metadata=None):
     merged into an item that's already queued, and a monitor that's being checked right now is queued again, which
     the worker holds back until that check is done.
 
+    job_ids: a dict to fill in with {uuid: job_id} of the checks that carry the options, for waiting for exactly those
+    (worker_pool.is_job_finished)
+
     Returns (queued, skipped). 20 or more are queued from a background thread so the request returns at once.
     """
     import threading
     from changedetectionio import queuedWatchMetaData, worker_pool
 
     if metadata:
-        to_queue = [u for u in uuids if not update_q.update_queued_metadata(u, metadata)]
+        merged = {u: update_q.update_queued_metadata(u, metadata) for u in uuids}
+        to_queue = [u for u in uuids if not merged[u]]
+        if job_ids is not None:
+            job_ids.update({u: job_id for u, job_id in merged.items() if job_id})
     else:
         busy = set(update_q.get_queued_uuids()) | set(worker_pool.get_running_uuids())
         to_queue = [u for u in uuids if u not in busy]
 
     def queue_all():
         for uuid in to_queue:
-            worker_pool.queue_item_async_safe(update_q, queuedWatchMetaData.PrioritizedItem(
-                priority=1, item={'uuid': uuid, **(metadata or {})}))
+            item = queuedWatchMetaData.PrioritizedItem(priority=1, item={'uuid': uuid, **(metadata or {})})
+            if job_ids is not None:
+                job_ids[uuid] = item.item['job_id']
+            worker_pool.queue_item_async_safe(update_q, item)
 
     if len(to_queue) < 20:
         queue_all()
