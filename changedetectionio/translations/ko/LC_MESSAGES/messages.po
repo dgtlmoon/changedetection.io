@@ -5827,6 +5827,13 @@ msgid "args, e.g."
 msgstr "인자를 지원합니다. 예:"
 
 #: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
+
+#: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
 msgstr "비교 결과 - 변경, 추가, 삭제만 —"
 
