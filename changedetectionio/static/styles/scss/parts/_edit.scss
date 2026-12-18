@@ -909,27 +909,43 @@ button.edit-pin {
   }
 }
 
-// A setting that a link pointed out (?attention=<field name>, static/js/watch-settings.js): it pulses a few times
-// and then stays quietly marked, so it is still found after looking away
+// A setting that a link pointed out (?attention=<field name>&attention_value=<value>, static/js/watch-settings.js).
+// The field gets a calm outline so it is found, and the one choice that was meant flashes behind its text a few
+// times and then stays marked, so it is still found after looking away. Without a value the field itself pulses.
 @keyframes needs-attention-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 transparent; background-color: transparent; }
-  50% { box-shadow: 0 0 0 6px var(--color-background-button-primary-alpha, rgba(24, 119, 242, 0.22)); background-color: rgba(24, 119, 242, 0.08); }
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 0 6px rgba(24, 119, 242, 0.25); }
+}
+
+@keyframes needs-attention-choice-flash {
+  0%, 100% { background-color: rgba(255, 196, 0, 0.16); box-shadow: 0 0 0 0 rgba(255, 170, 0, 0); }
+  50% { background-color: rgba(255, 196, 0, 0.55); box-shadow: 0 0 0 5px rgba(255, 170, 0, 0.28); }
 }
 
 .needs-attention {
   border-radius: 8px;
   outline: 2px solid var(--color-link, #1877f2);
   outline-offset: 6px;
-  animation: needs-attention-pulse 1.1s ease-in-out 4;
 
-  .needs-attention-choice label {
-    font-weight: 700;
-    text-decoration: underline;
-    text-decoration-style: dotted;
-    text-underline-offset: 4px;
+  &:not(:has(.needs-attention-choice)) {
+    animation: needs-attention-pulse 1.1s ease-in-out 4;
+  }
+
+  .needs-attention-choice {
+    border-radius: 6px;
+    // What it keeps after the flashing
+    background-color: rgba(255, 196, 0, 0.16);
+    animation: needs-attention-choice-flash 0.9s ease-in-out 6;
+
+    label {
+      font-weight: 700;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    &,
+    .needs-attention-choice {
+      animation: none !important;
+    }
   }
 }
