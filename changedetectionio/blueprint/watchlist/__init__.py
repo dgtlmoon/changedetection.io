@@ -21,16 +21,29 @@ from changedetectionio.blueprint.pwa.service import is_share, pwa_preset_url
 def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMetaData):
     watchlist_blueprint = Blueprint('watchlist', __name__, template_folder="templates")
 
-    @watchlist_blueprint.route("/toggle", methods=['POST'])
+    @watchlist_blueprint.route("/toggle", methods=['GET', 'POST'])
     @login_optionally_required
     def toggle():
         op = request.args.get('op')
         uuid = request.args.get('uuid')
+        tag = request.args.get('tag')
         watch = datastore.data['watching'].get(uuid)
+
+        # GET and HEAD are safe methods; only POST may change watch state.
+        if request.method != 'POST':
+            if op != 'pause':
+                flash(_('Invalid toggle request'), 'error')
+                return redirect(url_for('watchlist.index', tag=tag))
+            if not watch:
+                flash(_('Watch not found'), 'error')
+                return redirect(url_for('watchlist.index', tag=tag))
+            response = make_response(render_template('watch-toggle-bookmark.html', watch=watch, tag=tag))
+            response.headers['Cache-Control'] = 'no-store'
+            return response
 
         if not watch:
             flash(_('Watch not found'), 'error')
-            return redirect(url_for('watchlist.index', tag=request.args.get('tag')))
+            return redirect(url_for('watchlist.index', tag=tag))
 
         if op == 'pause':
             watch.toggle_pause()
@@ -42,7 +55,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
         # Each watch row has id="<uuid>", so the anchor brings the browser back to the
         # row that was toggled instead of the top of a long list
-        return redirect(url_for('watchlist.index', tag=request.args.get('tag'), _anchor=uuid))
+        return redirect(url_for('watchlist.index', tag=tag, _anchor=uuid))
 
     @watchlist_blueprint.route("/", methods=['GET'])
     @login_optionally_required

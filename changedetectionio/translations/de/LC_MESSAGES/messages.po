@@ -478,7 +478,8 @@ msgstr "Sie werden zu %(host)s zurückgeleitet."
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/ui/templates/clear_all_history.html changedetectionio/templates/base.html
+#: changedetectionio/blueprint/ui/templates/clear_all_history.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html changedetectionio/templates/base.html
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -3924,6 +3925,10 @@ msgid "Watch added."
 msgstr "Überwachung hinzugefügt."
 
 #: changedetectionio/blueprint/watchlist/__init__.py
+msgid "Invalid toggle request"
+msgstr ""
+
+#: changedetectionio/blueprint/watchlist/__init__.py
 msgid "Nothing shareable was found - no web page link in what you shared."
 msgstr "Nichts Teilbares gefunden – das Geteilte enthält keinen Webseiten-Link."
 
@@ -3932,10 +3937,12 @@ msgid "records"
 msgstr "Einträge"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html
 msgid "Pause checks"
 msgstr "Prüfungen pausieren"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-toggle-bookmark.html
 msgid "UnPause checks"
 msgstr "Prüfungen fortsetzen"
 

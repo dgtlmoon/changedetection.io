@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="box-wrap inner">
+  <form id="watch-toggle-form"
+        class="pure-form pure-form-stacked"
+        action="{{ url_for('watchlist.toggle', op='pause', uuid=watch.uuid, tag=tag) }}"
+        method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <div class="pure-control-group">
+        <strong>{{ watch.list_label }}</strong>
+      </div>
+      <button type="submit" class="pure-button pure-button-primary">
+        {% if watch.paused %}{{ _('UnPause checks') }}{% else %}{{ _('Pause checks') }}{% endif %}
+      </button>
+      <a class="pure-button button-cancel" href="{{ url_for('watchlist.index', tag=tag) }}">{{ _('Cancel') }}</a>
+    </fieldset>
+  </form>
+</div>
+{% endblock %}
