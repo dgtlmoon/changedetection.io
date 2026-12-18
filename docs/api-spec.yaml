@@ -979,6 +979,15 @@ components:
                 - replace: Used instead of the watch's own
                 A group with only a time schedule leaves the interval to the system default.
                 A watch in several groups takes the first group that is switched on and has a value.
+            conditions_group_mode:
+              type: string
+              enum: ['off', fallback, replace]
+              default: 'off'
+              description: |
+                How this group's conditions and match logic relate to the watch's own.
+                - off: Do not use the group's conditions (default).
+                - fallback: Use the group's conditions when the watch has none of its own.
+                - replace: Use the group's conditions instead of the watch's own.
             tag_colour:
               type: string
               pattern: '^(#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}))?$'
