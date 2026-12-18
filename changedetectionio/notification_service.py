@@ -256,9 +256,9 @@ class FormattableExtract(FormattableToken):
         return instance
 
 
-def _truncate_diff_chars(text: str, max_chars: int) -> str:
+def _truncate_diff_max_len(text: str, max_len: int) -> str:
     """
-    Truncate a rendered diff string to at most ``max_chars`` visible characters,
+    Truncate a rendered diff string to at most ``max_len`` visible characters,
     appending ``'...'`` within the character limit only when truncation occurs.
 
     Internal diff placemarker tokens (``@added_PLACEMARKER_OPEN``, etc.) are
@@ -266,18 +266,18 @@ def _truncate_diff_chars(text: str, max_chars: int) -> str:
     placemarker is closed before ``'...'`` so downstream HTML/Markdown
     formatters receive balanced tags.
     """
-    if max_chars <= 0:
+    if max_len <= 0:
         return ''
     if not text:
         return text
 
     # Fast path: no placemarkers present (e.g. *_clean or diff_patch)
     if '_PLACEMARKER_' not in text:
-        if len(text) <= max_chars:
+        if len(text) <= max_len:
             return text
-        if max_chars <= 3:
-            return '.' * max_chars
-        return text[:max_chars - 3] + '...'
+        if max_len <= 3:
+            return '.' * max_len
+        return text[:max_len - 3] + '...'
 
     from changedetectionio import diff as diff_module
     open_to_close = {
@@ -296,12 +296,12 @@ def _truncate_diff_chars(text: str, max_chars: int) -> str:
         len(part) for part in parts
         if part and part not in open_to_close and part not in close_markers
     )
-    if visible_len <= max_chars:
+    if visible_len <= max_len:
         return text
-    if max_chars <= 3:
-        return '.' * max_chars
+    if max_len <= 3:
+        return '.' * max_len
 
-    budget = max_chars - 3
+    budget = max_len - 3
     out = []
     open_stack = []
 
@@ -342,13 +342,13 @@ class FormattableDiff(FormattableToken):
 
         {{ diff }}                                    → default diff output
         {{ diff(lines=5) }}                           → truncate to 5 lines
-        {{ diff(chars=1500) }}                        → truncate to 1500 chars (with '...' if truncated)
+        {{ diff(max_len=1500) }}                      → truncate to 1500 chars (with '...' if truncated)
         {{ diff(added_only=true) }}                   → only show added lines
         {{ diff(removed_only=true) }}                 → only show removed lines
         {{ diff(context=3) }}                         → 3 lines of context around changes
         {{ diff(word_diff=false) }}                   → line-level diff instead of word-level
         {{ diff(lines=10, added_only=true) }}         → combine args
-        {{ diff_added(lines=5, context=2, chars=1500) }} → works on any diff_* variant too
+        {{ diff_added(lines=5, context=2, max_len=1500) }} → works on any diff_* variant too
 
     Being a str subclass means it is natively JSON serializable.
     """
@@ -372,7 +372,7 @@ class FormattableDiff(FormattableToken):
         return instance
 
     def __call__(self, lines=None, added_only=False, removed_only=False, context=0,
-                 word_diff=None, case_insensitive=False, ignore_junk=False, chars=None):
+                 word_diff=None, case_insensitive=False, ignore_junk=False, max_len=None):
         from changedetectionio import diff as diff_module
         kwargs = dict(self._base_kwargs)
 
@@ -394,8 +394,8 @@ class FormattableDiff(FormattableToken):
         if lines is not None:
             result = '\n'.join(result.splitlines()[:int(lines)])
 
-        if chars is not None:
-            result = _truncate_diff_chars(result, int(chars))
+        if max_len is not None:
+            result = _truncate_diff_max_len(result, int(max_len))
 
         if self._escape_output and result:
             from markupsafe import escape as html_escape
