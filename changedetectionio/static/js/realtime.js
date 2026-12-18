@@ -117,6 +117,8 @@ $(document).ready(function () {
         // Try to create the socket connection to the SocketIO server - if it fails, the site will still work normally
         try {
             // Connect to Socket.IO on the same host/port, with path from template
+            // Set when the page is being left, see 'pagehide' below
+            let leavingPage = false;
             const socket = io({
                 path: socketio_url,  // This will be the path prefix like "/app/socket.io" from the template
                 transports: ['websocket', 'polling'],
@@ -176,15 +178,34 @@ $(document).ready(function () {
                 console.log('Socket.IO disconnected, reason:', reason);
                 $(document).off('click.socketHandlerNamespace', '.ajax-op');
                 $('#checkbox-operations button[name="op"]').off('.socketHandlerNamespace');
-                $('#realtime-conn-error').show();
+                // Not while the page is being left: that is us closing the connection, nothing is offline
+                if (!leavingPage) {
+                    $('#realtime-conn-error').show();
+                }
             });
 
             // Tell the server we're leaving cleanly so it can release the connection
             // immediately rather than waiting for a timeout.
-            // Note: this only fires for voluntary closes (tab/window close, navigation away).
+            // 'pagehide' and not 'beforeunload': that one also fires when the page is not left after all (a download
+            // link, a "leave this page?" question answered with no), which closed the connection of a page still in use.
             // Hard kills, crashes and network drops will still timeout normally on the server.
-            window.addEventListener('beforeunload', function () {
-                socket.disconnect();
+            window.addEventListener('pagehide', function () {
+                leavingPage = true;
+                // A connection that is changing how it talks to the server at this moment (long polling to
+                // WebSocket) has nothing open to say goodbye on, and throws. The server drops it after its timeout.
+                try {
+                    socket.disconnect();
+                } catch (error) {
+                    console.log('Socket.IO not told about leaving:', error.message);
+                }
+            });
+
+            // Back to a page the browser kept (back/forward): it is in use again
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    leavingPage = false;
+                    socket.connect();
+                }
             });
 
             socket.on('queue_size', function (data) {
