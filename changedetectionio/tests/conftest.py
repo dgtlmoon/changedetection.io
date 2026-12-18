@@ -217,6 +217,38 @@ def measure_memory_usage(request):
 #    assert peak_memory_kb < 150 * 1024, f"Memory usage exceeded 150MB: {peak_human}"
 
 
+def stop_workers_still_checking(app, datastore, timeout=5):
+    """Stop every worker that is still checking a watch, wait until its thread has ended and put a new worker in
+    its place.
+
+    A check a test left running saves its watch when it is done. Landing after the files of that test were removed,
+    that save put the watch back on disk and the next test started with it. A stopped worker never gets to its
+    save, and once its thread has ended nothing of that check can write any more.
+
+    Returns the watch UUIDs whose check was stopped.
+    """
+    from changedetectionio import worker_pool
+    from changedetectionio.flask_app import update_q, notification_q
+
+    stopped = []
+    for uuid in worker_pool.get_running_uuids():
+        with worker_pool._uuid_processing_lock:
+            worker_id = worker_pool.currently_processing_uuids.get(uuid)
+        worker = next((w for w in worker_pool.worker_threads + worker_pool._still_leaving()
+                       if w.worker_id == worker_id), None)
+        thread = worker.thread if worker else None
+
+        worker_pool.cancel_running_uuid(uuid, update_q=update_q, notification_q=notification_q, app=app,
+                                        datastore=datastore)
+        if thread is not None:
+            thread.join(timeout)
+            if thread.is_alive():
+                logger.warning(f"Worker {worker_id} checking {uuid} did not end within {timeout}s of being stopped")
+        stopped.append(uuid)
+
+    return stopped
+
+
 def cleanup(datastore_path):
     import glob
     # Unlink test output files
@@ -409,6 +441,9 @@ def prepare_test_function(live_server, datastore_path):
                 update_q.get_nowait()
             except:
                 break
+
+        # Before the files go: a check still running would save its watch again after they are removed
+        stop_workers_still_checking(live_server.app, datastore)
 
         datastore.data['watching'] = {}
 
