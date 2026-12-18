@@ -112,12 +112,11 @@ $watch-table-mobile-max: 767px;
     border: none;
   // Row hover highlight (the app's tables don't zebra-stripe).
 
-    // The column headings are only what sorts the list here: the cells under them are stacked, a
+    // The column headings are only what sorts the list here, on one line: the cells under them are stacked, a
     // heading for a column that cannot be sorted by would label nothing
     thead {
       tr {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         gap: 0.9rem;
         padding: 0.5rem $card-pad;
@@ -143,11 +142,6 @@ $watch-table-mobile-max: 767px;
         flex: 1;
         text-align: left;
       }
-    }
-
-    .watch-tag-list {
-      white-space: normal;
-      overflow-wrap: anywhere;
     }
 
     // A watch is a card of up to four lines, each centred on its own middle:
@@ -359,11 +353,6 @@ $watch-table-mobile-max: 767px;
           display: flex;
           align-items: center;
           justify-content: flex-end;
-
-          > div {
-            flex-wrap: wrap;
-            justify-content: flex-end;
-          }
         }
       }
     }
