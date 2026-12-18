@@ -1840,9 +1840,14 @@ class model(EntityPersistenceMixin, watch_base):
                 # What plugins offer for this error, e.g. another fetcher for a watch that a site blocked
                 from changedetectionio.pluggy_interface import collect_watch_list_error_actions
                 plugin_links = collect_watch_list_error_actions(self, self._datastore, last_error)
-                last_error = safe_jinja.render_fully_escaped(last_error)
-                if '403' in last_error:
-                    proxies_text = 'Try other proxies/location' if has_proxies else 'Try adding external proxies/locations'
+                # Stored in English (what plugins were just asked with), shown in the language of whoever looks
+                from flask_babel import gettext
+                from changedetectionio.fetch_error_text import translated
+                refused = '403' in last_error
+                last_error = safe_jinja.render_fully_escaped(translated(last_error))
+                if refused:
+                    proxies_text = safe_jinja.render_fully_escaped(
+                        gettext('Try other proxies/location') if has_proxies else gettext('Try adding external proxies/locations'))
                     proxies_link = f"<a href=\"{url_for('settings.settings_page', uuid=self.get('uuid'))}\">{proxies_text}</a>"
                     if plugin_links:
                         output.append(str(Markup(f"{last_error} - {plugin_links}, or {proxies_link}&nbsp;'")))

@@ -4299,6 +4299,26 @@ msgstr ""
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr ""
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "Hata - 403 (Erişim reddedildi) alındı"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "Hata - 404 (Sayfa bulunamadı) alındı"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "Hata - 407 (Proxy kimlik doğrulaması gerekli) alındı, proxy için kullanıcı adı ve parola gerekiyor mu?"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "Hata - 410 (Sayfa kaldırılmış) alındı"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "Hata - web sitesinden 500 (Sunucu iç hatası) alındı"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "Henüz değil"
@@ -5320,6 +5340,14 @@ msgstr ""
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "Başka proxy/konum deneyin"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "Harici proxy/konum ekleyin"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

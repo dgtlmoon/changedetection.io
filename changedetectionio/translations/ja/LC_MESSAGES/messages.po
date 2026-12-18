@@ -4227,6 +4227,26 @@ msgstr "単語数はコンテンツの長さを示す簡易指標で、テキス
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr "基本 (高速なプレーンテキスト/HTTPクライアント)"
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "エラー - 403（アクセス拒否）を受信しました"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "エラー - 404（ページが見つかりません）を受信しました"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "エラー - 407（プロキシ認証が必要）を受信しました。プロキシのユーザー名とパスワードが必要ですか？"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "エラー - 410（ページは削除されました）を受信しました"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "エラー - ウェブサイトから 500（サーバー内部エラー）を受信しました"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "未実施"
@@ -5248,6 +5268,14 @@ msgstr "%s年後"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "他のプロキシ/ロケーションを試す"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "外部プロキシ/ロケーションを追加する"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

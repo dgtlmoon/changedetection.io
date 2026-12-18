@@ -4201,6 +4201,26 @@ msgstr "字数是衡量内容长度的简单指标，按空白字符拆分文本
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr "基础快速纯文本/HTTP 客户端"
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "错误 - 收到 403（拒绝访问）"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "错误 - 收到 404（页面未找到）"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "错误 - 收到 407（需要代理身份验证），代理是否需要用户名和密码？"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "错误 - 收到 410（页面已删除）"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "错误 - 网站返回 500（服务器内部错误）"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "尚未"
@@ -5222,6 +5242,14 @@ msgstr "%s年后"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "尝试其他代理/位置"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "添加外部代理/位置"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

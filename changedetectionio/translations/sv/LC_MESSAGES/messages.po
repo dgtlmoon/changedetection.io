@@ -4391,6 +4391,26 @@ msgstr "Antal ord är ett enkelt mått på innehållets längd som beräknas gen
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr "Enkel, snabb klartext-/HTTP-klient"
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "Fel - 403 (Åtkomst nekad) mottogs"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "Fel - 404 (Sidan hittades inte) mottogs"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "Fel - 407 (Proxyautentisering krävs) mottogs, behövs användarnamn och lösenord för proxyn?"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "Fel - 410 (Sidan är borttagen) mottogs"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "Fel - 500 (Internt serverfel) mottogs från webbplatsen"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "Inte än"
@@ -5421,6 +5441,14 @@ msgstr "om %sår"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr "<a href=\"%(url)s\">URL:en %(watch_url)s är ogiltig och kan inte användas, klicka för att redigera</a>"
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "Prova andra proxyer/platser"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "Lägg till externa proxyer/platser"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

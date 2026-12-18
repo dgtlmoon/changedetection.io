@@ -4355,6 +4355,26 @@ msgstr "Jumlah kata adalah ukuran sederhana panjang konten, dihitung dengan memi
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr "Klien Plaintext/HTTP Dasar yang cepat"
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "Galat - 403 (Akses ditolak) diterima"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "Galat - 404 (Halaman tidak ditemukan) diterima"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "Galat - 407 (Autentikasi proxy diperlukan) diterima, apakah proxy memerlukan nama pengguna dan kata sandi?"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "Galat - 410 (Halaman sudah dihapus) diterima"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "Galat - 500 (Kesalahan server internal) diterima dari situs web"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "Belum"
@@ -5378,6 +5398,14 @@ msgstr "dalam %sth"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "Coba proxy/lokasi lain"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "Tambahkan proxy/lokasi eksternal"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

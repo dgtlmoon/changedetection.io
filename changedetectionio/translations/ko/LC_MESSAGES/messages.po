@@ -4217,6 +4217,26 @@ msgstr "단어 수는 텍스트를 공백 기준으로 나누어 계산하는 �
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr "일반 텍스트/HTTP 클라이언트"
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "오류 - 403(접근 거부) 수신"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "오류 - 404(페이지를 찾을 수 없음) 수신"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "오류 - 407(프록시 인증 필요) 수신, 프록시에 사용자 이름과 비밀번호가 필요한가요?"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "오류 - 410(페이지가 삭제됨) 수신"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "오류 - 웹사이트에서 500(내부 서버 오류) 수신"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "아직 없음"
@@ -5238,6 +5258,14 @@ msgstr "%s년 후"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "다른 프록시/위치 시도"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "외부 프록시/위치 추가"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

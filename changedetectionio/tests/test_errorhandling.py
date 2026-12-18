@@ -55,6 +55,34 @@ def test_http_error_handler(client, live_server, measure_memory_usage, datastore
     _runner_test_http_errors(client, live_server, 400, 'Error - Request returned a HTTP error code 400', datastore_path=datastore_path)
     delete_all_watches(client)
 
+def test_http_error_is_stored_in_english_and_shown_translated(client, live_server, measure_memory_usage, datastore_path):
+    """The worker has no language: last_error stays English (API, export, plugins read it), the watch list
+    translates the fixed wordings for whoever is looking."""
+    with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as f:
+        f.write("Now you going to get a 410 error code\n")
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', status_code=410, _external=True))
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    assert datastore.data['watching'][uuid]['last_error'] == 'Error - 410 (Page is gone) received'
+    assert 'Error - 410 (Page is gone) received' in client.get(url_for("watchlist.index")).get_data(as_text=True)
+
+    client.post(url_for("set_language", locale="de"), follow_redirects=True)
+    html = client.get(url_for("watchlist.index")).get_data(as_text=True)
+    assert 'Fehler - 410 (Seite wurde entfernt) empfangen' in html
+    assert 'Page is gone' not in html
+    assert datastore.data['watching'][uuid]['last_error'] == 'Error - 410 (Page is gone) received', "what is stored did not change"
+
+    # An error that is not one of the fixed wordings is shown as it is stored
+    datastore.data['watching'][uuid]['last_error'] = 'Something a site said <b>itself</b>'
+    html = client.get(url_for("watchlist.index")).get_data(as_text=True)
+    assert 'Something a site said &lt;b&gt;itself&lt;/b&gt;' in html
+
+    client.post(url_for("set_language", locale="en_GB"), follow_redirects=True)
+    delete_all_watches(client)
+
+
 # Just to be sure error text is properly handled
 def test_DNS_errors(client, live_server, measure_memory_usage, datastore_path):
 

@@ -313,17 +313,10 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     process_changedetection_results = False
 
                 except content_fetchers_exceptions.Non200ErrorCodeReceived as e:
-                    if e.status_code == 403:
-                        err_text = "Error - 403 (Access denied) received"
-                    elif e.status_code == 404:
-                        err_text = "Error - 404 (Page not found) received"
-                    elif e.status_code == 410:
-                        # Removed on purpose by the site, not a block: saying "blocked" here sends people after proxies
-                        err_text = "Error - 410 (Page is gone) received"
-                    elif e.status_code == 407:
-                        err_text = "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
-                    elif e.status_code == 500:
-                        err_text = "Error - 500 (Internal server error) received from the web site"
+                    # Stored in English, translated where it is shown (fetch_error_text.py)
+                    from changedetectionio.fetch_error_text import HTTP_STATUS_ERRORS
+                    if e.status_code in HTTP_STATUS_ERRORS:
+                        err_text = HTTP_STATUS_ERRORS[e.status_code]
                     else:
                         extra = ' (Access denied or blocked)' if str(e.status_code).startswith('4') else ''
                         err_text = f"Error - Request returned a HTTP error code {e.status_code}{extra}"
