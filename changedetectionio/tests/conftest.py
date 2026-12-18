@@ -467,6 +467,18 @@ def app(request, datastore_path):
     datastore = store.ChangeDetectionStore(datastore_path=app_config['datastore_path'], include_default_watches=False)
     app = changedetection_app(app_config, datastore)
 
+    # A request that the optional request guard (guard.py) refuses for its Cookie header is a false alarm here, and the
+    # guard leaves the value out of its own log. Log the start and end of each cookie, so what set it off can be narrowed down.
+    @app.after_request
+    def log_cookies_of_request_refused_as_suspicious(response):
+        from flask import request
+        if response.status_code == 400 and not response.direct_passthrough and b'Suspicious activity detected' in response.get_data():
+            # (Its start and its end only, the whole value stays out of the log)
+            cookies = ", ".join(f"{name}={value[:20]}...{value[-20:] if len(value) > 40 else ''} ({len(value)} chars)"
+                                for name, value in request.cookies.items())
+            logger.warning(f"Request refused as suspicious: {request.method} {request.path} cookies: {cookies or 'none'}")
+        return response
+
     # pytest-flask falls back to 'localhost.localdomain' for the live_server, nothing in a container
     # resolves that locally so every test fetch then depends on the upstream DNS answering for it.
     # 'localhost' is always in /etc/hosts. (FLASK_SERVER_NAME still wins, set in flask_app.py)
