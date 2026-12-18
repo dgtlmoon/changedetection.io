@@ -682,8 +682,10 @@ class perform_site_check(difference_detection_processor):
                 logger.warning(f"Setting instock to FALSE, scraper found '{self.fetcher.instock_data}' in the body but metadata reported not-in-stock")
                 update_obj['restock']["in_stock"] = False
 
-        # What we store in the snapshot
-        price = update_obj.get('restock').get('price') if update_obj.get('restock').get('price') else ""
+        # What we store in the snapshot. A price of 0.00 is a real price (a free product), so test
+        # for None here instead of truthiness - otherwise the snapshot silently drops it (#4993).
+        snapshot_price = update_obj.get('restock').get('price')
+        price = snapshot_price if snapshot_price is not None else ""
         snapshot_content = f"In Stock: {update_obj.get('restock').get('in_stock')} - Price: {price}"
 
         # Main detection method
@@ -703,12 +705,14 @@ class perform_site_check(difference_detection_processor):
                 # All cases
                 changed_detected = True
 
-        if restock_settings.get('follow_price_changes') and watch.get('restock') and update_obj.get('restock') and update_obj['restock'].get('price'):
+        # Price 0.00 is a real price, so a None check, not truthiness, decides whether there is a
+        # price to compare - a move from or to a free product is a change like any other (#4993).
+        if restock_settings.get('follow_price_changes') and watch.get('restock') and update_obj.get('restock') and update_obj['restock'].get('price') is not None:
             price = float(update_obj['restock'].get('price'))
             # Compare against the previous check's price (the value 'price' held before this check).
             # That old stored 'price' is the correct reference point - last_price now mirrors it for
             # display, but reading 'price' directly avoids any off-by-one from last_price's own update.
-            if watch['restock'].get('price'):
+            if watch['restock'].get('price') is not None:
                 previous_price = float(watch['restock'].get('price'))
                 logger.debug(
                     f"{watch.get('uuid')} Comparing NEW price '{price}' against previous check's price '{previous_price}' -> "
