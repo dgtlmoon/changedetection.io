@@ -3461,6 +3461,11 @@ msgstr ""
 "l'URL vérifiée."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "intervalle : %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "Laisser vide pour utiliser le défaut du système"
 
@@ -4743,8 +4748,8 @@ msgid "Time Between Check"
 msgstr "Intervalle de vérification"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "Utilisez les paramètres globaux pour le temps entre la vérification et le programmateur."
+msgid "Use the system default instead"
+msgstr "Utiliser plutôt la valeur par défaut du système"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."

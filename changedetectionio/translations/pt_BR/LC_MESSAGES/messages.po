@@ -3361,6 +3361,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "a cada %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "Deixe vazio para usar o padrão das configurações do sistema"
 
@@ -4633,8 +4638,8 @@ msgid "Time Between Check"
 msgstr "Tempo Entre Verificações"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "Usar configurações globais para o tempo entre verificações e agendador."
+msgid "Use the system default instead"
+msgstr "Usar o padrão do sistema"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."

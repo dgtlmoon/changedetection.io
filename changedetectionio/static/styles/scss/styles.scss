@@ -1051,20 +1051,78 @@ ul {
   margin-top: 4px;
 }
 
+// Interval fields (weeks, days, hours, minutes, seconds): each number in its own box with its unit under it.
+// The markup is a table (LabelAfterInputTableWidget: input cell, then label cell), laid out here as a row of columns
+// that wraps when there is no room for all five.
 .time-check-widget {
-  tr {
-    display: inline;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0.4rem 0 0.6rem 0;
 
-    input[type="number"] {
-      width: 5em;
+  tbody {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 0.6rem;
+  }
+
+  tr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    flex: 0 0 5.5rem;
+  }
+
+  td, th {
+    display: block;
+    padding: 0;
+    width: 100%;
+    text-align: center;
+  }
+
+  th {
+    font-weight: normal;
+    font-size: 0.85rem;
+    color: var(--color-text-input-description);
+
+    label {
+      margin: 0;
+      cursor: pointer;
+      font-weight: normal;
+    }
+  }
+
+  input[type="number"] {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 0.65em 0.3em;
+    border-radius: 9px;
+    text-align: center;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    // No up/down arrows, they push the number off centre
+    -moz-appearance: textfield;
+    appearance: textfield;
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
   }
 }
 
-// The first field under the left edge of its heading: the table's own spacing and cell padding put it 5px in
-@media only screen and (min-width: 761px) {
-  .time-check-widget {
-    margin-left: -5px;
+// What the system default is, next to the checkbox that switches to it
+.pure-form .time-between-check .use-default-timecheck-wrapper {
+  margin: 0;
+  padding: 0.9rem 0 0.25rem 0;
+
+  .system-default-interval {
+    color: var(--color-text-input-description);
+    font-size: 0.9em;
+    white-space: nowrap;
+    font-weight: normal;
   }
 }
 
@@ -1074,23 +1132,13 @@ ul {
 }
 
 @media only screen and (max-width: 760px) {
+  // Narrow screen: columns of one width, as many as fit (three and two on a phone)
   .time-check-widget {
+    width: 100%;
+
     tbody {
       display: grid;
-      grid-template-columns: auto 1fr auto 1fr;
-      gap: 0.625em 0.3125em;
-      align-items: center;
-    }    
-    tr {
-      display: contents; 
-      th {
-        text-align: right;
-        padding-right: 5px;
-      }
-      input[type="number"] {
-        width: 100%;
-        max-width: 5em;
-      }
+      grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr));
     }
   }
 }

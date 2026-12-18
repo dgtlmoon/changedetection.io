@@ -3294,6 +3294,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr "任意 - 一覧・履歴・通知内のリンクは、チェック対象のURLではなくこのURLを開きます。チェック対象のURLは変更されません。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "%(time)sごと"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "空欄にするとシステム設定のデフォルトを使用します"
 
@@ -4553,8 +4558,8 @@ msgid "Time Between Check"
 msgstr "チェック間隔"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "チェック間隔とスケジューラーにはグローバル設定を使用する。"
+msgid "Use the system default instead"
+msgstr "代わりにシステムのデフォルトを使用"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."

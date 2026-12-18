@@ -1043,7 +1043,7 @@ class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettin
 
     time_schedule_limit = FormField(ScheduleLimitForm)
 
-    time_between_check_use_default = BooleanField(_l('Use global settings for time between check and scheduler.'), default=False)
+    time_between_check_use_default = BooleanField(_l('Use the system default instead'), default=False)
 
     llm_intent = TextAreaField(_l('AI Change Intent - Notify me when..'), validators=[validators.Optional(), validators.Length(max=2000)],
                                render_kw={"rows": "5", "placeholder": LLM_INTENT_WATCH_PLACEHOLDER})
