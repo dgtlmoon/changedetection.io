@@ -3461,6 +3461,11 @@ msgstr ""
 "l'URL vérifiée."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "intervalle : %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "Laisser vide pour utiliser le défaut du système"
 
@@ -4743,8 +4748,8 @@ msgid "Time Between Check"
 msgstr "Intervalle de vérification"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "Utilisez les paramètres globaux pour le temps entre la vérification et le programmateur."
+msgid "Use the system default instead"
+msgstr "Utiliser plutôt la valeur par défaut du système"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -6027,6 +6032,13 @@ msgstr "Toutes les variantes de diff acceptent"
 #: changedetectionio/templates/_common_fields.html
 msgid "args, e.g."
 msgstr "en arguments, p. ex."
+
+#: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"

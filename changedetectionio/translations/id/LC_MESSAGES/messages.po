@@ -3412,6 +3412,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "setiap %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "Kosongkan untuk menggunakan default pengaturan sistem"
 
@@ -4683,8 +4688,8 @@ msgid "Time Between Check"
 msgstr "Waktu Antar Pemeriksaan"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "Gunakan pengaturan global untuk waktu antar pemeriksaan dan penjadwal."
+msgid "Use the system default instead"
+msgstr "Gunakan bawaan sistem saja"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -5958,6 +5963,13 @@ msgstr "Semua varian diff menerima"
 #: changedetectionio/templates/_common_fields.html
 msgid "args, e.g."
 msgstr "argumen, mis."
+
+#: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
