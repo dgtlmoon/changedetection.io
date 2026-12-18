@@ -4258,6 +4258,26 @@ msgstr ""
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr ""
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "Errore - 403 (Accesso negato) ricevuto"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "Errore - 404 (Pagina non trovata) ricevuto"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "Errore - 407 (Autenticazione proxy richiesta) ricevuto, servono nome utente e password per il proxy?"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "Errore - 410 (Pagina rimossa) ricevuto"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "Errore - 500 (Errore interno del server) ricevuto dal sito web"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "Non ancora"
@@ -5286,6 +5306,14 @@ msgstr "tra %sanni"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "Prova altri proxy/posizioni"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "Aggiungi proxy/posizioni esterni"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

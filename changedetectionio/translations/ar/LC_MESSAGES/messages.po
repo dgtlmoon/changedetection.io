@@ -4315,6 +4315,26 @@ msgstr "عدد الكلمات مقياس بسيط لطول المحتوى، يُ
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr "عميل Plaintext/HTTP بسيط وسريع"
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "خطأ - تم استلام 403 (تم رفض الوصول)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "خطأ - تم استلام 404 (الصفحة غير موجودة)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "خطأ - تم استلام 407 (مطلوب مصادقة الوكيل)، هل يحتاج الوكيل إلى اسم مستخدم وكلمة مرور؟"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "خطأ - تم استلام 410 (تمت إزالة الصفحة)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "خطأ - تم استلام 500 (خطأ داخلي في الخادم) من الموقع"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "لم يحدث بعد"
@@ -5371,6 +5391,14 @@ msgstr "بعد %s ع"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "جرّب وكلاء/مواقع أخرى"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "أضف وكلاء/مواقع خارجية"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

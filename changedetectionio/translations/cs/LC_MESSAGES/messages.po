@@ -4248,6 +4248,26 @@ msgstr ""
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr ""
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "Chyba - přijato 403 (Přístup odepřen)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "Chyba - přijato 404 (Stránka nenalezena)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "Chyba - přijato 407 (Vyžadováno ověření proxy), nechybí uživatelské jméno a heslo pro proxy?"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "Chyba - přijato 410 (Stránka byla odstraněna)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "Chyba - přijato 500 (Interní chyba serveru) z webu"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "Ještě ne"
@@ -5285,6 +5305,14 @@ msgstr "za %sr"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "Zkuste jiné proxy/umístění"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "Přidejte externí proxy/umístění"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"

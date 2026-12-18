@@ -4399,6 +4399,26 @@ msgstr "Liczba słów to prosta miara długości treści, obliczana przez podzie
 msgid "Basic fast Plaintext/HTTP Client"
 msgstr "Prosty klient tekstu jawnego/HTTP"
 
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 403 (Access denied) received"
+msgstr "Błąd - otrzymano 403 (Odmowa dostępu)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 404 (Page not found) received"
+msgstr "Błąd - otrzymano 404 (Nie znaleziono strony)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
+msgstr "Błąd - otrzymano 407 (Wymagane uwierzytelnienie proxy), czy proxy wymaga nazwy użytkownika i hasła?"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 410 (Page is gone) received"
+msgstr "Błąd - otrzymano 410 (Strona została usunięta)"
+
+#: changedetectionio/fetch_error_text.py
+msgid "Error - 500 (Internal server error) received from the web site"
+msgstr "Błąd - otrzymano 500 (Wewnętrzny błąd serwera) ze strony"
+
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/flask_app.py
 msgid "Not yet"
 msgstr "Jeszcze nie"
@@ -5436,6 +5456,14 @@ msgstr "w %syr"
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
 msgstr ""
+
+#: changedetectionio/model/Watch.py
+msgid "Try other proxies/location"
+msgstr "Wypróbuj inne proxy/lokalizacje"
+
+#: changedetectionio/model/Watch.py
+msgid "Try adding external proxies/locations"
+msgstr "Dodaj zewnętrzne proxy/lokalizacje"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
