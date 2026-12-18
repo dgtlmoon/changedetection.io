@@ -179,7 +179,21 @@ def watch_will_send_content_changed_notification(datastore, watch):
     return bool(notification_senders(datastore, watch))
 
 
-class FormattableTimestamp(str):
+def _formattable_token(cls, text, state):
+    token = str.__new__(cls, text)
+    token.__dict__.update(state)
+    return token
+
+
+class FormattableToken(str):
+    """A token that is a text and can be called for another form of it. Pickled as it is, __new__() of the classes
+    below would make the text anew (from arguments that are gone)"""
+
+    def __reduce__(self):
+        return _formattable_token, (type(self), str(self), self.__dict__)
+
+
+class FormattableTimestamp(FormattableToken):
     """
     A str subclass representing a formatted datetime. As a plain string it renders
     with the default format, but can also be called with a custom format argument
@@ -196,8 +210,8 @@ class FormattableTimestamp(str):
 
     def __new__(cls, timestamp):
         dt = datetime.datetime.fromtimestamp(int(timestamp), tz=pytz.UTC)
-        local_tz = datetime.datetime.now().astimezone().tzinfo
-        dt_local = dt.astimezone(local_tz)
+        # The offset in force at that moment, not today's: with daylight saving they differ
+        dt_local = dt.astimezone()
         try:
             formatted = dt_local.strftime(cls._DEFAULT_FORMAT)
         except Exception:
@@ -213,7 +227,7 @@ class FormattableTimestamp(str):
             return self._dt.isoformat()
 
 
-class FormattableExtract(str):
+class FormattableExtract(FormattableToken):
     """
     A str subclass that holds only the extracted changed fragments from a diff.
     Used for {{diff_changed_from}} and {{diff_changed_to}} tokens.
@@ -320,7 +334,7 @@ def _truncate_diff_chars(text: str, max_chars: int) -> str:
     return ''.join(out)
 
 
-class FormattableDiff(str):
+class FormattableDiff(FormattableToken):
     """
     A str subclass representing a rendered diff. As a plain string it renders
     with the default options for that variant, but can be called with custom
@@ -617,7 +631,7 @@ class NotificationService:
         current_snapshot = "Example text: example test\nExample text: change detection is fantastic\nExample text: even more examples\nExample text: a lot more examples"
 
         if len(dates) > 1:
-            prev_snapshot = watch.get_history_snapshot(timestamp=dates[date_index_from])
+            prev_snapshot = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=dates[date_index_from]))
             current_snapshot = watch.get_history_snapshot(timestamp=dates[date_index_to])
 
 

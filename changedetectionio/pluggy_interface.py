@@ -19,7 +19,7 @@ LEGACY_CONDITIONS_NAMESPACE = "changedetectionio_conditions"
 
 hookspec = pluggy.HookspecMarker(PLUGIN_NAMESPACE)
 # The marker lives in plugin_api (the public plugin module), see the comment there
-from changedetectionio.plugin_api import hookimpl
+from changedetectionio.plugin_api import hookimpl  # noqa: F401
 
 # A plugin that raises is logged and counted, and the hook carries on with the other plugins.
 # After this many failures in a row the plugin is reported as "errored" (it is still called).
@@ -45,6 +45,52 @@ class ChangeDetectionSpec:
 
         Returns:
             str: HTML content to be inserted in the stats tab
+        """
+        pass
+
+    @hookspec
+    def processor_for_url(url, datastore):
+        """Which processor suits a URL that is being added, when the address says enough. Plugin API 0.10.0+.
+
+        For new watches only, and never against somebody's choice: in the forms it is selected while the URL is typed, where it can
+        be changed back. Where no processor is given (API, command line, or an import left on the default) it is used.
+
+        This runs while somebody types: look at the address only, no network. It can be incomplete or no URL at all.
+
+        Args:
+            url: As typed
+            datastore: The application datastore
+
+        Returns:
+            str or None: the name of a processor, or None for no opinion
+        """
+        pass
+
+    @hookspec
+    def watch_history_tabs(watch, datastore, page):
+        """Add tabs to the History (difference) and Preview page of a watch, next to its screenshot. Plugin API 0.10.0+.
+
+        For example a processor that keeps more than its snapshots show, and has charts or tables of that.
+        On the pages of text watches and of processors without a difference.py / preview.py of their own.
+
+        This runs each time one of these pages is opened, also when nobody looks at your tab, so be quick: no network
+        and nothing that takes longer for a large watch. Check that the watch is one of yours (watch['processor']).
+
+        These pages can be open to everybody, see the "share access when password is enabled" setting.
+
+        Args:
+            watch: The Watch model instance
+            datastore: The application datastore
+            page: 'difference' or 'preview'
+
+        Returns:
+            dict, a list of dicts, or None:
+                {
+                    'id': 'my-plugin-stats',    # Of the tab and the #anchor of its address: a-z, 0-9 and -
+                    'label': 'Statistics',
+                    'template': 'my_plugin/stats.html',  # In the templates/ directory of your package
+                    'context': {'total': 12},   # Optional, variables for the template. watch, uuid and page are always there
+                }
         """
         pass
 
@@ -1041,6 +1087,40 @@ def collect_watch_list_extra_text(watch):
     return notes
 
 
+_HISTORY_TAB_ID_RE = re.compile(r'[a-z][a-z0-9-]*')
+# What the two pages have themselves
+_HISTORY_TAB_IDS_IN_USE = {'text', 'screenshot', 'extract', 'error-text', 'error-screenshot', 'difference', 'diff-ui'}
+
+
+def collect_watch_history_tabs(watch, datastore, page):
+    """The tabs of plugins for the difference or preview page, rendered: [{'id', 'label', 'content'}]"""
+    from flask import render_template
+    from markupsafe import Markup
+
+    tabs = []
+    taken = set(_HISTORY_TAB_IDS_IN_USE)
+    for result in reversed(plugin_manager.hook.watch_history_tabs(watch=watch, datastore=datastore, page=page) or []):
+        for tab in result if isinstance(result, list) else [result]:
+            if not tab:
+                continue
+            if not (isinstance(tab, dict) and tab.get('label') and tab.get('template')
+                    and isinstance(tab.get('id'), str) and _HISTORY_TAB_ID_RE.fullmatch(tab['id'])):
+                logger.warning(f"Invalid watch_history_tabs tab, needs id (a-z, 0-9, -), label and template: {tab!r}")
+                continue
+            if tab['id'] in taken:
+                logger.warning(f"watch_history_tabs id '{tab['id']}' is already in use, skipped")
+                continue
+            taken.add(tab['id'])
+            try:
+                content = render_template(tab['template'], **{**(tab.get('context') or {}), 'watch': watch, 'uuid': watch.get('uuid'), 'page': page})
+            except Exception as e:
+                # The page itself still works
+                logger.error(f"watch_history_tabs tab '{tab['id']}' of watch {watch.get('uuid')} could not be rendered: {e}")
+                continue
+            tabs.append({'id': tab['id'], 'label': str(tab['label']), 'content': Markup(content)})
+    return tabs
+
+
 # Helper function to collect UI stats extras from all plugins
 def collect_ui_edit_stats_extras(watch):
     """Collect and combine HTML content from all plugins that implement ui_edit_stats_extras"""
@@ -1448,6 +1528,15 @@ async def select_fetch_backends(watch, datastore, backend_name, failed_fetch=Non
     return names
 
 
+def _fetch_route_can_change(datastore):
+    """False when core's own fetch_route_alter (the watch's groups) is the only one and no group is switched on
+    to decide a fetch method or a proxy."""
+    from changedetectionio.model import group_settings
+    if any(impl.plugin is not group_settings for impl in plugin_manager.hook.fetch_route_alter.get_hookimpls()):
+        return True
+    return group_settings.groups_decide_fetch_route(datastore)
+
+
 def resolve_fetch_route(watch, datastore):
     """Which fetcher and proxy this watch uses before the system defaults are applied: the watch's own choice,
     then whatever the fetch_route_alter hook changed (core's own implementation there is the watch's groups, see
@@ -1465,6 +1554,12 @@ def resolve_fetch_route(watch, datastore):
     own_fetch_backend = watch.get('fetch_backend') or 'system'
     own_proxy = watch.get('proxy') if is_proxy_set(watch.get('proxy'), proxy_list) else None
     route = {'fetch_backend': own_fetch_backend, 'proxy': own_proxy, 'changed_by': {}}
+
+    # The watch list asks this for every watch it has. With nothing there that could change a route (the usual
+    # case) the answer is the watch's own settings, without going through the hook for each of them.
+    from changedetectionio.listing_scope import once_per_listing
+    if not once_per_listing(('fetch_route_can_change', id(datastore)), lambda: _fetch_route_can_change(datastore)):
+        return route
 
     plugin_manager.hook.fetch_route_alter(watch=watch, datastore=datastore, route=route)
 
@@ -1498,6 +1593,27 @@ def apply_recheck_seconds_override(watch, datastore, seconds):
         logger.warning(f"recheck_seconds_override returned {override!r}, expected seconds")
         return seconds
     return override if override > 0 else seconds
+
+
+def processor_for_url(url, datastore):
+    """The processor that a plugin wants for this new URL (processor_for_url hook), or None. Only one that can be chosen."""
+    hook = plugin_manager.hook.processor_for_url
+    url = (url or '').strip()
+    if not url or not hook.get_hookimpls():
+        return None
+    from changedetectionio.processors import available_processors
+    try:
+        answers = hook(url=url, datastore=datastore)
+    except Exception as e:
+        # The URL can still be added
+        logger.error(f"processor_for_url hook failed: {e}")
+        return None
+    available = {name for name, _ in available_processors()}
+    for name in answers:
+        if name in available:
+            return name
+        logger.warning(f"processor_for_url returned {name!r}, which is not an available processor")
+    return None
 
 
 def apply_update_handler_alter(update_handler, watch, datastore):

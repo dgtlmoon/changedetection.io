@@ -34,7 +34,6 @@ def _search_prop_by_value(matches, value):
                 return prop[1]  # Yield the desired value and exit the function
 
 def _deduplicate_prices(data):
-    import re
 
     '''
     Some price data has multiple entries, OR it has a single entry with ['$159', '159', 159, "$ 159"] or just "159"
@@ -602,7 +601,7 @@ class perform_site_check(difference_detection_processor):
             logger.debug(f"Watch UUID {watch.get('uuid')} price {filtered_price} {filtered_currency} from the user's filters")
 
         # If we had multiple prices and plugins also failed, NOW raise the exception
-        if multiple_prices_found and not itemprop_availability.get('price'):
+        if multiple_prices_found and itemprop_availability.get('price') is None:
             raise ProcessorException(
                 message="Cannot run, more than one price detected, this plugin is only for product pages with ONE product, try the content-change detection mode.",
                 url=watch.get('url'),
@@ -612,7 +611,7 @@ class perform_site_check(difference_detection_processor):
             )
 
         # Something valid in get_itemprop_availability() by scraping metadata ?
-        if itemprop_availability.get('price') or itemprop_availability.get('availability'):
+        if itemprop_availability.get('price') is not None or itemprop_availability.get('availability'):
             # Store for other usage. Wrap in Restock() so it's ALWAYS a Restock, never a plain
             # dict: the built-in extruct path returns a Restock, but plugin fallbacks (e.g. the
             # LLM restock scraper) return a plain dict. A plain dict here later blows up callers
@@ -650,7 +649,7 @@ class perform_site_check(difference_detection_processor):
         else:
             update_obj['restock']['last_price'] = old_restock.get('last_price')  # unchanged: keep the existing reference
 
-        if not self.fetcher.instock_data and not itemprop_availability.get('availability') and not itemprop_availability.get('price'):
+        if not self.fetcher.instock_data and not itemprop_availability.get('availability') and new_price is None:
             # Availability/restock checking may be turned off ('in_stock_processing' == 'off'),
             # but there's still nothing here to track at all - that's always worth raising on.
             # Just don't blame "restock"/stock data for it when the user turned stock checking
@@ -684,7 +683,7 @@ class perform_site_check(difference_detection_processor):
                 update_obj['restock']["in_stock"] = False
 
         # What we store in the snapshot
-        price = update_obj.get('restock').get('price') if update_obj.get('restock').get('price') else ""
+        price = new_price if new_price is not None else ""
         snapshot_content = f"In Stock: {update_obj.get('restock').get('in_stock')} - Price: {price}"
 
         # Main detection method
@@ -704,51 +703,30 @@ class perform_site_check(difference_detection_processor):
                 # All cases
                 changed_detected = True
 
-        if restock_settings.get('follow_price_changes') and watch.get('restock') and update_obj.get('restock') and update_obj['restock'].get('price'):
-            price = float(update_obj['restock'].get('price'))
-            # Compare against the previous check's price (the value 'price' held before this check).
-            # That old stored 'price' is the correct reference point - last_price now mirrors it for
-            # display, but reading 'price' directly avoids any off-by-one from last_price's own update.
-            if watch['restock'].get('price'):
-                previous_price = float(watch['restock'].get('price'))
-                logger.debug(
-                    f"{watch.get('uuid')} Comparing NEW price '{price}' against previous check's price '{previous_price}' -> "
-                    f"price {'CHANGED' if price != previous_price else 'unchanged'}")
-                # It was different, but negate it further down
-                if price != previous_price:
-                    changed_detected = True
+        if restock_settings.get('follow_price_changes') and old_restock and new_price is not None:
+            price = float(new_price)
+            previous_price = float(old_price) if old_price is not None else None
+            logger.debug(f"{watch.get('uuid')} Comparing NEW price '{price}' against previous check's price '{previous_price}'")
+            if previous_price is not None and price != previous_price:
+                changed_detected = True
 
             # Minimum/maximum price limit
-            if update_obj.get('restock') and update_obj['restock'].get('price'):
+            min_limit = float(restock_settings.get('price_change_min')) if restock_settings.get('price_change_min') else None
+            max_limit = float(restock_settings.get('price_change_max')) if restock_settings.get('price_change_max') else None
+            logger.debug(f"{watch.get('uuid')} after float conversion - Min limit: '{min_limit}' Max limit: '{max_limit}' Price: '{price}'")
+            if (min_limit or max_limit) and is_between(number=price, lower=min_limit, upper=max_limit):
+                logger.trace(f"{watch.get('uuid')} {price} is between {min_limit} and {max_limit}, forcing changed_detected = False")
+                changed_detected = False
+
+            # A move from zero has no percentage change to compare against the threshold.
+            if previous_price and changed_detected and restock_settings.get('price_change_threshold_percent'):
+                pc = float(restock_settings.get('price_change_threshold_percent'))
+                change = abs((price - previous_price) / previous_price * 100)
                 logger.debug(
-                    f"{watch.get('uuid')} - Change was detected, 'price_change_max' is '{restock_settings.get('price_change_max', '')}' 'price_change_min' is '{restock_settings.get('price_change_min', '')}', price from website is '{update_obj['restock'].get('price', '')}'.")
-                if update_obj['restock'].get('price'):
-                    min_limit = float(restock_settings.get('price_change_min')) if restock_settings.get('price_change_min') else None
-                    max_limit = float(restock_settings.get('price_change_max')) if restock_settings.get('price_change_max') else None
-
-                    price = float(update_obj['restock'].get('price'))
-                    logger.debug(f"{watch.get('uuid')} after float conversion - Min limit: '{min_limit}' Max limit: '{max_limit}' Price: '{price}'")
-                    if min_limit or max_limit:
-                        if is_between(number=price, lower=min_limit, upper=max_limit):
-                            # Price was between min/max limit, so there was nothing todo in any case
-                            logger.trace(f"{watch.get('uuid')} {price} is between {min_limit} and {max_limit}, nothing to check, forcing changed_detected = False (was {changed_detected})")
-                            changed_detected = False
-                        else:
-                            logger.trace(f"{watch.get('uuid')} {price} is between {min_limit} and {max_limit}, continuing normal comparison")
-
-                    # Price comparison by % - against the previous check's price
-                    if watch['restock'].get('price') and changed_detected and restock_settings.get('price_change_threshold_percent'):
-                        previous_price = float(watch['restock'].get('price'))
-                        pc = float(restock_settings.get('price_change_threshold_percent'))
-                        change = abs((price - previous_price) / previous_price * 100)
-                        logger.debug(
-                            f"{watch.get('uuid')} % threshold check - comparing NEW price '{price}' against previous "
-                            f"check's price '{previous_price}' = {change:.3f}% change (threshold {pc}%)")
-                        if change and change <= pc:
-                            logger.debug(f"{watch.get('uuid')} Override change-detected to FALSE because % threshold ({pc}%) was {change:.3f}%")
-                            changed_detected = False
-                        else:
-                            logger.debug(f"{watch.get('uuid')} Price change was {change:.3f}% , (threshold {pc}%)")
+                    f"{watch.get('uuid')} % threshold check - comparing NEW price '{price}' against previous "
+                    f"check's price '{previous_price}' = {change:.3f}% change (threshold {pc}%)")
+                if change and change <= pc:
+                    changed_detected = False
 
         # Always record the new checksum
         update_obj["previous_md5"] = fetched_md5

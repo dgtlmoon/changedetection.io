@@ -235,6 +235,42 @@ def test_watch_list_row_is_sent_with_stock_and_price(client, live_server, measur
     delete_all_watches(client)
 
 
+def test_watch_list_row_is_not_left_checking_by_a_skipped_check(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    """A watch that was queued twice is checked once, the second one is dropped as soon as a worker takes it. A row
+    made in that moment says "Checking now", and it stayed like that because nothing was sent when it was dropped."""
+    from changedetectionio import queuedWatchMetaData, worker_pool
+    from changedetectionio.flask_app import app, update_q, watch_check_update
+    datastore = client.application.config.get('DATASTORE')
+
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    datastore.data['watching'][uuid]['last_checked'] = int(time.time())
+    page = _list_page(app, client, [uuid])
+
+    real_claim = worker_pool.claim_uuid_for_processing
+    claimed = []
+
+    def claim(claimed_uuid, worker_id):
+        # The row that is sent because the watch was queued is made while the worker has it already
+        result = real_claim(claimed_uuid, worker_id)
+        if result and claimed_uuid == uuid:
+            claimed.append(claimed_uuid)
+            watch_check_update.send(watch_uuid=uuid)
+        return result
+
+    monkeypatch.setattr(worker_pool, 'claim_uuid_for_processing', claim)
+    scheduled_at = datastore.data['watching'][uuid]['last_checked']
+    worker_pool.queue_item_async_safe(update_q, queuedWatchMetaData.PrioritizedItem(
+        priority=scheduled_at, item={'uuid': uuid, 'scheduled_at': scheduled_at}))
+
+    row = _latest_row(page, uuid)
+    assert claimed and not datastore.data['watching'][uuid].history_n, "A worker took it, and did not check it"
+    classes = re.search(r'<tr[^>]* class="([^"]*)"', row)[1].split()
+    assert 'checking-now' not in classes and 'queued' not in classes
+
+    page.disconnect()
+    delete_all_watches(client)
+
+
 def test_watch_list_row_is_sent_with_groups_and_title(client, live_server, measure_memory_usage, datastore_path):
     """A group given to a watch after the page was loaded (the "Group" action, its edit page in another tab) was
     not shown until a reload."""
@@ -441,4 +477,43 @@ def test_watch_list_filtered_by_no_group_is_sent_rows(client, live_server, measu
     assert row and 'notification_muted' in row
 
     no_group_list.disconnect()
+    delete_all_watches(client)
+
+
+def test_bulk_operation_toast_follows_display_language(client, live_server, measure_memory_usage, datastore_path):
+    """The toast after a bulk operation on the watch list ("1 watches muted") was always English: its text is made in
+    a background thread, where there is no request to take the display language from (#4481)."""
+    from flask_babel import force_locale, gettext
+
+    from changedetectionio.flask_app import app
+    datastore = client.application.config.get('DATASTORE')
+
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+
+    # Be sure we got a session cookie, then choose Japanese
+    client.get(url_for("watchlist.index"), follow_redirects=True)
+    res = client.post(url_for("set_language", locale="ja"), follow_redirects=True)
+    assert b'<html lang="ja"' in res.data
+
+    with app.app_context(), force_locale('ja'):
+        expected = gettext("{} watches muted").format(1)
+    assert expected != "1 watches muted", "The Japanese catalog translates this message"
+
+    page = app.extensions['socketio'].test_client(app, flask_test_client=client)
+    assert page.is_connected()
+    page.get_received()
+    page.emit('checkbox-operation', {'op': 'mute', 'uuids': [uuid]})
+
+    toast = None
+    for _ in range(20):
+        for event in page.get_received():
+            if event['name'] == 'toast':
+                toast = event['args'][0]
+        if toast:
+            break
+        time.sleep(0.25)
+
+    assert toast, "The bulk operation answers with a toast"
+    assert toast['message'] == expected, "The toast is in the language the page is shown in"
+
     delete_all_watches(client)

@@ -1,14 +1,14 @@
 import sys
 from changedetectionio.strtobool import strtobool
 from loguru import logger
-from changedetectionio.content_fetchers.exceptions import BrowserStepsStepException
+from changedetectionio.content_fetchers.exceptions import BrowserStepsStepException  # noqa: F401
 import os
 
 # Visual Selector scraper - 'Button' is there because some sites have <button>OUT OF STOCK</button>.
 visualselector_xpath_selectors = 'div,span,form,table,tbody,tr,td,a,p,ul,li,h1,h2,h3,h4,header,footer,section,article,aside,details,main,nav,section,summary,button'
 
 # Import hookimpl from centralized pluggy interface
-from changedetectionio.pluggy_interface import hookimpl
+from changedetectionio.pluggy_interface import hookimpl  # noqa: F401
 
 SCREENSHOT_MAX_HEIGHT_DEFAULT = 20000
 SCREENSHOT_DEFAULT_QUALITY = 40
@@ -27,7 +27,7 @@ SCREENSHOT_SIZE_STITCH_THRESHOLD = int(os.getenv("SCREENSHOT_CHUNK_HEIGHT", 1000
 
 # available_fetchers() will scan this implementation looking for anything starting with html_
 # this information is used in the form selections
-from changedetectionio.content_fetchers.requests import fetcher as html_requests
+from changedetectionio.content_fetchers.requests import fetcher as html_requests  # noqa: F401
 
 
 import importlib.resources
@@ -132,6 +132,13 @@ def fetch_backend_exists(backend_name, datastore):
     return get_fetcher_by_name(backend_name) is not None
 
 
+def _selenium_cannot_connect(browser_connection_url):
+    """True when the system browser is Selenium and `browser_connection_url` is a ws:// or wss:// (CDP) address."""
+    from urllib.parse import urlparse
+    selenium_is_the_browser = html_webdriver.__module__.endswith('.webdriver_selenium')
+    return selenium_is_the_browser and urlparse(browser_connection_url.strip()).scheme.lower() in ('ws', 'wss')
+
+
 def resolve_content_fetcher(watch, datastore):
     """Single source of truth for resolving which content fetcher a watch should use.
 
@@ -143,6 +150,7 @@ def resolve_content_fetcher(watch, datastore):
     Also collapses the special backend forms into a concrete fetcher:
       - 'system'                    -> global application default
       - 'extra_browser_<key>'       -> html_webdriver + custom connection URL
+                                       (playwright when it is ws:// or wss:// and html_webdriver is selenium)
       - is_pdf watch                -> html_requests, unless the fetcher has supports_pdf
       - html_webdriver + browser_steps -> playwright override (puppeteer steps incomplete)
 
@@ -173,20 +181,27 @@ def resolve_content_fetcher(watch, datastore):
             custom_browser_connection_url = connection[0].get('browser_connection_url')
 
     # Grab the right kind of 'fetcher' class (playwright, requests, plugin-provided, etc)
-    if prefer_fetch_backend and hasattr(this_module, prefer_fetch_backend):
-        # @todo TEMPORARY HACK - SWITCH BACK TO PLAYWRIGHT FOR BROWSERSTEPS
-        if prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):
-            # This is never supported in selenium anyway
-            logger.warning(
-                "Using playwright fetcher override for possible puppeteer request in browsersteps, "
-                "because puppetteer:browser steps is incomplete.")
-            from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
-            fetcher_obj = playwright_fetcher
-        else:
-            fetcher_obj = getattr(this_module, prefer_fetch_backend)
-    else:
+    # Only a fetcher class counts. A module or a function of this package answers to its name too
+    # ('playwright', 'requests', 'strtobool', ...) and called as a fetcher it is a TypeError in the worker.
+    fetcher_obj = get_fetcher_by_name(prefer_fetch_backend)
+    if fetcher_obj is None:
         # What it referenced doesn't exist, just use a default
         fetcher_obj = getattr(this_module, "html_requests")
+    elif prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):
+        # @todo TEMPORARY HACK - SWITCH BACK TO PLAYWRIGHT FOR BROWSERSTEPS
+        # This is never supported in selenium anyway
+        logger.warning(
+            "Using playwright fetcher override for possible puppeteer request in browsersteps, "
+            "because puppetteer:browser steps is incomplete.")
+        from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
+        fetcher_obj = playwright_fetcher
+    elif custom_browser_connection_url and _selenium_cannot_connect(custom_browser_connection_url):
+        # A ws:// or wss:// extra browser is a Chrome DevTools (CDP) endpoint (Bright Data Scraping Browser,
+        # browserless, sockpuppetbrowser...), Selenium only talks WebDriver over http(s)
+        # https://github.com/dgtlmoon/changedetection.io/issues/2538
+        logger.debug("Using the Playwright fetcher for a ws:// or wss:// extra browser, Selenium can't connect to it")
+        from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
+        fetcher_obj = playwright_fetcher
 
     # Browsers show a PDF in their built-in viewer, only some fetchers can get the original PDF out of it
     # @todo https://github.com/dgtlmoon/changedetection.io/issues/2019
