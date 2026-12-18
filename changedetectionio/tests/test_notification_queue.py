@@ -795,7 +795,15 @@ def test_send_test_notification_goes_through_the_queue(client, live_server, meas
                       data={'notification_urls': 'json://127.0.0.1:1/nothing-listens-here', 'notification_title': 'T',
                             'notification_body': 'B', 'notification_format': 'text'})
     assert res.status_code == 400 and b'see Notifications > Activity' in res.data
-    assert any(e['type'] == 'json' and e['attempts'] >= 1 for e in handler.list_queued() + handler.list_failed())
+    # The button answers when the failed attempt is written in the notification's file, its name gets the count of
+    # attempts just after that, so give it a moment
+    deadline = time.time() + 10
+    while True:
+        listed = handler.list_queued() + handler.list_failed()
+        if any(e['type'] == 'json' and e['attempts'] >= 1 for e in listed) or time.time() > deadline:
+            break
+        time.sleep(0.1)
+    assert any(e['type'] == 'json' and e['attempts'] >= 1 for e in listed), listed
     client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
 
 

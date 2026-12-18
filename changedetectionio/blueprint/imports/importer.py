@@ -161,7 +161,7 @@ class import_distill_io_json(Importer):
                 try:
                     # @todo we only support CSS ones at the moment
                     if d_config['selections'][0]['frames'][0]['excludes'][0]['type'] == 'css':
-                        extras['subtractive_selectors'] = d_config['selections'][0]['frames'][0]['excludes'][0]['expr']
+                        extras['subtractive_selectors'] = [d_config['selections'][0]['frames'][0]['excludes'][0]['expr']]
                 except KeyError:
                     pass
                 except IndexError:
@@ -211,6 +211,13 @@ class import_xlsx_wachete(Importer):
             flash(gettext("Unable to read export XLSX file, something wrong with the file?"), 'error')
             return
 
+        # Column titles of the first row, a column without one is left out
+        column_titles = {}
+        for header in next(wb.active.iter_rows(min_row=1, max_row=1), []):
+            title = str(header.value).strip().lower() if header.value is not None else ''
+            if title:
+                column_titles[header.column] = title
+
         for row_id, row in enumerate(wb.active.iter_rows(min_row=2), start=2):
             try:
                 extras = {}
@@ -218,7 +225,10 @@ class import_xlsx_wachete(Importer):
                 for cell in row:
                     if cell.value is None:
                         continue
-                    column_title = wb.active.cell(row=1, column=cell.column).value.strip().lower()
+                    column_title = column_titles.get(cell.column)
+                    if not column_title:
+                        # Nothing says what this cell is, don't lose the whole row over it
+                        continue
                     data[column_title] = cell.value
 
                 # Forced switch to webdriver/playwright/etc
