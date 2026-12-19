@@ -30,7 +30,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         from collections import Counter
 
-        tag_count = Counter(tag for watch in datastore.data['watching'].values() if watch.get('tags') for tag in watch['tags'])
+        tag_count = Counter(tag_uuid for uuid in datastore.data['watching'] for tag_uuid in datastore.get_all_tags_for_watch(uuid=uuid))
 
         from changedetectionio import processors
         output = render_template("groups-overview.html",

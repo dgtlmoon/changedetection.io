@@ -64,7 +64,7 @@ def select_watches(datastore, tag=None, uuids=None):
             (uuid for uuid, t in tags.items() if (t.get('title') or '').strip().lower() == tag.lower()), None)
         if not tag_uuid:
             raise LookupError(f"No tag/group with the UUID or name '{tag}'")
-        return [w for w in watching.values() if tag_uuid in (w.get('tags') or [])]
+        return [w for u, w in watching.items() if tag_uuid in datastore.get_all_tags_for_watch(uuid=u)]
     if uuids:
         missing = [u for u in uuids if u not in watching]
         if missing:
