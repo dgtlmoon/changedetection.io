@@ -107,6 +107,13 @@ def test_api_changes(client, live_server, measure_memory_usage, datastore_path):
     assert policy['truncated']
     assert f"/api/v1/watch/{uuids['policy']}/difference/{T0}/{T0 + 100}" in policy['diff']
 
+    # The price returns to its starting value, so the net diff cannot show the omitted steps.
+    res = _get(client, api_key, tag=group, mode='each', max_lines_per_watch=3, format='json', **window)
+    price = next(w for w in res.json['watches'] if w['uuid'] == uuids['price'])
+    assert price['truncated']
+    assert 'raise max_lines_per_watch' in price['diff'] and 'narrower date range' in price['diff']
+    assert '/difference/' not in price['diff']
+
     # ISO dates work as well as unix seconds
     res = _get(client, api_key, tag=group, format='json', **{'from': '2023-11-14T22:13:20Z', 'to': '2023-11-15'})
     assert res.json['total'] == 2
