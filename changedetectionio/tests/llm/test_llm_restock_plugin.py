@@ -412,6 +412,17 @@ class TestLLMRestockReusableHelpers:
         ('Sure! The price is $19.99', None),
         ('[19.99]', None),
         ('', None),
+        ('<think>The price is $19.99 and it says Add to cart.</think>\n'
+         '{"price": 19.99, "currency": "USD", "availability": "instock"}',
+         {'price': 19.99, 'currency': 'USD', 'availability': 'instock'}),
+        ('<thinking>Initially I thought {"price": 99.99}, but the sale price is 14.50.</thinking>\n'
+         '```json\n{"price": 14.5, "currency": "USD", "availability": "instock"}\n```',
+         {'price': 14.5, 'currency': 'USD', 'availability': 'instock'}),
+        ('some reasoning without opener</think>\n'
+         '{"price": 29.0, "currency": "EUR", "availability": "outofstock"}',
+         {'price': 29.0, 'currency': 'EUR', 'availability': 'outofstock'}),
+        ('<think>truncated mid-thought with {"price": 99.99, "currency": "USD", "availability": "instock"}',
+         None),
     ])
     def test_parse_restock_reply(self, raw, expected):
         from changedetectionio.processors.restock_diff.plugins import llm_restock
