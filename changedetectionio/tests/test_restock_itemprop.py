@@ -163,9 +163,23 @@ def _run_test_minmax_limit(client, extra_watch_edit_form, datastore_path):
     res = client.get(url_for("watchlist.index"))
 
     assert b'more than one price detected' not in res.data
-    # BUT the new price should show, even tho its within limits
-    assert b'1,000.45' or b'1000.45' in res.data #depending on locale
+    assert b'1,000.45' in res.data or b'1000.45' in res.data
     assert b'has-unread-changes' not in res.data
+
+    set_original_response(props_markup=out_of_stock_props[0], price='1000.45', datastore_path=datastore_path)
+    client.post(url_for("ui.form_watch_checknow"))
+    wait_for_all_checks(client)
+    res = client.get(url_for("watchlist.index"))
+    assert b'not-in-stock' in res.data
+    assert b'has-unread-changes' not in res.data
+
+    # Back in stock at the same price should trigger even inside the limits.
+    set_original_response(props_markup=instock_props[0], price='1000.45', datastore_path=datastore_path)
+    client.post(url_for("ui.form_watch_checknow"))
+    wait_for_all_checks(client)
+    res = client.get(url_for("watchlist.index"))
+    assert b'has-unread-changes' in res.data
+    client.post(url_for("ui.mark_all_viewed"))
 
     # price changed to something LESS than min (900), SHOULD be a change
     set_original_response(props_markup=instock_props[0], price='890.45', datastore_path=datastore_path)
@@ -319,6 +333,21 @@ def test_itemprop_percent_threshold(client, live_server, measure_memory_usage, d
     assert b'2,100.00' in res.data or b'2100.00' in res.data #depending on locale
     # +7.67% total drift since the creep started, yet still unread-free -> comparison is vs PREVIOUS check
     assert b'has-unread-changes' not in res.data
+
+    # Back in stock should trigger even with a simultaneous price rise under 5%.
+    set_original_response(props_markup=out_of_stock_props[0], price='2100.00', datastore_path=datastore_path)
+    client.post(url_for("ui.form_watch_checknow"))
+    wait_for_all_checks(client)
+    res = client.get(url_for("watchlist.index"))
+    assert b'not-in-stock' in res.data
+    assert b'has-unread-changes' not in res.data
+
+    set_original_response(props_markup=instock_props[0], price='2150.00', datastore_path=datastore_path)
+    client.post(url_for("ui.form_watch_checknow"))
+    wait_for_all_checks(client)
+    res = client.get(url_for("watchlist.index"))
+    assert b'2,150.00' in res.data or b'2150.00' in res.data
+    assert b'has-unread-changes' in res.data
 
 
     # Re #2600 - Switch the mode to normal type and back, and see if the values stick..

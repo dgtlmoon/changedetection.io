@@ -703,7 +703,8 @@ class perform_site_check(difference_detection_processor):
                 # All cases
                 changed_detected = True
 
-        if restock_settings.get('follow_price_changes') and old_restock and new_price is not None:
+        # Price filters must not cancel a stock change that already triggered the watch.
+        if not changed_detected and restock_settings.get('follow_price_changes') and old_restock and new_price is not None:
             price = float(new_price)
             previous_price = float(old_price) if old_price is not None else None
             logger.debug(f"{watch.get('uuid')} Comparing NEW price '{price}' against previous check's price '{previous_price}'")
