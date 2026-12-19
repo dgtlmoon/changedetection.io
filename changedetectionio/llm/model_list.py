@@ -23,6 +23,7 @@ _ANTHROPIC_BASE = 'https://api.anthropic.com'
 _GEMINI_BASE = 'https://generativelanguage.googleapis.com'
 _OLLAMA_BASE = 'http://localhost:11434'
 _OPENROUTER_BASE = 'https://openrouter.ai'
+_OPENCODE_GO_BASE = 'https://opencode.ai/inference/go'
 
 # Hosted providers that serve OpenAI's GET {base}/models, all routed by litellm on their own
 # prefix. ui value -> (default base including the version path, litellm model prefix)
@@ -158,6 +159,15 @@ def _list_models(provider, api_key=None, api_base=None, timeout=DEFAULT_TIMEOUT)
         url = f"{base}/models" if base.endswith('/api/v1') else f"{base}/api/v1/models"
         data = _get_json(url, headers, timeout)
         names = ['openrouter/' + m['id'] for m in (data.get('data') or []) if m.get('id')]
+
+    elif provider == 'opencode_go':
+        headers = {'Authorization': f'Bearer {api_key}'} if api_key else {}
+        base = (api_base or _OPENCODE_GO_BASE).rstrip('/')
+        url = f'{base}/models' if base.endswith('/v1') else f'{base}/v1/models'
+        data = _get_json(url, headers, timeout)
+        # Go also lists decision and embedding models; only chat models can serve completions.
+        names = ['openai/' + m['id'] for m in (data.get('data') or [])
+                 if m.get('id') and m.get('type') == 'chat']
 
     elif provider in _OPENAI_STYLE_PROVIDERS:
         default_base, prefix = _OPENAI_STYLE_PROVIDERS[provider]

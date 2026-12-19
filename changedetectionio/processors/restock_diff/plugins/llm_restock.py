@@ -40,6 +40,7 @@ import os
 import re
 from loguru import logger
 from changedetectionio.pluggy_interface import hookimpl
+from changedetectionio.llm import opencode_go
 from changedetectionio.llm.evaluator import apply_local_token_multiplier
 
 # Injected at startup by inject_datastore_into_plugins()
@@ -455,6 +456,7 @@ def get_itemprop_availability_override(content, fetcher_name, fetcher_instance, 
             # provider-default reasoning we don't explicitly control.
             max_tokens=apply_local_token_multiplier(max(1000, settings.thinking_budget + 800), llm_cfg),
             extra_body=_thinking_extra_body(llm_cfg['model'], settings.thinking_budget, llm_cfg),
+            **opencode_go.completion_kwargs(datastore, llm_cfg, purpose='restock', scope=url),
         )
 
         accumulate_global_tokens(
