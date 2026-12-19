@@ -18,6 +18,8 @@ def create_backup(datastore_path, watches: dict, tags: dict = None):
     import zipfile
     from pathlib import Path
 
+    from changedetectionio.model.Tag import GROUP_NAME_SEPARATOR, group_name_has_separator
+
     # create a ZipFile object
     timestamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
     backupname = BACKUP_FILENAME_FORMAT.format(timestamp)
@@ -68,10 +70,20 @@ def create_backup(datastore_path, watches: dict, tags: dict = None):
         with open(
                 os.path.join(datastore_path, list_with_tags_file), "w", encoding="utf-8"
         ) as f:
-            for uuid in watches:
-                url = watches[uuid].get('url')
-                tag = watches[uuid].get('tags', {})
-                f.write("{} {}\r\n".format(url, tag))
+            # The URL-list importer has no escaping for commas or line breaks in group names.
+            # Leave those legacy names out of the text export; tag.json still keeps them in the zip.
+            group_names = {}
+            for uuid, tag in (tags or {}).items():
+                title = tag.get('title') or ''
+                if title.strip() and title.splitlines() == [title] and not group_name_has_separator(title):
+                    group_names[uuid] = title.strip()
+
+            for watch in watches.values():
+                names = [group_names[uuid] for uuid in watch.get('tags') or [] if uuid in group_names]
+                url = watch['url']
+                if names:
+                    url += ' ' + GROUP_NAME_SEPARATOR.join(names)
+                f.write(f"{url}\r\n")
 
         # Add it to the Zip
         zipObj.write(
