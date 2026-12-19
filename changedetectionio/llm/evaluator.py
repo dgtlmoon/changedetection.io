@@ -28,6 +28,7 @@ from loguru import logger
 from changedetectionio.strtobool import strtobool
 
 from . import client as llm_client
+from . import opencode_go
 from .prompt_builder import (
     build_change_summary_prompt, build_change_summary_system_prompt,
     build_eval_prompt, build_eval_system_prompt,
@@ -792,6 +793,7 @@ def summarise_change(watch, datastore, diff: str, current_snapshot: str = '') ->
                 cfg,
             ),
             extra_body=_extra_body,
+            extra_headers=opencode_go.build_headers(datastore, cfg, watch=watch, purpose='summary'),
             debug=settings.debug,
         )
         raw, tokens = _resp[0], _resp[1]
@@ -857,6 +859,7 @@ def preview_extract(watch, datastore, content: str) -> dict | None:
             timeout=resolve_llm_timeout(cfg),
             max_tokens=apply_local_token_multiplier(JSON_RESPONSE_MAX_TOKENS, cfg),
             extra_body=_thinking_extra_body(cfg['model'], settings.thinking_budget, cfg),
+            extra_headers=opencode_go.build_headers(datastore, cfg, watch=watch, purpose='preview'),
             debug=settings.debug,
         )
         accumulate_global_tokens(datastore, tokens, model=cfg['model'])
@@ -944,6 +947,7 @@ def evaluate_change(watch, datastore, diff: str, current_snapshot: str = '') -> 
             timeout=resolve_llm_timeout(cfg),
             max_tokens=apply_local_token_multiplier(JSON_RESPONSE_MAX_TOKENS, cfg),
             extra_body=_thinking_extra_body(cfg['model'], settings.thinking_budget, cfg),
+            extra_headers=opencode_go.build_headers(datastore, cfg, watch=watch, purpose='intent'),
             debug=settings.debug,
         )
         raw, tokens = _resp[0], _resp[1]

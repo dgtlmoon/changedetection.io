@@ -425,6 +425,7 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
     @login_optionally_required
     def llm_test():
         from flask import request
+        from changedetectionio.llm import opencode_go
         from changedetectionio.llm.client import completion_isolated
         from changedetectionio.validate_url import is_llm_api_base_safe
 
@@ -500,6 +501,7 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
                 api_base=api_base or None,
                 timeout=resolve_llm_timeout(llm_cfg),
                 max_tokens=apply_local_token_multiplier(200, llm_cfg),
+                extra_headers=opencode_go.build_headers(datastore, llm_cfg, purpose='test-connection'),
                 debug=get_llm_settings(datastore).debug,
             )
             reply = text.strip()

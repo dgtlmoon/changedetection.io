@@ -128,6 +128,22 @@ def test_together_bare_list_and_non_chat_filtered(fake_get):
     assert list_models('together_ai', api_key='k') == ['together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo']
 
 
+def test_opencode_go_lists_only_chat_models_with_openai_prefix(fake_get):
+    fake_get['response'] = _FakeResponse(payload={'data': [
+        {'id': 'kimi-k3', 'type': 'chat'},
+        {'id': 'text-embedding-3-small', 'type': 'embedding'},
+        {'id': 'jev-1.16', 'type': 'decision'},
+        {'id': 'qwen3.8-flash', 'type': 'chat'},
+        {'id': 'kimi-k3', 'type': 'chat'},
+    ]})
+
+    assert list_models('opencode_go', api_key='oc_sk_test') == ['openai/kimi-k3', 'openai/qwen3.8-flash']
+    call = fake_get['calls'][0]
+    assert call['url'] == 'https://opencode.ai/inference/go/v1/models'
+    assert call['headers']['Authorization'] == 'Bearer oc_sk_test'
+    assert call['allow_redirects'] is False
+
+
 @pytest.mark.parametrize('payload, text, expected', [
     ({'error': {'message': 'Incorrect API key provided'}}, '', 'Incorrect API key provided'),
     ({'error': 'model runner offline'}, '', 'model runner offline'),

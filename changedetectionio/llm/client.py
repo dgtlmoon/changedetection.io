@@ -87,6 +87,7 @@ def completion(  # noqa: C901
     timeout: int = DEFAULT_TIMEOUT,
     max_tokens: int = None,
     extra_body: dict = None,
+    extra_headers: dict = None,
     debug: bool = False,
 ) -> tuple[str, int, int, int]:
     """
@@ -124,6 +125,8 @@ def completion(  # noqa: C901
         kwargs['api_key'] = api_key
     if api_base:
         kwargs['api_base'] = api_base
+    if extra_headers:
+        kwargs['extra_headers'] = extra_headers
     if extra_body:
         extra_body = dict(extra_body)
         # Anthropic takes thinking as a top-level field and 400s on extra_body ("Extra inputs are not permitted")
