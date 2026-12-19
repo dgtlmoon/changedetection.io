@@ -142,6 +142,32 @@ class TestTriggerConditions(unittest.TestCase):
         )
         self.assertFalse(res_nonempty.get('result'))
 
+    def test_conditions_text_operators_with_digits_only_value(self):
+        cases = [
+            ("!in", "404", "Status: open", True),
+            ("!in", "404", "Error 404 not found", False),
+            ("contains_regex", "2026", "Season 2026 tickets", True),
+            ("contains_regex", "2026", "Season tickets", False),
+            ("!contains_regex", "2026", "Season tickets", True),
+            ("!contains_regex", "2026", "Season 2026 tickets", False),
+            ("in", "0042", "Order 42", False),
+            ("!in", "0042", "Order 42", True),
+            ("contains_regex", "0042", "Order 42", False),
+            ("!contains_regex", "0042", "Order 42", True),
+            ("contains_regex", "0042", "Order 0042", True),
+        ]
+        for operator, value, text, expected in cases:
+            with self.subTest(operator=operator, value=value, text=text):
+                self.store.data['watching'][self.watch_uuid]["conditions"] = [
+                    {"operator": operator, "field": "page_filtered_text", "value": value},
+                ]
+                result = execute_ruleset_against_all_plugins(
+                    current_watch_uuid=self.watch_uuid,
+                    application_datastruct=self.store.data,
+                    ephemeral_data={'text': text},
+                )
+                self.assertEqual(result.get('result'), expected)
+
 
 if __name__ == '__main__':
     unittest.main()

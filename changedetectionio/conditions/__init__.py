@@ -101,9 +101,13 @@ def convert_to_jsonlogic(logic_operator: str, rule_dict: list):
         ):
             raise EmptyConditionRuleRowNotUsable()
 
-        # Convert value to int/float if possible
+        # Keep patterns and page text intact: converting "0042" to a number loses the zeros.
         try:
-            if isinstance(value, str) and "." in value and value != "None":
+            if operator in ("contains_regex", "!contains_regex") or (
+                field == "page_filtered_text" and operator in ("in", "!in")
+            ):
+                value = str(value)
+            elif isinstance(value, str) and "." in value and value != "None":
                 value = float(value)
             else:
                 value = int(value)
