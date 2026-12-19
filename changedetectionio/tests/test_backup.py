@@ -414,8 +414,12 @@ def test_backup_with_extended_utf8_urls_and_tags(datastore_path):
         )
 
         watches = {"test-uuid-1": watch_mock}
+        tags = {}
+        for title in ["Größe", "日本語タグ", "🏷️special"]:
+            tags[title] = MagicMock(data_dir=os.path.join(tmp_dir, "no-tag-data"))
+            tags[title].get.side_effect = {"title": title}.get
         # Should create backup without UnicodeEncodeError
-        create_backup(datastore_path=tmp_dir, watches=watches, tags={})
+        create_backup(datastore_path=tmp_dir, watches=watches, tags=tags)
 
         url_list_path = os.path.join(tmp_dir, "url-list.txt")
         url_list_tags_path = os.path.join(tmp_dir, "url-list-with-tags.txt")
@@ -433,3 +437,25 @@ def test_backup_with_extended_utf8_urls_and_tags(datastore_path):
             assert "Größe" in content
             assert "日本語タグ" in content
             assert "🏷️special" in content
+
+
+def test_backup_url_list_with_tags_can_be_imported_again(client, live_server, measure_memory_usage, datastore_path):
+    """url-list-with-tags.txt lists group names, in the format the URL list importer reads (issue #5018)."""
+    datastore = live_server.app.config['DATASTORE']
+    watch_url = url_for('test_endpoint', _external=True)
+    tag_uuids = [datastore.add_tag(title="Alpha"), datastore.add_tag(title="Beta group")]
+    uuid = datastore.add_watch(url=watch_url)
+    datastore.data['watching'][uuid]['tags'] = tag_uuids
+
+    client.post(url_for("backups.request_backup"), follow_redirects=True)
+    time.sleep(4)
+    res = client.get(url_for("backups.download_backup", filename="latest"), follow_redirects=True)
+    url_list = ZipFile(io.BytesIO(res.data)).read('url-list-with-tags.txt').decode('utf-8')
+
+    assert url_list.splitlines() == [f"{watch_url} Alpha,Beta group"]
+
+    datastore.delete(uuid)
+    res = client.post(url_for("imports.import_page"), data={"urls": url_list}, follow_redirects=True)
+    assert b"1 Imported" in res.data
+    imported = list(datastore.data['watching'].values())[0]
+    assert sorted(imported['tags']) == sorted(tag_uuids)
