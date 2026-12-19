@@ -70,8 +70,9 @@ def create_backup(datastore_path, watches: dict, tags: dict = None):
         ) as f:
             for uuid in watches:
                 url = watches[uuid].get('url')
-                tag = watches[uuid].get('tags', {})
-                f.write("{} {}\r\n".format(url, tag))
+                # Group names, not UUIDs - the "<url> tag1,tag2" format the URL list importer reads
+                tag_names = [tags[t].get('title') for t in watches[uuid].get('tags', []) if t in (tags or {})]
+                f.write("{} {}\r\n".format(url, ",".join(tag_names)))
 
         # Add it to the Zip
         zipObj.write(
