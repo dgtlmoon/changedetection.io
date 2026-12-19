@@ -456,7 +456,7 @@ def get_itemprop_availability_override(content, fetcher_name, fetcher_instance, 
             # provider-default reasoning we don't explicitly control.
             max_tokens=apply_local_token_multiplier(max(1000, settings.thinking_budget + 800), llm_cfg),
             extra_body=_thinking_extra_body(llm_cfg['model'], settings.thinking_budget, llm_cfg),
-            extra_headers=opencode_go.build_headers(datastore, llm_cfg, purpose='restock', scope=url),
+            **opencode_go.completion_kwargs(datastore, llm_cfg, purpose='restock', scope=url),
         )
 
         accumulate_global_tokens(

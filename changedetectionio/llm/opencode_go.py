@@ -32,3 +32,9 @@ def build_headers(datastore, llm_cfg: dict, watch=None, purpose='general', scope
         'x-opencode-session': session,
         'User-Agent': f'changedetection.io/{__version__}',
     }
+
+
+def completion_kwargs(datastore, llm_cfg: dict, watch=None, purpose='general', scope=None) -> dict:
+    """Only Go requests receive extra_headers; existing providers and test doubles see no new kwarg."""
+    headers = build_headers(datastore, llm_cfg, watch=watch, purpose=purpose, scope=scope)
+    return {'extra_headers': headers} if headers else {}

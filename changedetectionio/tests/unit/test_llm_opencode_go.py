@@ -253,7 +253,7 @@ def test_connection_route_wires_opencode_go_headers():
 
     source = (Path(__file__).resolve().parents[3] / 'changedetectionio' / 'blueprint' / 'settings' / 'llm' / '__init__.py').read_text()
     assert 'from changedetectionio.llm import opencode_go' in source
-    assert "extra_headers=opencode_go.build_headers(datastore, llm_cfg, purpose='test-connection')" in source
+    assert "**opencode_go.completion_kwargs(datastore, llm_cfg, purpose='test-connection')" in source
 
 
 def test_template_has_opencode_go_preset():

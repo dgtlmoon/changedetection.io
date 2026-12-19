@@ -501,7 +501,7 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
                 api_base=api_base or None,
                 timeout=resolve_llm_timeout(llm_cfg),
                 max_tokens=apply_local_token_multiplier(200, llm_cfg),
-                extra_headers=opencode_go.build_headers(datastore, llm_cfg, purpose='test-connection'),
+                **opencode_go.completion_kwargs(datastore, llm_cfg, purpose='test-connection'),
                 debug=get_llm_settings(datastore).debug,
             )
             reply = text.strip()
