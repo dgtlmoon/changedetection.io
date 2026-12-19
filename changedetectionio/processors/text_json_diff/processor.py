@@ -254,10 +254,12 @@ class RuleEngine:
     @staticmethod
     def evaluate_conditions(watch, datastore, content):
         """
-        Evaluate custom conditions ruleset.
+        Evaluate custom conditions ruleset, the watch's own or the one a group of its decides instead.
         Returns True if blocked, False if allowed.
         """
-        if not watch.get('conditions') or not watch.get('conditions_match_logic'):
+        from changedetectionio.model.group_settings import effective_conditions
+        rules, _match_logic = effective_conditions(watch, datastore)
+        if not rules:
             return False
 
         conditions_result = execute_ruleset_against_all_plugins(

@@ -58,6 +58,9 @@ class model(EntityPersistenceMixin, watch_base):
         self['fetch_backend_group_mode'] = kw.get('default', {}).get('fetch_backend_group_mode', 'off')
         self['proxy_group_mode'] = kw.get('default', {}).get('proxy_group_mode', 'off')
         self['time_between_check_group_mode'] = kw.get('default', {}).get('time_between_check_group_mode', 'off')
+        # A group's ruleset instead of the watch's own, with the group's conditions_match_logic. 'off' by default,
+        # the group's conditions do nothing until it is switched on, see model/group_settings.py
+        self['conditions_group_mode'] = kw.get('default', {}).get('conditions_group_mode', 'off')
 
         if kw.get('default'):
             self.update(kw['default'])
