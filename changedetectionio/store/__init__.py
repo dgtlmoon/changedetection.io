@@ -698,8 +698,31 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         # NOTE: dict() is shallow copy but safe since add_watch() deepcopies it
         with self.lock:
             extras = dict(self.data['watching'][uuid])
-        # None when add_watch() refused it (e.g. PAGE_WATCH_LIMIT), having already flashed why
-        return self.add_watch(url=url, extras=extras)
+
+        # Processor settings live in separate files, including settings for a processor we switched away from.
+        from ..processors.base import difference_detection_processor
+        source = difference_detection_processor(self, uuid)
+        configs = {}
+        for _module, name in find_processors():
+            filename = f'{name}.json'
+            config = source.get_extra_watch_config(filename)
+            if config:
+                configs[filename] = config
+
+        # As in API create_watch(), keep the scheduler from checking the clone with defaults.
+        paused_for_config = bool(configs) and not extras.get('paused')
+        if paused_for_config:
+            extras['paused'] = True
+        new_uuid = self.add_watch(url=url, extras=extras)
+        if not new_uuid or not configs:
+            return new_uuid
+
+        target = difference_detection_processor(self, new_uuid)
+        for filename, config in configs.items():
+            target.update_extra_watch_config(filename, config, merge=False)
+        if paused_for_config:
+            self.update_watch(uuid=new_uuid, update_obj={'paused': False})
+        return new_uuid
 
     def url_exists(self, url):
 

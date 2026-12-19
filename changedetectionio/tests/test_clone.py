@@ -35,3 +35,21 @@ def test_clone_functionality(client, live_server, measure_memory_usage, datastor
         existing_uuids.update(new_uuids)
 
     assert b"Cloned" in res.data
+
+
+def test_clone_keeps_processor_config(client):
+    from changedetectionio.processors import get_resolved_processor_config, save_processor_config
+
+    datastore = client.application.config['DATASTORE']
+    uuid = datastore.add_watch(url='http://localhost/kettle.html',
+                               extras={'processor': 'restock_diff', 'paused': True})
+    config = {'in_stock_processing': 'all_changes', 'price_change_min': 50.0,
+              'price_change_threshold_percent': 5.0}
+    assert save_processor_config(datastore, uuid, {'restock_diff': config})
+
+    new_uuid = datastore.clone(uuid)
+    assert new_uuid and new_uuid != uuid
+    clone = datastore.data['watching'][new_uuid]
+    assert clone['paused']
+    assert clone['processor'] == 'restock_diff'
+    assert get_resolved_processor_config(datastore, clone) == (config, 'watch')
