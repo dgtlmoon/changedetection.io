@@ -285,6 +285,23 @@ When you enable a `json:` or `jq:` filter, you can even automatically extract an
 The application also supports notifying you that it can follow this information automatically
 
 
+### Watching public post and job samples
+
+For a public sample, add a feed URL such as:
+
+- https://tools.tensorust.com/research-feeds/instagram-posts?target=nasa
+- https://tools.tensorust.com/research-feeds/linkedin-jobs?keywords=software%20engineer&location=United%20States
+
+Select **Tensorust public feed** as the watch's fetch method and use a text/JSON watch.
+Each scheduled GET sends the public username or search terms and location to Tensorust.
+The watch compares records by ID, ignoring sample time and ranking. A change in likes,
+comments or disclosed pay can trigger a change, even with the same item IDs.
+Missing fields remain null. An item leaving a sample does not prove it was removed.
+
+These unauthenticated feeds sample up to 12 posts or 10 jobs and normally cache results
+for 15 minutes. The feed homepage offers separate comparisons beyond the free sample.
+The fetcher accepts only those feed endpoints and does not forward watch headers or bodies.
+
 ## Proxy Configuration
 
 See the wiki https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration , we also support using [Bright Data proxy services where possible](https://github.com/dgtlmoon/changedetection.io/wiki/Proxy-configuration#brightdata-proxy-support) and [Oxylabs](https://oxylabs.go2cloud.org/SH2d) proxy services.
