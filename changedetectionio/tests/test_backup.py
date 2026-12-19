@@ -393,43 +393,42 @@ def test_backup_restore_zip_bomb_rejected(client, live_server, measure_memory_us
         restore_mod._MAX_DECOMPRESSED_BYTES = original_limit
 
 
-def test_backup_with_extended_utf8_urls_and_tags(datastore_path):
-    """Test create_backup handles extended UTF-8 characters in URLs and tags without encoding errors (issue #1805)."""
-    import os
-    import tempfile
-    from unittest.mock import MagicMock
-
+def test_backup_url_list_uses_importable_group_names(client, tmp_path):
     from changedetectionio.blueprint.backups import create_backup
+    from changedetectionio.blueprint.imports.importer import split_url_and_tags
+    from changedetectionio.model.Tag import split_group_names
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        watch_mock = MagicMock()
-        watch_mock.data_dir = tmp_dir
-        watch_mock.__getitem__.side_effect = lambda key: (
-            "https://example.com/products/café-öl-日本語-🎉?query=test#section" if key == "url" else None
+    datastore = client.application.config['DATASTORE'].data
+    titles = ('Größe reports', '日本語タグ', 'Legacy, group', 'Legacy\nname', 'Legacy\rname')
+    groups = [Tag.model(datastore_path=str(tmp_path), default={'title': title}) for title in titles]
+    tags = {group['uuid']: group for group in groups}
+    for group in groups:
+        group.commit()
+
+    tagged_url = 'https://example.com/café-öl-日本語-🎉'
+    untagged_url = 'https://example.com/untagged'
+    stale_url = 'https://example.com/stale'
+    invalid_url = 'https://example.com/unrepresentable'
+    watches = [
+        Watch.model(datastore_path=str(tmp_path), __datastore=datastore, default={'url': url, 'tags': group_ids})
+        for url, group_ids in (
+            (tagged_url, ['deleted-id', *tags]),
+            (untagged_url, []),
+            (stale_url, ['deleted-id']),
+            (invalid_url, list(tags)[2:]),
         )
-        watch_mock.get.side_effect = lambda key, default=None: (
-            "https://example.com/products/café-öl-日本語-🎉?query=test#section"
-            if key == "url"
-            else (["Größe", "日本語タグ", "🏷️special"] if key == "tags" else default)
-        )
+    ]
+    create_backup(str(tmp_path), {watch['uuid']: watch for watch in watches}, tags)
 
-        watches = {"test-uuid-1": watch_mock}
-        # Should create backup without UnicodeEncodeError
-        create_backup(datastore_path=tmp_dir, watches=watches, tags={})
+    with ZipFile(next(tmp_path.glob('changedetection-backup-*.zip'))) as backup:
+        assert backup.read('url-list.txt').decode('utf-8').splitlines() == [
+            tagged_url, untagged_url, stale_url, invalid_url,
+        ]
+        rows = backup.read('url-list-with-tags.txt').decode('utf-8').splitlines()
+        assert rows == [f'{tagged_url} Größe reports,日本語タグ', untagged_url, stale_url, invalid_url]
+        url, group_column = split_url_and_tags(rows[0])
+        assert (url, split_group_names(group_column)) == (tagged_url, list(titles[:2]))
 
-        url_list_path = os.path.join(tmp_dir, "url-list.txt")
-        url_list_tags_path = os.path.join(tmp_dir, "url-list-with-tags.txt")
-
-        assert os.path.isfile(url_list_path)
-        assert os.path.isfile(url_list_tags_path)
-
-        with open(url_list_path, encoding="utf-8") as f:
-            content = f.read()
-            assert "café-öl-日本語-🎉" in content
-
-        with open(url_list_tags_path, encoding="utf-8") as f:
-            content = f.read()
-            assert "café-öl-日本語-🎉" in content
-            assert "Größe" in content
-            assert "日本語タグ" in content
-            assert "🏷️special" in content
+        # The full backup still preserves legacy groups even if the plain-text format can't.
+        for group, title in zip(groups, titles, strict=True):
+            assert json.loads(backup.read(f"{group['uuid']}/tag.json"))['title'] == title
