@@ -78,7 +78,7 @@ elementpath==5.1.4
 # - Pixelmatch is used as fallback when OpenCV is unavailable
 # - To install manually: pip install opencv-python-headless>=4.8.0.76
 
-selenium~=4.52.0
+selenium~=4.54.0
 
 # Templating, so far just in the URLs but in the future can be for the notifications also
 jinja2~=3.1
@@ -167,12 +167,12 @@ litellm>=1.106.2; platform_machine != "armv7l"
 litellm>=1.91.5; platform_machine == "armv7l"
 # Used today for LLMSettings (model/LLMSettings.py); transitively pulled by litellm but pinned explicitly
 # so the validation/typing layer doesn't disappear if litellm drops it.
-pydantic>=2.14.3,<3.0
+pydantic>=2.14.4,<3.0
 # MCP wire types and protocol versions for /mcp (MIT, only needs pydantic). Not the full `mcp` SDK, which is ASGI
 # (starlette/uvicorn). ~15MB once loaded, so only imported on the first authenticated /mcp request.
 mcp-types>=2.3.0,<3.0
 # For MCP LLM server
-authlib>=1.9.8,<2.0
+authlib>=1.9.10,<2.0
 # BM25 relevance trimming for large snapshots (pure Python, no ML)
 rank-bm25>=0.2.2
 

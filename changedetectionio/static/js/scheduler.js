@@ -25,6 +25,10 @@ $(document).ready(function () {
     toggleVisibility('#time_schedule_limit-enabled, #requests-time_schedule_limit-enabled', '#schedule-day-limits-wrapper', true)
 
     setInterval(() => {
+        // The time zone field is not in the page until the time zone settings are confirmed, nothing to show then
+        if (!timezone_text_widget.length) {
+            return;
+        }
         let success = true;
         try {
             // Show the current local time according to either placeholder or entered TZ name

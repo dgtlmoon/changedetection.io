@@ -317,6 +317,9 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         err_text = "Error - 403 (Access denied) received"
                     elif e.status_code == 404:
                         err_text = "Error - 404 (Page not found) received"
+                    elif e.status_code == 410:
+                        # Removed on purpose by the site, not a block: saying "blocked" here sends people after proxies
+                        err_text = "Error - 410 (Page is gone) received"
                     elif e.status_code == 407:
                         err_text = "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
                     elif e.status_code == 500:

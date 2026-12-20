@@ -1837,12 +1837,19 @@ class model(EntityPersistenceMixin, watch_base):
         # has app+request context, we can use url_for()
         if has_app_context:
             if last_error:
+                # What plugins offer for this error, e.g. another fetcher for a watch that a site blocked
+                from changedetectionio.pluggy_interface import collect_watch_list_error_actions
+                plugin_links = collect_watch_list_error_actions(self, self._datastore, last_error)
                 last_error = safe_jinja.render_fully_escaped(last_error)
                 if '403' in last_error:
-                    if has_proxies:
-                        output.append(str(Markup(f"{last_error} - <a href=\"{url_for('settings.settings_page', uuid=self.get('uuid'))}\">Try other proxies/location</a>&nbsp;'")))
+                    proxies_text = 'Try other proxies/location' if has_proxies else 'Try adding external proxies/locations'
+                    proxies_link = f"<a href=\"{url_for('settings.settings_page', uuid=self.get('uuid'))}\">{proxies_text}</a>"
+                    if plugin_links:
+                        output.append(str(Markup(f"{last_error} - {plugin_links}, or {proxies_link}&nbsp;'")))
                     else:
-                        output.append(str(Markup(f"{last_error} - <a href=\"{url_for('settings.settings_page', uuid=self.get('uuid'))}\">Try adding external proxies/locations</a>&nbsp;'")))
+                        output.append(str(Markup(f"{last_error} - {proxies_link}&nbsp;'")))
+                elif plugin_links:
+                    output.append(str(Markup(f"{last_error} - {plugin_links}")))
                 else:
                     output.append(str(Markup(last_error)))
 
