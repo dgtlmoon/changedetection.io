@@ -213,8 +213,7 @@
       &#10003; {{ _('AI / LLM configured:') }} {{ llm_config.get('model') }}
     </span>
     &nbsp;
-    <button type="button" class="cdio-btn button-xsmall"
-            onclick="const field = document.getElementById('{{ form.llm.form.model.id }}'); field.focus(); field.select();">
+    <button type="submit" class="cdio-btn button-xsmall">
       {{ _('Change model') }}
     </button>
     &nbsp;
