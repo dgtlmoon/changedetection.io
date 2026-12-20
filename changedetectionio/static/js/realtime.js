@@ -330,9 +330,20 @@ $(document).ready(function () {
             // server draws it for the watch list, takes the place of the one on the page. One renderer, so the
             // page cannot drift from what a reload would show.
             const rowsLastPutIn = {};
+            const rowsLastEventTimestamp = {};
             socket.on('watch_row', function (data) {
                 const current = document.querySelector('tr[data-watch-uuid="' + data.uuid + '"]');
-                if (!current || rowsLastPutIn[data.uuid] === data.html) {
+                if (!current) {
+                    return;
+                }
+                // Rows rendered concurrently can arrive out of order. An older queued/checking row must not
+                // replace the newer state just because it was delivered last. Record the timestamp before the
+                // duplicate-HTML check too, so a newer identical row still protects against older later arrivals.
+                if (data.event_timestamp < (rowsLastEventTimestamp[data.uuid] || 0)) {
+                    return;
+                }
+                rowsLastEventTimestamp[data.uuid] = data.event_timestamp;
+                if (rowsLastPutIn[data.uuid] === data.html) {
                     return;
                 }
                 const holder = document.createElement('tbody');
