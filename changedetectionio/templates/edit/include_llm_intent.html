@@ -32,19 +32,20 @@
 
 {# Processor check only applies in watch-edit context.                                 #}
 {# In tag/group edit context the AI section is always visible.                         #}
-{# Processors whose edit form carries the AI Intent / Change Summary fields (i.e. those whose
-   form inherits processor_text_json_diff_form). text_json_diff + restock_diff today. #}
+{% set form_has_llm_fields = form.llm_backend_profile is defined and form.llm_intent is defined and form.llm_change_summary is defined and form.llm_change_summary_mode is defined %}
+{# Show for any processor whose edit form carries the AI fields — every processor form today
+   (including processor plugins and image_ssim_diff) inherits processor_text_json_diff_form. #}
 {% if llm_group_mode %}
     {% set show_ai_section = true %}
 {% else %}
-    {% set show_ai_section = not watch.get('processor') or watch.get('processor') in ['text_json_diff', 'restock_diff'] %}
+    {% set show_ai_section = form_has_llm_fields %}
 {% endif %}
 
 {# An unrendered switch is absent from the POST, and WTForms reads that as off. So whenever we
    do NOT render the AI switch (no LLM provider configured, or a processor whose form has no AI
    fields) we carry its saved state through in a hidden input — otherwise merely saving the page
    would silently switch AI off. #}
-{% if not (show_ai_section and llm_configured) %}
+{% if not (show_ai_section and llm_configured) and form.llm_backend_profile is defined %}
     {% if llm_group_mode %}
         {# Group: ternary, so preserve whichever of the three states it is in #}
         {% if form.llm_backend_profile.data is not none %}<input type="hidden" name="llm_backend_profile" value="{{ 'true' if form.llm_backend_profile.data else 'false' }}">{% endif %}
