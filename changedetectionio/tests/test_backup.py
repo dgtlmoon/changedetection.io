@@ -410,12 +410,19 @@ def test_backup_with_extended_utf8_urls_and_tags(datastore_path):
         watch_mock.get.side_effect = lambda key, default=None: (
             "https://example.com/products/café-öl-日本語-🎉?query=test#section"
             if key == "url"
-            else (["Größe", "日本語タグ", "🏷️special"] if key == "tags" else default)
+            else (["tag-1", "tag-2", "tag-3"] if key == "tags" else default)
         )
+
+        tags = {}
+        for tag_uuid, title in [("tag-1", "Größe"), ("tag-2", "日本語タグ"), ("tag-3", "🏷️special")]:
+            tag_mock = MagicMock()
+            tag_mock.data_dir = os.path.join(tmp_dir, "no-tag-data")
+            tag_mock.get.side_effect = {"title": title}.get
+            tags[tag_uuid] = tag_mock
 
         watches = {"test-uuid-1": watch_mock}
         # Should create backup without UnicodeEncodeError
-        create_backup(datastore_path=tmp_dir, watches=watches, tags={})
+        create_backup(datastore_path=tmp_dir, watches=watches, tags=tags)
 
         url_list_path = os.path.join(tmp_dir, "url-list.txt")
         url_list_tags_path = os.path.join(tmp_dir, "url-list-with-tags.txt")
@@ -433,3 +440,71 @@ def test_backup_with_extended_utf8_urls_and_tags(datastore_path):
             assert "Größe" in content
             assert "日本語タグ" in content
             assert "🏷️special" in content
+
+
+def test_backup_url_list_with_tags_csv_carries_the_group_uuid_and_name(datastore_path):
+    """The CSV next to url-list-with-tags.txt carries the group UUID and the group name, including the
+    names the line based text format cannot hold (a comma, a line break), see issue #5018."""
+    import csv as csv_module
+    import os
+    import tempfile
+    from unittest.mock import MagicMock
+
+    from changedetectionio.blueprint.backups import create_backup
+    from changedetectionio.blueprint.imports.importer import split_url_and_tags
+    from changedetectionio.model.Tag import split_group_names
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tags = {}
+        for tag_uuid, title in [("tag-alpha", "Alpha"), ("tag-legacy", "Sales, EU"), ("tag-newline", "Two\nLines")]:
+            tag_mock = MagicMock()
+            tag_mock.data_dir = os.path.join(tmp_dir, "no-tag-data")
+            tag_mock.get.side_effect = {"title": title}.get
+            tags[tag_uuid] = tag_mock
+
+        watch_tags = {
+            "w1": ("https://example.com/one", ["tag-alpha", "tag-legacy"]),
+            "w2": ("https://example.com/two", ["tag-newline"]),
+            "w3": ("https://example.com/three", []),
+        }
+        watches = {}
+        for watch_uuid, (url, tag_uuids) in watch_tags.items():
+            watch = MagicMock()
+            watch.data_dir = tmp_dir
+            watch.get.side_effect = lambda key, default=None, url=url, tag_uuids=tag_uuids: (
+                url if key == "url" else (tag_uuids if key == "tags" else default)
+            )
+            watches[watch_uuid] = watch
+
+        create_backup(datastore_path=tmp_dir, watches=watches, tags=tags)
+
+        csv_path = os.path.join(tmp_dir, "url-list-with-tags.csv")
+        assert os.path.isfile(csv_path)
+        with open(csv_path, encoding="utf-8", newline="") as f:
+            rows = list(csv_module.reader(f))
+
+        assert rows[0] == ["url", "group_uuid", "group_name"]
+        # The UUID and the name are both there, and a comma or a line break is just a quoted field.
+        assert ["https://example.com/one", "tag-alpha", "Alpha"] in rows
+        assert ["https://example.com/one", "tag-legacy", "Sales, EU"] in rows
+        assert ["https://example.com/two", "tag-newline", "Two\nLines"] in rows
+        # A watch in no group still gets a row, so nothing is missing from the export.
+        assert ["https://example.com/three", "", ""] in rows
+        assert len(rows) == 1 + 2 + 1 + 1
+
+        # The text list keeps the pasteable "<url> name,name" form, without the name it cannot hold.
+        with open(os.path.join(tmp_dir, "url-list-with-tags.txt"), encoding="utf-8") as f:
+            txt_lines = [line.rstrip("\r\n") for line in f if line.strip()]
+        assert txt_lines[0] == "https://example.com/one Alpha,Sales, EU"
+        assert txt_lines[1] == "https://example.com/two "
+        assert txt_lines[2] == "https://example.com/three "
+
+        # Round trip: the groups the app reads back from each text line are the ones the CSV names for it.
+        csv_names = {}
+        for url, _group_uuid, name in rows[1:]:
+            if name:
+                csv_names.setdefault(url, []).append(name)
+        for line in txt_lines:
+            url, names_text = split_url_and_tags(line)
+            representable = [name for name in csv_names.get(url, []) if "\n" not in name and "\r" not in name]
+            assert split_group_names(names_text, existing_titles=representable) == representable
