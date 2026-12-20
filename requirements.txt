@@ -12,7 +12,7 @@ flask_wtf~=1.3
 # in every snapshot taken with include filters. Upgrade deliberately, with a release note.
 inscriptis>=2.7.7,<2.7.8
 python-engineio>=4.15.1,<5
-python-socketio>=5.18.1,<6
+python-socketio>=5.20.0,<6
 pytz
 regex>=2026.11.15 # regex_replace Jinja2 filter, thread-safe timeout= for ReDoS protection
 timeago~=1.0
