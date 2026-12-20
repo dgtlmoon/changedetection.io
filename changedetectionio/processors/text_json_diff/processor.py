@@ -109,6 +109,18 @@ class FilterConfig:
         return self._get_merged_rules('trigger_text')
 
     @property
+    def strip_ignored_lines(self) -> bool:
+        """An explicit Yes or No wins, first on the watch, then on its groups."""
+        value = self.watch.get('strip_ignored_lines')
+        if value is not None:
+            return bool(value)
+        for tag in self.datastore.get_all_tags_for_watch(uuid=self.watch_uuid).values():
+            value = tag.get('strip_ignored_lines')
+            if value is not None:
+                return bool(value)
+        return bool(self.datastore.data['settings']['application'].get('strip_ignored_lines', False))
+
+    @property
     def text_should_not_be_present(self):
         return self._get_merged_rules('text_should_not_be_present')
 
@@ -130,9 +142,9 @@ class FilterConfig:
             'subtractive_selectors':    sorted(self.subtractive_selectors),
             'text_should_not_be_present': sorted(self.text_should_not_be_present),
             'trigger_text':             sorted(self.trigger_text),
-            # Global processing flags not captured by the filter lists above
+            # Processing flags not captured by the filter lists above
             'ignore_whitespace':        app.get('ignore_whitespace', False),
-            'strip_ignored_lines':      app.get('strip_ignored_lines', False),
+            'strip_ignored_lines':      self.strip_ignored_lines,
         }
         return hashlib.md5(json.dumps(config, sort_keys=True).encode()).hexdigest()
 
@@ -627,13 +639,9 @@ class perform_site_check(difference_detection_processor):
         # === CHECKSUM CALCULATION ===
         if text_for_checksuming is None:
             text_for_checksuming = stripped_text
-        else:
-            # Optionally remove ignored lines from displayed output too
-            strip_ignored_lines = watch.get('strip_ignored_lines')
-            if strip_ignored_lines is None:
-                strip_ignored_lines = self.datastore.data['settings']['application'].get('strip_ignored_lines')
-            if strip_ignored_lines:
-                stripped_text = text_for_checksuming
+        elif filter_config.strip_ignored_lines:
+            # Remove ignored lines from displayed output too
+            stripped_text = text_for_checksuming
 
         # Calculate checksum
         ignore_whitespace = self.datastore.data['settings']['application'].get('ignore_whitespace', False)
