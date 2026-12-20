@@ -43,7 +43,7 @@ meteorjson>=3.13,<4
 # jq not available on Windows so must be installed manually
 
 # Notification library
-apprise==2.3.0
+apprise==2.4.0
 
 diff_match_patch
 
