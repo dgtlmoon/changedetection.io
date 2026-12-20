@@ -1,3 +1,4 @@
+import csv
 import datetime
 import glob
 import threading
@@ -11,6 +12,23 @@ from changedetectionio.flask_app import login_optionally_required
 from loguru import logger
 
 BACKUP_FILENAME_FORMAT = "changedetection-backup-{}.zip"
+
+
+def watch_groups(watch, tags):
+    """(uuid, name) for every group the watch is in.
+
+    The name is "" when the backup has no group with that UUID, so the CSV shows that something
+    was there instead of leaving it out.
+    """
+    tag_uuids = watch.get('tags', {}) or {}
+    if isinstance(tag_uuids, dict):
+        tag_uuids = list(tag_uuids.keys())
+
+    groups = []
+    for tag_uuid in tag_uuids:
+        tag = (tags or {}).get(tag_uuid)
+        groups.append((tag_uuid, tag.get('title') if tag else ""))
+    return groups
 
 
 def create_backup(datastore_path, watches: dict, tags: dict = None):
@@ -64,14 +82,34 @@ def create_backup(datastore_path, watches: dict, tags: dict = None):
             for uuid in watches:
                 url = watches[uuid]["url"]
                 f.write("{}\r\n".format(url))
+        # The text list keeps the pasteable "<url> name,name" form that Import > URL list reads.
+        # That format has no quoting, so it cannot carry a group name with a comma or a line break,
+        # and it has no room for the group UUID. Those go in the CSV written next to it.
         list_with_tags_file = "url-list-with-tags.txt"
+        list_with_tags_csv_file = "url-list-with-tags.csv"
+        groups_by_url = {}
         with open(
                 os.path.join(datastore_path, list_with_tags_file), "w", encoding="utf-8"
         ) as f:
             for uuid in watches:
                 url = watches[uuid].get('url')
-                tag = watches[uuid].get('tags', {})
-                f.write("{} {}\r\n".format(url, tag))
+                groups = watch_groups(watches[uuid], tags)
+                groups_by_url[url] = groups
+                # A name with a line break in it cannot go in a line-based list at all, it is in the CSV.
+                f.write("{} {}\r\n".format(url, ",".join([name for _, name in groups if "\n" not in name and "\r" not in name])))
+
+        # One row per watch and group, so a name holding a comma or a line break is just a quoted
+        # field and no cell has to be split to be read. A watch in no group still gets a row.
+        with open(
+                os.path.join(datastore_path, list_with_tags_csv_file), "w", encoding="utf-8", newline=""
+        ) as f:
+            writer = csv.writer(f)
+            writer.writerow(["url", "group_uuid", "group_name"])
+            for url, groups in groups_by_url.items():
+                if not groups:
+                    writer.writerow([url, "", ""])
+                for group_uuid, name in groups:
+                    writer.writerow([url, group_uuid, name])
 
         # Add it to the Zip
         zipObj.write(
@@ -83,6 +121,12 @@ def create_backup(datastore_path, watches: dict, tags: dict = None):
         zipObj.write(
             os.path.join(datastore_path, list_with_tags_file),
             arcname=list_with_tags_file,
+            compress_type=zipfile.ZIP_DEFLATED,
+            compresslevel=8,
+        )
+        zipObj.write(
+            os.path.join(datastore_path, list_with_tags_csv_file),
+            arcname=list_with_tags_csv_file,
             compress_type=zipfile.ZIP_DEFLATED,
             compresslevel=8,
         )
