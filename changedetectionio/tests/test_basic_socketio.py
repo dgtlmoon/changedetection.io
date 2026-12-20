@@ -156,12 +156,16 @@ def _set_restock_product(datastore_path, price, in_stock=True):
 
 
 def _latest_row(socketio_client, uuid, seconds=5):
-    """The newest row sent for this watch among what arrives over the next few seconds (its html), or None"""
+    """The newest row by event timestamp among what arrives over the next few seconds (its html), or None"""
     latest = None
+    latest_timestamp = float('-inf')
     for _ in range(seconds * 4):
         for event in socketio_client.get_received():
             if event['name'] == 'watch_row' and event['args'][0]['uuid'] == uuid:
-                latest = event['args'][0]['html']
+                payload = event['args'][0]
+                if payload.get('event_timestamp', 0) >= latest_timestamp:
+                    latest = payload['html']
+                    latest_timestamp = payload.get('event_timestamp', 0)
         time.sleep(0.25)
     return latest
 
@@ -266,6 +270,29 @@ def test_watch_list_row_is_not_left_checking_by_a_skipped_check(client, live_ser
     assert claimed and not datastore.data['watching'][uuid].history_n, "A worker took it, and did not check it"
     classes = re.search(r'<tr[^>]* class="([^"]*)"', row)[1].split()
     assert 'checking-now' not in classes and 'queued' not in classes
+
+    page.disconnect()
+    delete_all_watches(client)
+
+
+def test_watch_list_row_discards_an_older_event_arriving_late(client, live_server, measure_memory_usage, datastore_path):
+    """A delayed queued row must not replace the newer idle row merely because it arrived last."""
+    from changedetectionio.flask_app import app
+    from changedetectionio.realtime.socket_server import watch_row_room
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    page = _list_page(app, client, [uuid])
+
+    final_html = f'<tr data-watch-uuid="{uuid}" class="processor-text_json_diff"></tr>'
+    stale_html = f'<tr data-watch-uuid="{uuid}" class="processor-text_json_diff queued"></tr>'
+    final_timestamp = time.time()
+    socketio = app.extensions['socketio']
+    room = watch_row_room(uuid)
+    socketio.emit('watch_row', {'uuid': uuid, 'html': final_html, 'event_timestamp': final_timestamp}, to=room)
+    socketio.emit('watch_row', {'uuid': uuid, 'html': stale_html, 'event_timestamp': final_timestamp - 1}, to=room)
+
+    row = _latest_row(page, uuid, seconds=1)
+    assert row == final_html
 
     page.disconnect()
     delete_all_watches(client)
