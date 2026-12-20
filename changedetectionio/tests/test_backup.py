@@ -87,11 +87,15 @@ def test_watch_data_package_download(client, live_server, measure_memory_usage, 
     set_original_response(datastore_path=datastore_path)
 
     test_url = url_for('test_endpoint', _external=True)
-    uuid = client.application.config.get('DATASTORE').add_watch(url=test_url)
-    # Record the network traffic of this watch's check, the recording has to come along in the package
+    datastore = client.application.config.get('DATASTORE')
+    # Start paused so the scheduler cannot grab the initial check before HAR_UUID_RECORD is set
+    # (same pattern as tests/fetchers/test_renavigation.py).
+    uuid = datastore.add_watch(url=test_url, extras={'paused': True})
     monkeypatch.setenv('HAR_UUID_RECORD', uuid)
-    tag_uuid = client.application.config.get('DATASTORE').add_tag(title="Tasty backup tag")
-    tag_uuid2 = client.application.config.get('DATASTORE').add_tag(title="Tasty backup tag number two")
+    datastore.data['watching'][uuid]['last_checked'] = int(time.time())
+    datastore.data['watching'][uuid]['paused'] = False
+    tag_uuid = datastore.add_tag(title="Tasty backup tag")
+    tag_uuid2 = datastore.add_tag(title="Tasty backup tag number two")
     client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
 
     wait_for_all_checks(client)
