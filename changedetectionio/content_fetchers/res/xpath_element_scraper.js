@@ -253,9 +253,14 @@ async (options) => {
     const isLabelPiece = (text) => LABEL_PIECE_RE.test(text.replace(/[\s\u00a0]/g, ''));
 
     function textFeatures(text, pieces) {
+        // Nothing looks for a price where there is no digit: no colour, size or measuring for those, which is
+        // most of the elements and a good part of the data
+        if (!/\d/.test(text) || !pieces.length) {
+            return {textLength: text.length, hasDigit: false};
+        }
         const features = {
             textLength: text.length,
-            hasDigit: /\d/.test(text),
+            hasDigit: true,
             pcNumerical: text.length ? Math.round(100 * (text.match(/\d/g) || []).length / text.length) : 0,
             hasDigitCurrency: (/\d/.test(text.slice(0, 6)) || /\d/.test(text.slice(-6))) && CURRENCY_RE.test(text),
             textWidth: 0,
@@ -264,7 +269,6 @@ async (options) => {
             t_g: 0,
             t_b: 0,
         };
-        if (!pieces.length) return features;
 
         // Styled as the biggest piece: in a split price that is the whole part, not the "$" or the cents
         let style = null, font_size = -1;
@@ -283,18 +287,14 @@ async (options) => {
             features.t_b = Math.round(rgb[2]);
         }
         features.fontSize = style.getPropertyValue('font-size');
-        features.fontWeight = style.getPropertyValue('font-weight');
-        if (features.hasDigit) {
-            // Measuring is the slow part, and nothing looks for a price where there is no digit
-            let width = 0;
-            for (const piece of pieces) {
-                width += textWidthInPx(piece.text, styleOf(piece.holder).font);
-            }
-            features.textWidth = Math.round(width);
-            features.textHeight = Math.round(font_size);
-            if (text.length <= PRICE_GROUP_MAX_CHARS) {
-                features.text = text;
-            }
+        let width = 0;
+        for (const piece of pieces) {
+            width += textWidthInPx(piece.text, styleOf(piece.holder).font);
+        }
+        features.textWidth = Math.round(width);
+        features.textHeight = Math.round(font_size);
+        if (text.length <= PRICE_GROUP_MAX_CHARS) {
+            features.text = text;
         }
         return features;
     }
@@ -408,7 +408,6 @@ async (options) => {
             isClickable: computedStyle.cursor === "pointer",
             // Used by the price element trainer, as are the text features
             fontSize: computedStyle.getPropertyValue('font-size'),
-            fontWeight: computedStyle.getPropertyValue('font-weight'),
             hasDigitCurrency: false,
             label: "not-interesting", // A placeholder, the actual labels for training are done by hand for now
         };

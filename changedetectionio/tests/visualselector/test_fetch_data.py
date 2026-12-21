@@ -587,22 +587,22 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
             f"'{text}' is not a piece of a split price"
     assert len(by_text['$10.00']) == 1 and len(by_text['$12.00']) == 1, "Two prices next to each other stay two elements"
 
-    # Text without a digit: no text is kept and nothing is measured, the colour is still there
+    # Text without a digit: only that it has none and how long it is. No text, colour or measuring, that is most
+    # of the elements of a page
     no_digit = element('#no-digit')
     assert no_digit['hasDigit'] is False
     assert no_digit['textLength'] == len('Add to cart')
-    assert 'text' not in no_digit
-    assert no_digit['textWidth'] == 0
-    assert no_digit['t_r'] == 200
+    for key in ('text', 'textWidth', 'textHeight', 'pcNumerical', 't_r', 't_g', 't_b'):
+        assert key not in no_digit, f"{key} should only be there for text with a digit"
 
     # Far down the page: listed for the Visual Selector as before, but none of the text work is done
     below = element('#below-fold')
     assert below['top'] >= 3000
     assert 'textLength' not in below and 'text' not in below
 
-    # Whatever has text features has all of them, with the types the price element model reads
+    # Whatever has a digit has all the text features, with the types the price element model reads
     for e in elements:
-        if 'textLength' not in e:
+        if not e.get('hasDigit'):
             continue
         for key in ('textLength', 'pcNumerical', 'textWidth', 'textHeight', 't_r', 't_g', 't_b'):
             assert isinstance(e[key], int), f"{key} of {e['xpath']} should be a whole number, got {e[key]!r}"
