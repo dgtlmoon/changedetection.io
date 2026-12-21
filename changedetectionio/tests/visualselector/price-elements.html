@@ -48,6 +48,15 @@
   <!-- A word before the price, smaller cents with no separator, then the currency. The word is not part of the price -->
   <div class="case"><div id="label-before" class="big"><span><span>Price</span></span> &nbsp;<span>1199</span><span class="small">00</span><span>DKK</span></div></div>
 
+  <!-- A full width currency sign as text of the container, the whole part in an element, the cents as text after it -->
+  <div class="case"><div id="fullwidth-currency" class="small">&#xFFE1;<span class="big">54</span>90</div></div>
+
+  <!-- Digits grouped in twos after the first three (lakh), the sign in its own element -->
+  <div class="case"><div id="grouped-in-twos"><span class="small">&#x20B9;</span><span class="big">1,29,999</span></div></div>
+
+  <!-- The currency as a word after the amount, and the amount split -->
+  <div class="case"><div id="currency-word-after"><span class="big">2399</span><span class="small">.00</span><span class="small">&#x5143;</span></div></div>
+
   <!-- A label and one price in one piece: nothing to join -->
   <div class="case"><div id="label-whole-price"><span>Price</span> <span>$17.00</span></div></div>
 

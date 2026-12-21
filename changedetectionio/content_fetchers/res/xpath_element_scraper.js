@@ -144,12 +144,12 @@ async (options) => {
     // "The element's text" is the text directly in it plus the text of children that are not scanned
     // themselves (<b>, <sup>, <bdi>...), so every piece of text belongs to exactly one element.
     // ---------------------------------------------------------------------------------------------
-    const CURRENCY = '(?:[€£$¥₩₹₽₺₪฿]|USD|EUR|GBP|JPY|AUD|CAD|CHF|CNY|SEK|NOK|DKK|PLN|CZK|HUF|INR|BRL|MXN|NZD|SGD|HKD|KRW|TRY|ZAR|RUB|ILS|THB|RM|Kč|kr|zł|R\\$)';
-    const AMOUNT = "(?:\\d{1,3}(?:[.,'\u2019]\\d{3})+|\\d+)(?:[.,]\\d{1,2})?";
+    const CURRENCY = '(?:[€£$¥₩₹₽₺₪฿₫₱₴₦₸₼₾\uFFE1\uFFE5\uFF04]|USD|EUR|GBP|JPY|AUD|CAD|CHF|CNY|SEK|NOK|DKK|PLN|CZK|HUF|INR|BRL|MXN|NZD|SGD|HKD|KRW|TRY|ZAR|RUB|ILS|THB|RM|RMB|Rs\\.?|Kč|kr|zł|R\\$|\u5143|\u5186|\uC6D0)';
+    const AMOUNT = "(?:\\d{1,2}(?:,\\d{2})+,\\d{3}|\\d{1,3}(?:[.,'\u2019]\\d{3})+|\\d+)(?:[.,]\\d{1,2})?";
     // The whole text is one amount with a currency before and/or after it, spaces already taken out
     const PRICE_RE = new RegExp('^(?:' + CURRENCY + AMOUNT + CURRENCY + '?|' + AMOUNT + CURRENCY + ')$');
     // An amount with no cents yet: "$39", "1.299", "39 €"
-    const WHOLE_AMOUNT_RE = new RegExp('^' + CURRENCY + "?(?:\\d{1,3}(?:[.,'\u2019]\\d{3})+|\\d+)$");
+    const WHOLE_AMOUNT_RE = new RegExp('^' + CURRENCY + "?(?:\\d{1,2}(?:,\\d{2})+,\\d{3}|\\d{1,3}(?:[.,'\u2019]\\d{3})+|\\d+)$");
     // A piece a price could be built from: only currency, digits and separators
     const PRICE_PIECE_RE = new RegExp("^(?:" + CURRENCY + "|[\\d.,'\u2019\\s])+$");
     const CURRENCY_RE = new RegExp(CURRENCY + '|,–');
