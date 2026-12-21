@@ -1,0 +1,33 @@
+{#-
+    A watch's own icon (the favicon saved from its page), for anywhere a watch is named: its row in the
+    watch list, the heading of its edit page, the top bar of its preview/history pages.
+
+    watch        the watch
+    has_favicon  watch.get_favicon_filename(), when the caller has it already
+    inline       false: a 36px box that is kept when there is no icon, so the titles of a list stay in line
+                 true:  as high as the text beside it, and nothing at all when there is no icon
+    label        alt/title, leave empty where the text beside it already says what it is
+
+    Nothing is output when "Favicons Enabled" is off in the settings (favicons_enabled()).
+    The real address is in data-src and static/js/favicon-loader.js puts it in place (when the icon is near
+    the viewport), with a placeholder for an icon that does not load.
+-#}
+{%- macro watch_favicon(watch, has_favicon=none, inline=false, label='') -%}
+    {%- if favicons_enabled() -%}
+        {%- set has_favicon = watch.get_favicon_filename() if has_favicon is none else has_favicon -%}
+        {%- if has_favicon or not inline -%}
+            <img class="favicon lazy-favicon{{ ' favicon-inline' if inline }}"
+                 width="36" height="36"
+                 loading="lazy"
+                 decoding="async"
+                 {#- No empty title: it would take away the tooltip of the heading/link the icon is in #}
+                 {% if label %}title="{{ label }}"{% endif %}
+                 alt="{{ label }}"
+                 fetchpriority="low"
+                 {% if has_favicon -%}
+                 data-src="{{ url_for('static_content', group='favicon', filename=watch.uuid) }}"
+                 {% endif -%}
+                 src='data:image/svg+xml;utf8,%3Csvg xmlns="http://www.w3.org/2000/svg" width="7.087" height="7.087" viewBox="0 0 7.087 7.087"%3E%3Ccircle cx="3.543" cy="3.543" r="3.279" stroke="%23e1e1e1" stroke-width="0.45" fill="none" opacity="0.74"/%3E%3C/svg%3E'>
+        {%- endif -%}
+    {%- endif -%}
+{%- endmacro -%}
