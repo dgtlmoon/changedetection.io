@@ -532,7 +532,7 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
 
     # Every price that is split over elements is one group, and nothing else is
     price_groups = [e for e in elements if e.get('isPriceGroup')]
-    assert sorted(e['text'] for e in price_groups) == ['$1,769.95', '$24.50', '$39.99', '$39.99', '1.299,00€', '€24,90'], \
+    assert sorted(e['text'] for e in price_groups) == ['$1,769.95', '$24.50', '$39.99', '$39.99', '1.299,00€', '1199.00DKK', '€24,90'], \
         f"Unexpected price groups {[(e['xpath'], e['text']) for e in price_groups]}"
     assert not any(e.get('inPriceGroup') for e in price_groups), "A group is never also a piece of another"
 
@@ -571,6 +571,12 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
     assert element('#currency-after').get('isPriceGroup')
 
     assert element('#currency-code')['hasDigitCurrency'] is True, "A currency code counts as a currency, 'CZK63.69'"
+
+    # A word next to the price is left out of it, and the cents can come before the currency
+    labelled = element('#label-before')
+    assert labelled.get('isPriceGroup') and labelled['text'] == '1199.00DKK', f"'Price 1199 00 DKK' is the price 1199.00DKK, got {labelled}"
+    assert labelled['hasDigitCurrency'] is True
+    assert not element('#label-whole-price').get('isPriceGroup'), "A label and a price that is already one element is not a group"
 
     # Not prices, or more than one price: left as they are
     for selector in ('#rating', '#two-prices', '#was-now'):

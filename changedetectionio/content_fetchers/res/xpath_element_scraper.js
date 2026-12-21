@@ -153,6 +153,7 @@ async (options) => {
     // A piece a price could be built from: only currency, digits and separators
     const PRICE_PIECE_RE = new RegExp("^(?:" + CURRENCY + "|[\\d.,'\u2019\\s])+$");
     const CURRENCY_RE = new RegExp(CURRENCY + '|,–');
+    const CURRENCY_ONLY_RE = new RegExp('^' + CURRENCY + '$');
     const PRICE_GROUP_MAX_CHARS = 30;
     const PRICE_GROUP_MAX_PIECES = 8;
     const PRICE_GROUP_MAX_LEVELS_UP = 3;
@@ -228,18 +229,28 @@ async (options) => {
     // with no separator, "$" "39" "99", are "$39.99" too, not "$3999".
     function joinPieces(pieces) {
         const joined = pieces.map(p => p.text).join('').replace(/\s+/g, ' ').trim();
-        if (pieces.length < 2) return joined;
-        const last = pieces[pieces.length - 1];
+        // The currency can come after the cents: "1199" "00" "DKK"
+        let currency_after = '';
+        let amount_pieces = pieces;
+        if (pieces.length > 2 && CURRENCY_ONLY_RE.test(pieces[pieces.length - 1].text.trim())) {
+            currency_after = pieces[pieces.length - 1].text.trim();
+            amount_pieces = pieces.slice(0, -1);
+        }
+        if (amount_pieces.length < 2) return joined;
+        const last = amount_pieces[amount_pieces.length - 1];
         if (!/^\d{2}$/.test(last.text)) return joined;
-        const before = pieces.slice(0, -1).map(p => p.text).join('').replace(/[\s\u00a0]/g, '');
+        const before = amount_pieces.slice(0, -1).map(p => p.text).join('').replace(/[\s\u00a0]/g, '');
         if (!WHOLE_AMOUNT_RE.test(before)) return joined;
         const size = (el) => parseFloat(styleOf(el).fontSize) || 0;
-        const biggest = Math.max(...pieces.slice(0, -1).map(p => size(p.holder)));
+        const biggest = Math.max(...amount_pieces.slice(0, -1).map(p => size(p.holder)));
         if (size(last.holder) >= biggest) return joined;
-        return before + '.' + last.text;
+        return before + '.' + last.text + currency_after;
     }
 
     const isPriceText = (text) => PRICE_RE.test(text.replace(/[\s\u00a0]/g, ''));
+    // A short word with no number in it that is not a currency, next to a price: "Price", "Now", "from", "inc. VAT"
+    const LABEL_PIECE_RE = new RegExp('^(?!(?:' + CURRENCY + ')$)[^\\d]{1,12}$');
+    const isLabelPiece = (text) => LABEL_PIECE_RE.test(text.replace(/[\s\u00a0]/g, ''));
 
     function textFeatures(text, pieces) {
         const features = {
@@ -305,9 +316,16 @@ async (options) => {
         if (pieces === null) {
             result = false;  // Too much text, nothing above it can be a price either
         } else if (pieces.length > 1) {
-            const text = joinPieces(pieces);
-            if (isPriceText(text)) {
-                result = {text: text, pieces: pieces};
+            // A word before or after the price is not part of it: "Price" "1199" "00" "DKK", "Now" "$" "39" "99"
+            let from = 0, to = pieces.length;
+            while (from < to && isLabelPiece(pieces[from].text)) from++;
+            while (to > from && isLabelPiece(pieces[to - 1].text)) to--;
+            const price_pieces = (from || to < pieces.length) ? pieces.slice(from, to) : pieces;
+            if (price_pieces.length > 1) {
+                const text = joinPieces(price_pieces);
+                if (isPriceText(text)) {
+                    result = {text: text, pieces: price_pieces};
+                }
             }
         }
         price_group_cache.set(el, result);

@@ -45,6 +45,12 @@
   <!-- A currency code, not a symbol -->
   <div class="case"><span id="currency-code">CZK63.69</span></div>
 
+  <!-- A word before the price, smaller cents with no separator, then the currency. The word is not part of the price -->
+  <div class="case"><div id="label-before" class="big"><span><span>Price</span></span> &nbsp;<span>1199</span><span class="small">00</span><span>DKK</span></div></div>
+
+  <!-- A label and one price in one piece: nothing to join -->
+  <div class="case"><div id="label-whole-price"><span>Price</span> <span>$17.00</span></div></div>
+
   <!-- Not prices: these must not be grouped -->
   <div class="case"><div id="rating"><span>4</span><span>.</span><span>4</span> <span>out of 5 stars</span></div></div>
   <div class="case"><div id="two-prices"><span>$10.00</span> <span>$12.00</span></div></div>
