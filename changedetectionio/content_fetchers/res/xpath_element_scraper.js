@@ -256,10 +256,13 @@ async (options) => {
     const SMALL_CENTS_AT_MOST = 0.8;
 
     function isAmountWithSmallCents(pieces, text) {
-        if (pieces.length !== 2 || !/^\d{1,5}\.\d{2}$/.test(text)) return false;
-        if (!/^\d{1,5}$/.test(pieces[0].text.trim()) || !/^\d{2}$/.test(pieces[1].text.trim())) return false;
-        const whole = parseFloat(styleOf(pieces[0].holder).fontSize) || 0;
-        const cents = parseFloat(styleOf(pieces[1].holder).fontSize) || 0;
+        if (!/^\d{1,5}[.,]\d{2}$/.test(text.replace(/[\s\u00a0]/g, ''))) return false;
+        // The separator can be a piece of its own: "22" "," "59"
+        const numbers = pieces.filter(p => !/^[.,]$/.test(p.text.trim()));
+        if (numbers.length !== 2 || pieces.length - numbers.length > 1) return false;
+        if (!/^\d{1,5}$/.test(numbers[0].text.trim()) || !/^\d{2}$/.test(numbers[1].text.trim())) return false;
+        const whole = parseFloat(styleOf(numbers[0].holder).fontSize) || 0;
+        const cents = parseFloat(styleOf(numbers[1].holder).fontSize) || 0;
         return whole > 0 && cents > 0 && cents <= whole * SMALL_CENTS_AT_MOST;
     }
 
@@ -367,7 +370,7 @@ async (options) => {
             if (price_pieces.length > 1) {
                 const text = joinPieces(price_pieces);
                 if (isPriceText(text) || isAmountWithSmallCents(price_pieces, text)) {
-                    result = {text: text, pieces: price_pieces};
+                    result = {text: text.replace(/\s*([.,])\s*/, '$1'), pieces: price_pieces};
                 }
             }
         }
