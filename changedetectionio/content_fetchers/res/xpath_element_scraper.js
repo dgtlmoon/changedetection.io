@@ -137,7 +137,6 @@ async (options) => {
     //   hasDigitCurrency a digit near the start or end, and a currency
     //   textWidth        width of the text in px (not of the element), 0 when no digit
     //   textHeight       font size in px, 0 when no digit
-    //   t_r, t_g, t_b    text colour
     //   isPriceGroup     this element holds a price whose text is split over child elements, see below
     //   inPriceGroup     this element is one piece of such a price, use the isPriceGroup one instead
     //
@@ -158,7 +157,7 @@ async (options) => {
     const PRICE_GROUP_MAX_PIECES = 8;
     const PRICE_GROUP_MAX_LEVELS_UP = 3;
 
-    // Asked for several times per element (is it shown, its colour, its font), so kept
+    // Asked for several times per element (is it shown, its font), so kept
     const style_cache = new Map();
 
     function styleOf(el) {
@@ -289,7 +288,7 @@ async (options) => {
     }
 
     function textFeatures(text, pieces) {
-        // Nothing looks for a price where there is no digit: no colour, size or measuring for those, which is
+        // Nothing looks for a price where there is no digit: no size or measuring for those, which is
         // most of the elements and a good part of the data
         if (!/\d/.test(text) || !pieces.length) {
             return {textLength: text.length, hasDigit: false};
@@ -301,9 +300,6 @@ async (options) => {
             hasDigitCurrency: (/\d/.test(text.slice(0, 6)) || /\d/.test(text.slice(-6))) && CURRENCY_RE.test(text),
             textWidth: 0,
             textHeight: 0,
-            t_r: 0,
-            t_g: 0,
-            t_b: 0,
         };
 
         // Styled as the biggest piece: in a split price that is the whole part, not the "$" or the cents
@@ -316,12 +312,6 @@ async (options) => {
                 font_size = px;
                 biggest_holder = piece.holder;
             }
-        }
-        const rgb = style.color.match(/[\d.]+/g);
-        if (rgb && rgb.length >= 3) {
-            features.t_r = Math.round(rgb[0]);
-            features.t_g = Math.round(rgb[1]);
-            features.t_b = Math.round(rgb[2]);
         }
         features.fontSize = style.getPropertyValue('font-size');
         if (isStruckThrough(biggest_holder)) {

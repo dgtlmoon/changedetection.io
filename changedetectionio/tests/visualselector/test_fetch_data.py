@@ -527,7 +527,7 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
     assert plain['fontSize'] == '28px'
     assert plain['textHeight'] == 28
     assert 60 < plain['textWidth'] < 250, "The width of the text, in px"
-    assert (plain['t_r'], plain['t_g'], plain['t_b']) == (15, 17, 17), "The text colour"
+    assert 't_r' not in plain and 't_g' not in plain and 't_b' not in plain, "The text colour is not sent: it did not help to find the price"
     assert not plain.get('isPriceGroup') and not plain.get('inPriceGroup')
 
     # Every price that is split over elements is one group, and nothing else is
@@ -602,7 +602,7 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
     no_digit = element('#no-digit')
     assert no_digit['hasDigit'] is False
     assert no_digit['textLength'] == len('Add to cart')
-    for key in ('text', 'textWidth', 'textHeight', 'pcNumerical', 't_r', 't_g', 't_b'):
+    for key in ('text', 'textWidth', 'textHeight', 'pcNumerical'):
         assert key not in no_digit, f"{key} should only be there for text with a digit"
 
     # Far down the page: listed for the Visual Selector as before, but none of the text work is done
@@ -614,7 +614,7 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
     for e in elements:
         if not e.get('hasDigit'):
             continue
-        for key in ('textLength', 'pcNumerical', 'textWidth', 'textHeight', 't_r', 't_g', 't_b'):
+        for key in ('textLength', 'pcNumerical', 'textWidth', 'textHeight'):
             assert isinstance(e[key], int), f"{key} of {e['xpath']} should be a whole number, got {e[key]!r}"
         assert isinstance(e['hasDigit'], bool) and isinstance(e['hasDigitCurrency'], bool)
         assert 0 <= e['pcNumerical'] <= 100
