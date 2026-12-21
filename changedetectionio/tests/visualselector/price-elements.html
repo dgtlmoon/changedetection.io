@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Price element test page</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 14px; color: rgb(15, 17, 17); margin: 20px; }
+    .case { margin: 12px 0; }
+    /* A split price as shops build it, the copy for screen readers is there but not shown */
+    .offscreen { position: absolute !important; left: 0 !important; bottom: -1px !important; z-index: -1 !important; opacity: 0; }
+    .split-price { color: rgb(15, 17, 17); font-size: 13px; }
+    .split-price .price-symbol, .split-price .price-fraction { position: relative; top: -0.75em; font-size: 13px; }
+    .split-price .price-whole { font-size: 28px; }
+    /* The usual "screen readers only" rule */
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .big { font-size: 28px; font-weight: 700; }
+    .small { font-size: 12px; vertical-align: super; }
+    #no-digit { color: rgb(200, 0, 0); }
+    #below-fold { position: absolute; top: 3000px; left: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Gaming Desktop 5070 12GB</h1>
+
+  <!-- The whole price in one element -->
+  <div class="case"><span id="plain-price" class="big">$1,649.00</span></div>
+
+  <!-- Split over elements, with a copy for screen readers that is not shown -->
+  <div class="case"><span id="split-price" class="split-price"><span class="offscreen">$39.99</span><span aria-hidden="true"><span class="price-symbol">$</span><span class="price-whole">39<span class="price-decimal">.</span></span><span class="price-fraction">99</span></span></span></div>
+
+  <!-- The same, the copy for screen readers hidden the other common way -->
+  <div class="case"><span id="clipped-copy"><span class="sr-only">current price $24.50</span><span class="big">$24</span><span class="small">.50</span></span></div>
+
+  <!-- Cents in their own small element, no separator -->
+  <div class="case"><div id="cents-no-separator"><span class="small">$</span><span class="big">1,769</span><span class="small">95</span></div></div>
+
+  <!-- Pieces in tags that are not scanned themselves -->
+  <div class="case"><div id="unscanned-tags"><b class="big">$39</b><sup>99</sup></div></div>
+
+  <!-- The currency in its own element, inside a <bdi> -->
+  <div class="case"><span id="currency-in-bdi" class="amount"><bdi><span class="currency-symbol">&euro;</span>24,90</bdi></span></div>
+
+  <!-- Currency after the amount -->
+  <div class="case"><p id="currency-after"><span class="big">1.299</span><span>,00</span> <span>&euro;</span></p></div>
+
+  <!-- A currency code, not a symbol -->
+  <div class="case"><span id="currency-code">CZK63.69</span></div>
+
+  <!-- Not prices: these must not be grouped -->
+  <div class="case"><div id="rating"><span>4</span><span>.</span><span>4</span> <span>out of 5 stars</span></div></div>
+  <div class="case"><div id="two-prices"><span>$10.00</span> <span>$12.00</span></div></div>
+  <div class="case"><div id="was-now"><span>Was</span> <span>$49.99</span></div></div>
+
+  <div class="case"><span id="no-digit">Add to cart</span></div>
+
+  <span id="below-fold">$5.00</span>
+</body>
+</html>

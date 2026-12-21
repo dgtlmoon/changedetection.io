@@ -2,6 +2,11 @@ async (options) => {
 
     let visualselector_xpath_selectors = options.visualselector_xpath_selectors
     let max_height = options.max_height
+    // The text features (see textFeatures()) are only worked out for elements that start above this many
+    // pixels from the top of the page and inside the browser width. A price is nearly always up there, and
+    // it keeps this script fast and its output small on long pages.
+    const enrich_max_top = options.enrich_max_top || 1600;
+    const scanned_tags = new Set(visualselector_xpath_selectors.split(','));
 
     var scroll_y = 0;
     try {
@@ -90,7 +95,7 @@ async (options) => {
 
         // Add the parent itself to the visible elements array if it's of the specified types
         const tagName = parent.tagName.toLowerCase();
-        if (visualselector_xpath_selectors.split(',').includes(tagName)) {
+        if (scanned_tags.has(tagName)) {
             visibleElements.push(parent);
         }
 
@@ -121,18 +126,225 @@ async (options) => {
     collectVisibleElements(document.body, visibleElementsArray);
 
 
-    visibleElementsArray.forEach(function (element) {
+    // ---------------------------------------------------------------------------------------------
+    // Text features, for finding the price of a product by how it looks (big, near the top, a number
+    // with a currency). Only for elements above `enrich_max_top`, see the top of this file.
+    //
+    //   text             the element's text when it is short and has a digit, else not set
+    //   textLength       length of the element's text
+    //   hasDigit         there is a digit in it
+    //   pcNumerical      how much of it is digits, 0-100
+    //   hasDigitCurrency a digit near the start or end, and a currency
+    //   textWidth        width of the text in px (not of the element), 0 when no digit
+    //   textHeight       font size in px, 0 when no digit
+    //   t_r, t_g, t_b    text colour
+    //   isPriceGroup     this element holds a price whose text is split over child elements, see below
+    //   inPriceGroup     this element is one piece of such a price, use the isPriceGroup one instead
+    //
+    // "The element's text" is the text directly in it plus the text of children that are not scanned
+    // themselves (<b>, <sup>, <bdi>...), so every piece of text belongs to exactly one element.
+    // ---------------------------------------------------------------------------------------------
+    const CURRENCY = '(?:[€£$¥₩₹₽₺₪฿]|USD|EUR|GBP|JPY|AUD|CAD|CHF|CNY|SEK|NOK|DKK|PLN|CZK|HUF|INR|BRL|MXN|NZD|SGD|HKD|KRW|TRY|ZAR|RUB|ILS|THB|RM|Kč|kr|zł|R\\$)';
+    const AMOUNT = "(?:\\d{1,3}(?:[.,'\u2019]\\d{3})+|\\d+)(?:[.,]\\d{1,2})?";
+    // The whole text is one amount with a currency before and/or after it, spaces already taken out
+    const PRICE_RE = new RegExp('^(?:' + CURRENCY + AMOUNT + CURRENCY + '?|' + AMOUNT + CURRENCY + ')$');
+    // An amount with no cents yet: "$39", "1.299", "39 €"
+    const WHOLE_AMOUNT_RE = new RegExp('^' + CURRENCY + "?(?:\\d{1,3}(?:[.,'\u2019]\\d{3})+|\\d+)$");
+    // A piece a price could be built from: only currency, digits and separators
+    const PRICE_PIECE_RE = new RegExp("^(?:" + CURRENCY + "|[\\d.,'\u2019\\s])+$");
+    const CURRENCY_RE = new RegExp(CURRENCY + '|,–');
+    const PRICE_GROUP_MAX_CHARS = 30;
+    const PRICE_GROUP_MAX_PIECES = 8;
+    const PRICE_GROUP_MAX_LEVELS_UP = 3;
 
-        bbox = element.getBoundingClientRect();
+    // Asked for several times per element (is it shown, its colour, its font), so kept
+    const style_cache = new Map();
+
+    function styleOf(el) {
+        let style = style_cache.get(el);
+        if (!style) {
+            style = window.getComputedStyle(el);
+            style_cache.set(el, style);
+        }
+        return style;
+    }
+
+    let measure_context = null;
+    let measure_font = null;
+
+    function textWidthInPx(text, font) {
+        if (!measure_context) {
+            measure_context = document.createElement('canvas').getContext('2d');
+        }
+        if (font !== measure_font) {
+            // Setting the font is the slow part of measuring, and neighbours mostly share one
+            measure_context.font = font;
+            measure_font = font;
+        }
+        return measure_context.measureText(text).width;
+    }
+
+    // The pieces of text under `root`, as [{text, holder}], or null when it is more than a price could be.
+    // own_only: don't go into children that are scanned themselves, they report their own text.
+    function textPieces(root, own_only) {
+        const pieces = [];
+        let chars = 0;
+        const walk = (el) => {
+            for (let n = el.firstChild; n; n = n.nextSibling) {
+                if (n.nodeType === Node.TEXT_NODE) {
+                    const t = n.nodeValue.replace(/\s+/g, ' ').trim();
+                    if (t) {
+                        pieces.push({text: t, holder: el});
+                        chars += t.length;
+                        if (!own_only && (chars > PRICE_GROUP_MAX_CHARS || pieces.length > PRICE_GROUP_MAX_PIECES)) {
+                            return false;
+                        }
+                    }
+                } else if (n.nodeType === Node.ELEMENT_NODE) {
+                    const tag = n.localName;
+                    if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template') continue;
+                    if (own_only ? scanned_tags.has(tag) : isHiddenFromView(n)) continue;
+                    if (walk(n) === false) return false;
+                }
+            }
+        };
+        return walk(root) === false ? null : pieces;
+    }
+
+    // Text for screen readers, a second copy of the price next to the one that is shown
+    // (<span class="offscreen">$39.99</span>): not drawn, a 1px box, or clipped away
+    function isHiddenFromView(el) {
+        const style = styleOf(el);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return true;
+        if (style.position === 'absolute' || style.position === 'fixed') {
+            if (style.clip !== 'auto' || (style.clipPath && style.clipPath !== 'none')) return true;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 1 || r.height <= 1) return true;
+        }
+        return false;
+    }
+
+    // Pieces -> the text they show. "$" "39" "." "99" is "$39.99". Cents in their own smaller element
+    // with no separator, "$" "39" "99", are "$39.99" too, not "$3999".
+    function joinPieces(pieces) {
+        const joined = pieces.map(p => p.text).join('').replace(/\s+/g, ' ').trim();
+        if (pieces.length < 2) return joined;
+        const last = pieces[pieces.length - 1];
+        if (!/^\d{2}$/.test(last.text)) return joined;
+        const before = pieces.slice(0, -1).map(p => p.text).join('').replace(/[\s\u00a0]/g, '');
+        if (!WHOLE_AMOUNT_RE.test(before)) return joined;
+        const size = (el) => parseFloat(styleOf(el).fontSize) || 0;
+        const biggest = Math.max(...pieces.slice(0, -1).map(p => size(p.holder)));
+        if (size(last.holder) >= biggest) return joined;
+        return before + '.' + last.text;
+    }
+
+    const isPriceText = (text) => PRICE_RE.test(text.replace(/[\s\u00a0]/g, ''));
+
+    function textFeatures(text, pieces) {
+        const features = {
+            textLength: text.length,
+            hasDigit: /\d/.test(text),
+            pcNumerical: text.length ? Math.round(100 * (text.match(/\d/g) || []).length / text.length) : 0,
+            hasDigitCurrency: (/\d/.test(text.slice(0, 6)) || /\d/.test(text.slice(-6))) && CURRENCY_RE.test(text),
+            textWidth: 0,
+            textHeight: 0,
+            t_r: 0,
+            t_g: 0,
+            t_b: 0,
+        };
+        if (!pieces.length) return features;
+
+        // Styled as the biggest piece: in a split price that is the whole part, not the "$" or the cents
+        let style = null, font_size = -1;
+        for (const piece of pieces) {
+            const s = styleOf(piece.holder);
+            const px = parseFloat(s.fontSize) || 0;
+            if (px > font_size) {
+                style = s;
+                font_size = px;
+            }
+        }
+        const rgb = style.color.match(/[\d.]+/g);
+        if (rgb && rgb.length >= 3) {
+            features.t_r = Math.round(rgb[0]);
+            features.t_g = Math.round(rgb[1]);
+            features.t_b = Math.round(rgb[2]);
+        }
+        features.fontSize = style.getPropertyValue('font-size');
+        features.fontWeight = style.getPropertyValue('font-weight');
+        if (features.hasDigit) {
+            // Measuring is the slow part, and nothing looks for a price where there is no digit
+            let width = 0;
+            for (const piece of pieces) {
+                width += textWidthInPx(piece.text, styleOf(piece.holder).font);
+            }
+            features.textWidth = Math.round(width);
+            features.textHeight = Math.round(font_size);
+            if (text.length <= PRICE_GROUP_MAX_CHARS) {
+                features.text = text;
+            }
+        }
+        return features;
+    }
+
+    // A price split over elements, with a hidden copy for screen readers next to it,
+    //   <span class="price"><span class="offscreen">$39.99</span><span aria-hidden="true">
+    //     <span class="price-symbol">$</span><span class="price-whole">39<span class="price-decimal">.</span></span>
+    //     <span class="price-fraction">99</span></span></span>
+    // has no element that reads "$39.99" by its own text: the biggest text is "39", the cents are "99".
+    // From a piece ("$", "39", "99") go up, at most PRICE_GROUP_MAX_LEVELS_UP, to the element whose
+    // visible text is exactly one price, the smallest one that has all of it. That is checked against
+    // the text, not assumed from the structure: "one level up" is right for one site and wrong for the next.
+    const price_group_cache = new Map();
+
+    function priceGroupAt(el) {
+        if (price_group_cache.has(el)) return price_group_cache.get(el);
+        let result = null;
+        const pieces = textPieces(el, false);
+        if (pieces === null) {
+            result = false;  // Too much text, nothing above it can be a price either
+        } else if (pieces.length > 1) {
+            const text = joinPieces(pieces);
+            if (isPriceText(text)) {
+                result = {text: text, pieces: pieces};
+            }
+        }
+        price_group_cache.set(el, result);
+        return result;
+    }
+
+    function findPriceGroup(piece_element) {
+        let found = null;
+        let el = piece_element;
+        for (let level = 0; el && el !== document.body && level <= PRICE_GROUP_MAX_LEVELS_UP; level++) {
+            const group = priceGroupAt(el);
+            if (group === false) break;
+            // Higher up only when that adds to the price ("$39" then "$39.99"), not for a wrapper
+            // around the same text
+            if (group && (!found || group.text !== found.text)) {
+                found = {element: el, text: group.text, pieces: group.pieces};
+            }
+            el = el.parentElement;
+        }
+        return found;
+    }
+
+    function elementInfo(element) {
+        const bbox = element.getBoundingClientRect();
 
         // Skip really small ones, and where width or height ==0
         if (bbox['width'] * bbox['height'] < 10) {
-            return
+            return null;
         }
 
         // Don't include elements that are offset from canvas
         if (bbox['top'] + scroll_y < 0 || bbox['left'] < 0) {
-            return
+            return null;
+        }
+
+        if (Math.floor(bbox['top']) + scroll_y > max_height) {
+            return null;
         }
 
         // @todo the getXpath kind of sucks, it doesnt know when there is for example just one ID sometimes
@@ -140,7 +352,7 @@ async (options) => {
         // maybe, get current class or id, keep traversing up looking for only class or id until there is just one match
 
         // 1st primitive - if it has class, try joining it all and select, if theres only one.. well thats us.
-        xpath_result = false;
+        let xpath_result = false;
         try {
             var d = findUpTag(element);
             if (d) {
@@ -153,48 +365,92 @@ async (options) => {
         // default back to the less intelligent one
         if (!xpath_result) {
             try {
-                // I've seen on FB and eBay that this doesnt work
+                // I've seen sites where this doesnt work
                 // ReferenceError: getXPath is not defined at eval (eval at evaluate (:152:29), <anonymous>:67:20) at UtilityScript.evaluate (<anonymous>:159:18) at UtilityScript.<anonymous> (<anonymous>:1:44)
                 xpath_result = getxpath(element);
             } catch (e) {
                 console.log(e);
-                return
+                return null;
             }
         }
 
-        let label = "not-interesting" // A placeholder, the actual labels for training are done by hand for now
+        const computedStyle = styleOf(element);
+        const tag = element.tagName ? element.tagName.toLowerCase() : '';
 
-        let text = element.textContent.trim().slice(0, 30).trim();
-        while (/\n{2,}|\t{2,}/.test(text)) {
-            text = text.replace(/\n{2,}/g, '\n').replace(/\t{2,}/g, '\t')
-        }
-
-        // Try to identify any possible currency amounts "Sale: 4000" or "Sale now 3000 Kc", can help with the training.
-        const hasDigitCurrency = (/\d/.test(text.slice(0, 6)) || /\d/.test(text.slice(-6))) && /([€£$¥₩₹]|USD|AUD|EUR|Kč|kr|SEK|,–)/.test(text);
-        const computedStyle = window.getComputedStyle(element);
-
-        if (Math.floor(bbox['top']) + scroll_y > max_height) {
-            return
-        }
-
-        size_pos.push({
+        return {
             xpath: xpath_result,
             width: Math.round(bbox['width']),
             height: Math.round(bbox['height']),
             left: Math.floor(bbox['left']),
             top: Math.floor(bbox['top']) + scroll_y,
             // tagName used by Browser Steps
-            tagName: (element.tagName) ? element.tagName.toLowerCase() : '',
+            tagName: tag,
             // tagtype used by Browser Steps
-            tagtype: (element.tagName.toLowerCase() === 'input' && element.type) ? element.type.toLowerCase() : '',
+            tagtype: (tag === 'input' && element.type) ? element.type.toLowerCase() : '',
             isClickable: computedStyle.cursor === "pointer",
-            // Used by the keras trainer
+            // Used by the price element trainer, as are the text features
             fontSize: computedStyle.getPropertyValue('font-size'),
             fontWeight: computedStyle.getPropertyValue('font-weight'),
-            hasDigitCurrency: hasDigitCurrency,
-            label: label,
-        });
+            hasDigitCurrency: false,
+            label: "not-interesting", // A placeholder, the actual labels for training are done by hand for now
+        };
+    }
 
+    const info_of = new Map();
+    const enriched = [];
+
+    visibleElementsArray.forEach(function (element) {
+        const info = elementInfo(element);
+        if (!info) {
+            return;
+        }
+        size_pos.push(info);
+        info_of.set(element, info);
+
+        if (info.top > enrich_max_top || info.left >= window.innerWidth || isHiddenFromView(element)) {
+            return;
+        }
+        const pieces = textPieces(element, true);
+        const text = joinPieces(pieces);
+        Object.assign(info, textFeatures(text, pieces));
+        enriched.push({element: element, text: text});
+    });
+
+    // Split prices: give the element that holds the whole price the features of the whole price
+    const price_groups = new Map();
+    for (const item of enriched) {
+        if (!item.text || item.text.length > 12 || !PRICE_PIECE_RE.test(item.text)) {
+            continue;
+        }
+        const group = findPriceGroup(item.element);
+        if (group && !price_groups.has(group.element)) {
+            price_groups.set(group.element, group);
+        }
+    }
+    price_groups.forEach(function (group, element) {
+        let info = info_of.get(element);
+        if (!info) {
+            // Not a tag that is scanned, or it was too small to list: list it for the price
+            info = elementInfo(element);
+            if (!info) {
+                return;
+            }
+            size_pos.push(info);
+            info_of.set(element, info);
+        }
+        Object.assign(info, textFeatures(group.text, group.pieces));
+        info.hasDigitCurrency = true;
+        info.isPriceGroup = true;
+    });
+    // The pieces, and a smaller group that sits inside a bigger one, are not the price themselves
+    price_groups.forEach(function (group, element) {
+        for (const child of element.querySelectorAll('*')) {
+            const child_info = info_of.get(child);
+            if (child_info) {
+                child_info.inPriceGroup = true;
+                delete child_info.isPriceGroup;
+            }
+        }
     });
 
 
