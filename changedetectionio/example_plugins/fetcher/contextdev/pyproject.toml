@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cdio-example-contextdev"
+version = "0.1.0"
+description = "Example changedetection.io fetcher for public HTML with Context.dev"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.27,<1"]
+
+[project.entry-points.changedetectionio]
+cdio_example_contextdev = "cdio_example_contextdev"

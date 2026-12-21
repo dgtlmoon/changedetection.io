@@ -72,6 +72,48 @@ in the API.
 
 ---
 
+## Context.dev HTML fetcher - `fetcher/contextdev`
+
+A monitor can use [Context.dev Scrape](https://docs.context.dev/api-reference/web-scraping/scrape)
+to get fresh HTML without running a local browser. Keep the CSS filters and history in
+changedetection.io. The example shows how to register a remote fetcher with
+`register_content_fetcher` and keep its credentials separate from the monitor.
+
+Each check sends the approved public URL to Context.dev and can use credits. Set
+`CDIO_CONTEXTDEV_API_KEY` in the service environment using your own
+[API key](https://www.context.dev/dashboard/api-keys). Set `CDIO_CONTEXTDEV_URLS` to a
+space-separated list of exact, public HTTPS URLs you are allowed to monitor. Only include
+pages safe to share, including their paths and any redirects. Context.dev handles the
+remote navigation. The plugin checks DNS locally and does not follow API redirects.
+
+**Try one check** from the repository root in the environment running changedetection.io.
+This example uses a separate datastore. The first command installs the plugin.
+
+```bash
+python -m pip install ./changedetectionio/example_plugins/fetcher/contextdev
+export CDIO_CONTEXTDEV_URLS='https://books.toscrape.com/catalogue/category/books/travel_2/index.html'
+demo=$(mktemp -d)
+changedetection.io -b -h 127.0.0.1 -p 5139 -d "$demo" -u "$CDIO_CONTEXTDEV_URLS" \
+  -u0 '{"fetch_backend":"html_contextdev","include_filters":["article.product_pod h3 a"]}'
+```
+
+Check the extracted titles in the History tab by running
+`changedetection.io -h 127.0.0.1 -p 5139 -d "$demo" -P true` and opening
+`http://127.0.0.1:5139/`. The demo starts paused so opening it won't trigger another check.
+
+**For a running instance**, restart after installation or an environment change, then pick
+"Context.dev" as the fetch method for an approved monitor. Use GET without credentials,
+query strings, fragments, bodies or proxies. Monitor headers and cookies are never forwarded.
+Responses are limited to 4 MiB and 60 seconds or the configured timeout, whichever is shorter.
+Use a different fetcher for screenshots, browser steps, PDFs or origin HTTP status checks.
+
+To disable it, pause affected monitors and choose another fetch method before uninstalling
+`cdio-example-contextdev`. If a fetcher is missing, changedetection.io can fall back to a
+direct HTTP request. Remove the environment variables and restart. Existing snapshots
+follow your normal retention settings.
+
+---
+
 ## Fallback fetcher - `fetcher/fallback_fetcher`
 
 A fetch method that gets pages from a scraping API, used for every check of a watch that picks it, or only
