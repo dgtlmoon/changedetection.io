@@ -529,15 +529,8 @@ body.select-all-banner-shown #checkbox-operations {
     visibility: hidden;
   }
 
-  /* favicon styling */
+  // The icon of a row, the rest of it is in parts/_favicon.scss
   img.favicon {
-    vertical-align: middle;
-    // A box of its own from the first layout on: with only a height the image was 0 wide until it had
-    // decoded (it is lazy and async), then pushed the title along by its width. An icon that is not
-    // square is shown whole inside the box.
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
     &:hover {
       outline: 2px solid color-mix(
         in srgb,
@@ -546,7 +539,6 @@ body.select-all-banner-shown #checkbox-operations {
       );
       outline-offset: 1px;
     }
-    border-radius: var(--common-round-border);
   }
 
   // Reserved for future use

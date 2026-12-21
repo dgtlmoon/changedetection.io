@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ get_locale()|replace('_', '-') }}" dir="{{ page_direction(get_locale()) }}" data-darkmode="{{ get_darkmode_state() }}"
+{%- from '_favicon.html' import watch_favicon -%}
 {%- set active_skin = get_active_skin() -%}
 {%- if active_skin %} data-skin="{{ active_skin.id }}"{% endif -%}
 {#- One class for each switch that is on (skins.LAYOUT_SWITCHES): the selected skin's, or the default look's own -#}
@@ -168,6 +169,7 @@
              or long-press once the line truncates, and keeps the URL discoverable when a
              title is covering it. #}
           <a class="current-diff-url" href="{{ current_diff_url }}" title="{% if current_diff_label and current_diff_label != current_diff_url %}{{ current_diff_label }}&#10;{% endif %}{{ current_diff_url }}">
+            {% if watch is defined and watch %}{{ watch_favicon(watch, inline=true) }}{% endif -%}
             <span>{{ current_diff_label or current_diff_url }}</span></a>
         {% endif %}
 
@@ -302,7 +304,10 @@
                 so the heading starts where the content starts. -#}
             {%- if section_title %}
             <div class="section-column">
-              <h2 class="edit-form-heading{{ ' edit-form-heading-oneline' if section_title_tooltip }}"{% if section_title_tooltip %} title="{{ section_title_tooltip }}"{% endif %}>{{ section_title }}</h2>
+              <h2 class="edit-form-heading{{ ' edit-form-heading-oneline' if section_title_tooltip }}"{% if section_title_tooltip %} title="{{ section_title_tooltip }}"{% endif %}>
+                {#- The page of one watch (it gives "watch"): its icon before its name, as in the watch list -#}
+                {%- if section_title_tooltip and watch is defined and watch %}{{ watch_favicon(watch, inline=true) }}{% endif -%}
+                {{- section_title }}</h2>
             {%- endif %}
             {% block content %}{% endblock %}
             {%- if section_title %}
@@ -318,6 +323,7 @@
 
     <script src="{{url_for('static_content', group='js', filename='menu-pop.js')}}" defer></script>
     <script src="{{url_for('static_content', group='js', filename='scrollable-title.js')}}" defer></script>
+    <script src="{{url_for('static_content', group='js', filename='favicon-loader.js')}}" defer></script>
 
     <div id="checking-now-fixed-tab" style="display: none;"><span class="spinner"></span><span class="status-text">&nbsp;{{ _('Checking now') }}</span></div>
     <div id="realtime-conn-error" style="display:none">{{ _('Real-time updates offline') }}</div>

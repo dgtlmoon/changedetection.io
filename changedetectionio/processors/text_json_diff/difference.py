@@ -237,6 +237,7 @@ def render(watch, datastore, request, url_for, render_template, flash, redirect,
                              to_version=str(to_version),
                              uuid=uuid,
                              versions=dates,  # All except current/last
+                             watch=watch,
                              watch_a=watch,
                              llm_configured=llm_configured,
                              llm_diff_summary=llm_diff_summary,
