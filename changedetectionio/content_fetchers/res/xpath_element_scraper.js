@@ -251,6 +251,18 @@ async (options) => {
     const LABEL_PIECE_RE = new RegExp('^(?!(?:' + CURRENCY + ')$)[^\\d]{1,12}$');
     const isLabelPiece = (text) => LABEL_PIECE_RE.test(text.replace(/[\s\u00a0]/g, ''));
 
+    // A price with no currency anywhere near it, "22" and next to it a much smaller "59": the smaller cents are what
+    // says that it is a price, so only exactly that. Two numbers of one size next to each other are not joined.
+    const SMALL_CENTS_AT_MOST = 0.8;
+
+    function isAmountWithSmallCents(pieces, text) {
+        if (pieces.length !== 2 || !/^\d{1,5}\.\d{2}$/.test(text)) return false;
+        if (!/^\d{1,5}$/.test(pieces[0].text.trim()) || !/^\d{2}$/.test(pieces[1].text.trim())) return false;
+        const whole = parseFloat(styleOf(pieces[0].holder).fontSize) || 0;
+        const cents = parseFloat(styleOf(pieces[1].holder).fontSize) || 0;
+        return whole > 0 && cents > 0 && cents <= whole * SMALL_CENTS_AT_MOST;
+    }
+
     // A line through the text: the price it was. Pages do it in many ways:
     //  - text-decoration, from a tag or a class. The line is drawn by the element that has the style, also over the
     //    text of the elements in it, and is not in their own computed style: look a few levels up.
@@ -354,7 +366,7 @@ async (options) => {
             const price_pieces = (from || to < pieces.length) ? pieces.slice(from, to) : pieces;
             if (price_pieces.length > 1) {
                 const text = joinPieces(price_pieces);
-                if (isPriceText(text)) {
+                if (isPriceText(text) || isAmountWithSmallCents(price_pieces, text)) {
                     result = {text: text, pieces: price_pieces};
                 }
             }
@@ -487,7 +499,7 @@ async (options) => {
             info_of.set(element, info);
         }
         Object.assign(info, textFeatures(group.text, group.pieces));
-        info.hasDigitCurrency = true;
+        info.hasDigitCurrency = CURRENCY_RE.test(group.text);
         info.isPriceGroup = true;
     });
     // The pieces, and a smaller group that sits inside a bigger one, are not the price themselves

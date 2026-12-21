@@ -532,9 +532,13 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
 
     # Every price that is split over elements is one group, and nothing else is
     price_groups = [e for e in elements if e.get('isPriceGroup')]
-    assert sorted(e['text'] for e in price_groups) == ['$1,769.95', '$24.50', '$39.99', '$39.99', '$79.00', '1.299,00€', '1199.00DKK', '2399.00元', '€24,90', '₹1,29,999', '￡54.90'], \
+    assert sorted(e['text'] for e in price_groups) == ['$1,769.95', '$24.50', '$39.99', '$39.99', '$79.00', '1.299,00€', '1199.00DKK', '22.59', '2399.00元', '€24,90', '₹1,29,999', '￡54.90'], \
         f"Unexpected price groups {[(e['xpath'], e['text']) for e in price_groups]}"
     assert not any(e.get('inPriceGroup') for e in price_groups), "A group is never also a piece of another"
+    no_currency = next(e for e in price_groups if e['text'] == '22.59')
+    assert 'small-cents-no-currency' in no_currency['xpath'] and not no_currency['hasDigitCurrency'], \
+        "A number and much smaller cents is a price, also with no currency: it does not say that there is one"
+    assert not [e for e in elements if 'two-numbers-one-size' in e['xpath'] and e.get('isPriceGroup')], "Two numbers of one size are not joined"
 
     # The price is the <span> that shows "$39.99", not the "39" in it, and not with the copy for
     # screen readers that would make it "$39.99$39.99"
