@@ -532,7 +532,7 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
 
     # Every price that is split over elements is one group, and nothing else is
     price_groups = [e for e in elements if e.get('isPriceGroup')]
-    assert sorted(e['text'] for e in price_groups) == ['$1,769.95', '$24.50', '$39.99', '$39.99', '1.299,00€', '1199.00DKK', '2399.00元', '€24,90', '₹1,29,999', '￡54.90'], \
+    assert sorted(e['text'] for e in price_groups) == ['$1,769.95', '$24.50', '$39.99', '$39.99', '$79.00', '1.299,00€', '1199.00DKK', '2399.00元', '€24,90', '₹1,29,999', '￡54.90'], \
         f"Unexpected price groups {[(e['xpath'], e['text']) for e in price_groups]}"
     assert not any(e.get('inPriceGroup') for e in price_groups), "A group is never also a piece of another"
 
@@ -571,6 +571,16 @@ def test_price_element_features(client, live_server, measure_memory_usage, datas
     assert element('#currency-after').get('isPriceGroup')
 
     assert element('#currency-code')['hasDigitCurrency'] is True, "A currency code counts as a currency, 'CZK63.69'"
+
+    # A line through a price: the price it was. Only said when it is so
+    assert element('#struck-old').get('strike') is True, "A price in <s> has a line through it"
+    assert 'strike' not in element('#struck-now'), "The price next to it has not"
+    assert element('#struck-split').get('strike') is True and element('#struck-split')['text'] == '$79.00', "Also for a split price, from a style higher up"
+    assert 'strike' not in element('#plain-price')
+    assert element('#struck-tag-no-line').get('strike') is True, "<del> says it also when a stylesheet took the line away"
+    assert element('#struck-drawn').get('strike') is True, "A bar drawn over the price by ::after"
+    assert 'strike' not in element('#struck-drawn-now')
+    assert 'strike' not in element('#underlined-box'), "A border under a box is not a line through the price"
 
     # A word next to the price is left out of it, and the cents can come before the currency
     labelled = element('#label-before')

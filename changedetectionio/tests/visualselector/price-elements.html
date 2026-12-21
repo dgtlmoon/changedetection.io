@@ -14,6 +14,10 @@
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
     .big { font-size: 28px; font-weight: 700; }
     .small { font-size: 12px; vertical-align: super; }
+    .drawn-line { position: relative; }
+    .drawn-line::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #666; }
+    .drawn-box { position: relative; }
+    .drawn-box::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-bottom: 2px solid #666; }
     #no-digit { color: rgb(200, 0, 0); }
     #below-fold { position: absolute; top: 3000px; left: 20px; }
   </style>
@@ -56,6 +60,21 @@
 
   <!-- The currency as a word after the amount, and the amount split -->
   <div class="case"><div id="currency-word-after"><span class="big">2399</span><span class="small">.00</span><span class="small">&#x5143;</span></div></div>
+
+  <!-- The price it was, with a line through it from the tag around it, next to the price it is now -->
+  <div class="case"><s><span id="struck-old">$59.00</span></s> <span id="struck-now">$45.00</span></div>
+
+  <!-- A line through a price that is split over elements, from a style two levels up -->
+  <div class="case"><div style="text-decoration: line-through"><div id="struck-split"><span>$</span><span class="big">79</span><span class="small">00</span></div></div></div>
+
+  <!-- The tag of a price that was, where a stylesheet took its line away -->
+  <div class="case"><del style="text-decoration: none"><span id="struck-tag-no-line">$61.00</span></del></div>
+
+  <!-- No text-decoration at all: a thin bar drawn over the price -->
+  <div class="case"><span id="struck-drawn" class="drawn-line">$62.00</span> <span id="struck-drawn-now">$47.00</span></div>
+
+  <!-- A box with a border under it is not a line through it -->
+  <div class="case"><span id="underlined-box" class="drawn-box">$63.00</span></div>
 
   <!-- A label and one price in one piece: nothing to join -->
   <div class="case"><div id="label-whole-price"><span>Price</span> <span>$17.00</span></div></div>

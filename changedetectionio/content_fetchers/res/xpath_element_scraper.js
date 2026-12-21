@@ -252,6 +252,42 @@ async (options) => {
     const LABEL_PIECE_RE = new RegExp('^(?!(?:' + CURRENCY + ')$)[^\\d]{1,12}$');
     const isLabelPiece = (text) => LABEL_PIECE_RE.test(text.replace(/[\s\u00a0]/g, ''));
 
+    // A line through the text: the price it was. Pages do it in many ways:
+    //  - text-decoration, from a tag or a class. The line is drawn by the element that has the style, also over the
+    //    text of the elements in it, and is not in their own computed style: look a few levels up.
+    //  - <s>, <del> or <strike> where a stylesheet took the line away, it still says the same
+    //  - a thin bar or a border drawn over the text by ::before or ::after
+    const STRUCK_TAGS = new Set(['s', 'del', 'strike']);
+    const struck_cache = new Map();
+
+    function hasLineDrawnOver(el) {
+        for (const pseudo of ['::after', '::before']) {
+            const style = window.getComputedStyle(el, pseudo);
+            if (!style || style.content === 'none' || style.content === 'normal' || style.display === 'none') continue;
+            if (style.position !== 'absolute') continue;
+            const height = parseFloat(style.height);
+            const border = Math.max(parseFloat(style.borderTopWidth) || 0, parseFloat(style.borderBottomWidth) || 0);
+            const filled = style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
+            // A bar of a few pixels, or nothing but a border, wider than it is high
+            if (height <= 3 && (border > 0 || (filled && height > 0)) && !(parseFloat(style.width) <= 3)) return true;
+        }
+        return false;
+    }
+
+    function isStruckThrough(el) {
+        const start = el;
+        if (struck_cache.has(start)) return struck_cache.get(start);
+        let struck = false;
+        for (let level = 0; el && el !== document.body && level < 4 && !struck; level++, el = el.parentElement) {
+            struck = STRUCK_TAGS.has(el.localName)
+                || (styleOf(el).textDecorationLine || '').includes('line-through')
+                // Only on the element itself and the one around it: a bar higher up is a divider, not a strike
+                || (level < 2 && hasLineDrawnOver(el));
+        }
+        struck_cache.set(start, struck);
+        return struck;
+    }
+
     function textFeatures(text, pieces) {
         // Nothing looks for a price where there is no digit: no colour, size or measuring for those, which is
         // most of the elements and a good part of the data
@@ -271,13 +307,14 @@ async (options) => {
         };
 
         // Styled as the biggest piece: in a split price that is the whole part, not the "$" or the cents
-        let style = null, font_size = -1;
+        let style = null, font_size = -1, biggest_holder = null;
         for (const piece of pieces) {
             const s = styleOf(piece.holder);
             const px = parseFloat(s.fontSize) || 0;
             if (px > font_size) {
                 style = s;
                 font_size = px;
+                biggest_holder = piece.holder;
             }
         }
         const rgb = style.color.match(/[\d.]+/g);
@@ -287,6 +324,10 @@ async (options) => {
             features.t_b = Math.round(rgb[2]);
         }
         features.fontSize = style.getPropertyValue('font-size');
+        if (isStruckThrough(biggest_holder)) {
+            // The price it was before: <s>$49.99</s>, or a line through it from a class
+            features.strike = true;
+        }
         let width = 0;
         for (const piece of pieces) {
             width += textWidthInPx(piece.text, styleOf(piece.holder).font);
