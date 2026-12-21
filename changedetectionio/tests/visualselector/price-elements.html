@@ -62,6 +62,10 @@
   <!-- No currency at all, the smaller cents are what make it a price. Two numbers of one size are not a price. -->
   <div class="case"><div id="small-cents-no-currency"><span class="big">22</span><span class="small">59</span></div></div>
   <div class="case"><div id="small-cents-own-separator"><span class="big">41</span><div style="display:inline"> , </div><sup class="small">99</sup></div></div>
+  <!-- A price and words, or the old price, next to it in tags that are not scanned themselves -->
+  <div class="case"><span id="price-with-a-note" class="big">$202.40<br><em style="font-size:12px">including tax for local customers only</em></span></div>
+  <div class="case"><div id="price-and-old-price"><sale-price class="big">$483.65</sale-price><compare-at-price><s>$665.00</s></compare-at-price></div></div>
+  <div class="case"><div id="two-live-prices"><b>$11.00</b><i>$13.00</i></div></div>
   <div class="case"><div id="two-numbers-one-size"><span class="small">36</span><span class="small">48</span></div></div>
   <div class="case"><div id="currency-word-after"><span class="big">2399</span><span class="small">.00</span><span class="small">&#x5143;</span></div></div>
 

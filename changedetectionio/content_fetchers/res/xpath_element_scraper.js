@@ -302,6 +302,27 @@ async (options) => {
         return struck;
     }
 
+    // The text of an element can be a price and words around it that are not in an element that is scanned:
+    //   <span class="current-price">$202.40<br><em>inc. tax for local customers</em></span>
+    //   <div><sale-price>$483.65</sale-price><compare-at-price><s>$665.00</s></compare-at-price></div>
+    // Together that is too long to be a price, or two prices run into one. When exactly one piece is a price that is
+    // not struck through and no other piece has a number in it, that piece is what the element says.
+    function thePricePiece(pieces) {
+        if (pieces.length < 2) return null;
+        const prices = [];
+        for (const piece of pieces) {
+            if (isPriceText(piece.text)) {
+                prices.push(piece);
+            } else if (/\d/.test(piece.text)) {
+                return null;
+            }
+        }
+        if (!prices.length) return null;
+        const not_struck = prices.filter(p => !isStruckThrough(p.holder));
+        if (not_struck.length === 1) return not_struck[0];
+        return (!not_struck.length && prices.length === 1) ? prices[0] : null;
+    }
+
     function textFeatures(text, pieces) {
         // Nothing looks for a price where there is no digit: no size or measuring for those, which is
         // most of the elements and a good part of the data
@@ -473,8 +494,15 @@ async (options) => {
         if (info.top > enrich_max_top || info.left >= window.innerWidth || isHiddenFromView(element)) {
             return;
         }
-        const pieces = textPieces(element, true);
-        const text = joinPieces(pieces);
+        let pieces = textPieces(element, true);
+        let text = joinPieces(pieces);
+        if (pieces.length > 1 && /\d/.test(text) && !isPriceText(text)) {
+            const price = thePricePiece(pieces);
+            if (price) {
+                pieces = [price];
+                text = price.text;
+            }
+        }
         Object.assign(info, textFeatures(text, pieces));
         enriched.push({element: element, text: text});
     });
