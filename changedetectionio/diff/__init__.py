@@ -58,13 +58,19 @@ _EXTRACT_ADDED_RE = re.compile(
 )
 
 
+def _extract_fragments(pattern, raw_diff: str) -> str:
+    # A word diff puts the space between two words inside the marker (" USD"), the token is only the value
+    fragments = (next((g for g in m.groups() if g is not None), '').strip() for m in pattern.finditer(raw_diff))
+    return '\n'.join(f for f in fragments if f)
+
+
 def extract_changed_from(raw_diff: str) -> str:
     """Extract only the removed/changed-from fragments from a raw diff string.
 
     Useful for {{diff_changed_from}} — gives just the old value (e.g. old price),
     not the full surrounding line. Multiple fragments joined with newlines.
     """
-    return '\n'.join(next((g for g in m.groups() if g is not None), '') for m in _EXTRACT_REMOVED_RE.finditer(raw_diff))
+    return _extract_fragments(_EXTRACT_REMOVED_RE, raw_diff)
 
 
 def extract_changed_to(raw_diff: str) -> str:
@@ -73,7 +79,7 @@ def extract_changed_to(raw_diff: str) -> str:
     Useful for {{diff_changed_to}} — gives just the new value (e.g. new price),
     not the full surrounding line. Multiple fragments joined with newlines.
     """
-    return '\n'.join(next((g for g in m.groups() if g is not None), '') for m in _EXTRACT_ADDED_RE.finditer(raw_diff))
+    return _extract_fragments(_EXTRACT_ADDED_RE, raw_diff)
 
 
 def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool = False, markdown_style: str = None, tokenizer: str = 'words_and_html', include_change_type_prefix: bool = True) -> tuple[str, bool]:
