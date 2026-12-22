@@ -159,12 +159,11 @@ pluggy ~= 1.7
 # Note litellm >=1.83.11 does `from typing import NotRequired`, which is 3.11+ (PEP 655) - that is
 # why 3.10 support was dropped rather than pinning everyone to the last 3.10-compatible release.
 # armv7: litellm ships a Rust extension with PyPI wheels for x86_64/aarch64 only. armv7 wheels come from
-# piwheels, which lags (or fails) on new releases, and compiling the sdist under QEMU takes 3+ hours then
-# runs out of memory. So armv7 keeps a loose floor and the Dockerfile passes --only-binary=litellm, pip then
-# picks the newest version that has an armv7 wheel. Don't raise the armv7 floor (Dependabot will try)
-# above what https://www.piwheels.org/project/litellm/ has built.
+# piwheels, which has built none since 1.103.11, and compiling the sdist under QEMU takes 3+ hours then
+# runs out of memory. So armv7 is capped below 1.104 (Dependabot will try to raise it, put it back) until
+# https://www.piwheels.org/project/litellm/ has a newer build, and the Dockerfile passes --only-binary=litellm.
 litellm>=1.114.0; platform_machine != "armv7l"
-litellm>=1.114.0; platform_machine == "armv7l"
+litellm>=1.91.5,<1.104; platform_machine == "armv7l"
 # Used today for LLMSettings (model/LLMSettings.py); transitively pulled by litellm but pinned explicitly
 # so the validation/typing layer doesn't disappear if litellm drops it.
 pydantic>=2.14.4,<3.0
