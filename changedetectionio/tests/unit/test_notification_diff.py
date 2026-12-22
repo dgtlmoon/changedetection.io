@@ -470,6 +470,23 @@ Line 3 with tabs and spaces"""
         self.assertEqual(before, f"{CHANGED_PLACEMARKER_OPEN}price 10{CHANGED_PLACEMARKER_CLOSED}")
         self.assertTrue(after.startswith(f"{CHANGED_INTO_PLACEMARKER_OPEN}price 10<span"))
 
+    def test_diff_changed_from_to_have_no_surrounding_whitespace(self):
+        """The space between two words is inside the marker of a word diff (" USD"),
+        {{diff_changed_from}} / {{diff_changed_to}} are the value without it."""
+        raw = diff.render_diff("price 10", "price 10 USD", word_diff=True)
+        self.assertIn(f"{ADDED_PLACEMARKER_OPEN} USD{ADDED_PLACEMARKER_CLOSED}", raw)
+        self.assertEqual(extract_changed_to(raw), "USD")
+        self.assertEqual(extract_changed_from(raw), "")
+
+        raw = diff.render_diff("price 10 USD", "price 10", word_diff=True)
+        self.assertEqual(extract_changed_from(raw), "USD")
+        self.assertEqual(extract_changed_to(raw), "")
+
+        # Several fragments: one per line, a fragment that is only whitespace is left out
+        raw = (f"a{ADDED_PLACEMARKER_OPEN} one{ADDED_PLACEMARKER_CLOSED} b"
+               f"{ADDED_PLACEMARKER_OPEN}  {ADDED_PLACEMARKER_CLOSED} c{ADDED_PLACEMARKER_OPEN}two {ADDED_PLACEMARKER_CLOSED}")
+        self.assertEqual(extract_changed_to(raw), "one\ntwo")
+
     def test_diff_changed_from_to_no_change(self):
         """No changes → empty string"""
         content = "nothing changed here"
