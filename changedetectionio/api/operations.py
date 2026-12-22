@@ -352,6 +352,13 @@ def update_tag(datastore, uuid, data):
     new_title = (json_data.get('title') or '').strip()
     if group_name_has_separator(new_title) and new_title != (tag.get('title') or '').strip():
         raise ApiError("title: a group name cannot have a comma in it, commas are what goes between several groups")
+    # Same as create_tag(): a group needs a name, and not one another group has (a name finds only one group)
+    if 'title' in json_data:
+        if not new_title:
+            raise ApiError("title: a group needs a name")
+        renamed = new_title.casefold() != (tag.get('title') or '').strip().casefold()
+        if renamed and datastore.tag_uuid_for_title(new_title) not in (None, uuid):
+            raise ApiError(f"title: a group called '{new_title}' already exists")
 
     colour_error = validate_tag_colour(json_data)
     if colour_error:

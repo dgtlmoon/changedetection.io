@@ -273,6 +273,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             uuid = list(datastore.data['settings']['application']['tags'].keys()).pop()
 
         tag = datastore.data['settings']['application']['tags'].get(uuid)
+        if not tag:
+            # E.g. deleted in another tab while this edit page was open
+            flash(gettext("Tag not found"), "error")
+            return redirect(url_for('watchlist.index'))
 
         form = group_restock_settings_form(formdata=request.form if request.method == 'POST' else None,
                                data=tag,
@@ -280,9 +284,19 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                )
         # A name with a comma in it: not as a new name. A group that has one from before can keep it.
         new_title = (request.form.get('title') or '').strip()
-        if tag and group_name_has_separator(new_title) and new_title != (tag.get('title') or '').strip():
+        if group_name_has_separator(new_title) and new_title != (tag.get('title') or '').strip():
             flash(gettext("A group name cannot have a comma in it, commas are what goes between several groups."), "error")
             return redirect(url_for('tags.form_tag_edit', uuid=uuid))
+        # Same as adding a group: it needs a name, and not one another group has (a name finds only one group)
+        if 'title' in request.form:
+            if not new_title:
+                flash(f"{form.title.label.text}: {gettext('Field is required.')}", "error")
+                return redirect(url_for('tags.form_tag_edit', uuid=uuid))
+            # Only a new name: two groups that already share one can still be saved
+            renamed = new_title.casefold() != (tag.get('title') or '').strip().casefold()
+            if renamed and datastore.tag_uuid_for_title(new_title) not in (None, uuid):
+                flash(gettext('The tag "{}" already exists').format(new_title), "error")
+                return redirect(url_for('tags.form_tag_edit', uuid=uuid))
 
         # The form is a watch's form with the group's fields added, so validating all of it would fail on fields
         # a group's page does not have (the URL..). Validate what was sent: nothing is saved on trust - an
