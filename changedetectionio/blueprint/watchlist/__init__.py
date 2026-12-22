@@ -201,7 +201,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             generate_tag_colors=processors.generate_processor_badge_colors,
             wcag_text_color=processors.wcag_text_color,
             guid=datastore.data['app_guid'],
-            available_fetchers=available_fetchers,
+            # The 'Browser' dialog offers what the watch edit page does, the Extra Browsers included (#5021)
+            available_fetchers=available_fetchers + datastore.extra_browsers,
             #header=_("todo - tag name etc"),
             hosted_sticky=os.getenv("SALTED_PASS", False) == False,
             now_time_server=round(time.time()),
