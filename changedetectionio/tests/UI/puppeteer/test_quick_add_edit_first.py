@@ -11,10 +11,12 @@ EDIT_FIRST = '#add-watch-edit-first'
 LAYOUT = f"""() => {{
     const box = (selector) => document.querySelector(selector).getBoundingClientRect();
     const watch = box('{WATCH}'), editFirst = box('{EDIT_FIRST}'), address = box('{FORM} input[name="url"]'), form = box('{FORM}');
+    // How wide the screen is. Only the buttons are looked at: another test's group with a long name can make the
+    // page itself wider than the screen
     const screen = document.documentElement.clientWidth;
     return {{
         shown: watch.width > 0 && editFirst.width > 0,
-        onTheScreen: watch.left >= 0 && editFirst.right <= screen + 0.5 && document.documentElement.scrollWidth <= screen,
+        onTheScreen: watch.left >= 0 && editFirst.right <= screen + 0.5,
         insideTheForm: watch.left >= form.left && editFirst.right <= form.right + 0.5,
         sideBySide: Math.abs(watch.top - editFirst.top) < 2 && watch.right <= editFirst.left,
         underTheAddress: watch.top >= address.bottom,
