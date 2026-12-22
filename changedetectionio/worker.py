@@ -410,12 +410,13 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     # Generally enough info for TimeoutError (couldnt locate the element after default seconds)
                     err_text = f"Browser step at position {error_step} could not run, check the watch, add a delay if necessary, view Browser Steps to see screenshot at that step."
 
-                    if e.original_e.name == "TimeoutError":
+                    # Only the errors of Playwright have a name, not the ValueError of a URL that a step may not open
+                    if getattr(e.original_e, 'name', None) == "TimeoutError":
                         # Just the first line is enough, the rest is the stack trace
                         err_text += " Could not find the target."
                     else:
                         # Other Error, more info is good.
-                        err_text += " " + str(e.original_e).splitlines()[0]
+                        err_text += " " + (str(e.original_e).splitlines() or [''])[0]
 
                     logger.debug(f"BrowserSteps exception at step {error_step} {str(e.original_e)}")
 
