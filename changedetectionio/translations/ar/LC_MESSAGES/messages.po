@@ -5729,7 +5729,7 @@ msgstr "الحد الأقصى للمبلغ: فعّل تغييرًا/إشعارً
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 #, python-format
 msgid "Price must change more than this % since the previous check to trigger a change."
-msgstr "يجب أن يتغيّر السعر بأكثر من هذه النسبة (%) منذ الفحص السابق ليُطلق تغييرًا."
+msgstr ""
 
 #. Amounts are illustrative. You may localise the currency and adjust both figures, as long as the 2% relationship is
 #. preserved.
