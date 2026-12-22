@@ -2196,29 +2196,13 @@ def notification_runner(worker_id=0):
                         f"Notification worker {worker_id} - Watch URL: {n_object['watch_url']}  Error {str(e)}"
                     )
 
-                    # UUID wont be present when we submit a 'test' from the global settings
-                    if 'uuid' in n_object:
-                        datastore.update_watch(
-                            uuid=n_object['uuid'],
-                            update_obj={
-                                'last_notification_error': "Notification error detected, see the notification activity."
-                            },
-                        )
-
-                    with app.app_context():
-                        app.config['watch_check_update_SIGNAL'].send(
-                            app_context=app, watch_uuid=n_object.get('uuid')
-                        )
-
-                # Tell the queue handler how it went: sent, or to be tried again / kept as failed
-                if queue_handler:
-                    try:
-                        if send_error is None:
-                            queue_handler.sent(queued_item, sent_obj)
-                        else:
-                            queue_handler.failed(queued_item, send_error)
-                    except Exception as e:
-                        logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
+                # Sent, or to be tried again / kept as failed, and the error on the watch set or cleared
+                try:
+                    notification_delivery.record_result(
+                        queue_handler, datastore, queued_item, n_object.get('uuid'), sent_objs=sent_obj, error=send_error
+                    )
+                except Exception as e:
+                    logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
 
 
 # Threaded runner, look for new watches to feed into the Queue.
