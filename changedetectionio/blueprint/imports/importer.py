@@ -302,10 +302,8 @@ class import_xlsx_custom(Importer):
 
         # @todo cehck atleast 2 rows, same in other method
         from changedetectionio.forms import validate_url
-        row_i = 0
-
-        try:
-            for row_i, row in enumerate(wb.active.iter_rows(), start=1):
+        for row_i, row in enumerate(wb.active.iter_rows(), start=1):
+            try:
                 url = None
                 tags = None
                 extras = {}
@@ -356,8 +354,8 @@ class import_xlsx_custom(Importer):
                         # Straight into the queue.
                         self.new_uuids.append(new_uuid)
                         good += 1
-        except Exception as e:
-            logger.error(e)
-            flash(gettext("Error processing row number {}, check all cell data types are correct, row was skipped.").format(row_i), 'error')
+            except Exception as e:
+                logger.error(e)
+                flash(gettext("Error processing row number {}, check all cell data types are correct, row was skipped.").format(row_i), 'error')
 
         flash(gettext("{count} imported from custom .xlsx in {duration}s").format(count=len(self.new_uuids), duration=f"{time.time() - now:.2f}"))
