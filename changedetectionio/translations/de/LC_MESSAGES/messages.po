@@ -119,7 +119,8 @@ msgid "Watch this URL!"
 msgstr "Diese URL überwachen!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Bearbeiten > Überwachen"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -4042,10 +4043,6 @@ msgid "Web page"
 msgstr "Webseite"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "Hinzufügen"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Gruppe"
 
@@ -4632,7 +4629,7 @@ msgstr "Leerer Wert nicht zulässig."
 msgid "Invalid value."
 msgstr "Ungültiger Wert."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Überwachen"
@@ -4645,7 +4642,7 @@ msgstr "Prozessor"
 msgid "Browser"
 msgstr "Browser"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Bearbeiten"
 

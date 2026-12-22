@@ -18,7 +18,8 @@
   max-width: 100%;
   vertical-align: middle;
   padding: 0.25em 0.35em;
-  border: 1px solid #ccc;
+  // No border, like the text inputs around it: theirs is the shadow inside, a light grey line showed in dark mode
+  border: 0;
   border-radius: 4px;
   box-shadow: inset 0 1px 3px var(--color-shadow-input);
   background-color: var(--color-background-input);
@@ -26,7 +27,7 @@
   cursor: text;
 
   &:focus-within {
-    border-color: #129fea;
+    outline: 1px solid #129fea;
   }
 
   .tag-chips-list {
@@ -55,7 +56,7 @@
     min-width: 0;
     background-color: var(--color-background-new-watch-input-transparent);
     color: var(--color-text-on-page);
-    border-color: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     box-shadow: none;
   }
 }

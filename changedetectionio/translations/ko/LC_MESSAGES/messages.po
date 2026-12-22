@@ -113,7 +113,8 @@ msgid "Watch this URL!"
 msgstr "이 URL 모니터링 추가"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "편집 후 모니터링 추가"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -3852,10 +3853,6 @@ msgid "Web page"
 msgstr "웹페이지"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "추가"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "그룹"
 
@@ -4427,7 +4424,7 @@ msgstr "빈 값은 허용되지 않습니다."
 msgid "Invalid value."
 msgstr "값이 잘못되었습니다."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "모니터링"
@@ -4440,7 +4437,7 @@ msgstr "프로세서"
 msgid "Browser"
 msgstr "브라우저"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "편집 > 모니터링"
 
