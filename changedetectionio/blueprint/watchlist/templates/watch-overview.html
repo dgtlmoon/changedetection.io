@@ -97,7 +97,12 @@ window.watchOverviewI18n = {
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="url">{{ _('Web page') }}</label>
             {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, data_processor_for_url=url_for('ui.ui_views.processor_for_url'), class="pure-input-1", span_wrap=false) }}
-            <button type="submit"  id="add-watch-go" class="pure-button pure-button-primary">{{ _('Add') }}</button>
+            {#- "Watch" is first, so Enter in the address field is "Watch". "Edit first" adds it paused and opens its settings,
+                its words are the short ones where the screen is not wide. #}
+            <span id="add-watch-actions">
+                <button type="submit" id="add-watch-go" name="watch_submit_button" value="1" class="pure-button pure-button-primary">{{ pgettext('button', 'Watch') }} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></button>
+                <button type="submit" id="add-watch-edit-first" name="edit_and_watch_submit_button" value="1" class="pure-button button-secondary" title="{{ _('Edit first, then watch') }}" aria-label="{{ _('Edit first, then watch') }}"><span class="label-long">{{ _('Edit first, then watch') }}</span><span class="label-short">{{ _('Edit > Watch') }}</span></button>
+            </span>
         </div>
         {% if llm_configured %}
         <div class="add-watch-option-group" id="quick-watch-llm-intent">

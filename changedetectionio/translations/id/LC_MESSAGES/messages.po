@@ -120,7 +120,8 @@ msgid "Watch this URL!"
 msgstr "Pantau URL ini!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Edit dahulu lalu pantau"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -3988,10 +3989,6 @@ msgid "Web page"
 msgstr "Halaman web"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "Tambah"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Grup"
 
@@ -4567,7 +4564,7 @@ msgstr "Nilai kosong tidak diizinkan."
 msgid "Invalid value."
 msgstr "Nilai tidak valid."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Pantau"
@@ -4580,7 +4577,7 @@ msgstr "Prosesor"
 msgid "Browser"
 msgstr "Browser"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Edit > Monitor"
 

@@ -114,7 +114,8 @@ msgid "Watch this URL!"
 msgstr "Відстежувати цей URL!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Спочатку редагувати, потім Відстежувати"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -3915,10 +3916,6 @@ msgid "Web page"
 msgstr "Вебсторінка"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "Додати"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Група"
 
@@ -4504,7 +4501,7 @@ msgstr "Порожнє значення неприпустиме."
 msgid "Invalid value."
 msgstr "Неприпустиме значення."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Відстежувати"
@@ -4517,7 +4514,7 @@ msgstr "Процесор"
 msgid "Browser"
 msgstr ""
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Редагувати > Завдання"
 

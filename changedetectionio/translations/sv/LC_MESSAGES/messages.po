@@ -122,7 +122,8 @@ msgid "Watch this URL!"
 msgstr "Bevaka den här URL:en!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Redigera först, bevaka sedan"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -4020,10 +4021,6 @@ msgid "Web page"
 msgstr "Webbsida"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "Lägg till"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Grupp"
 
@@ -4610,7 +4607,7 @@ msgstr "Tomt värde är inte tillåtet."
 msgid "Invalid value."
 msgstr "Ogiltigt värde."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Bevaka"
@@ -4623,7 +4620,7 @@ msgstr "Processor"
 msgid "Browser"
 msgstr "Webbläsare"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Redigera > Bevaka"
 

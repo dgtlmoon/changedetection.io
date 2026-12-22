@@ -732,6 +732,44 @@ body.blueprint-watchlist {
   }
   #add-watch-url-row {
     margin-bottom: 0 !important;
+    // On a phone the two buttons are a line of their own under the address
+    flex-wrap: wrap;
+  }
+
+  // "Watch" and "Edit first, then watch": side by side and sharing the line, one under the other only when a
+  // language's words are too long for that
+  #add-watch-ui #add-watch-url-row #add-watch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1 1 100%;
+    gap: 0.5rem;
+
+    > button {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      margin: 0;
+      white-space: nowrap;
+      // The two are a pair: the same corners and lettering, only the colour says which is the main one
+      border-radius: var(--common-round-border);
+      text-shadow: none;
+    }
+
+    svg {
+      flex: none;
+    }
+
+    // "Edit first, then watch" in full only where the row has the room for it (see below)
+    .label-long {
+      display: none;
+    }
+  }
+
+  // The arrow points the way the page reads
+  [dir="rtl"] & #add-watch-go svg {
+    transform: scaleX(-1);
   }
 
   #quick-watch-llm-intent {
@@ -901,18 +939,41 @@ body.blueprint-watchlist {
       box-sizing: border-box;
     }
 
-    // As tall as the fields beside it, whatever its own padding would make it
-    #new-watch-form #add-watch-go {
+    // As tall as the address beside it
+    #new-watch-form #quick-watch-group .tag-chips-field {
+      align-self: stretch;
+    }
+
+    // The buttons, at the end of the row. As tall as the fields beside them, whatever their own padding would make them
+    #add-watch-ui #new-watch-form #add-watch-url-row #add-watch-actions {
       grid-column: 3;
       grid-row: 2;
       align-self: stretch;
-      padding-top: 0;
-      padding-bottom: 0;
+      flex-wrap: nowrap;
+
+      > button {
+        flex: 0 0 auto;
+        padding-top: 0;
+        padding-bottom: 0;
+      }
     }
 
     #new-watch-form #quick-watch-llm-intent,
     #new-watch-form #quick-watch-processor-type {
       grid-column: 1 / -1;
+    }
+  }
+}
+
+// ... and from here the row is wide enough for the second button's words in full
+@media only screen and (min-width: 1100px) {
+  body.blueprint-watchlist #add-watch-ui #add-watch-url-row #add-watch-actions {
+    .label-long {
+      display: inline;
+    }
+
+    .label-short {
+      display: none;
     }
   }
 }

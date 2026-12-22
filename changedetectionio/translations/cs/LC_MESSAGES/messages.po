@@ -117,7 +117,8 @@ msgid "Watch this URL!"
 msgstr "Monitorovat tuto URL!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Nejdříve upravit, poté sledovat"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -3883,10 +3884,6 @@ msgid "Web page"
 msgstr "Webová stránka"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "Přidat"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Skupina"
 
@@ -4474,7 +4471,7 @@ msgstr "Prázdná hodnota není povolena."
 msgid "Invalid value."
 msgstr "Neplatná hodnota."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Monitorovat"
@@ -4487,7 +4484,7 @@ msgstr "Procesor"
 msgid "Browser"
 msgstr ""
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Upravit > Monitorovat"
 

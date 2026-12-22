@@ -114,7 +114,8 @@ msgid "Watch this URL!"
 msgstr "このURLをウォッチする！"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "編集してからウォッチ"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -3862,10 +3863,6 @@ msgid "Web page"
 msgstr "ウェブページ"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "追加"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "グループ"
 
@@ -4437,7 +4434,7 @@ msgstr "空の値は許可されていません。"
 msgid "Invalid value."
 msgstr "無効な値です。"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "ウォッチする"
@@ -4450,7 +4447,7 @@ msgstr "プロセッサー"
 msgid "Browser"
 msgstr "ブラウザ"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "編集 > ウォッチ"
 

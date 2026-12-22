@@ -113,7 +113,8 @@ msgid "Watch this URL!"
 msgstr "监控此 URL！"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "先编辑，再监控"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -3836,10 +3837,6 @@ msgid "Web page"
 msgstr "网页"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "添加"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "分组"
 
@@ -4411,7 +4408,7 @@ msgstr "不允许为空。"
 msgid "Invalid value."
 msgstr "值无效。"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "监控"
@@ -4424,7 +4421,7 @@ msgstr "处理器"
 msgid "Browser"
 msgstr "浏览器"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "编辑 > 监控项"
 

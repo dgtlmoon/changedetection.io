@@ -116,7 +116,8 @@ msgid "Watch this URL!"
 msgstr "Bu URL'yi izle!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Önce Düzenle sonra İzle"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -3934,10 +3935,6 @@ msgid "Web page"
 msgstr "Web sayfası"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "Ekle"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Grup"
 
@@ -4509,7 +4506,7 @@ msgstr "Boş değere izin verilmez."
 msgid "Invalid value."
 msgstr "Geçersiz değer."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "İzle"
@@ -4522,7 +4519,7 @@ msgstr "İşlemci"
 msgid "Browser"
 msgstr ""
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Düzenle > İzleyici"
 
