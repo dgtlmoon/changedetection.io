@@ -62,6 +62,7 @@ from changedetectionio.api.NotificationQueue import NotificationFailedList, Noti
 from changedetectionio.api.Changes import Changes
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES, MENU_SIDEBAR_ACTIONMODES_DEFAULT
 from changedetectionio.favicon_utils import get_favicon_mime_type
+from changedetectionio.forwarded_headers import forwarded_prefix
 from changedetectionio.model.group_settings import (
     group_time_schedule_limit,
     groups_with_recheck_time,
@@ -489,13 +490,6 @@ def _fingerprint_static_urls(endpoint, values):
             values['v'] = token
 
 
-def forwarded_prefix():
-    """The sub-path this request was served under (X-Forwarded-Prefix, only with USE_X_SETTINGS), or ''."""
-    if os.getenv('USE_X_SETTINGS'):
-        return request.headers.get('X-Forwarded-Prefix', '')
-    return ''
-
-
 class PublicStaticAssetSessionInterface(SecureCookieSessionInterface):
     """Keeps "Vary: Cookie" and the session cookie refresh off public static asset responses.
 
@@ -667,12 +661,8 @@ def get_blueprint_class():
 def get_socketio_path():
     """Generate the correct Socket.IO path prefix for the client"""
     # If behind a proxy with a sub-path, we need to respect that path
-    prefix = ""
-    if os.getenv('USE_X_SETTINGS') and 'X-Forwarded-Prefix' in request.headers:
-        prefix = request.headers['X-Forwarded-Prefix']
-
     # Socket.IO will be available at {prefix}/socket.io/
-    return prefix
+    return forwarded_prefix()
 
 
 @app.template_global()
