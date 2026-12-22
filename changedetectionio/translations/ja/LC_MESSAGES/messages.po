@@ -6319,6 +6319,10 @@ msgid "Main navigation"
 msgstr "メインナビゲーション"
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr ""
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr "このリンクを共有:"
 

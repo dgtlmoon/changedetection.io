@@ -6294,6 +6294,10 @@ msgid "Main navigation"
 msgstr "주 내비게이션"
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr ""
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr "이 링크를 공유하세요:"
 
