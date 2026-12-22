@@ -61,7 +61,7 @@ from changedetectionio.api.Search import Search
 from changedetectionio.api.NotificationQueue import NotificationFailedList, NotificationQueueList
 from changedetectionio.api.Changes import Changes
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES, MENU_SIDEBAR_ACTIONMODES_DEFAULT
-from changedetectionio.favicon_utils import get_favicon_mime_type
+from changedetectionio.favicon_utils import favicon_response
 from changedetectionio.forwarded_headers import forwarded_prefix
 from changedetectionio.model.group_settings import (
     group_time_schedule_limit,
@@ -1691,23 +1691,11 @@ def changedetection_app(config=None, datastore_o=None):
 
             favicon_filename = watch.get_favicon_filename()
             if favicon_filename:
-                # Use cached MIME type detection
-                filepath = os.path.join(watch.data_dir, favicon_filename)
-
-                mime = get_favicon_mime_type(filepath)
-                if 'text' in mime:
-                    logger.debug(
-                        f"Aborting favicon request for {filename} because mimetype might be text (bad mimetype) '{mime}'"
-                    )
-                    abort(404)
-
-                response = make_response(send_from_directory(watch.data_dir, favicon_filename))
-                response.headers['Content-type'] = mime
-                response.headers['Cache-Control'] = (
-                    'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
-                )
-                from changedetectionio.favicon_utils import harden_favicon_response
-                return harden_favicon_response(response)
+                response = favicon_response(watch.data_dir, favicon_filename)
+                if response:
+                    return response
+                logger.debug(f"Aborting favicon request for {filename} because {favicon_filename} might be text (bad mimetype)")
+                abort(404)
 
         if group == 'visual_selector_data':
             # Could be sensitive, follow password requirements
