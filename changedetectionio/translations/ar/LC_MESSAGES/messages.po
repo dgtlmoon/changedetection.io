@@ -544,7 +544,7 @@ msgstr "حدث خطأ، يُرجى الاطلاع أدناه."
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Until then, checks that use it are refused."
-msgstr ""
+msgstr "وحتى ذلك الحين، تُرفض الفحوصات التي تستخدمه."
 
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
@@ -2511,6 +2511,8 @@ msgid ""
 "changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
 " <a href=\"%(build_url)s\">build your own</a>!"
 msgstr ""
+"يستطيع changedetection.io أكثر من مراقبة الصفحات بحثًا عن التغييرات - اطّلع على <a href=\"%(list_url)s\">قائمة "
+"الإضافات</a> أو <a href=\"%(build_url)s\">أنشئ إضافتك الخاصة</a>!"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
@@ -3581,6 +3583,8 @@ msgid ""
 "Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
 "\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
 msgstr ""
+"اعرض الروابط بالشكل <code>[link text](https://somesite.com)</code>، فيُعدّ تغيّر وجهة الرابط تغييرًا أيضًا. يستخدم "
+"خيار «الإعدادات الرئيسية» ما اخترته في <a href=\"%(url)s\">الإعدادات</a>."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
@@ -5370,7 +5374,7 @@ msgstr "بعد %s ع"
 #: changedetectionio/model/Watch.py
 #, python-format
 msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
-msgstr ""
+msgstr "<a href=\"%(url)s\">عنوان URL %(watch_url)s غير صالح ولا يمكن استخدامه، انقر للتعديل</a>"
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
@@ -5514,7 +5518,7 @@ msgstr "ما نسبة البكسلات التي يجب أن تتغير لتفع�
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 #, python-format
 msgid "For example, <strong>0.1%</strong> means if 0.1% or more of the pixels change, it counts as a change."
-msgstr ""
+msgstr "على سبيل المثال، <strong>0.1%</strong> تعني أنه إذا تغيّرت 0.1% أو أكثر من البكسلات، يُعدّ ذلك تغييرًا."
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "Lower values = more sensitive (detect smaller changes)."
@@ -5725,7 +5729,7 @@ msgstr "الحد الأقصى للمبلغ: فعّل تغييرًا/إشعارً
 #: changedetectionio/processors/restock_diff/templates/restock_diff/edit-extras.html
 #, python-format
 msgid "Price must change more than this % since the previous check to trigger a change."
-msgstr ""
+msgstr "يجب أن يتغيّر السعر بأكثر من هذه النسبة (%) منذ الفحص السابق ليُطلق تغييرًا."
 
 #. Amounts are illustrative. You may localise the currency and adjust both figures, as long as the 2% relationship is
 #. preserved.
@@ -5969,6 +5973,8 @@ msgid ""
 "Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
 "<code>%(slice_example)s</code>."
 msgstr ""
+"استخدم <code>%(max_len_arg)s</code> لاقتطاع النص مع إضافة علامة الحذف (…)، أو اقتطع جزءًا من أي رمز مباشرةً باستخدام "
+"<code>%(slice_example)s</code>."
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
