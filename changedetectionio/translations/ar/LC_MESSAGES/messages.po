@@ -6445,6 +6445,10 @@ msgid "Main navigation"
 msgstr "التنقل الرئيسي"
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "ادعم changedetection.io"
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr "شارك هذا الرابط:"
 

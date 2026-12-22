@@ -6513,6 +6513,10 @@ msgid "Main navigation"
 msgstr "Hauptnavigation"
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "changedetection.io unterstützen"
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr "Diesen Link teilen:"
 

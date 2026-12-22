@@ -6376,6 +6376,10 @@ msgid "Main navigation"
 msgstr ""
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "changedetection.io'yu destekleyin"
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr ""
 
