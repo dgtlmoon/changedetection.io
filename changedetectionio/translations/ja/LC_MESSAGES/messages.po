@@ -6320,7 +6320,7 @@ msgstr "メインナビゲーション"
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "changedetection.io を支援"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

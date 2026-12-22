@@ -6279,7 +6279,7 @@ msgstr "主导航"
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "支持 changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

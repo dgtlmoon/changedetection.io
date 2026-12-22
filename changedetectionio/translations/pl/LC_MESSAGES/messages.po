@@ -6508,7 +6508,7 @@ msgstr "Nawigacja główna"
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "Wesprzyj changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

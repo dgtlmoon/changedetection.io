@@ -6440,7 +6440,7 @@ msgstr "التنقل الرئيسي"
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "ادعم changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

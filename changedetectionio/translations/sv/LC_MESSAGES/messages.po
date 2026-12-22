@@ -6492,7 +6492,7 @@ msgstr "Huvudnavigering"
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "Stöd changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

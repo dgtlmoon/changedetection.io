@@ -6295,7 +6295,7 @@ msgstr "주 내비게이션"
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "changedetection.io 후원"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

@@ -6512,7 +6512,7 @@ msgstr "Navigation principale"
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "Soutenir changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

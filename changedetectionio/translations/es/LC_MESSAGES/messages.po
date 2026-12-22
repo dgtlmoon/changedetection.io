@@ -6432,7 +6432,7 @@ msgstr ""
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "Apoyar changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

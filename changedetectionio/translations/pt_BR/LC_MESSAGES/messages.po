@@ -6385,7 +6385,7 @@ msgstr ""
 
 #: changedetectionio/templates/base.html
 msgid "Support changedetection.io"
-msgstr ""
+msgstr "Apoie o changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"
