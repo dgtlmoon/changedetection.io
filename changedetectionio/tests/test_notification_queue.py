@@ -217,6 +217,64 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert b'is not tried again' in res.data, "No delays set: said so"
 
 
+def test_error_on_the_watch_is_cleared_when_delivered(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """The watch said "Notification error detected" until its next check, also when another attempt had delivered it"""
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '0')
+    datastore = live_server.app.config['DATASTORE']
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    watch = datastore.data['watching'][watch_uuid]
+
+    def attempt(error=None):
+        item = handler.notification_q.get()
+        assert handler.load(item)
+        notification_delivery.record_result(handler, datastore, item, watch_uuid, error=error)
+
+    def shown():
+        return b'Notification error detected' in client.get(url_for('watchlist.index')).data
+
+    # Two URLs: the first one fails, that the second one is sent doesn't change that
+    handler.put(_n_object(watch_uuid, ['json://down.example/', 'json://up.example/']))
+    attempt(error=Exception('Connection refused'))
+    assert shown()
+    attempt()
+    assert shown(), "The first one is still not delivered"
+    # Its second attempt delivers it
+    handler.requeue_due()
+    attempt()
+    assert not watch.get('last_notification_error')
+    assert not shown()
+
+    # Given up on: stays, whatever else is sent, until it is sent again from the failed list
+    handler.put(_n_object(watch_uuid, ['json://down.example/']))
+    attempt(error=notification_delivery.NotificationHardFail('Not allowed'))
+    handler.put(_n_object(watch_uuid, ['json://up.example/']))
+    attempt()
+    assert shown()
+    assert handler.retry(handler.list_failed()[0]['id'])
+    attempt()
+    assert not shown()
+
+    # One that was given up on before the last check is not what a new error is about
+    handler.put(_n_object(watch_uuid, ['json://down.example/']))
+    attempt(error=notification_delivery.NotificationHardFail('Not allowed'))
+    datastore.update_watch(uuid=watch_uuid, update_obj={'last_checked': int(time.time()) + 10, 'last_notification_error': False})
+    handler.put(_n_object(watch_uuid, ['json://flaky.example/']))
+    attempt(error=Exception('Connection refused'))
+    assert shown()
+    handler.requeue_due()
+    attempt()
+    assert not shown()
+
+    # The plain queue keeps no lists, it can't know whether something else failed
+    plain = notification_delivery.create_handler(datastore, _Queue(), name='minimum')
+    notification_delivery.record_result(plain, datastore, {}, watch_uuid, error=Exception('Connection refused'))
+    notification_delivery.record_result(plain, datastore, {}, watch_uuid)
+    assert shown()
+    # No watch (a test from the settings), or one that is gone
+    notification_delivery.record_result(plain, datastore, {}, None, error=Exception('Connection refused'))
+    notification_delivery.record_result(plain, datastore, {}, 'gone', error=Exception('Connection refused'))
+
+
 def test_minimum_handler_is_the_plain_queue(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
     monkeypatch.setenv('NOTIFICATION_QUEUE_HANDLER', 'minimum')
     datastore = live_server.app.config['DATASTORE']

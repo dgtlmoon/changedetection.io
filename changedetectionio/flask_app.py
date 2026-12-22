@@ -62,6 +62,7 @@ from changedetectionio.api.NotificationQueue import NotificationFailedList, Noti
 from changedetectionio.api.Changes import Changes
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES, MENU_SIDEBAR_ACTIONMODES_DEFAULT
 from changedetectionio.favicon_utils import favicon_response
+from changedetectionio.forwarded_headers import forwarded_prefix
 from changedetectionio.model.group_settings import (
     group_time_schedule_limit,
     groups_with_recheck_time,
@@ -502,6 +503,13 @@ class PublicStaticAssetSessionInterface(SecureCookieSessionInterface):
     caching would never be used at all. Nothing in those groups depends on the session.
     """
 
+    def get_cookie_path(self, app):
+        # Served under a sub-path, the cookie belongs to that path. Asked of each request and never kept in
+        # app.config: one instance can be reached at several addresses (through a sub-path and by a name at its
+        # root), and a path kept from one request would be given to the cookies of the others, whose browsers
+        # then never send them back - signing in fails there with a missing CSRF token.
+        return forwarded_prefix() or super().get_cookie_path(app)
+
     def save_session(self, app, session, response):
         public_asset = g.get('public_static_asset', False)
 
@@ -653,12 +661,8 @@ def get_blueprint_class():
 def get_socketio_path():
     """Generate the correct Socket.IO path prefix for the client"""
     # If behind a proxy with a sub-path, we need to respect that path
-    prefix = ""
-    if os.getenv('USE_X_SETTINGS') and 'X-Forwarded-Prefix' in request.headers:
-        prefix = request.headers['X-Forwarded-Prefix']
-
     # Socket.IO will be available at {prefix}/socket.io/
-    return prefix
+    return forwarded_prefix()
 
 
 @app.template_global()
@@ -1521,10 +1525,11 @@ def changedetection_app(config=None, datastore_o=None):
 
     @app.before_request
     def before_request_handle_cookie_x_settings():
-        # Set the auth cookie path if we're running as X-settings/X-Forwarded-Prefix
-        if os.getenv('USE_X_SETTINGS') and 'X-Forwarded-Prefix' in request.headers:
-            app.config['REMEMBER_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']
-            app.config['SESSION_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']
+        # flask_login only reads the path of its "remember me" cookie from the config, which every request shares:
+        # set it for this request, and back to the root when there is no prefix, or the prefix of an earlier
+        # request scopes the cookie of every later one. (The session cookie takes its path from the request
+        # itself, see get_cookie_path() of the session interface.)
+        app.config['REMEMBER_COOKIE_PATH'] = forwarded_prefix() or '/'
         return None
 
     @app.route("/static/flags/<path:flag_path>", methods=['GET'])
@@ -2184,29 +2189,13 @@ def notification_runner(worker_id=0):
                         f"Notification worker {worker_id} - Watch URL: {n_object['watch_url']}  Error {str(e)}"
                     )
 
-                    # UUID wont be present when we submit a 'test' from the global settings
-                    if 'uuid' in n_object:
-                        datastore.update_watch(
-                            uuid=n_object['uuid'],
-                            update_obj={
-                                'last_notification_error': "Notification error detected, see the notification activity."
-                            },
-                        )
-
-                    with app.app_context():
-                        app.config['watch_check_update_SIGNAL'].send(
-                            app_context=app, watch_uuid=n_object.get('uuid')
-                        )
-
-                # Tell the queue handler how it went: sent, or to be tried again / kept as failed
-                if queue_handler:
-                    try:
-                        if send_error is None:
-                            queue_handler.sent(queued_item, sent_obj)
-                        else:
-                            queue_handler.failed(queued_item, send_error)
-                    except Exception as e:
-                        logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
+                # Sent, or to be tried again / kept as failed, and the error on the watch set or cleared
+                try:
+                    notification_delivery.record_result(
+                        queue_handler, datastore, queued_item, n_object.get('uuid'), sent_objs=sent_obj, error=send_error
+                    )
+                except Exception as e:
+                    logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
 
 
 # Threaded runner, look for new watches to feed into the Queue.

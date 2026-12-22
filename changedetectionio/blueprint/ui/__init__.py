@@ -103,6 +103,7 @@ def _handle_operations(op, uuids, datastore, worker_pool, update_q, queuedWatchM
         for uuid in uuids:
             if datastore.data['watching'].get(uuid):
                 datastore.data['watching'][uuid]["last_error"] = False
+                datastore.data['watching'][uuid]["last_notification_error"] = False
                 datastore.data['watching'][uuid].commit()
         result_message = gettext("{} watches errors cleared").format(len(uuids))
 
