@@ -14,7 +14,10 @@ $(document).ready(function () {
     var last_click_xy = {'x': -1, 'y': -1}
 
     $(window).resize(function () {
-        set_scale();
+        // Nothing to scale until a session has shown its first screenshot (the canvas context is made then)
+        if (ctx) {
+            set_scale();
+        }
     });
     // Should always be disabled
 
@@ -42,7 +45,10 @@ $(document).ready(function () {
         browser_interface_seconds_remaining = 0;
         browsersteps_session_id = false;
         apply_buttons_disabled = false;
-        ctx.clearRect(0, 0, c.width, c.height);
+        // No canvas context before the first screenshot of a session
+        if (ctx) {
+            ctx.clearRect(0, 0, c.width, c.height);
+        }
     }
 
     // Show seconds remaining until the browser interface needs to restart the session

@@ -15,7 +15,7 @@
 
             <!-- TOP : enter the URL and fetch a live preview -->
             <div id="add-watch-url-row">
-                {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, class="pure-input-1") }}
+                {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, data_processor_for_url=url_for('ui.ui_views.processor_for_url'), class="pure-input-1") }}
                 <button type="button" id="add-watch-go" class="pure-button pure-button-primary">{{ _('Start') }}</button>
             </div>
 
@@ -106,5 +106,6 @@
 </script>
 <script src="{{url_for('static_content', group='js', filename='plugins.js')}}"></script>
 <script src="{{url_for('static_content', group='js', filename='visual-selector.js')}}"></script>
+<script src="{{url_for('static_content', group='js', filename='processor-for-url.js')}}" defer></script>
 <script src="{{url_for('add_watch_ui.static', filename='add-watch.js')}}"></script>
 {%- endblock -%}

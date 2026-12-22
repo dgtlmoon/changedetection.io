@@ -187,3 +187,35 @@ def test_rows_of_a_filtered_list_keep_its_group_in_their_buttons(client, live_se
         await other_tab.close()
 
     run_in_browser(steps, name='rows_of_a_filtered_list')
+
+
+def test_watch_list_does_not_apply_a_row_older_than_the_displayed_one(client, live_server, measure_memory_usage, datastore_path, running_app):
+    """A row delayed in transit can arrive after a newer one; its older timestamp must keep it out of the DOM."""
+
+    async def steps(list_tab):
+        edit_url = await _add_watch(list_tab, 'rows-out-of-order')
+        uuid = _uuid_of(edit_url)
+        await list_tab.goto(site_url('watchlist.index'))
+        await wait_until(list_tab, "window.cdioSocket && window.cdioSocket.connected", "the realtime connection")
+
+        rows = await list_tab.evaluate("""(uuid) => {
+            const current = document.querySelector('tr[data-watch-uuid="' + uuid + '"]');
+            const stale = current.cloneNode(true);
+            stale.classList.add('queued');
+            return {current: current.outerHTML, stale: stale.outerHTML};
+        }""", uuid)
+        await list_tab.evaluate("""(data) => {
+            const handlers = window.cdioSocket._callbacks.$watch_row;
+            if (!handlers) throw new Error('The page has no watch_row handler');
+            const now = Date.now() / 1000;
+            for (const handler of handlers) {
+                handler({uuid: data.uuid, html: data.rows.current, event_timestamp: now});
+            }
+            for (const handler of handlers) {
+                handler({uuid: data.uuid, html: data.rows.stale, event_timestamp: now - 1});
+            }
+        }""", {'uuid': uuid, 'rows': rows})
+
+        assert 'queued' not in (await _row(list_tab, uuid))['classes']
+
+    run_in_browser(steps, name='watch_list_ignores_older_row')

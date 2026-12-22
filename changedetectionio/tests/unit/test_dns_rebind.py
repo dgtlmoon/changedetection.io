@@ -189,7 +189,7 @@ class TestDNSRebind(unittest.TestCase):
         self.assertEqual(self.fetch_error,
                          "This proxy is at a private or reserved address, which is not allowed. "
                          "Set ALLOW_PROXIES_IANA_PRIVATE=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, "
-                         "which allows it for everything) and restart.")
+                         "which allows it for everything), or add its hostname or address to ALLOW_IANA_PRIVATE_HOSTS, and restart.")
 
     def test_proxy_added_in_settings_may_be_private_when_that_is_allowed(self):
         from changedetectionio.processors.base import difference_detection_processor
@@ -204,6 +204,86 @@ class TestDNSRebind(unittest.TestCase):
             from changedetectionio.validate_url import is_fetch_url_allowed, is_settings_browser_url_allowed
             self.assertFalse(is_settings_browser_url_allowed('ws://127.0.0.1:3000')[0])
             self.assertFalse(is_fetch_url_allowed('http://127.0.0.1/')[0])
+
+    def test_private_hosts_list_is_not_a_way_around_for_other_hostnames(self):
+        from changedetectionio.restricted_address_guard import RestrictedAddressRefused, pin_to_checked_address
+        from changedetectionio.validate_url import is_fetch_url_allowed, is_private_hostname
+
+        # Rebound already: every lookup from here on is the internal address
+        self.dns.lookups = 1
+        with patch.dict('os.environ', {'ALLOW_IANA_PRIVATE_HOSTS': 'ha-notify,*.lan,192.168.1.0/24'}):
+            self._fetch_through_proxy(added_in_settings=True)
+            self.assertInternalServiceNeverReached()
+            with self.assertRaises(RestrictedAddressRefused):
+                pin_to_checked_address(f"ws://{REBIND_HOSTNAME}:3000")
+
+        # The address is listed: whichever hostname resolves to it, also where it is connected to
+        with patch.dict('os.environ', {'ALLOW_IANA_PRIVATE_HOSTS': '127.0.0.1'}):
+            self.assertTrue(is_fetch_url_allowed(f'http://127.0.0.1:{self.port}/')[0])
+            self.assertEqual(self._fetch_through_proxy(added_in_settings=True), INTERNAL_SECRET)
+            self.assertEqual(pin_to_checked_address(f"ws://{REBIND_HOSTNAME}:3000"), "ws://127.0.0.1:3000")
+            # Only asking whether it is local (for a longer timeout) is not about what is allowed
+            self.assertTrue(is_private_hostname('127.0.0.1', classify_only=True))
+
+        # A hostname is listed: this one
+        with patch.dict('os.environ', {'ALLOW_IANA_PRIVATE_HOSTS': REBIND_HOSTNAME}):
+            self.assertEqual(self._fetch_through_proxy(added_in_settings=True), INTERNAL_SECRET)
+            self.assertFalse(is_fetch_url_allowed(f'http://localhost:{self.port}/')[0])
+
+        # A hostname with several addresses: each private one has to be listed
+        both = [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('::1', 0, 0, 0)),
+                (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('127.0.0.1', 0))]
+        with patch('_socket.getaddrinfo', return_value=both):
+            for entries, allowed in (('127.0.0.1', False), ('127.0.0.1,::1', True), ('localhost', True)):
+                with patch.dict('os.environ', {'ALLOW_IANA_PRIVATE_HOSTS': entries}):
+                    self.assertIs(is_fetch_url_allowed('http://localhost/')[0], allowed, entries)
+
+    def test_private_hosts_list_entries(self):
+        from changedetectionio.validate_url import is_private_host_allowed
+        import ipaddress
+
+        for entries, hostname, address, expected in (
+                ('ha-notify, other-host', 'ha-notify', '172.18.0.4', True),
+                ('ha-notify, other-host', 'OTHER-host.', '172.18.0.4', True),
+                ('ha-notify', 'xha-notify', '172.18.0.4', False),
+                ('ha-notify', 'ha-notify.example.com', '172.18.0.4', False),
+                ('*.lan', 'nas.lan', '10.0.0.4', True),
+                ('*.lan', 'mail.home.lan', '10.0.0.4', True),
+                ('*.lan', 'lan', '10.0.0.4', False),
+                ('*.lan', 'evil-lan', '10.0.0.4', False),
+                ('*.lan', 'nas.lan.example.com', '10.0.0.4', False),
+                ('nas*', 'nas1', '10.0.0.4', True),
+                ('nas*', 'nas.example.com', '10.0.0.4', False),
+                ('my.nas', 'myxnas', '10.0.0.4', False),
+                ('192.168.1.0/24', 'anything.example', '192.168.1.77', True),
+                ('192.168.1.0/24', 'anything.example', '192.168.2.77', False),
+                ('192.168.1.5', '192.168.1.5', '192.168.1.5', True),
+                ('192.168.1.5', '192.168.1.6', '192.168.1.6', False),
+                ('192.168.1.5', 'nas', '::ffff:192.168.1.5', True),
+                ('192.168.*', 'nas', '192.168.2.5', True),
+                ('192.168.1.*', '192.168.1.5', '192.168.1.5', True),
+                # Not as a pattern for a hostname
+                ('192.168.1.*', '192.168.1.example', '127.0.0.1', False),
+                ('fd00::/8', 'nas', 'fd12::1', True),
+                ('[::1]', 'localhost', '::1', True),
+                # Cloud metadata: not for a hostname, only when the address itself is listed
+                ('*.example.com', 'm.example.com', '169.254.169.254', False),
+                ('*.example.com', 'm.example.com', '::ffff:169.254.169.254', False),
+                ('169.254.169.254', 'm.example.com', '169.254.169.254', True),
+                # Not an entry: nothing is allowed by it
+                ('', 'nas', '10.0.0.4', False),
+                (' , ,', '', '10.0.0.4', False),
+                ('*', 'nas', '10.0.0.4', False),
+                ('*.*', '10.0.0.4', '10.0.0.4', False),
+                ('true', 'nas', '10.0.0.4', False),
+                ('nas:8080', 'nas', '10.0.0.4', False),
+                ('http://nas', 'nas', '10.0.0.4', False),
+                ('10.0', '10.0.0.4', '10.0.0.4', False),
+                # One that is not doesn't take the others with it
+                ('nas:8080,10.0.0.4', 'nas', '10.0.0.4', True)):
+            with self.subTest(entries=entries, hostname=hostname, address=address), \
+                    patch.dict('os.environ', {'ALLOW_IANA_PRIVATE_HOSTS': entries}):
+                self.assertIs(is_private_host_allowed(hostname, ipaddress.ip_address(address)), expected)
 
     def test_operators_own_proxy_may_be_private(self):
         # proxies.json: not "added in settings", so it is used wherever it is
@@ -241,7 +321,7 @@ class TestDNSRebind(unittest.TestCase):
 
         # Public for the check, the internal address right after: refused, never handed to the browser
         refusal, handed_proxy, _ = checked(datastore, 'ui-2rebind', None)
-        self.assertIn('This proxy is at a private or reserved address', refusal)
+        self.assertIn('The proxy "rebind" (added in Settings) is at a private or reserved address', refusal)
         self.assertIsNone(handed_proxy)
         self.assertGreaterEqual(self.dns.lookups, 2)
         with self.assertRaises(RestrictedAddressRefused):

@@ -398,6 +398,12 @@ def xpath_filter(xpath_filter, html_content, append_pretty_line_formatting=False
     from lxml import etree, html
     import elementpath
 
+    # Deliberately avoid tree.clear() here, unlike xpath1_filter().
+    # elementpath's cyclic node tree keeps lxml proxies alive until GC.
+    # Detaching subtrees while those proxies exist can cause quadratic
+    # deallocation time, freezing the entire process.
+    # Leave collection to the automatic or debounced GC.
+    # See PR #4976 and test_xpath_filter_gc_pause.py.
     parser = lxml_html_parser()
     tree = None
     try:
@@ -448,15 +454,10 @@ def xpath_filter(xpath_filter, html_content, append_pretty_line_formatting=False
             else:
                 html_block += elementpath_tostring(element)
 
-        # Drop element references before the finally block so tree.clear() can release
-        # the libxml2 document immediately (elements pin the C-level doc via refcount).
-        del r
         return html_block
     finally:
-        # Explicitly clear the tree to free memory
-        # lxml trees can hold significant memory, especially with large documents
-        if tree is not None:
-            tree.clear()
+        # Drop our references without detaching subtrees (see above).
+        r = tree = None
 
 # Return str Utf-8 of matched rules
 # 'xpath1:'

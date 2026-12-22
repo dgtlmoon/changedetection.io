@@ -134,6 +134,93 @@ def test_mcp_permission_rows(client, live_server, measure_memory_usage, datastor
     assert not _call(client, write, 'update_watch', watch=uuid, browser_steps=[{'operation': 'Press Enter'}])['isError']
 
 
+def test_mcp_browser_settings_need_the_browser_row_to_read(client, live_server, measure_memory_usage, datastore_path):
+    """Browser steps can hold a login and the JavaScript a token: get_watch only shows them with access to the
+    Browser row, the same row writing them needs. Without it the answer says they exist, not what they are."""
+    from changedetectionio.content_fetchers.har_recorder import save_har
+    datastore = client.application.config['DATASTORE']
+    settings = datastore.data['settings']['application']
+    steps = [{'operation': 'Enter text in field', 'selector': '#user', 'optional_value': 'step-user-marker'},
+             {'operation': 'Enter text in field', 'selector': '#pass', 'optional_value': 'step-password-marker'},
+             {'operation': 'Choose one', 'selector': '', 'optional_value': ''}]
+    uuid = datastore.add_watch(url=_url('login'), extras={
+        'title': 'Behind a login', 'paused': True, 'browser_steps': steps, 'webdriver_delay': 4,
+        'webdriver_js_execute_code': 'fetch("/api?key=js-secret-marker")'})
+    plain = datastore.add_watch(url=_url('plain'), extras={'title': 'No steps', 'paused': True})
+    # A recorded check: the login the steps typed is in a request body
+    har = {'log': {'entries': [{'request': {'method': 'POST', 'url': _url('login'), 'headers': [],
+                                           'postData': {'text': 'user=step-user-marker&pass=step-password-marker'}},
+                                'response': {'status': 200, 'headers': [], 'content': {'text': 'Welcome', 'size': 7}}}]}}
+    for u in (uuid, plain):
+        watch = datastore.data['watching'][u]
+        watch.ensure_data_dir_exists()
+        save_har(watch.data_dir, har)
+    secrets = ('step-user-marker', 'step-password-marker', 'js-secret-marker', '#pass')
+
+    def post(tool, arguments, token=None, readonly=False):
+        res = client.post('/mcp/v1' + ('?readonly=1' if readonly else ''), content_type='application/json',
+                          headers={'Authorization': f'Bearer {token}'} if token else {},
+                          data=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+                                           'params': {'name': tool, 'arguments': arguments}}))
+        assert res.status_code == 200, res.data
+        assert not res.json['result']['isError'], res.json
+        return res.json['result']
+
+    def hidden(**who):
+        result = post('get_watch', {'watch': uuid}, **who)
+        info, text = result['structuredContent'], result['content'][0]['text']
+        assert not [s for s in secrets if s in json.dumps(result)], result
+        # Said to be there, with the row that shows them, and the rest of the monitor is as before
+        assert 'browser_steps' not in info and info['browser_steps_count'] == 2
+        assert info['webdriver_js_execute_code'] == '[hidden, 34 characters]'
+        assert info['title'] == 'Behind a login' and info['webdriver_delay'] == 4
+        note = [n for n in info['notes'] if 'browser steps' in n]
+        assert note and "'Browser steps & JavaScript'" in note[0] and '2 browser steps and JavaScript' in note[0]
+        assert f"NOTE: {note[0]}" in text and 'browser_steps_count: 2' in text
+        # A monitor without any says so, and has no note about it
+        info = post('get_watch', {'watch': plain}, **who)['structuredContent']
+        assert info['browser_steps_count'] == 0 and info['webdriver_js_execute_code'] == '' and 'notes' not in info
+        # The recorded request body of the monitor with steps is hidden too, not the one without
+        result = post('get_network_log', {'watch': uuid, 'request': 1}, **who)
+        assert not [s for s in secrets if s in json.dumps(result)], result
+        assert result['structuredContent']['request']['request_body'].startswith('[hidden, 47 characters')
+        assert 'Response: 200' in result['content'][0]['text']
+        result = post('get_network_log', {'watch': plain, 'request': 1}, **who)
+        assert 'step-password-marker' in result['structuredContent']['request']['request_body']
+
+    def shown(**who):
+        result = post('get_watch', {'watch': uuid}, **who)
+        info, text = result['structuredContent'], result['content'][0]['text']
+        assert info['browser_steps'] == steps[:2] and 'browser_steps_count' not in info
+        assert info['webdriver_js_execute_code'] == 'fetch("/api?key=js-secret-marker")'
+        assert 'step-password-marker' in text and 'js-secret-marker' in text
+        assert not [n for n in info.get('notes', []) if 'browser steps' in n]
+        result = post('get_network_log', {'watch': uuid, 'request': 1}, **who)
+        assert 'step-password-marker' in result['structuredContent']['request']['request_body']
+
+    # A token with Monitors: read or write, but nothing on the Browser row
+    hidden(token=new_mcp_token(client, name='reader', monitors='read', notifications='none', browser='none'))
+    hidden(token=new_mcp_token(client, name='editor', browser='none'))
+    hidden(token=new_mcp_token(client, name='editor-looking', browser='none'), readonly=True)
+
+    # "Allow read-only access without sign-in": no credentials at all
+    settings['mcp_anonymous_read'] = True
+    try:
+        hidden()
+        hidden(readonly=True)
+    finally:
+        settings['mcp_anonymous_read'] = False
+    res = client.post('/mcp/v1', content_type='application/json', data=json.dumps(
+        {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'get_watch', 'arguments': {'watch': uuid}}}))
+    assert res.status_code == 401
+
+    # With the Browser row nothing changes, also when ?readonly=1 caps it at read
+    write = new_mcp_token(client, name='browser')
+    shown(token=write)
+    shown(token=write, readonly=True)
+    shown(token=new_mcp_token(client, name='browser-read', browser='read'))
+
+
 def test_mcp_tag_options(client, live_server, measure_memory_usage, datastore_path):
     datastore = client.application.config['DATASTORE']
     token = new_mcp_token(client)

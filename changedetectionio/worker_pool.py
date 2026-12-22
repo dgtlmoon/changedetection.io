@@ -8,12 +8,14 @@ Each worker runs in its own thread with its own event loop for isolation.
 import asyncio
 import os
 import threading
-import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from loguru import logger
 
 # Global worker state - each worker has its own thread and event loop
 worker_threads = []  # List of WorkerThread objects
+# Workers that were removed and are finishing their last check, see remove_worker()
+_leaving_workers = []
 
 # Track currently processing UUIDs for async workers - maps {uuid: worker_id}
 currently_processing_uuids = {}
@@ -21,6 +23,8 @@ currently_processing_uuids = {}
 # Lets the queue UI render "running for Ns" without reaching into worker internals.
 _uuid_started_at = {}
 _uuid_processing_lock = threading.Lock()  # Protects currently_processing_uuids + _uuid_started_at
+# job_id of the last checks that are over, for whoever waits for one check in particular (see is_job_finished)
+_finished_job_ids = deque(maxlen=256)
 
 # Configuration - async workers only
 USE_ASYNC_WORKERS = True
@@ -48,6 +52,7 @@ class WorkerThread:
         self.thread = None
         self.loop = None
         self.running = False
+        self.leaving = threading.Event()
 
     def run(self):
         """Run the worker in its own event loop"""
@@ -65,7 +70,8 @@ class WorkerThread:
                     self.notification_q,
                     self.app,
                     self.datastore,
-                    queue_executor
+                    queue_executor,
+                    self.leaving
                 )
             )
         except asyncio.CancelledError:
@@ -95,6 +101,10 @@ class WorkerThread:
             name=f"PageFetchAsyncUpdateWorker-{self.worker_id}"  # Shows in thread dumps with worker ID
         )
         self.thread.start()
+
+    def leave(self):
+        """Not needed any more: end after the check it is doing, or the one it may be just taking off the queue"""
+        self.leaving.set()
 
     def stop(self):
         """Stop the worker thread brutally - no waiting"""
@@ -131,7 +141,7 @@ def start_async_workers(n_workers, update_q, notification_q, app, datastore):
             continue
 
 
-async def start_single_async_worker(worker_id, update_q, notification_q, app, datastore, executor=None):
+async def start_single_async_worker(worker_id, update_q, notification_q, app, datastore, executor=None, leaving=None):
     """Start a single async worker with auto-restart capability"""
     from changedetectionio.worker import async_update_worker
 
@@ -139,9 +149,9 @@ async def start_single_async_worker(worker_id, update_q, notification_q, app, da
     import os
     in_pytest = "pytest" in os.sys.modules or "PYTEST_CURRENT_TEST" in os.environ
 
-    while not app.config.exit.is_set():
+    while not app.config.exit.is_set() and not (leaving and leaving.is_set()):
         try:
-            result = await async_update_worker(worker_id, update_q, notification_q, app, datastore, executor)
+            result = await async_update_worker(worker_id, update_q, notification_q, app, datastore, executor, leaving)
 
             if result == "restart":
                 # Worker requested restart - immediately loop back and restart
@@ -194,7 +204,7 @@ def add_worker(update_q, notification_q, app, datastore):
     _ensure_queue_executor()
 
     # Reuse lowest available ID to prevent unbounded growth over time
-    used_ids = {w.worker_id for w in worker_threads}
+    used_ids = {w.worker_id for w in worker_threads + _still_leaving()}
     worker_id = 0
     while worker_id in used_ids:
         worker_id += 1
@@ -210,8 +220,15 @@ def add_worker(update_q, notification_q, app, datastore):
         return False
 
 
+def _still_leaving():
+    """The removed workers that are not done yet"""
+    _leaving_workers[:] = [w for w in _leaving_workers if w.thread and w.thread.is_alive()]
+    return list(_leaving_workers)
+
+
 def remove_worker():
-    """Remove an async worker (for dynamic scaling)"""
+    """Remove an async worker (for dynamic scaling). It is not cut off: it would lose the check it is doing, and while
+    it waits for the queue, the next check that is put in there."""
     global worker_threads
 
     if not worker_threads:
@@ -219,7 +236,8 @@ def remove_worker():
 
     # Stop the last worker
     worker = worker_threads.pop()
-    worker.stop()
+    _leaving_workers.append(worker)
+    worker.leave()
     logger.info(f"Removed async worker, {len(worker_threads)} workers remaining")
     return True
 
@@ -270,6 +288,14 @@ def cancel_running_uuid(uuid, update_q=None, notification_q=None, app=None, data
         except ValueError:
             pass
 
+    else:
+        # One that was removed and was finishing this check, nothing has to take its place
+        leaving = next((w for w in _still_leaving() if w.worker_id == worker_id), None)
+        if leaving is not None:
+            leaving.stop()
+            logger.info(f"Cancelled UUID {uuid} (was on worker {worker_id}, which was leaving)")
+            return {'cancelled': True, 'worker_id': worker_id, 'replaced': False}
+
     # Spawn a replacement so concurrency stays at the configured level.
     replaced = False
     if all([update_q, notification_q, app, datastore]):
@@ -309,15 +335,18 @@ def claim_uuid_for_processing(uuid, worker_id):
         return True
 
 
-def release_uuid_from_processing(uuid, worker_id):
+def release_uuid_from_processing(uuid, worker_id, job_id=None):
     """
     Release a UUID from processing (thread-safe).
 
     Args:
         uuid: The watch UUID to release
         worker_id: The ID of the worker releasing this UUID
+        job_id: The queue item's job_id, this check of the watch is over
     """
     with _uuid_processing_lock:
+        if job_id:
+            _finished_job_ids.append(job_id)
         # Only remove if this worker owns it (defensive)
         if currently_processing_uuids.get(uuid) == worker_id:
             currently_processing_uuids.pop(uuid, None)
@@ -325,6 +354,12 @@ def release_uuid_from_processing(uuid, worker_id):
             logger.debug(f"Worker {worker_id} released UUID: {uuid}")
         else:
             logger.warning(f"Worker {worker_id} tried to release UUID {uuid} but doesn't own it (owned by {currently_processing_uuids.get(uuid, 'nobody')})")
+
+
+def is_job_finished(job_id):
+    """Is the check that was queued with this job_id over? Only the latest few hundred are known, ask while waiting."""
+    with _uuid_processing_lock:
+        return job_id in _finished_job_ids
 
 
 def set_uuid_processing(uuid, worker_id=None, processing=True):
@@ -421,11 +456,12 @@ def shutdown_workers():
         logger.info("Brutal shutdown of async workers initiated...")
 
     # Stop all worker event loops
-    for worker in worker_threads:
+    for worker in worker_threads + _leaving_workers:
         worker.stop()
 
     # Clear immediately - threads are daemon and will die
     worker_threads.clear()
+    _leaving_workers.clear()
 
     # Shutdown the queue executor to prevent "cannot schedule new futures after shutdown" errors
     # This must happen AFTER workers are stopped to avoid race conditions

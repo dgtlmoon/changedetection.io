@@ -89,7 +89,8 @@ class IANARestrictedHardFail(NotificationHardFail):
             "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE nor ALLOW_IANA_RESTRICTED_ADDRESSES is set",
             user_message="This notification goes to a private or reserved address, so it was not sent. "
                          "To allow that for notifications set the environment variable "
-                         "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true and restart, then send it again. "
+                         "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true, or add only its hostname or address to "
+                         "ALLOW_IANA_PRIVATE_HOSTS, and restart, then send it again. "
                          "(ALLOW_IANA_RESTRICTED_ADDRESSES=true allows it for everything, watches included.)")
 
 
@@ -147,6 +148,16 @@ class NotificationQueueHandler(ABC):
     def queued_count(self):
         """How many are waiting to be sent or for another attempt: the number on the "Activity" tab."""
         return self.query(NotificationQuery(states=(STATE_QUEUED,), limit=1)).state_counts.get(STATE_QUEUED, 0)
+
+    def failed_total(self):
+        """How many are in the failed list in all: the number on the "Failed" tab."""
+        return self.query(NotificationQuery(states=(STATE_FAILED,), limit=1)).state_counts.get(STATE_FAILED, 0)
+
+    def retry_policy(self):
+        """How a failed send is tried again and how long one that gave up is kept, for the text at the top of the
+        failed list: {'delays': [seconds before attempt 2, 3, ...], 'keep_days': int}. None for a handler that
+        does neither."""
+        return None
 
     def failed_count(self):
         """How many failed since the list was last looked at (acknowledge_failed()), cheap enough to ask on every

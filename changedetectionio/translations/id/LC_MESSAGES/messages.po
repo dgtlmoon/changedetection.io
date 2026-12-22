@@ -17,7 +17,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
@@ -28,6 +28,26 @@ msgstr ""
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Add watch"
 msgstr ""
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "Tidak ada browser interaktif yang dapat menampilkan pratinjau langsung (memerlukan tangkapan layar + data elemen)"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr ""
+"Tidak dapat memulai sesi browser Playwright, apakah sockpuppetbrowser berjalan? Pratinjau langsung memerlukan fetcher"
+" yang mendukung Javascript dan tangkapan layar."
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "Tidak dapat mengambil halaman"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "Tidak dapat mengambil tangkapan layar untuk URL tersebut"
 
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
@@ -521,6 +541,10 @@ msgstr "Pengaturan diperbarui."
 msgid "An error occurred, please see below."
 msgstr "Terjadi kesalahan, silakan lihat di bawah."
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -530,6 +554,10 @@ msgstr "Pengaturan"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr "Kunci API dibuat ulang."
+
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "Semua sesi telah dikeluarkan."
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -1179,6 +1207,7 @@ msgid "Connected"
 msgstr "Terhubung"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "Gagal"
@@ -1728,6 +1757,22 @@ msgid "Queued"
 msgstr "Dalam antrean"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr ""
 
@@ -1736,7 +1781,8 @@ msgid "Not paused"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "Dijeda"
 
@@ -1890,6 +1936,10 @@ msgid "Attempt %(number)s"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr ""
 
@@ -1938,7 +1988,8 @@ msgid "Edit and send again"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
@@ -2089,6 +2140,35 @@ msgstr "Kata sandi dikunci."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "Hapus Riwayat Snapshot"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "Setiap browser yang sedang masuk harus masuk lagi dengan kata sandi, termasuk yang ini. Kata sandi tetap sama."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "Browser tidak dikenal"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "Browser ini"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "Masuk %(since)s, terakhir terlihat %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "Keluarkan semua sesi?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "Keluarkan semua"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "Keluarkan semua sesi"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"
@@ -2252,7 +2332,8 @@ msgstr "Setiap baris diproses secara terpisah, setiap baris yang cocok akan diab
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Dukungan Regular Expression, bungkus seluruh baris dengan garis miring"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Mengubah ini akan memengaruhi checksum perbandingan yang mungkin memicu peringatan"
 
@@ -2467,6 +2548,13 @@ msgid ""
 msgstr ""
 "Proksi SOCKS5 dengan autentikasi hanya didukung dengan pengambil 'plain requests'; untuk pengambil lain, sebaiknya "
 "masukkan akses IP ke daftar putih"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
@@ -2827,7 +2915,7 @@ msgstr "{} monitor disematkan"
 msgid "{} watches unpinned"
 msgstr "{} monitor dilepas"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{} monitor dibisukan"
@@ -2987,11 +3075,6 @@ msgstr "Tidak ada monitor untuk diedit"
 #, python-brace-format
 msgid "No watch with the UUID {} found."
 msgstr "Tidak ditemukan monitor dengan UUID {}."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "Beralih ke mode - {}."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -3329,6 +3412,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "setiap %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "Kosongkan untuk menggunakan default pengaturan sistem"
 
@@ -3520,6 +3608,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "Hapus spasi apa pun sebelum dan sesudah setiap baris teks"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr "Pratinjau Intent AI"
 
@@ -3631,10 +3726,6 @@ msgid "Download watch data package"
 msgstr "Unduh paket data monitor"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "Hapus Monitor?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Anda yakin ingin menghapus monitor untuk:"
 
@@ -3643,16 +3734,20 @@ msgid "This action cannot be undone."
 msgstr "Tindakan ini tidak dapat dibatalkan."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Hapus Riwayat?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Anda yakin ingin menghapus seluruh riwayat untuk:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Ini akan menghapus semua snapshot dan versi sebelumnya. Tindakan ini tidak dapat dibatalkan."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "Hapus Monitor?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Hapus Riwayat?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
@@ -4593,8 +4688,8 @@ msgid "Time Between Check"
 msgstr "Waktu Antar Pemeriksaan"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "Gunakan pengaturan global untuk waktu antar pemeriksaan dan penjadwal."
+msgid "Use the system default instead"
+msgstr "Gunakan bawaan sistem saja"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -4675,6 +4770,10 @@ msgid "Strip ignored lines"
 msgstr "Hapus baris yang diabaikan"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Render konten tag anchor"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Pangkas spasi sebelum dan sesudah teks"
 
@@ -4711,6 +4810,11 @@ msgstr "Proksi"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "Kirim notifikasi saat filter tidak lagi ditemukan di halaman"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "Dibisukan"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "Aktif"
@@ -4722,10 +4826,6 @@ msgstr "Aktif"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Notifikasi"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "Dibisukan"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
@@ -4941,10 +5041,6 @@ msgstr "Penimpaan template \"Default sistem\" RSS"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Hapus kata sandi"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Render konten tag anchor"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
@@ -5277,6 +5373,11 @@ msgstr "%sth lalu"
 #, python-format
 msgid "in %syr"
 msgstr "dalam %sth"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
@@ -5864,6 +5965,13 @@ msgid "args, e.g."
 msgstr "argumen, mis."
 
 #: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
+
+#: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
 msgstr "Keluaran diff - hanya perubahan, penambahan, dan penghapusan —"
 
@@ -6330,6 +6438,10 @@ msgstr ""
 #: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "Navigasi utama"
+
+#: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "Dukung changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

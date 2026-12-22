@@ -130,3 +130,16 @@ def test_api_list_and_search_paused_muted(client, live_server, measure_memory_us
     for name, (paused, muted) in expected.items():
         assert res[uuids[name]]['paused'] is paused
         assert res[uuids[name]]['notification_muted'] is muted
+
+
+def test_api_search_with_an_unknown_tag_returns_no_matches(client, live_server, measure_memory_usage, datastore_path):
+    """A tag name that matches no tag can never match a watch, so the answer is an empty result set."""
+    datastore = live_server.app.config['DATASTORE']
+    api_key = datastore.data['settings']['application'].get('api_access_token')
+    headers = {'x-api-key': api_key}
+
+    datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={})
+
+    res = client.get(url_for("search") + "?q=test-endpoint&partial=true&tag=no-such-tag", headers=headers)
+    assert res.status_code == 200
+    assert res.json == {}

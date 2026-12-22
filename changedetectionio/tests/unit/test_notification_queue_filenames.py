@@ -11,7 +11,7 @@ from changedetectionio.notification_delivery.FileQueued import (FILENAME_RE, ID_
 
 WATCHES = ('4f0c2b1e-8a3d-4c5e-9f10-1a2b3c4d5e6f', 'none')
 TYPES = ('json', 'mailtos', 'discord', 'a', 'x' * 40)
-STATES = ('a0.t1795952000', 'a3.s1795952000', 'a9999.t1')
+STATES = ('a0.t1795952000', 'a3.s1795952000', 'a1.h1795952000', 'a9999.t1')
 
 
 def _filenames():

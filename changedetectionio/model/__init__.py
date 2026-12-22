@@ -92,6 +92,8 @@ class watch_base(dict):
         remove_duplicate_lines (bool): Remove duplicate lines
         check_unique_lines (bool): Compare against all history for unique lines
         strip_ignored_lines (bool|None): Remove lines matching ignore patterns
+        render_anchor_tag_content (bool|None): Render links as [link text](url) (None = use system setting).
+            Not one of the default keys below, read it with watch.get()
 
     Change Detection Filters:
         filter_text_added (bool): Include added text in change detection

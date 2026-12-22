@@ -20,6 +20,15 @@ def write_skin(datastore_path, skin_id, body):
 
 MINIMAL = 'id: mine\nname: Mine\nskin_format: 1\n'
 
+# Skins that come with the app as packages of requirements.txt. They are offered when their package is
+# installed, which it is wherever the app's requirements are (CI, the Docker image) and may not be elsewhere.
+SHIPPED_SKINS = {'bookstyle', 'catppuccin-mocha', 'catppuccin-macchiato', 'catppuccin-frappe'}
+
+
+def skins_not_shipped():
+    """What is offered besides the skins the app ships with: the datastore's own, and a test's plugin."""
+    return [skin for skin in skins.available_skins() if skin[0] not in SHIPPED_SKINS]
+
 
 @pytest.fixture(autouse=True)
 def tmp_datastore(tmp_path):
@@ -37,8 +46,8 @@ def test_the_app_is_its_own_first_skins_plugin(tmp_path):
     assert plugin_manager.get_name(skins) == 'builtin_skins'
     # The hook is not told where the datastore is, a plugin only says where its own files are
     assert plugin_manager.hook.register_skins.spec.argnames == ()
-    # An empty datastore, no skins: none ships with the app
-    assert skins.available_skins() == []
+    # An empty datastore has no skins of its own, what is offered then is only what ships with the app
+    assert skins_not_shipped() == []
 
 
 def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
@@ -61,13 +70,13 @@ def test_skins_from_a_plugin_and_the_datastore_wins(tmp_path, monkeypatch):
     plugin = SkinPlugin()
     pluggy_interface.plugin_manager.register(plugin)
     try:
-        assert skins.available_skins() == [('theirs', 'From a package')]
+        assert skins_not_shipped() == [('theirs', 'From a package')]
         # Both sources are offered side by side
         write_skin(str(datastore_path), 'mine', MINIMAL)
-        assert skins.available_skins() == [('theirs', 'From a package'), ('mine', 'Mine')]
+        assert skins_not_shipped() == [('theirs', 'From a package'), ('mine', 'Mine')]
         os.unlink(os.path.join(datastore_path, 'skins', 'mine.yml'))
         write_skin(str(datastore_path), 'theirs', 'id: theirs\nname: My own\nskin_format: 1\n')
-        assert skins.available_skins() == [('theirs', 'My own')]
+        assert skins_not_shipped() == [('theirs', 'My own')]
     finally:
         pluggy_interface.plugin_manager.unregister(plugin)
 

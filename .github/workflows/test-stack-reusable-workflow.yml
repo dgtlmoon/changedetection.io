@@ -7,12 +7,7 @@ on:
         description: 'Python version to use'
         required: true
         type: string
-        default: '3.11'
-      skip-pypuppeteer:
-        description: 'Skip PyPuppeteer (not supported in 3.11/3.12)'
-        required: false
-        type: boolean
-        default: false
+        default: '3.13'
 
 permissions:
   contents: read
@@ -156,7 +151,7 @@ jobs:
   basic-tests:
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
     steps:
@@ -355,7 +350,6 @@ jobs:
   pyppeteer-tests:
     runs-on: ubuntu-latest
     needs: build
-    if: ${{ inputs.skip-pypuppeteer == false }}
     timeout-minutes: 15
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
@@ -500,7 +494,6 @@ jobs:
   puppeteer-UI-tests:
     runs-on: ubuntu-latest
     needs: build
-    if: ${{ inputs.skip-pypuppeteer == false }}
     timeout-minutes: 10
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
@@ -1037,7 +1030,7 @@ jobs:
     # Pinned: 0.49.1 needs lxml<6, which has no Python 3.14 wheel and its source build fails on ubuntu-26.04 (libxml2 2.15)
     runs-on: ubuntu-24.04
     needs: build
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
     steps:
@@ -1120,7 +1113,9 @@ jobs:
           # Upgrade to current version (use commit SHA since we're in detached HEAD)
           echo "Upgrading to commit ${{ github.sha }}"
           git checkout ${{ github.sha }}
-          pip install -r requirements.txt
+          # The app itself, with its requirements: a skin in requirements.txt depends on changedetection.io,
+          # which this checkout then is. "pip install -r requirements.txt" alone would fetch the last release for it.
+          pip install .
 
           echo "=== Running current version (commit ${{ github.sha }}) with old datastore (testing mode) ==="
           ALLOW_IANA_RESTRICTED_ADDRESSES=true TESTING_SHUTDOWN_AFTER_DATASTORE_LOAD=1 python3 ./changedetection.py -d /tmp/data > /tmp/upgrade-test.log 2>&1

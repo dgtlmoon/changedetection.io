@@ -442,3 +442,34 @@ def test_page_title_in_list_is_the_watch_s_own_choice_then_the_system_s(client, 
 
     ui_settings['use_page_title_in_list'] = True
     delete_all_watches(client)
+
+
+def test_watch_list_accessibility_basics(client, live_server, measure_memory_usage, datastore_path):
+    """The watch list has a main landmark, column headers that say they are column headers, and a name for every
+    checkbox and icon-only sort link, so a screen reader can find and announce them (#4075)."""
+    from lxml import html
+
+    datastore = client.application.config.get('DATASTORE')
+    datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'title': 'My accessible watch', 'paused': True})
+
+    res = client.get(url_for("watchlist.index"))
+    assert res.status_code == 200
+    page = html.fromstring(res.data.decode('utf-8'))
+
+    assert len(page.xpath('//main | //*[@role="main"]')) == 1, "The page has exactly one main landmark"
+
+    headers = page.xpath('//table[contains(@class, "watch-table")]/thead//th')
+    assert headers, "The watch list has column headers"
+    assert all(th.get('scope') == 'col' for th in headers), "Every column header has scope=col"
+
+    checkboxes = page.xpath('//table[contains(@class, "watch-table")]//input[@type="checkbox"]')
+    assert len(checkboxes) >= 2, "The select-all checkbox and one for the watch"
+    for checkbox in checkboxes:
+        assert (checkbox.get('aria-label') or '').strip(), f"Checkbox has a name: {html.tostring(checkbox)}"
+    assert page.xpath('//input[@name="uuids"][@aria-label="My accessible watch"]'), "A row's checkbox is named after its watch"
+
+    for link in page.xpath('//table[contains(@class, "watch-table")]/thead//a'):
+        name = (link.get('aria-label') or '').strip() or ''.join(link.itertext()).strip()
+        assert name, f"Sort link has a name: {html.tostring(link)}"
+
+    delete_all_watches(client)

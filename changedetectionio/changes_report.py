@@ -107,10 +107,10 @@ def watch_changes(watch, from_ts, to_ts, mode='net_change', context=1, max_lines
         previous_ts, previous_text = baseline, text(baseline)
         for ts in in_range:
             current = text(ts)
-            lines.extend(_unified(previous_text, current, previous_ts, ts, context))
+            lines.extend(_unified(watch.snapshot_to_diff_from(previous_text), current, previous_ts, ts, context))
             previous_ts, previous_text = ts, current
     else:
-        lines = _unified(text(baseline), text(in_range[-1]), baseline, in_range[-1], context)
+        lines = _unified(watch.snapshot_to_diff_from(text(baseline)), text(in_range[-1]), baseline, in_range[-1], context)
 
     truncated = False
     if max_lines and len(lines) > max_lines:

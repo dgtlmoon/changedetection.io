@@ -1,14 +1,13 @@
 from copy import deepcopy
 import os
-import importlib.resources
-from flask import Blueprint, request, redirect, url_for, flash, render_template, abort
+from flask import Blueprint, request, redirect, url_for, flash, render_template, render_template_string, abort
 from flask_babel import gettext
 from loguru import logger
-from jinja2 import Environment, FileSystemLoader
 
 from changedetectionio.store import ChangeDetectionStore
 from changedetectionio.auth_decorator import login_optionally_required
 from changedetectionio.time_handler import default_timezone_name, is_within_schedule
+from changedetectionio.model.Watch import time_between_check_to_seconds
 from changedetectionio import worker_pool
 from changedetectionio.llm.evaluator import get_llm_config as _get_llm_config
 
@@ -143,15 +142,6 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             flash(gettext("No watch with the UUID {} found.").format(uuid), "error")
             return redirect(url_for('watchlist.index'))
 
-        switch_processor = request.args.get('switch_processor')
-        if switch_processor:
-            for p in processors.available_processors():
-                if p[0] == switch_processor:
-                    datastore.data['watching'][uuid]['processor'] = switch_processor
-                    flash(gettext("Switched to mode - {}.").format(p[1]))
-                    datastore.clear_watch_history(uuid)
-                    redirect(url_for('ui_edit.edit_page', uuid=uuid))
-
         # be sure we update with a copy instead of accidently editing the live object by reference
         default = None
         while not default:
@@ -234,6 +224,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                     # Populate processor-config-* fields from JSON
                     for config_key, config_value in processor_config.items():
                         if not isinstance(config_value, dict):
+                            # A plain field of the processor's form (processor_config_enable_dns = BooleanField(...)),
+                            # saved under its own name. Without this the form showed its defaults, not what was saved.
+                            plain_field = getattr(form, f'processor_config_{config_key}', None)
+                            if plain_field is not None and not isinstance(plain_field, FormField):
+                                plain_field.data = config_value
                             continue
                         # Try exact API-named field first (e.g., processor_config_restock_diff)
                         target_field = getattr(form, f'processor_config_{config_key}', None)
@@ -418,7 +413,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             # JQ is difficult to install on windows and must be manually added (outside requirements.txt)
             jq_support = True
             try:
-                import jq
+                import jq  # noqa: F401
             except ModuleNotFoundError:
                 jq_support = False
 
@@ -486,6 +481,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 'fetch_route': _fetch_route_for_edit_page(watch, datastore, form),
                 # Same for the recheck interval and time schedule
                 'recheck_time_decided': _recheck_time_for_edit_page(watch, datastore),
+                # What "Use the system default instead" would give
+                'system_recheck_seconds': time_between_check_to_seconds(datastore.data['settings']['requests'].get('time_between_check')),
             }
 
             included_content = None
@@ -494,13 +491,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 # Real template file on the Flask loader, so its text gets extracted for translation (#4612)
                 included_content = render_template(extra_form_template, **template_args)
             elif form.extra_form_content():
-                # Legacy raw Jinja2 string from a third-party processor plugin
-                # So that the extra panels can access _helpers.html etc, we set the environment to load from templates/
-                # And then render the code from the module
-                templates_dir = str(importlib.resources.files("changedetectionio").joinpath('templates'))
-                env = Environment(loader=FileSystemLoader(templates_dir))
-                template = env.from_string(form.extra_form_content())
-                included_content = template.render(**template_args)
+                # Legacy raw Jinja2 string from a third-party processor plugin.
+                # Rendered by the app's own Jinja environment: the extra panels import _helpers.html, which uses
+                # the app's filters (fetcher_status_icons). An environment of its own did not have them, and the
+                # edit page of such a watch was a 500.
+                included_content = render_template_string(form.extra_form_content(), **template_args)
 
             output = render_template("edit.html",
                                      extra_tab_content=form.extra_tab_content() if form.extra_tab_content() else None,
@@ -523,7 +518,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         watch = datastore.data['watching'].get(uuid)
         if watch and watch.history.keys() and os.path.isdir(watch.data_dir):
             latest_filename = list(watch.history.keys())[-1]
-            html_fname = os.path.join(watch.data_dir, f"{latest_filename}.html.br")
+            # Never a file outside the watch's directory, whatever the history index says
+            html_fname = watch.safe_data_path(f"{latest_filename}.html.br")
+            if not html_fname:
+                abort(404)
             with open(html_fname, 'rb') as f:
                 if html_fname.endswith('.br'):
                     # Read and decompress the Brotli file

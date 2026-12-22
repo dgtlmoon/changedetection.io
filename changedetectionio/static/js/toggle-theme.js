@@ -67,9 +67,23 @@ $(document).ready(function () {
       };
     }
 
-    $('#heart-us').click(function () {
-        $("#overlay").toggleClass('visible');
-        heartpath.style.fill = document.getElementById("overlay").classList.contains("visible") ? '#ff0000' : 'var(--color-background)';
+    const supportButton = document.querySelector('#heart-us button');
+    const supportPanel = document.getElementById('overlay');
+    function setSupportOpen(open) {
+        supportButton.setAttribute('aria-expanded', String(open));
+        supportPanel.classList.toggle('visible', open);
+        supportPanel.inert = !open;
+        heartpath.style.fill = open ? '#ff0000' : 'var(--color-background)';
+    }
+
+    supportButton.addEventListener('click', function () {
+        setSupportOpen(supportPanel.inert);
+    });
+    $('#heart-us, #overlay').on('keydown', function (event) {
+        if (event.key === 'Escape' && !supportPanel.inert) {
+            setSupportOpen(false);
+            supportButton.focus();
+        }
     });
 
     // The header's "Running" dot pulses while something is happening (parts/_top_menu.scss, body.is-working):
