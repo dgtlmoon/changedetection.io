@@ -661,6 +661,12 @@ def get_socketio_path():
     return prefix
 
 
+@app.template_global()
+def favicons_enabled():
+    """The "Favicons Enabled" setting: whether the icons of watches are shown (and fetched) at all"""
+    return datastore.data['settings']['application'].get('ui', {}).get('favicons_enabled', True)
+
+
 @app.template_global('is_safe_valid_url')
 def _is_safe_valid_url(test_url):
     from .validate_url import is_safe_valid_url

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ get_locale()|replace('_', '-') }}" dir="{{ page_direction(get_locale()) }}" data-darkmode="{{ get_darkmode_state() }}"
+{%- from '_favicon.html' import watch_favicon -%}
 {%- set active_skin = get_active_skin() -%}
 {%- if active_skin %} data-skin="{{ active_skin.id }}"{% endif -%}
 {#- One class for each switch that is on (skins.LAYOUT_SWITCHES): the selected skin's, or the default look's own -#}
@@ -168,6 +169,7 @@
              or long-press once the line truncates, and keeps the URL discoverable when a
              title is covering it. #}
           <a class="current-diff-url" href="{{ current_diff_url }}" title="{% if current_diff_label and current_diff_label != current_diff_url %}{{ current_diff_label }}&#10;{% endif %}{{ current_diff_url }}">
+            {% if watch is defined and watch %}{{ watch_favicon(watch, inline=true) }}{% endif -%}
             <span>{{ current_diff_label or current_diff_url }}</span></a>
         {% endif %}
 
@@ -176,6 +178,7 @@
           {% include "menu.html" %}
 
           <li class="" id="heart-us">
+              <button type="button" class="bare-btn" aria-label="{{ _('Support changedetection.io') }}" aria-controls="overlay" aria-expanded="false">
                 <svg
                    fill="green"
                    class="bi bi-heart"
@@ -186,6 +189,7 @@
                    >
                   <path id="heartpath" d="M 5.338316,0.50302766 C 0.71136983,0.50647126 -3.9576371,7.2707777 8.5004254,15.503028 23.833425,5.3700277 13.220206,-2.5384409 8.6762066,1.6475589 c -0.060791,0.054322 -0.11943,0.1110064 -0.1757812,0.1699219 -0.057,-0.059 -0.1157813,-0.116875 -0.1757812,-0.171875 C 7.4724566,0.86129334 6.4060729,0.50223298 5.338316,0.50302766 Z" style="fill:transparent;fill-opacity:1;stroke:#ff0000;stroke-opacity:1" />
                 </svg>
+              </button>
           </li>
           <!-- Hamburger menu button (mobile only) -->
           <li class="">
@@ -202,7 +206,7 @@
 
       <!-- Mobile menu drawer -->
       <div class="mobile-menu-overlay" id="mobile-menu-overlay"></div>
-      <div class="mobile-menu-drawer" id="mobile-menu-drawer">
+      <div class="mobile-menu-drawer" id="mobile-menu-drawer" inert>
         {% if current_user.is_authenticated or not has_password %}
         <nav class="mobile-menu-section mobile-menu-section--primary" aria-label="{{ _('Main navigation') }}">
           {#- id_suffix: this is the second copy of the sidebar and the menu on the page, and an id is for one element -#}
@@ -221,7 +225,7 @@
 
     </div>
     <section class="content" role="main">
-        <div id="overlay">
+        <div id="overlay" inert>
             <div class="content">
                 <h4>Try our Chrome extension</h4>
                 <p>
@@ -302,7 +306,10 @@
                 so the heading starts where the content starts. -#}
             {%- if section_title %}
             <div class="section-column">
-              <h2 class="edit-form-heading{{ ' edit-form-heading-oneline' if section_title_tooltip }}"{% if section_title_tooltip %} title="{{ section_title_tooltip }}"{% endif %}>{{ section_title }}</h2>
+              <h2 class="edit-form-heading{{ ' edit-form-heading-oneline' if section_title_tooltip }}"{% if section_title_tooltip %} title="{{ section_title_tooltip }}"{% endif %}>
+                {#- The page of one watch (it gives "watch"): its icon before its name, as in the watch list -#}
+                {%- if section_title_tooltip and watch is defined and watch %}{{ watch_favicon(watch, inline=true) }}{% endif -%}
+                {{- section_title }}</h2>
             {%- endif %}
             {% block content %}{% endblock %}
             {%- if section_title %}
@@ -318,6 +325,7 @@
 
     <script src="{{url_for('static_content', group='js', filename='menu-pop.js')}}" defer></script>
     <script src="{{url_for('static_content', group='js', filename='scrollable-title.js')}}" defer></script>
+    <script src="{{url_for('static_content', group='js', filename='favicon-loader.js')}}" defer></script>
 
     <div id="checking-now-fixed-tab" style="display: none;"><span class="spinner"></span><span class="status-text">&nbsp;{{ _('Checking now') }}</span></div>
     <div id="realtime-conn-error" style="display:none">{{ _('Real-time updates offline') }}</div>

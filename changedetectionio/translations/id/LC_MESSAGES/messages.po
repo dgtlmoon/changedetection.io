@@ -6440,6 +6440,10 @@ msgid "Main navigation"
 msgstr "Navigasi utama"
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "Dukung changedetection.io"
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr "Bagikan tautan ini:"
 

@@ -24,68 +24,6 @@ window.watchListSelection = {
     uuidsUrl: "{{ url_for('watchlist.uuids') }}"
 };
 </script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // (Feather icons are rendered app-wide from base.html.)
-
-    // Placeholder shown when a favicon fails to load (network error, or the URL
-    // returned HTML instead of an image etc). Same round outline as the loading
-    // placeholder, but with a small red dot to signify the error state.
-    const FAVICON_ERROR_SRC = 'data:image/svg+xml;utf8,' +
-        '%3Csvg xmlns="http://www.w3.org/2000/svg" width="7.087" height="7.087" viewBox="0 0 7.087 7.087"%3E' +
-        '%3Ccircle cx="3.543" cy="3.543" r="3.279" stroke="%23e1e1e1" stroke-width="0.45" fill="none" opacity="0.74"/%3E' +
-        '%3Ccircle cx="5.4" cy="5.4" r="0.7" fill="%23d9534f"/%3E' +
-        '%3C/svg%3E';
-
-    // Load the real favicon URL stored in data-src, falling back to an error
-    // placeholder (and a console error) if the image can't be loaded.
-    function loadFavicon(img) {
-        const src = img.getAttribute('data-src');
-        if (!src) {
-            return;
-        }
-        img.removeAttribute('data-src');
-        img.addEventListener('error', function onError() {
-            img.removeEventListener('error', onError);
-            console.error('Favicon failed to load (network error or non-image response):', src);
-            img.src = FAVICON_ERROR_SRC;
-        });
-        img.src = src;
-    }
-
-    // Intersection Observer for lazy loading favicons
-    // Only load favicon images when they enter the viewport
-    if ('IntersectionObserver' in window) {
-        const faviconObserver = new IntersectionObserver((entries, observer) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    loadFavicon(entry.target);
-
-                    // Stop observing this image
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            // Start loading slightly before the image enters viewport
-            rootMargin: '50px',
-            threshold: 0.01
-        });
-
-        // Observe all lazy favicon images
-        document.querySelectorAll('.lazy-favicon').forEach(img => {
-            faviconObserver.observe(img);
-        });
-    } else {
-        // Fallback for older browsers: load all favicons immediately
-        document.querySelectorAll('.lazy-favicon').forEach(loadFavicon);
-    }
-
-    // A row the server sent again (realtime.js): it is on screen, so its favicon is loaded straight away
-    document.addEventListener('cdio:watch-row-replaced', function (e) {
-        e.detail.row.querySelectorAll('.lazy-favicon').forEach(loadFavicon);
-    });
-});
-</script>
 <style>
 .checking-now .last-checked {
     background-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.05) 40%, rgba(0,0,0,0.1) 100%);
@@ -394,7 +332,7 @@ window.watchOverviewI18n = {
              data-clear-action="{{ _('Clear selection') }}">
         </div>
         {%- set table_classes = [
-            'favicon-enabled' if 'favicons_enabled' not in ui_settings or ui_settings['favicons_enabled'] else 'favicon-not-enabled',
+            'favicon-enabled' if favicons_enabled() else 'favicon-not-enabled',
         ] -%}
         <div class="cdio-table-clip">
         <table class="pure-table cdio-table watch-table {{ table_classes | reject('equalto', '') | join(' ') }}">
