@@ -5518,7 +5518,7 @@ msgstr "ما نسبة البكسلات التي يجب أن تتغير لتفع�
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 #, python-format
 msgid "For example, <strong>0.1%</strong> means if 0.1% or more of the pixels change, it counts as a change."
-msgstr "على سبيل المثال، <strong>0.1%</strong> تعني أنه إذا تغيّرت 0.1% أو أكثر من البكسلات، يُعدّ ذلك تغييرًا."
+msgstr ""
 
 #: changedetectionio/processors/image_ssim_diff/templates/image_ssim_diff/edit-extras.html
 msgid "Lower values = more sensitive (detect smaller changes)."
