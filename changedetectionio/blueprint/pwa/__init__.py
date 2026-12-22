@@ -19,6 +19,7 @@ import os
 
 from flask import Blueprint, make_response, render_template, request, send_from_directory, g
 
+from changedetectionio.forwarded_headers import forwarded_prefix
 from changedetectionio.auth_decorator import login_optionally_required
 
 from . import service
@@ -48,7 +49,7 @@ def construct_blueprint():
         the name has to vary per instance.
         """
         name, short_name = service.instance_names(
-            forwarded_prefix=request.headers.get('X-Forwarded-Prefix'),
+            forwarded_prefix=forwarded_prefix(),
             script_root=request.script_root,
         )
 

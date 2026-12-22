@@ -60,9 +60,14 @@ def test_manifest_urls_are_relative(client, live_server):
         )
 
 
-def test_manifest_name_follows_the_subpath(client, live_server):
+def test_manifest_name_follows_the_subpath(client, live_server, monkeypatch):
     """Co-tenanted instances share an origin, so identical names are indistinguishable
     in the share sheet and on the home screen."""
+    # Without USE_X_SETTINGS the header is anybody's to send and means nothing, as everywhere else it is read
+    monkeypatch.delenv('USE_X_SETTINGS', raising=False)
+    assert _manifest(client, headers={'X-Forwarded-Prefix': '/acme-monitoring'})['name'] == 'ChangeDetection.io'
+
+    monkeypatch.setenv('USE_X_SETTINGS', '1')
     default = _manifest(client)
     # The real product name, not an invented abbreviation - this is the home screen label,
     # and the name is the thing the project actually protects.
