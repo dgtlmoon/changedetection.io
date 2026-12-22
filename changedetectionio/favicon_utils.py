@@ -3,6 +3,7 @@ Favicon utilities for changedetection.io
 Handles favicon MIME type detection with caching
 """
 
+import os
 from functools import lru_cache
 
 
@@ -23,7 +24,9 @@ def get_favicon_mime_type(filepath):
     try:
         import puremagic
         with open(filepath, 'rb') as f:
-            content_bytes = f.read(200)  # Read first 200 bytes
+            # All of it (bump_favicon() caps the size): an SVG that opens with <?xml is only told apart
+            # from any other XML by the </svg> at its end
+            content_bytes = f.read()
 
         detections = puremagic.magic_string(content_bytes)
         if detections:
@@ -41,6 +44,26 @@ def get_favicon_mime_type(filepath):
         mime = 'image/x-icon' if filepath.endswith('.ico') else 'image/png'
 
     return mime
+
+
+def favicon_response(data_dir, favicon_filename):
+    """The answer for a saved favicon, the UI's and the API's, or None when the file turns out to be text.
+
+    The type is part of the ETag: a 304 doesn't carry a Content-Type, so a browser holding a copy that was sent
+    with the wrong one would go on using it for as long as the file itself stayed the same."""
+    from flask import make_response, send_from_directory
+
+    filepath = os.path.join(data_dir, favicon_filename)
+    mime = get_favicon_mime_type(filepath)
+    if 'text' in mime:
+        return None
+
+    stat = os.stat(filepath)
+    response = make_response(send_from_directory(data_dir, favicon_filename,
+                                                 etag=f"{stat.st_mtime}-{stat.st_size}-{mime}"))
+    response.headers['Content-type'] = mime
+    response.headers['Cache-Control'] = 'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
+    return harden_favicon_response(response)
 
 
 def harden_favicon_response(response):
