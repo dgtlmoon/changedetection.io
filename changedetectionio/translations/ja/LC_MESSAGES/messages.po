@@ -6116,12 +6116,8 @@ msgid "Reset"
 msgstr "リセット"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "警告：1つ以上の「曜日」の期間が翌日まで延長されています。"
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "これは意図しない結果を引き起こす可能性があります。"
+msgid "Runs into the next day"
+msgstr "翌日まで続きます"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"

@@ -6075,12 +6075,8 @@ msgid "Reset"
 msgstr "重設"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "警告，您設定的一個或多個「天」持續時間將延伸至隔天。"
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "這可能會產生非預期的後果。"
+msgid "Runs into the next day"
+msgstr "延續至隔天"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"
