@@ -8,14 +8,14 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.5\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-22 17:04+0100\n"
+"POT-Creation-Date: 2026-12-23 13:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
@@ -2455,6 +2455,10 @@ msgid "Tag added"
 msgstr ""
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2480,10 +2484,6 @@ msgstr ""
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Not set - Use system settings default"
-msgstr ""
-
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
 msgstr ""
 
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
