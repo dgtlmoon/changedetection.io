@@ -102,6 +102,32 @@ def am_i_inside_time(
     return False
 
 
+def _schedule_day(time_schedule_limit, day_name):
+    """The settings of a day, or None when it is off. A day that is on but lacks a part raises ValueError."""
+    # A day the schedule leaves out is not a day it is switched on for: the REST API and
+    # older saved data do not have to name all seven.
+    day_schedule = time_schedule_limit.get(day_name.lower()) or {}
+    if not day_schedule.get('enabled'):
+        return None
+
+    # The edit form always saves a start time and both parts of the duration, and the API
+    # refuses a day without them. A day stored before the API checked this can still lack
+    # one: say which, the caller logs it and skips the check.
+    duration = day_schedule.get('duration') or {}
+    missing = [name for name, value in (('start_time', day_schedule.get('start_time')),
+                                        ('duration.hours', duration.get('hours')),
+                                        ('duration.minutes', duration.get('minutes')))
+               if value in (None, '')]
+    if missing:
+        raise ValueError(f"Schedule for {day_name} has no {', '.join(missing)}")
+
+    return {
+        'day_of_week': day_name,
+        'time_str': day_schedule['start_time'],
+        'duration': int(duration['hours']) * 60 + int(duration['minutes']),
+    }
+
+
 def is_within_schedule(time_schedule_limit, default_tz="UTC"):
     """
     Check if the current time is within a scheduled time window.
@@ -119,33 +145,22 @@ def is_within_schedule(time_schedule_limit, default_tz="UTC"):
         tz_name = time_schedule_limit.get('timezone')
         if not tz_name:
             tz_name = default_tz
+        tz_name = tz_name.strip()
 
         # Get current day name in the target timezone
-        now_day_name_in_tz = arrow.now(tz_name.strip()).format('dddd')
-        # A day the schedule leaves out is not a day it is switched on for: the REST API and
-        # older saved data do not have to name all seven.
-        selected_day_schedule = time_schedule_limit.get(now_day_name_in_tz.lower()) or {}
-        if not selected_day_schedule.get('enabled'):
-            return False
+        now_in_tz = arrow.now(tz_name)
+        today = _schedule_day(time_schedule_limit, now_in_tz.format('dddd'))
+        if today and am_i_inside_time(timezone_str=tz_name, **today):
+            return True
 
-        # The edit form always saves a start time and both parts of the duration, and the API
-        # refuses a day without them. A day stored before the API checked this can still lack
-        # one: say which, the caller logs it and skips the check.
-        duration = selected_day_schedule.get('duration') or {}
-        missing = [name for name, value in (('start_time', selected_day_schedule.get('start_time')),
-                                            ('duration.hours', duration.get('hours')),
-                                            ('duration.minutes', duration.get('minutes')))
-                   if value in (None, '')]
-        if missing:
-            raise ValueError(f"Schedule for {now_day_name_in_tz} has no {', '.join(missing)}")
-
-        selected_day_run_duration_m = int(duration['hours']) * 60 + int(duration['minutes'])
-
-        is_valid = am_i_inside_time(day_of_week=now_day_name_in_tz,
-                                    time_str=selected_day_schedule['start_time'],
-                                    timezone_str=tz_name,
-                                    duration=selected_day_run_duration_m)
-
-        return is_valid
+        # A window that started yesterday can still be open after midnight, also when
+        # today is not switched on
+        try:
+            yesterday = _schedule_day(time_schedule_limit, now_in_tz.shift(days=-1).format('dddd'))
+        except ValueError:
+            # Yesterday's incomplete settings were logged yesterday, they do not stop today
+            yesterday = None
+        if yesterday and am_i_inside_time(timezone_str=tz_name, **yesterday):
+            return True
 
     return False
