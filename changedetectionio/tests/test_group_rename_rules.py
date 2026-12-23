@@ -94,11 +94,17 @@ def test_api_put(client, live_server, measure_memory_usage, datastore_path):
         res = put(news, title=taken)
         assert res.status_code == 400, taken
         assert res.json == f'title: the group "{taken.strip()}" already exists'
-    for blank in ('', '   '):
+    # No name is refused by the API specification already (Tag.title), before any of our own code
+    for blank in ('', '   ', '\t', None):
         res = put(news, title=blank)
         assert res.status_code == 400, repr(blank)
-        assert res.json == 'title: a group needs a name'
+        assert res.json['message'].startswith('Validation failed: title:'), repr(blank)
     assert _tags(datastore)[news]['title'] == 'News'
+    # ..and the same for a new group
+    for blank in ('', '   ', None):
+        res = client.post(url_for('tag'), data=json.dumps({'title': blank}), headers=headers)
+        assert res.status_code == 400 and res.json['message'].startswith('Validation failed: title:'), repr(blank)
+    assert len(_tags(datastore)) == 2
 
     # Nothing of a refused request is saved, also not what came with the name
     res = put(news, title='shops', tag_colour='#ff0000')
@@ -112,6 +118,16 @@ def test_api_put(client, live_server, measure_memory_usage, datastore_path):
     assert put(news, title='  Headlines ').status_code == 200
     assert _tags(datastore)[news]['title'] == 'Headlines'
     assert put(shops, title='News').status_code == 200
+
+
+def test_no_name_is_refused_without_the_api_specification_too(client, live_server, measure_memory_usage, datastore_path):
+    """update_tag() is also what MCP calls, which does not go through the API specification"""
+    from changedetectionio.api.operations import ApiError, update_tag
+    datastore, shops, news = _two_groups(client)
+    for blank in ('', '   ', None):
+        with pytest.raises(ApiError, match='a group needs a name'):
+            update_tag(datastore, news, {'title': blank})
+    assert _tags(datastore)[news]['title'] == 'News'
 
 
 def test_mcp_update_tag(client, live_server, measure_memory_usage, datastore_path):
