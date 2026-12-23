@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Plugins can offer links next to a watch's error in the watch list with the watch_list_error_actions hook."""
+import re
+
 import pytest
 from flask import url_for
 
 from changedetectionio.pluggy_interface import hookimpl, plugin_manager
-from changedetectionio.tests.util import delete_all_watches
+from changedetectionio.tests.util import delete_all_watches, wait_for_all_checks
 
 
 class _ErrorActionsPlugin:
@@ -34,6 +36,8 @@ def error_actions_plugin():
 def _add_watch_with_error(client, error):
     client.post(url_for("ui.ui_views.form_quick_watch_add"),
                 data={"url": url_for('test_endpoint', _external=True), "tags": '', "paused": "y"}, follow_redirects=True)
+    # A new watch is checked straight away, and that check clears the error: let it finish first
+    wait_for_all_checks(client)
     datastore = client.application.config.get('DATASTORE')
     uuid = next(iter(datastore.data['watching']))
     datastore.data['watching'][uuid]['last_error'] = error
@@ -49,7 +53,7 @@ def test_link_before_the_proxies_link_of_a_403(client, live_server, measure_memo
                 ' style="height: 1em; vertical-align: text-bottom;"> '
                 f'<a class="watch-error-action" href="{edit_url}" title="A fetcher that is not blocked">Use &lt;the&gt; other fetcher</a>'
                 ', or <a href="') in html
-        assert 'Try adding external proxies/locations</a>' in html
+        assert re.search(r'Try adding external proxies/locations</a>\s*<', html), "the link is the end of the error"
         assert error_actions_plugin.seen[-1] == '403 (Access denied) received', "asked with the error as it is stored"
     finally:
         delete_all_watches(client)
@@ -81,5 +85,6 @@ def test_403_is_unchanged_without_plugins(client, live_server, measure_memory_us
         html = client.get(url_for('watchlist.index')).get_data(as_text=True)
         settings_url = url_for('settings.settings_page', uuid=uuid)
         assert f'403 (Access denied) received - <a href="{settings_url}">Try adding external proxies/locations</a>' in html
+        assert re.search(r'Try adding external proxies/locations</a>\s*<', html), "the link is the end of the error"
     finally:
         delete_all_watches(client)

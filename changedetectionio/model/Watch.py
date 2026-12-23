@@ -1855,9 +1855,9 @@ class model(EntityPersistenceMixin, watch_base):
                     proxies_text = 'Try other proxies/location' if has_proxies else 'Try adding external proxies/locations'
                     proxies_link = f"<a href=\"{url_for('settings.settings_page', uuid=self.get('uuid'))}\">{proxies_text}</a>"
                     if plugin_links:
-                        output.append(str(Markup(f"{last_error} - {plugin_links}, or {proxies_link}&nbsp;'")))
+                        output.append(str(Markup(f"{last_error} - {plugin_links}, or {proxies_link}")))
                     else:
-                        output.append(str(Markup(f"{last_error} - {proxies_link}&nbsp;'")))
+                        output.append(str(Markup(f"{last_error} - {proxies_link}")))
                 elif plugin_links:
                     output.append(str(Markup(f"{last_error} - {plugin_links}")))
                 else:
