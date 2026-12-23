@@ -69,8 +69,9 @@ jobs:
           python setup.py extract_messages
           python setup.py update_catalog
           python setup.py compile_catalog
-          # Ignore POT-Creation-Date timestamp lines — they change on every extract_messages run
-          if git diff changedetectionio/translations | grep -v 'POT-Creation-Date' | grep -qE '^[+-][^+-]'; then
+          # Ignore header lines that are not strings: POT-Creation-Date changes on every extract_messages run,
+          # Generated-By changes with the Babel version of whoever ran it last
+          if git diff changedetectionio/translations | grep -vE 'POT-Creation-Date|Generated-By' | grep -qE '^[+-][^+-]'; then
             echo "ERROR: Translation catalog is out of sync. Run: python setup.py extract_messages && python setup.py update_catalog && python setup.py compile_catalog"
             git diff --stat changedetectionio/translations
             exit 1
