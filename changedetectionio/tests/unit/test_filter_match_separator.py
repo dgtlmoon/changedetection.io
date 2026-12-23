@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import unittest
+from types import SimpleNamespace
 
 from changedetectionio import html_tools
 
@@ -142,6 +143,54 @@ class TestFilterSeparatorHelper(unittest.TestCase):
         """xpath element matches are already newline-terminated by etree.tostring."""
         self.assertEqual('', html_tools.filter_match_separator(False, '<link>\n', 'link'))
         self.assertEqual('', html_tools.filter_match_separator(False, '<link>\n', None))
+
+
+class TestSeveralFilters(unittest.TestCase):
+    """Each line of 'CSS/JSONPath/JQ/XPath Filters' starts on its own line in the filtered text."""
+
+    HTML_PAGE = '<html><body><span class="weight">10 kg</span><a href="/buy">Buy</a><b class="stock">5 left</b><p>Text</p></body></html>'
+    JSON_PAGE = '{"price": 10, "stock": 5}'
+
+    def _text(self, filters, content, content_type='text/html', is_source=False):
+        from changedetectionio.processors.magic import guess_stream_type
+        from changedetectionio.processors.text_json_diff.processor import ContentProcessor
+
+        class FakeWatch(dict):
+            is_source_type_url = is_source
+
+        content_processor = ContentProcessor(
+            fetcher=SimpleNamespace(screenshot=None, xpath_data=None),
+            watch=FakeWatch(render_anchor_tag_content=False),
+            filter_config=SimpleNamespace(include_filters=filters, has_include_filters=True, has_subtractive_selectors=False),
+            datastore=None)
+        return content_processor.filter_to_text(content, guess_stream_type(content_type, content))[1]
+
+    def test_html(self):
+        for filters in (['.weight', '.stock'],
+                        ['//span/text()', '//b/text()'],
+                        ['xpath1://span/text()', 'xpath1://b/text()'],
+                        ['//span/text()', '.stock']):
+            with self.subTest(filters=filters):
+                self.assertEqual('10 kg\n5 left', self._text(filters, self.HTML_PAGE))
+
+        self.assertEqual('/buy\n5 left', self._text(['//a/@href', '.stock'], self.HTML_PAGE))
+
+    def test_html_adds_no_line_before_a_tag_that_breaks_one(self):
+        self.assertEqual(self._text(['span, p'], self.HTML_PAGE), self._text(['span', 'p'], self.HTML_PAGE))
+
+    def test_filter_without_a_match_adds_nothing(self):
+        self.assertEqual('10 kg\n5 left', self._text(['.gone', '.weight', '.gone', '.stock', '.gone'], self.HTML_PAGE))
+
+    def test_json(self):
+        self.assertEqual('10\n5', self._text(['json:$.price', 'json:$.stock'], self.JSON_PAGE, 'application/json'))
+        # Found inside a page, this one is converted to text afterwards
+        page = f'<html><body><script type="application/json">{self.JSON_PAGE}</script></body></html>'
+        self.assertEqual('10\n5', self._text(['json:$.price', 'json:$.stock'], page))
+
+    def test_source_and_xml_have_no_br(self):
+        self.assertEqual('/buy\n5 left', self._text(['//a/@href', '//b/text()'], self.HTML_PAGE, is_source=True))
+        xml = '<?xml version="1.0"?><item><price>10</price><stock>5</stock></item>'
+        self.assertEqual('10\n5', self._text(['//price/text()', '//stock/text()'], xml, 'application/xml'))
 
 
 if __name__ == '__main__':

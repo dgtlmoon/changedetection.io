@@ -366,10 +366,13 @@ class ContentProcessor:
         """Apply CSS, XPath, or JSON filters to extract specific content."""
         filtered_content = ""
 
+        # Only HTML and RSS go through html_to_text() afterwards, anywhere else a '<br>' would stay visible
+        is_converted_to_text = not self.watch.is_source_type_url and (stream_content_type.is_html or stream_content_type.is_rss)
+
         for filter_rule in self.filter_config.include_filters:
             # XPath filters
             if filter_rule[0] == '/' or filter_rule.startswith('xpath:'):
-                filtered_content += html_tools.xpath_filter(
+                filter_result = html_tools.xpath_filter(
                     xpath_filter=filter_rule.replace('xpath:', ''),
                     html_content=content,
                     append_pretty_line_formatting=not self.watch.is_source_type_url,
@@ -378,7 +381,7 @@ class ContentProcessor:
 
             # XPath1 filters (first match only)
             elif filter_rule.startswith('xpath1:'):
-                filtered_content += html_tools.xpath1_filter(
+                filter_result = html_tools.xpath1_filter(
                     xpath_filter=filter_rule.replace('xpath1:', ''),
                     html_content=content,
                     append_pretty_line_formatting=not self.watch.is_source_type_url,
@@ -387,18 +390,28 @@ class ContentProcessor:
 
             # JSON filters
             elif any(filter_rule.startswith(prefix) for prefix in JSON_FILTER_PREFIXES):
-                filtered_content += html_tools.extract_json_as_string(
+                filter_result = html_tools.extract_json_as_string(
                     content=content,
                     json_filter=filter_rule
                 )
 
             # CSS selectors, default fallback
             else:
-                filtered_content += html_tools.include_filters(
+                filter_result = html_tools.include_filters(
                     include_filters=filter_rule,
                     html_content=content,
                     append_pretty_line_formatting=not self.watch.is_source_type_url
                 )
+
+            # Each filter's result starts on its own line, the same as each match within one filter
+            if filter_result:
+                first_tag = re.match(r'\s*<(\w+)', filter_result)
+                filtered_content += html_tools.filter_match_separator(
+                    append_pretty_line_formatting=is_converted_to_text,
+                    html_block=filtered_content,
+                    tag=first_tag.group(1).lower() if first_tag else None
+                )
+                filtered_content += filter_result
 
         # Raise error if filter returned nothing
         if not filtered_content.strip():

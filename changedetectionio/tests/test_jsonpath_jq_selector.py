@@ -622,6 +622,31 @@ def test_content_type_json_with_unparsable_body(client, live_server, measure_mem
     delete_all_watches(client)
 
 
+def test_ignore_text_only_drops_the_filter_result_it_matches(client, live_server, measure_memory_usage, datastore_path):
+    """'Ignore text' works on whole lines, so a price sharing a line with ignored text would never trigger a change."""
+    endpoint = os.path.join(datastore_path, "endpoint-content.txt")
+    with open(endpoint, "w") as f:
+        f.write('{"price": 10, "status": "Updated 12:01"}')
+
+    test_url = url_for('test_endpoint', content_type="application/json", _external=True)
+    uuid = client.application.config.get('DATASTORE').add_watch(url=test_url, extras={
+        "include_filters": ["json:$.price", "json:$.status"],
+        "ignore_text": ["Updated"]
+    })
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    with open(endpoint, "w") as f:
+        f.write('{"price": 20, "status": "Updated 12:02"}')
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    watch = live_server.app.config['DATASTORE'].data['watching'][uuid]
+    snapshots = [watch.get_history_snapshot(timestamp=t).strip() for t in watch.history.keys()]
+    assert snapshots == ['10\n"Updated 12:01"', '20\n"Updated 12:02"']
+
+    delete_all_watches(client)
+
 def test_check_jsonpath_ext_filter(client, live_server, measure_memory_usage, datastore_path):
     check_json_ext_filter('json:$[?(@.status==Sold)]', client, live_server, datastore_path=datastore_path)
     delete_all_watches(client)
