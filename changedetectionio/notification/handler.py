@@ -5,6 +5,8 @@ from loguru import logger
 from urllib.parse import urlparse
 from .email_helpers import as_monospaced_html_email
 from .masking import notification_url_for_logs, strip_notification_secrets
+from ..restricted_address_guard import RestrictedAddressScope, refuse_restricted_addresses
+from ..validate_url import notification_private_destinations_allowed
 from ..diff import HTML_REMOVED_STYLE, REMOVED_PLACEMARKER_OPEN, REMOVED_PLACEMARKER_CLOSED, ADDED_PLACEMARKER_OPEN, HTML_ADDED_STYLE, \
     ADDED_PLACEMARKER_CLOSED, CHANGED_INTO_PLACEMARKER_OPEN, CHANGED_INTO_PLACEMARKER_CLOSED, CHANGED_PLACEMARKER_OPEN, \
     CHANGED_PLACEMARKER_CLOSED, HTML_CHANGED_STYLE, HTML_CHANGED_INTO_STYLE
@@ -203,6 +205,16 @@ def replace_placemarkers_in_text(text, url, requested_output_format):
         text = text.replace(CHANGED_PLACEMARKER_CLOSED, '')
         text = text.replace(CHANGED_INTO_PLACEMARKER_OPEN, f'{SLACK_ADDED_MARK} (into) ')
         text = text.replace(CHANGED_INTO_PLACEMARKER_CLOSED, '')
+    elif url.startswith('pover://') and requested_output_format == 'htmlcolor':
+        # Apprise preserves font colors for Pushover but strips CSS spans.
+        text = text.replace(REMOVED_PLACEMARKER_OPEN, '<font color="#b30000">')
+        text = text.replace(REMOVED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(ADDED_PLACEMARKER_OPEN, '<font color="#406619">')
+        text = text.replace(ADDED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(CHANGED_PLACEMARKER_OPEN, '<font color="#b30000">')
+        text = text.replace(CHANGED_PLACEMARKER_CLOSED, '</font>')
+        text = text.replace(CHANGED_INTO_PLACEMARKER_OPEN, '<font color="#406619">')
+        text = text.replace(CHANGED_INTO_PLACEMARKER_CLOSED, '</font>')
     elif requested_output_format == 'htmlcolor':
         # https://github.com/dgtlmoon/changedetection.io/issues/821#issuecomment-1241837050
         text = text.replace(REMOVED_PLACEMARKER_OPEN, f'<span style="{HTML_REMOVED_STYLE}" role="deletion" aria-label="Removed text" title="Removed text">')
@@ -373,9 +385,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     from apprise import NotifyFormat
     from .apprise_plugin.assets import apprise_asset
     from changedetectionio.jinja2_custom import render as jinja_render
-    from . import USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH, default_notification_format, valid_notification_formats
+    from . import USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH, default_notification_format
     # be sure its registered
-    from .apprise_plugin.custom_handlers import apprise_http_custom_handler
+    from .apprise_plugin.custom_handlers import apprise_http_custom_handler  # noqa: F401
     # Register custom Discord plugin
     from .apprise_plugin.discord import NotifyDiscordCustom
 
@@ -422,17 +434,34 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     if not n_object.get('notification_urls'):
         return None
 
+    word_diff = requested_output_format_original != 'text'
+    watch = datastore.data['watching'].get(n_object['uuid'])
+    processor_name = watch.get('processor') if watch else None
+    if processor_name:
+        from changedetectionio.processors import get_processor_module
+        processor_module = get_processor_module(processor_name)
+        processor_class = getattr(processor_module, 'perform_site_check', None)
+        preferred_diff_mode = getattr(processor_class, 'preferred_diff_mode', None)
+        if preferred_diff_mode in ('line', 'word'):
+            word_diff = preferred_diff_mode == 'word'
+
+    # 'body_is_html': whoever asked for this render shows the body as HTML whatever the format is called, an RSS
+    # item's description is ('text' is that text in a <pre>), so what the page and the watch hold is escaped for it
+    body_is_html = bool(n_object.get('body_is_html'))
+    # 'markdown' is made into HTML before it is sent (prepare_for_url), and HTML in markdown stays HTML: what the
+    # page holds was sent on as live markup in that format (GHSA-pxcj-3pmf-g5v9)
+    escape_page_content = ('html' in requested_output_format or body_is_html
+                           or requested_output_format == NotifyFormat.MARKDOWN.value)
+
     n_object.update(add_rendered_diff_to_notification_vars(
         notification_scan_text=n_object.get('notification_body', '')+n_object.get('notification_title', ''),
         current_snapshot=n_object.get('current_snapshot'),
         prev_snapshot=n_object.get('prev_snapshot'),
-        # Should always be false for 'text' mode or its too hard to read
-        # But otherwise, this could be some setting
-        word_diff=False if requested_output_format_original == 'text' else True,
+        word_diff=word_diff,
         # HTML-format notifications must escape diff content (GHSA-q8xq-qg4x-wphg).
         # FormattableDiff/Extract escape internally so {{ diff(...) }} stays callable —
         # the post-Jinja escape loop below would otherwise convert them to plain str.
-        escape_output='html' in requested_output_format,
+        escape_output=escape_page_content,
         )
     )
 
@@ -462,10 +491,14 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     # The operator's own template HTML (e.g. <a href="{{watch_url}}">) is outside the
     # variable values so it stays untouched. Diff placemarkers contain no HTML chars,
     # so they survive escape and are still replaced with <span> tags later.
-    if 'html' in requested_output_format:
+    title_parameters = notification_parameters
+    if escape_page_content:
         from markupsafe import escape as html_escape
         from changedetectionio.notification_service import FormattableDiff, FormattableExtract
         _page_content_keys = {'raw_diff', 'current_snapshot', 'prev_snapshot', 'triggered_text'}
+        if body_is_html:
+            # Typed in by whoever may edit a watch, which is anybody when no password is set (GHSA-5j55-mrw9-6cw2)
+            _page_content_keys |= {'watch_url', 'watch_open_url', 'watch_tag'}
         for key in [k for k in notification_parameters if k.startswith('diff') or k in _page_content_keys]:
             value = notification_parameters.get(key)
             if not value:
@@ -478,6 +511,17 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                 continue
             notification_parameters[key] = str(html_escape(str(value)))
 
+        # The page's own <title> ({{watch_title}}, unless the watch was given a title by hand) and the AI summary
+        # of the page's text are the page's words as well. Escaped in the body only: the title is the subject
+        # line of an e-mail, which is text and would show "&amp;". Not when the whole body is escaped anyway
+        # (markup_text_links_to_html_links), that would escape them twice.
+        title_parameters = dict(notification_parameters)
+        if not n_object.get('markup_text_links_to_html_links'):
+            for key in ('watch_title', 'llm_summary'):
+                value = notification_parameters.get(key)
+                if value:
+                    notification_parameters[key] = str(html_escape(str(value)))
+
     # Prepared when it was queued (render_notification_tokens()): what it holds is what is sent, nothing below is
     # done to it a second time - a page's text with "{{" in it, or what was typed into it by hand since, is not a
     # template, and markup that is in it already is not marked up again
@@ -488,7 +532,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         whitespace, what the service needs (the diff's colours as its kind of markup, its length limit) and the
         format. None for a line that is no URL (empty, commented out)."""
         n_body = jinja_render(template_str=n_object.get('notification_body', ''), **notification_parameters)
-        n_title = jinja_render(template_str=n_object.get('notification_title', ''), **notification_parameters)
+        n_title = jinja_render(template_str=n_object.get('notification_title', ''), **title_parameters)
 
         if n_object.get('markup_text_links_to_html_links'):
             n_body = markup_text_links_to_html(body=n_body)
@@ -611,15 +655,27 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                 # calling notify() on the empty instance would only add a misleading
                 # "There are no service(s) to notify" warning.
                 if url_apobj.add(url):
-                    url_apobj.notify(
-                        title=n_title,
-                        body=notify_body,
-                        # `body_format` Tell apprise what format the INPUT is in, specify a wrong/bad type and it will force skip conversion in apprise
-                        # &format= in URL Tell apprise what format the OUTPUT should be in (it can convert between)
-                        body_format=apprise_input_format,
-                        # False is not an option for AppRise, must be type None
-                        attach=n_object.get('screenshot', None)
-                    )
+                    # Whatever the service, and whatever it connects to on the way (a redirect, a hostname whose DNS
+                    # changed since it was looked at): a private or reserved address is refused where the connection
+                    # is made. The sender only logs that it could not connect, the scope knows why.
+                    # ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true allows them for notifications only.
+                    with (RestrictedAddressScope() if notification_private_destinations_allowed()
+                          else refuse_restricted_addresses()) as address_guard:
+                        url_apobj.notify(
+                            title=n_title,
+                            body=notify_body,
+                            # `body_format` Tell apprise what format the INPUT is in, specify a wrong/bad type and it will force skip conversion in apprise
+                            # &format= in URL Tell apprise what format the OUTPUT should be in (it can convert between)
+                            body_format=apprise_input_format,
+                            # False is not an option for AppRise, must be type None
+                            attach=n_object.get('screenshot', None)
+                        )
+                    if address_guard.refused:
+                        # Waiting does not fix this one: not retried, kept as failed with what to change
+                        from changedetectionio.notification_delivery import IANARestrictedHardFail
+                        logger.warning(f"Notification to '{notification_url_for_logs(url)}' refused: "
+                                       f"{', '.join(sorted({str(r.address) + ' is ' + r.why for r in address_guard.refused}))}")
+                        raise IANARestrictedHardFail()
 
         # Returns empty string if nothing found, multi-line string otherwise
         # Without the passwords and tokens of the notification URLs: the sender hides them where it names the URL,

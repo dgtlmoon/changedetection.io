@@ -133,7 +133,8 @@ GRID = {'perm_monitors': 'read', 'perm_tags': 'read', 'perm_notifications': 'non
 
 def _approve(client, url, name='Claude web', grid=GRID):
     res = client.post(url, data=dict(grid, name=name, decision='approve'))
-    assert res.status_code == 302, res.get_data(as_text=True)[:500]
+    # 302 or 303, the OAuth library's redirect status differs between its releases
+    assert res.status_code in (302, 303), res.get_data(as_text=True)[:500]
     return parse_qs(urlsplit(res.location).query)
 
 

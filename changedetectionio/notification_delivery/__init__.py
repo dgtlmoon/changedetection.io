@@ -24,9 +24,11 @@ listings, one that kept them in a database would turn the same NotificationQuery
 ORDER BY, LIMIT and OFFSET. Paging, filters and counts are therefore the same everywhere above the handler.
 """
 import os
+import threading
 from abc import ABC, abstractmethod
 from typing import NamedTuple, Optional
 
+from blinker import signal
 from loguru import logger
 
 HANDLER_ENV_VAR = 'NOTIFICATION_QUEUE_HANDLER'
@@ -34,6 +36,9 @@ HANDLER_FILE = 'file'
 HANDLER_MINIMUM = 'minimum'
 HANDLER_DEFAULT = HANDLER_FILE
 
+
+# What a watch says while a notification of it could not be sent, a link to the activity page
+WATCH_ERROR_TEXT = "Notification error detected, see the notification activity."
 
 STATE_QUEUED = 'queued'
 STATE_FAILED = 'failed'
@@ -79,6 +84,21 @@ class NotificationHardFail(Exception):
         self.user_message = user_message or message
 
 
+class IANARestrictedHardFail(NotificationHardFail):
+    """Sending it meant connecting to a private or reserved (IANA restricted) address, and that is not allowed here.
+    Never with the URL or the hostname in it, passwords and tokens are in there."""
+
+    def __init__(self):
+        super().__init__(
+            "The notification's address is a private or reserved one, and neither "
+            "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE nor ALLOW_IANA_RESTRICTED_ADDRESSES is set",
+            user_message="This notification goes to a private or reserved address, so it was not sent. "
+                         "To allow that for notifications set the environment variable "
+                         "ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true, or add only its hostname or address to "
+                         "ALLOW_IANA_PRIVATE_HOSTS, and restart, then send it again. "
+                         "(ALLOW_IANA_RESTRICTED_ADDRESSES=true allows it for everything, watches included.)")
+
+
 class NotificationQueueHandler(ABC):
     # Shown in the UI / API, and what NOTIFICATION_QUEUE_HANDLER is set to for it
     name = None
@@ -119,6 +139,14 @@ class NotificationQueueHandler(ABC):
         """The one method a handler answers the list with, see NotificationQuery / NotificationPage."""
         return NotificationPage(items=[], total=0, state_counts={state: 0 for state in STATES}, types=[])
 
+    def has_failure(self, watch_uuid, since=0):
+        """Whether a notification of this watch failed and is not delivered: it waits for another attempt, or it
+        was given up on after `since`. None for a handler that keeps no lists, it cannot know."""
+        if not self.keeps_lists:
+            return None
+        found = self.query(NotificationQuery(states=(STATE_QUEUED, STATE_FAILED), watch_uuid=watch_uuid, limit=None)).items
+        return any(item['attempts'] > 0 if item['state'] == STATE_QUEUED else item['state_at'] >= since for item in found)
+
     # The API's lists, from query(): everything of one state
     def list_queued(self):
         """Waiting to be sent or for another attempt, oldest first"""
@@ -133,6 +161,16 @@ class NotificationQueueHandler(ABC):
     def queued_count(self):
         """How many are waiting to be sent or for another attempt: the number on the "Activity" tab."""
         return self.query(NotificationQuery(states=(STATE_QUEUED,), limit=1)).state_counts.get(STATE_QUEUED, 0)
+
+    def failed_total(self):
+        """How many are in the failed list in all: the number on the "Failed" tab."""
+        return self.query(NotificationQuery(states=(STATE_FAILED,), limit=1)).state_counts.get(STATE_FAILED, 0)
+
+    def retry_policy(self):
+        """How a failed send is tried again and how long one that gave up is kept, for the text at the top of the
+        failed list: {'delays': [seconds before attempt 2, 3, ...], 'keep_days': int}. None for a handler that
+        does neither."""
+        return None
 
     def failed_count(self):
         """How many failed since the list was last looked at (acknowledge_failed()), cheap enough to ask on every
@@ -213,6 +251,43 @@ class NotificationQueueHandler(ABC):
 
 
 _handler = None
+# Recording how a send went and what the watch says about it go together: with several runners, one that was sent
+# could otherwise take away the error that another one is just setting
+_result_lock = threading.Lock()
+
+
+def record_result(handler, datastore, item, watch_uuid, sent_objs=None, error=None):
+    """The runner sent the notification of `item`, or that raised `error`: tell the handler, and set or clear the
+    error shown on the watch. Every notification URL is a notification of its own, so the error is only cleared
+    when nothing else of the watch is still failing."""
+    with _result_lock:
+        recorded = False
+        if handler:
+            try:
+                if error is None:
+                    handler.sent(item, sent_objs)
+                else:
+                    handler.failed(item, error)
+                recorded = True
+            except Exception as e:
+                logger.error(f"Recording the result of a notification: {e}")
+
+        # No watch for a 'test' from the global settings, or it was deleted meanwhile
+        watch = datastore.data['watching'].get(watch_uuid) if watch_uuid else None
+        if not watch:
+            return
+        if error is not None:
+            text = WATCH_ERROR_TEXT
+        elif recorded and watch.get('last_notification_error') \
+                and handler.has_failure(watch_uuid, since=watch.get('last_checked') or 0) is False:
+            # (a check clears the error too, what was given up on before the last one is not what it is about)
+            text = False
+        else:
+            return
+        datastore.update_watch(uuid=watch_uuid, update_obj={'last_notification_error': text})
+
+    # The watch list shows it straight away
+    signal('watch_check_update').send(watch_uuid=watch_uuid)
 
 
 def handler_name_from_env():

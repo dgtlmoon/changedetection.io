@@ -22,6 +22,8 @@ def resolve_active_tag_uuid(datastore, active_tag_req):
 GROUPS_SESSION_KEY = 'watchlist_groups'
 # ?tag_match=all - only the watches that are in every one of the selected groups
 MATCH_ALL = 'all'
+# ?tag=_none - the watches that are in no group, it takes the place of the groups and can't be combined with them
+NO_GROUP = '_none'
 
 
 def selected_groups(datastore, args):
@@ -30,7 +32,7 @@ def selected_groups(datastore, args):
     `?tag=` in the address decides, and is remembered (once per group, ?tag=a&tag=b for several, with
     ?tag_match=all for "in every one of them" instead of "in any of them"). An empty ?tag= is "All" and forgets
     it. Without ?tag the remembered groups apply, so the logo, a saved watch or a bulk action all come back to
-    the groups that were open.
+    the groups that were open. ?tag=_none ("No group") is [NO_GROUP], remembered the same way.
 
     For the pages of the UI only: the API, RSS and MCP take what they are given and remember nothing.
     """
@@ -45,6 +47,8 @@ def selected_groups(datastore, args):
             uuid = t if t in known else resolve_active_tag_uuid(datastore, t)
             if uuid and uuid not in uuids:
                 uuids.append(uuid)
+        if NO_GROUP in asked:
+            uuids = [NO_GROUP]
         if asked and not uuids:
             # A group that is not there (an old bookmark): nothing to show by, nothing to forget either
             return [], False
@@ -53,7 +57,7 @@ def selected_groups(datastore, args):
     else:
         stored = session.get(GROUPS_SESSION_KEY) or {}
         # A group deleted since is dropped
-        uuids = [u for u in stored.get('uuids', []) if u in known]
+        uuids = [u for u in stored.get('uuids', []) if u in known or u == NO_GROUP]
         match_all = len(uuids) > 1 and bool(stored.get('all'))
         remember = {'uuids': uuids, 'all': match_all} if uuids else None
 
@@ -117,6 +121,8 @@ def watch_matches_tag(datastore, watch, f):
     if not f['tag_uuids']:
         return True
     watch_tags = datastore.get_all_tags_for_watch(watch['uuid'])
+    if f['tag_uuids'] == [NO_GROUP]:
+        return not watch_tags
     # Several groups selected: in any of them, or (tag_match=all) in every one
     return (all if f['tag_match_all'] else any)(uuid in watch_tags for uuid in f['tag_uuids'])
 
@@ -162,9 +168,10 @@ def watch_passes_search(watch, f):
         return True
     if watch.get('last_error') and search_q in watch.get('last_error').lower():
         return True
-    # By its UUID, or the start of it (not any part of it: a short search would match half the list by chance).
-    # What other pages link to a watch with, e.g. a notification on the notification activity page.
-    if len(search_q) >= 8 and (watch.get('uuid') or '').lower().startswith(search_q):
+    # By its UUID or any part of it, e.g. the few characters copied from a log line or an address. From five
+    # characters: a shorter search that happens to be all 0-9a-f ("feed", "add") would match watches by chance.
+    # (What other pages link to a watch with, too, e.g. a notification on the notification activity page.)
+    if len(search_q) >= 5 and search_q in (watch.get('uuid') or '').lower():
         return True
     return False
 
@@ -178,6 +185,45 @@ def matching_watch_uuids(datastore, args):
     """UUIDs of every watch matching the watch-list filters in `args` (no pagination)."""
     f = list_filters_from_args(datastore, args)
     return [uuid for uuid, watch in datastore.data['watching'].items() if watch_matches_filters(datastore, watch, f)]
+
+
+def watches_of_page(watches, sort_attribute, reverse, skip, per_page, jinja_env):
+    """The watches that one page of the list shows, out of all the ones that match.
+
+    In the order the page always had: by `sort_attribute` the way the template's `sort` filter does it (the same
+    getter, so text is compared whatever its capitals), None for a list that already is in order, then the pinned
+    ones first (Watch.is_pinned), each part still in that order.
+
+    Only this page's rows are put in order: taking the first few of 100,000 is much less work than sorting them
+    all (heapq), a page far down the list costs what the sort did.
+    """
+    import heapq
+    from jinja2.filters import ignore_case, make_attrgetter
+
+    pinned, others = [], []
+    for watch in watches:
+        (pinned if watch.is_pinned else others).append(watch)
+
+    if not per_page:
+        # No page size: everything
+        skip, wanted = 0, len(watches)
+    else:
+        wanted = skip + per_page
+
+    def first(part, n):
+        if n <= 0:
+            return []
+        if sort_attribute is None:
+            return part[:n]
+        key = make_attrgetter(jinja_env, sort_attribute, postprocess=ignore_case)
+        if n >= len(part):
+            return sorted(part, key=key, reverse=reverse)
+        # The same rows in the same order as sorted(...)[:n], equal ones included
+        return (heapq.nlargest if reverse else heapq.nsmallest)(n, part, key=key)
+
+    in_order = first(pinned, wanted)
+    in_order += first(others, wanted - len(in_order))
+    return in_order[skip:wanted]
 
 
 # The query-string keys that define a watch-list view.

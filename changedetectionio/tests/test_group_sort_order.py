@@ -15,4 +15,4 @@ def test_groups_are_listed_by_name_ignoring_case(client, live_server, measure_me
     assert [a.get_text(strip=True) for a in soup.select('.group-overview-table td.title-col a')] == expected
 
     soup = BeautifulSoup(client.get(url_for('watchlist.index')).data, 'html.parser')
-    assert [a.get_text(strip=True) for a in soup.select('#tag-lister a.button-tag:not(#tag-all)')] == expected
+    assert [a.get_text(strip=True) for a in soup.select('#tag-lister a.button-tag:not(#tag-all):not(#tag-none)')] == expected

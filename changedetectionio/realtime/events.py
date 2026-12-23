@@ -37,6 +37,10 @@ def register_watch_operation_handlers(socketio, datastore):
                 watch.toggle_mute()
                 watch.commit()
                 logger.info(f"Socket.IO: Toggled mute for watch {uuid}")
+            elif op == 'pin':
+                watch.toggle_pin()
+                watch.commit()
+                logger.info(f"Socket.IO: Toggled pin for watch {uuid}")
             elif op == 'recheck':
                 # Import here to avoid circular imports
                 from changedetectionio.flask_app import update_q

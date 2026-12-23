@@ -22,7 +22,6 @@ function request_textpreview_update() {
         data['llm_intent'] = $llmIntent.val();
     }
 
-    $('body').toggleClass('spinner-active', 1);
     $('#llm-preview-result').hide();
 
     $.abortiveSingularAjax({
@@ -113,3 +112,50 @@ $(document).ready(function () {
     $('.minitabs-wrapper').miniTabs(_mt);
 });
 
+
+// The pin beside the edit page's heading: saved the moment it is pressed, as in the watch list. The answer
+// to the request is a redirect to the list, which is not followed: that it was answered is enough.
+$(document).on('click', 'button.edit-pin', function () {
+    const btn = this;
+    const body = new FormData();
+    body.append('csrf_token', typeof csrftoken !== 'undefined' ? csrftoken : $('input[name="csrf_token"]').first().val());
+    btn.classList.add('is-saving');
+    fetch(btn.dataset.action, {method: 'POST', body: body, redirect: 'manual', credentials: 'same-origin'})
+        .then(function (res) {
+            if (res.type !== 'opaqueredirect' && !res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            const pinned = btn.classList.toggle('is-pinned');
+            btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+            btn.setAttribute('title', pinned ? btn.dataset.titleUnpin : btn.dataset.titlePin);
+        })
+        .catch(function (e) {
+            console.error('Pin was not saved:', e);
+        })
+        .finally(function () {
+            btn.classList.remove('is-saving');
+        });
+});
+
+// A link from elsewhere can point out one setting: /edit/<uuid>?attention=fetch_backend&attention_value=html_x#request
+// opens the tab of the hash as always, then that field pulses a few times so it is found without reading the page.
+// With attention_value the one choice (radio or option) with that value stands out. Nothing is changed or saved.
+$(function () {
+    const params = new URLSearchParams(window.location.search);
+    const name = params.get('attention');
+    if (!name || !/^[A-Za-z0-9_-]+$/.test(name)) return;
+    const $field = $('[name="' + name + '"]').first();
+    if (!$field.length) return;
+    const $group = $field.closest('.pure-control-group, fieldset');
+    const value = params.get('attention_value');
+    // After the tabs have shown the one the hash names
+    setTimeout(function () {
+        $group.addClass('needs-attention');
+        if (value) {
+            $('[name="' + name + '"]').filter(function () { return this.value === value; }).closest('li').addClass('needs-attention-choice');
+        }
+        if ($group[0] && $group[0].scrollIntoView) {
+            $group[0].scrollIntoView({block: 'center', behavior: 'smooth'});
+        }
+    }, 250);
+});

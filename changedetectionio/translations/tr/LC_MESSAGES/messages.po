@@ -17,7 +17,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
@@ -26,6 +26,26 @@ msgstr ""
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Add watch"
 msgstr ""
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "Canlı önizleme gösterebilecek etkileşimli bir tarayıcı yok (ekran görüntüleri + öğe verileri gerekir)"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr ""
+"Playwright tarayıcı oturumu başlatılamadı, sockpuppetbrowser çalışıyor mu? Canlı önizleme, Javascript ve ekran "
+"görüntülerini destekleyen bir fetcher gerektirir."
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "Sayfa alınamadı"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "Bu URL için ekran görüntüsü alınamadı"
 
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
@@ -37,9 +57,8 @@ msgid "Add a new web page change detection watch"
 msgstr "Yeni bir web sayfası değişiklik tespiti izleyicisi ekle"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-#: changedetectionio/blueprint/ui/templates/preview.html
-msgid "Go"
-msgstr "Git"
+msgid "Start"
+msgstr "Başlat"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
 msgid "Enter a URL to get started!"
@@ -97,7 +116,8 @@ msgid "Watch this URL!"
 msgstr "Bu URL'yi izle!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Önce Düzenle sonra İzle"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -249,6 +269,10 @@ msgstr "Aynı UUID'ye sahip mevcut izleyiciler değiştirilsin mi?"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Import"
 msgstr "İçe Aktar"
+
+#: changedetectionio/blueprint/imports/__init__.py
+msgid "Import page watches"
+msgstr "Sayfa izleyicilerini içe aktar"
 
 #: changedetectionio/blueprint/imports/importer.py
 msgid "Importing 5,000 of the first URLs from your list, the rest can be imported again."
@@ -520,6 +544,10 @@ msgstr "Ayarlar güncellendi."
 msgid "An error occurred, please see below."
 msgstr "Bir hata oluştu, lütfen aşağıya bakın."
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -529,6 +557,10 @@ msgstr "Ayarlar"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr "API Anahtarı yeniden oluşturuldu."
+
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "Tüm oturumlar kapatıldı."
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -1130,6 +1162,7 @@ msgid "Connected"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr ""
@@ -1174,10 +1207,6 @@ msgid ""
 "Off: the MCP and OAuth endpoints are switched off and no assistant can connect. Everything here can still be set up "
 "first."
 msgstr "Kapalı: MCP ve OAuth uç noktaları kapalı, hiçbir asistan bağlanamaz. Buradaki her şey yine de önceden ayarlanabilir."
-
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-msgid "Off"
-msgstr "Kapalı"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 msgid "Look"
@@ -1557,6 +1586,10 @@ msgid "Yesterday"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/__init__.py
+msgid "Notifications: Activity / Queue"
+msgstr "Bildirimler: Etkinlik / Kuyruk"
+
+#: changedetectionio/blueprint/settings/notifications/__init__.py
 msgid "That notification is not there any more."
 msgstr ""
 
@@ -1648,10 +1681,6 @@ msgstr "Varsayılan değer sistem ortam değişkenidir"
 msgid "read more here"
 msgstr "daha fazlasını buradan okuyun"
 
-#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
-msgid "Back to settings"
-msgstr ""
-
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Show less"
 msgstr ""
@@ -1679,6 +1708,22 @@ msgid "Queued"
 msgstr "Sırada"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr ""
 
@@ -1687,7 +1732,8 @@ msgid "Not paused"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr ""
 
@@ -1697,6 +1743,8 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 #: changedetectionio/blueprint/ui/templates/queue.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Status"
 msgstr ""
 
@@ -1839,6 +1887,10 @@ msgid "Attempt %(number)s"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr ""
 
@@ -1887,7 +1939,8 @@ msgid "Edit and send again"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
@@ -2038,6 +2091,35 @@ msgstr "Parola kilitli."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "Anlık Görüntü Geçmişini Temizle"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "Oturum açmış her tarayıcının parolayla yeniden giriş yapması gerekir, bu tarayıcının da. Parola aynı kalır."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "Bilinmeyen tarayıcı"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "Bu tarayıcı"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "Giriş %(since)s, son görülme %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "Tüm oturumlar kapatılsın mı?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "Tümünü kapat"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "Tüm oturumları kapat"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"
@@ -2207,7 +2289,8 @@ msgstr "Her satır ayrı ayrı işlenir, eşleşen herhangi bir satır yoksayıl
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "Düzenli İfade desteği, tüm satırı eğik çizgi içine alın"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "Bunu değiştirmek, bir uyarıyı tetikleyebilecek karşılaştırma sağlama toplamını etkiler"
 
@@ -2349,6 +2432,10 @@ msgid "Disabling this can speed up your page fetches because the favicon does no
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A monitor you just added stays at the top of the list until its first check, whatever the list is sorted by."
+msgstr "Yeni eklenen bir izleyici, liste nasıl sıralanırsa sıralansın ilk kontrolüne kadar listenin başında kalır."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
@@ -2363,10 +2450,35 @@ msgid "How \"Checked\" and \"Changed\" times are shown in the watch overview lis
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Says in a word how each monitor in the list is doing."
+msgstr "Listedeki her monitörün durumunu tek kelimeyle gösterir."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Default\" leaves it to the skin."
+msgstr "\"Varsayılan\" bunu görünüme bırakır."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid ""
 "\"Collapsed icon rail\" keeps the left navigation slim and reveals labels on mouse-over; \"Always expanded\" keeps "
 "labels visible."
 msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "\"Auto\" follows the selected language."
+msgstr "\"Otomatik\" seçilen dili izler."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "A fixed direction is for everybody using this install."
+msgstr "Sabit bir yön bu kurulumu kullanan herkes için geçerlidir."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "From the skins folder in your data store or from plugins."
+msgstr "Veri deponuzdaki skins klasöründen veya eklentilerden."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "<a href=\"%(url)s\">Find more themes</a>."
+msgstr "<a href=\"%(url)s\">Daha fazla tema bul</a>."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Tip"
@@ -2387,6 +2499,13 @@ msgid ""
 msgstr ""
 "Kimlik doğrulamalı SOCKS5 proxy'leri yalnızca 'düz istekler' getiricisi ile desteklenir, diğer getiriciler için bunun"
 " yerine IP erişimini beyaz listeye almalısınız"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
@@ -2426,6 +2545,10 @@ msgid "Tag added"
 msgstr "Etiket eklendi"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "Etiket bulunamadı"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2455,12 +2578,7 @@ msgstr "Tüm etiketler silindi, arka planda izleyicilerden temizleniyor"
 msgid "Not set - Use system settings default"
 msgstr ""
 
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "Etiket bulunamadı"
-
-#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/tags/templates/edit-tag.html
-#: changedetectionio/blueprint/watchlist/__init__.py
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "Grup: %(name)s"
@@ -2738,6 +2856,16 @@ msgstr "{} izleyici güncellendi"
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-brace-format
+msgid "{} watches pinned"
+msgstr "{} izleyici sabitlendi"
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-brace-format
+msgid "{} watches unpinned"
+msgstr "{} izleyicinin sabitlemesi kaldırıldı"
+
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
+#, python-brace-format
 msgid "{} watches muted"
 msgstr "{} izleyici sessize alındı"
 
@@ -2844,6 +2972,12 @@ msgstr "."
 
 #: changedetectionio/blueprint/ui/__init__.py
 #, python-format
+msgid "%(count)s paused watch was not queued."
+msgid_plural "%(count)s paused watches were not queued."
+msgstr[0] "Duraklatılmış %(count)s izleyici sıraya alınmadı."
+
+#: changedetectionio/blueprint/ui/__init__.py
+#, python-format
 msgid " (%(skipped_count)s already queued or running)"
 msgstr " (%(skipped_count)s tanesi zaten sırada veya çalışıyor)"
 
@@ -2893,11 +3027,6 @@ msgstr "{} UUID'li izleyici bulunamadı."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "{} moduna geçildi."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
 msgid "Could not load '{}' processor, processor plugin might be missing. Please select a different processor."
 msgstr "'{}' işlemcisi yüklenemedi, işlemci eklentisi eksik olabilir. Lütfen farklı bir işlemci seçin."
 
@@ -2910,10 +3039,6 @@ msgstr "'{}' işlemcisi yüklenemedi, işlemci eklentisi eksik olabilir."
 msgid "System settings default"
 msgstr ""
 
-#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Default"
-msgstr ""
-
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch - unpaused!"
 msgstr "İzleyici güncellendi - duraklatma iptal edildi!"
@@ -2921,6 +3046,11 @@ msgstr "İzleyici güncellendi - duraklatma iptal edildi!"
 #: changedetectionio/blueprint/ui/edit.py
 msgid "Updated watch."
 msgstr "İzleyici güncellendi."
+
+#: changedetectionio/blueprint/ui/edit.py
+#, python-format
+msgid "Edit watch: %(name)s"
+msgstr "İzleyiciyi düzenle: %(name)s"
 
 #: changedetectionio/blueprint/ui/preview.py
 msgid "Preview unavailable - No fetch/check completed or triggers not reached"
@@ -3167,11 +3297,6 @@ msgid "Decided by %(name)s: %(value)s"
 msgstr "%(name)s belirliyor: %(value)s"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-#, python-format
-msgid "Watch: %(name)s"
-msgstr ""
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Browser Steps"
 msgstr "Tarayıcı Adımları"
 
@@ -3186,6 +3311,17 @@ msgstr "Koşullar"
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Stats"
 msgstr "İstatistikler"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Pin to top of lists"
+msgstr "Listelerin başına sabitle"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Unpin"
+msgstr "Sabitlemeyi kaldır"
 
 #. FIXME: fragment msgids (#4074)
 #: changedetectionio/blueprint/ui/templates/edit.html
@@ -3223,6 +3359,11 @@ msgstr ""
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Optional - links in the list, history and notifications open this URL instead. Does not change the URL being checked."
 msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "her %(time)s"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
@@ -3416,6 +3557,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "Her metin satırından önceki ve sonraki tüm boşlukları kaldırın"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr ""
 
@@ -3527,10 +3675,6 @@ msgid "Download watch data package"
 msgstr "İzleyici veri paketini indir"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "İzleyici Silinsin mi?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Şunun için izleyiciyi silmek istediğinizden emin misiniz:"
 
@@ -3539,16 +3683,20 @@ msgid "This action cannot be undone."
 msgstr "Bu işlem geri alınamaz."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Geçmiş Temizlensin mi?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Şunun için tüm geçmişi temizlemek istediğinizden emin misiniz:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Bu, tüm anlık görüntüleri ve önceki sürümleri kaldıracaktır. Bu işlem geri alınamaz."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "İzleyici Silinsin mi?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Geçmiş Temizlensin mi?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
@@ -3561,6 +3709,10 @@ msgstr "Klonla ve Düzenle"
 #: changedetectionio/blueprint/ui/templates/preview.html
 msgid "Select timestamp"
 msgstr "Zaman damgası seç"
+
+#: changedetectionio/blueprint/ui/templates/preview.html
+msgid "Go"
+msgstr "Git"
 
 #: changedetectionio/blueprint/ui/templates/preview.html
 #: changedetectionio/processors/restock_diff/templates/restock_diff/difference.html
@@ -3705,6 +3857,24 @@ msgstr ""
 msgid "Create a link to share watch config with others"
 msgstr ""
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Checking"
+msgstr "Kontrol ediliyor"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "Error"
+msgstr "Hata"
+
+#. a status badge of a watch in the list: its page has changed and the change was not looked at yet
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgctxt "watch status"
+msgid "Changed"
+msgstr "Değişti"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+msgid "No change"
+msgstr "Değişiklik yok"
+
 #. 'Checked' labels the last-checked time column in the watch overview list, not a checkbox state
 #: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -3761,8 +3931,8 @@ msgid "Could not load price history."
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page URL"
-msgstr ""
+msgid "Web page"
+msgstr "Web sayfası"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
@@ -3784,6 +3954,11 @@ msgstr "Aranıyor"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "All"
 msgstr "Tümü"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgctxt "group filter"
+msgid "No group"
+msgstr "Grupsuz"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Also show this group"
@@ -3875,6 +4050,10 @@ msgid "UnMute"
 msgstr "Sesi Aç"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Pin"
+msgstr "Sabitle"
+
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Add selected to group"
 msgstr "Seçilenleri gruba ekle"
 
@@ -3940,10 +4119,6 @@ msgstr ""
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "All %(total)s matching are selected."
-msgstr ""
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Web page"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4177,6 +4352,11 @@ msgid "Login"
 msgstr "Giriş Yap"
 
 #: changedetectionio/flask_app.py
+#, python-format
+msgid "Sorry, come back in at least %(seconds)s seconds"
+msgstr "Lütfen en az %(seconds)s saniye sonra tekrar deneyin"
+
+#: changedetectionio/flask_app.py
 msgid "Incorrect password"
 msgstr "Hatalı parola"
 
@@ -4339,7 +4519,7 @@ msgstr "İşlemci"
 msgid "Browser"
 msgstr ""
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Düzenle > İzleyici"
 
@@ -4447,8 +4627,8 @@ msgid "Time Between Check"
 msgstr "Kontrol Arasındaki Süre"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "Kontrol arası süre ve zamanlayıcı için genel ayarları kullanın."
+msgid "Use the system default instead"
+msgstr "Bunun yerine sistem varsayılanını kullan"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -4529,6 +4709,10 @@ msgid "Strip ignored lines"
 msgstr "Yoksayılan satırları çıkar"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "Bağlantı etiketi içeriğini oluştur"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "Metinden önceki ve sonraki boşlukları kırp"
 
@@ -4565,6 +4749,11 @@ msgstr "Proxy"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "Filtre artık sayfada bulunamadığında bir bildirim gönder"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "Sessize alındı"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "Açık"
@@ -4576,10 +4765,6 @@ msgstr "Açık"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "Bildirimler"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "Sessize alındı"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
@@ -4684,6 +4869,10 @@ msgid "Favicons Enabled"
 msgstr "Favicon'lar Etkin"
 
 #: changedetectionio/forms.py
+msgid "Pin new items until they are checked the first time"
+msgstr "Yeni öğeleri ilk kontrole kadar sabitle"
+
+#: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"
 msgstr "İzleyici genel bakış listesinde sayfa <title>'ını kullan"
 
@@ -4704,8 +4893,41 @@ msgid "Short (1m ago)"
 msgstr ""
 
 #: changedetectionio/forms.py
+msgid "Status column"
+msgstr "Durum sütunu"
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
+msgid "Off"
+msgstr "Kapalı"
+
+#: changedetectionio/blueprint/ui/edit.py changedetectionio/blueprint/watchlist/templates/watch-overview.html
+#: changedetectionio/forms.py
+msgid "Default"
+msgstr "Varsayılan"
+
+#: changedetectionio/forms.py
 msgid "Navigation sidebar"
 msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Text direction"
+msgstr "Metin yönü"
+
+#: changedetectionio/forms.py
+msgid "Auto"
+msgstr "Otomatik"
+
+#: changedetectionio/forms.py
+msgid "Left to right"
+msgstr "Soldan sağa"
+
+#: changedetectionio/forms.py
+msgid "Right to left"
+msgstr "Sağdan sola"
+
+#: changedetectionio/forms.py
+msgid "Skin"
+msgstr "Görünüm"
 
 #: changedetectionio/forms.py
 msgid "API access token security check enabled"
@@ -4758,10 +4980,6 @@ msgstr "RSS \"Sistem varsayılanı\" şablonunu geçersiz kılma"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "Parolayı kaldır"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "Bağlantı etiketi içeriğini oluştur"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
@@ -5095,6 +5313,11 @@ msgstr ""
 msgid "in %syr"
 msgstr ""
 
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
+
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
 msgstr "Özel e-posta"
@@ -5361,10 +5584,11 @@ msgstr "Ürünün tekrar stoka girip girmediğini tespit eder"
 msgid "Restock"
 msgstr ""
 
-#. FIXME: fragment msgids (#4074)
+#. one sentence over the price graph. {price} is a formatted price, e.g. "€84.57"; {count} is how many prices were recorded
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Changes"
-msgstr ""
+#, python-brace-format
+msgid "Average price {price} over {count} recorded prices"
+msgstr "Kaydedilen {count} fiyatın ortalaması {price}"
 
 #. {pct} is a percentage including the % sign, e.g. "80%"
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5380,10 +5604,6 @@ msgstr ""
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
 msgid "No price data available to graph yet."
-msgstr ""
-
-#: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
-msgid "Average price"
 msgstr ""
 
 #: changedetectionio/processors/restock_diff/templates/restock_diff/chart_default.html
@@ -5681,6 +5901,13 @@ msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
 msgid "args, e.g."
+msgstr ""
+
+#: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
 msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
@@ -6146,6 +6373,10 @@ msgid "Main navigation"
 msgstr ""
 
 #: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "changedetection.io'yu destekleyin"
+
+#: changedetectionio/templates/base.html
 msgid "Share this link:"
 msgstr ""
 
@@ -6153,7 +6384,7 @@ msgstr ""
 msgid "Real-time updates offline"
 msgstr "Gerçek zamanlı güncellemeler çevrimdışı"
 
-#: changedetectionio/templates/base.html
+#: changedetectionio/templates/base.html changedetectionio/templates/menu.html
 msgid "Select Language"
 msgstr "Dil Seçin"
 
@@ -6184,8 +6415,8 @@ msgid "Search"
 msgstr "Ara"
 
 #: changedetectionio/templates/base.html
-msgid "URL, title or error text"
-msgstr "URL, başlık veya hata metni"
+msgid "URL, UUID, title or error text"
+msgstr "URL, UUID, başlık veya hata metni"
 
 #: changedetectionio/templates/base.html
 msgid "Enter search term..."
@@ -6195,6 +6426,10 @@ msgstr "Arama terimini girin..."
 #, python-format
 msgid "Searching in current group '%(title)s' only"
 msgstr "Yalnızca '%(title)s' grubunda aranıyor"
+
+#: changedetectionio/templates/base.html
+msgid "Recent searches"
+msgstr "Son aramalar"
 
 #: changedetectionio/templates/edit/include_llm_intent.html
 msgid ""

@@ -13,6 +13,7 @@ $(document).ready(() => {
     const $clear = $('#clear-selector');
     const $includeFilters = $('#include_filters');
     const $temporaryUuid = $('#temporary_uuid');
+    const $submitRow = $('#add-watch-submit-row');
 
     // When the LLM intent box isn't available (LLM_FEATURES_DISABLED / not configured) the
     // template renders no "Select by element" checkbox - element selection is the only thing
@@ -41,6 +42,11 @@ $(document).ready(() => {
         $spinner.toggle(which === 'loading');
         $error.toggle(which === 'error');
         const ready = which === 'ready';
+        // "Watch" and "Edit > Watch" are for a page that was fetched and can be seen: not before, not while
+        // it is being fetched, not when it failed. Disabled as well as hidden, so Enter in a field of the
+        // form does not submit it either.
+        $submitRow.toggle(ready);
+        $submitRow.find('input[type="submit"], button[type="submit"]').prop('disabled', !ready);
         $wrapper.toggle(ready);
         $xpathRow.toggle(ready && selectionEnabled());
         $clear.toggle(ready && selectionEnabled());

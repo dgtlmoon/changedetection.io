@@ -1,16 +1,15 @@
-import os
 import re
 import threading
 
-from changedetectionio.favicon_utils import get_favicon_mime_type
+from changedetectionio.favicon_utils import favicon_response
 
 from . import auth
 from changedetectionio import queuedWatchMetaData, strtobool
 from changedetectionio import worker_pool
-from flask import request, make_response, send_from_directory
+from changedetectionio.listing_scope import one_listing
+from flask import request, make_response
 from flask_restful import abort, Resource
 from loguru import logger
-import copy
 
 from . import validate_openapi_request, strip_internal_api_fields, get_processor_api_fields
 from ..notification import valid_notification_formats
@@ -266,7 +265,7 @@ class WatchHistoryDiff(Resource):
         self.datastore = kwargs['datastore']
 
     @auth.check_token
-    @validate_openapi_request('getWatchHistoryDiff')
+    @validate_openapi_request('getWatchHistoryDiff', validate_get=True)
     def get(self, uuid, from_timestamp, to_timestamp):
         """Generate diff between two historical snapshots."""
         from changedetectionio import diff
@@ -311,7 +310,7 @@ class WatchHistoryDiff(Resource):
         no_markup = strtobool(request.args.get('no_markup', 'false'))
 
         # Retrieve snapshot contents
-        from_version_file_contents = watch.get_history_snapshot(from_timestamp)
+        from_version_file_contents = watch.snapshot_to_diff_from(watch.get_history_snapshot(from_timestamp))
         to_version_file_contents = watch.get_history_snapshot(to_timestamp)
 
         # Get diff preferences from query parameters (matching UI preferences in DIFF_PREFERENCES_CONFIG)
@@ -343,6 +342,14 @@ class WatchHistoryDiff(Resource):
         if no_markup:
             mimetype = "text/plain"
         else:
+            if 'html' in output_format:
+                # GHSA-pggv-vxjf-c8rh: the snapshots are text from the monitored page, and that text can spell a
+                # tag ("&lt;img onerror=...&gt;" on the page is stored as a real "<img onerror=...>"). Sent as
+                # text/html it would be markup of our own origin. Escaped before the diff's markers are made into
+                # <span>s: the markers hold nothing that is escaped, so they are still found afterwards.
+                import html
+                content = html.escape(content, quote=False)
+
             # Apply formatting based on the requested format
             if output_format == 'htmlcolor':
                 from changedetectionio.notification.handler import apply_html_color_to_body
@@ -364,6 +371,10 @@ class WatchHistoryDiff(Resource):
 
         response = make_response(content, 200)
         response.mimetype = mimetype
+        # Whatever is in it, it is never a page of ours: no script, nothing loaded, and not taken for another
+        # type than the one it says. (The <span>s of 'htmlcolor' carry their colours in style="...")
+        response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+        response.headers['X-Content-Type-Options'] = 'nosniff'
         return response
 
 
@@ -382,17 +393,10 @@ class WatchFavicon(Resource):
 
         favicon_filename = watch.get_favicon_filename()
         if favicon_filename:
-            # Use cached MIME type detection
-            filepath = os.path.join(watch.data_dir, favicon_filename)
-            mime = get_favicon_mime_type(filepath)
-            if 'text' in mime:
-                logger.debug(f"Aborting favicon request for {filepath} because mimetype might be text (bad mimetype) '{mime}'")
-                abort(404)
-
-            response = make_response(send_from_directory(watch.data_dir, favicon_filename))
-            response.headers['Content-type'] = mime
-            response.headers['Cache-Control'] = 'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
-            return response
+            response = favicon_response(watch.data_dir, favicon_filename)
+            if response:
+                return response
+            logger.debug(f"Aborting favicon request for {uuid} because {favicon_filename} might be text (bad mimetype)")
 
         abort(404, message=f'No Favicon available for {uuid}')
 
@@ -417,6 +421,7 @@ class CreateWatch(Resource):
 
     @auth.check_token
     @validate_openapi_request('listWatches')
+    @one_listing()
     def get(self):
         """List watches."""
         list = {}

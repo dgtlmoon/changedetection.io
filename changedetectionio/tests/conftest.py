@@ -18,6 +18,9 @@ os.environ['DEFAULT_SETTINGS_REQUESTS_TIMEOUT'] = '5'
 # Allow it globally so all existing tests keep working; test_ssrf_protection
 # uses monkeypatch to temporarily override this for its own assertions.
 os.environ['ALLOW_IANA_RESTRICTED_ADDRESSES'] = 'true'
+# No wait after a wrong password (login_throttle.py): tests try a wrong one and then the right one at once.
+# test_login_throttle.py switches it on for itself.
+os.environ['LOGIN_FLOOD_PROTECTION'] = 'off'
 
 from changedetectionio.flask_app import init_app_secret, changedetection_app
 from changedetectionio.tests.util import live_server_setup, new_live_server_setup
@@ -214,6 +217,32 @@ def measure_memory_usage(request):
 #    assert peak_memory_kb < 150 * 1024, f"Memory usage exceeded 150MB: {peak_human}"
 
 
+def wait_for_running_checks(timeout=2):
+    """Wait until no worker is checking a watch any more.
+
+    A check a test left running saves its watch when it is done. Landing after the files of that test were removed,
+    that save put the watch back on disk and the next test started with it, so the end of a test waits for such a
+    check first. Once the watch is out of the datastore a check saves nothing more (update_watch() skips a watch
+    that is gone), so the wait only has to cover a save that was already under way.
+
+    The worker is not stopped instead: the check it was in the middle of is then thrown away whenever the garbage
+    collector gets to it, in whichever thread that happens to be, and its clean-up takes locks that thread may
+    already hold.
+
+    Returns False when a check was still running after `timeout` seconds.
+    """
+    import time
+    from changedetectionio import worker_pool
+
+    deadline = time.monotonic() + timeout
+    while worker_pool.get_running_uuids():
+        if time.monotonic() > deadline:
+            logger.warning(f"Checks still running {timeout}s after the test ended: {worker_pool.get_running_uuids()}")
+            return False
+        time.sleep(0.01)
+    return True
+
+
 def cleanup(datastore_path):
     import glob
     # Unlink test output files
@@ -407,7 +436,11 @@ def prepare_test_function(live_server, datastore_path):
             except:
                 break
 
+        # With its watch gone a check that is still running saves nothing more, only a save it is in the middle of
+        # still lands, so give a check that is nearly done the time to end before the files go. Not longer: some
+        # tests leave a check behind that keeps fetching for half a minute
         datastore.data['watching'] = {}
+        wait_for_running_checks(timeout=2)
 
         # Delete any old watch metadata JSON files
         base_path = Path(datastore.datastore_path).resolve()
@@ -463,6 +496,18 @@ def app(request, datastore_path):
 
     datastore = store.ChangeDetectionStore(datastore_path=app_config['datastore_path'], include_default_watches=False)
     app = changedetection_app(app_config, datastore)
+
+    # A request that the optional request guard (guard.py) refuses for its Cookie header is a false alarm here, and the
+    # guard leaves the value out of its own log. Log the start and end of each cookie, so what set it off can be narrowed down.
+    @app.after_request
+    def log_cookies_of_request_refused_as_suspicious(response):
+        from flask import request
+        if response.status_code == 400 and not response.direct_passthrough and b'Suspicious activity detected' in response.get_data():
+            # (Its start and its end only, the whole value stays out of the log)
+            cookies = ", ".join(f"{name}={value[:20]}...{value[-20:] if len(value) > 40 else ''} ({len(value)} chars)"
+                                for name, value in request.cookies.items())
+            logger.warning(f"Request refused as suspicious: {request.method} {request.path} cookies: {cookies or 'none'}")
+        return response
 
     # pytest-flask falls back to 'localhost.localdomain' for the live_server, nothing in a container
     # resolves that locally so every test fetch then depends on the upstream DNS answering for it.

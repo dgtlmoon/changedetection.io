@@ -101,7 +101,6 @@ def llm_template_context(datastore):
 
 def mcp_template_context(datastore):
     """What the "MCP Server" part (llm-settings_mcp.html) needs."""
-    from changedetectionio import forms
     from changedetectionio.blueprint.mcp import is_mcp_disabled
 
     app_settings = datastore.data['settings']['application']
@@ -241,7 +240,7 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
                 return redirect(url_for('settings.llm.llm_settings_page'))
             flash(gettext("An error occurred, please see below."), "error")
 
-        return render_template("llm-settings.html", form=form, active_tab='llm', extra_title=_settings_page_title(),
+        return render_template("llm-settings.html", form=form, active_tab='llm', extra_title=_settings_page_title(), section_title=gettext('Settings'),
                                plugin_tabs=get_plugin_settings_tabs(),
                                **llm_template_context(datastore))
 
@@ -281,7 +280,7 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
             if address_changed and (app_settings.get('mcp_oauth') or {}).get('grants'):
                 flash(gettext("The public MCP address changed: assistants connected with sign-in (OAuth) need to connect again."), 'notice')
             return redirect(url_for('settings.llm.mcp_settings_page'))
-        return render_template("llm-settings.html", form=form, active_tab='mcp', extra_title=_settings_page_title(),
+        return render_template("llm-settings.html", form=form, active_tab='mcp', extra_title=_settings_page_title(), section_title=gettext('Settings'),
                                plugin_tabs=get_plugin_settings_tabs(),
                                **mcp_template_context(datastore))
 

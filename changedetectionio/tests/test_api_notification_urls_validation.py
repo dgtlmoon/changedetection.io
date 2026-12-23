@@ -119,7 +119,7 @@ def test_watch_notification_urls_validation(client, live_server, measure_memory_
 
 
 def test_tag_notification_urls_validation(client, live_server, measure_memory_usage, datastore_path):
-    """Test that Tag PUT endpoint validates notification_urls."""
+    """Test that Tag POST/PUT endpoints validate notification_urls."""
     from changedetectionio.model import Tag
 
     api_key = live_server.app.config['DATASTORE'].data['settings']['application'].get('api_access_token')
@@ -164,3 +164,34 @@ def test_tag_notification_urls_validation(client, live_server, measure_memory_us
     # Test 4: Verify original URLs are preserved after failed update
     tag = datastore.data['settings']['application']['tags'][tag_uuid]
     assert tag['notification_urls'] == valid_urls, "URLs should remain unchanged after validation failure"
+
+    # Test 5: Creating a tag with invalid notification URLs is refused too, and no tag is added
+    tag_count = len(datastore.data['settings']['application']['tags'])
+    res = client.post(
+        url_for("tag"),
+        data=json.dumps({"title": "Bad URLs Tag", "notification_urls": ["https://example.com/webhook"]}),
+        headers={'content-type': 'application/json', 'x-api-key': api_key}
+    )
+    assert res.status_code == 400, "Should reject https:// notification URLs on tag creation"
+    assert b"is not a valid AppRise URL" in res.data, "Should provide AppRise validation error message"
+    assert len(datastore.data['settings']['application']['tags']) == tag_count, "No tag should be created"
+
+    # Test 6: POST with the title of an existing tag doesn't slip invalid URLs onto it either
+    res = client.post(
+        url_for("tag"),
+        data=json.dumps({"title": "Test Tag", "notification_urls": ["ftp://not-apprise-url"]}),
+        headers={'content-type': 'application/json', 'x-api-key': api_key}
+    )
+    assert res.status_code == 400, "Should reject ftp:// notification URLs on tag creation"
+    tag = datastore.data['settings']['application']['tags'][tag_uuid]
+    assert tag['notification_urls'] == valid_urls, "Existing tag URLs should remain unchanged"
+
+    # Test 7: Creating a tag with valid notification URLs still works
+    res = client.post(
+        url_for("tag"),
+        data=json.dumps({"title": "Good URLs Tag", "notification_urls": ["posts://example.com/new-tag"]}),
+        headers={'content-type': 'application/json', 'x-api-key': api_key}
+    )
+    assert res.status_code == 201, "Should accept valid notification URLs on tag creation"
+    new_tag = datastore.data['settings']['application']['tags'][res.json['uuid']]
+    assert new_tag['notification_urls'] == ["posts://example.com/new-tag"]

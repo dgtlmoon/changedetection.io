@@ -1,4 +1,6 @@
+import functools
 import ipaddress
+import os
 import re
 import socket
 import sys
@@ -78,6 +80,8 @@ def normalize_url_encoding(url):
 #   224.0.0.0/4     IPv4 multicast (includes 224.0.0.1 all-hosts).
 #   ff00::/8        IPv6 multicast (includes ff02::1 link-local all-nodes).
 #   3fff::/20       RFC 9637 documentation range; unknown to older Python releases.
+#   fec0::/10       RFC 3879 deprecated IPv6 site-local. Out of the IANA special-purpose registry, so
+#                   is_global says True, but networks that still use it use it as private space.
 #
 # Kept as an explicit, documented list rather than leaning only on `not ip.is_global`
 # because the meaning of is_global has shifted between Python releases; the is_global
@@ -89,6 +93,7 @@ _NON_GLOBAL_EXTRA_NETWORKS = tuple(
         '224.0.0.0/4',
         'ff00::/8',
         '3fff::/20',
+        'fec0::/10',
     )
 )
 
@@ -142,6 +147,68 @@ def is_special_purpose_ip(ip):
     return False, ''
 
 
+class _PrivateHosts:
+    """The parsed list of ALLOW_IANA_PRIVATE_HOSTS, comma separated:
+
+      ha-notify        this hostname, whichever private address it resolves to
+      *.lan            every name under .lan. Elsewhere a * stays within its part of the name: nas* is "nas1"
+                       and not "nas.example.com"
+      192.168.1.5, 192.168.1.*, 192.168.1.0/24, fd00::/8
+                       these addresses, whichever hostname resolves to them
+
+    An entry that is none of these allows nothing, and is logged.
+    """
+
+    def __init__(self, value):
+        self._hostnames = []
+        self._networks = []
+        for entry in filter(None, (e.strip().lower() for e in value.split(','))):
+            if not self._add(entry):
+                logger.warning(f"ALLOW_IANA_PRIVATE_HOSTS: '{entry}' is not a hostname, address or subnet "
+                               f"(it can't have a port or http://), ignored.")
+
+    def _add(self, entry):
+        network = entry.strip('[]')
+        # 192.168.1.* is a subnet. As a hostname pattern it would also be "192.168.1.example.com"
+        octets = network.split('.')
+        fixed = [o for o in octets if o != '*']
+        if fixed and len(fixed) < len(octets) <= 4 and fixed == octets[:len(fixed)] and all(o.isdecimal() for o in fixed):
+            network = '.'.join(fixed + ['0'] * (4 - len(fixed))) + f'/{8 * len(fixed)}'
+        try:
+            self._networks.append(ipaddress.ip_network(network, strict=False))
+            return True
+        except ValueError:
+            pass
+        # A * on its own would be every container name and nothing else, whoever writes that wants
+        # ALLOW_IANA_RESTRICTED_ADDRESSES=true
+        if not re.fullmatch(r'[\w.*-]+', entry) or re.fullmatch(r'[\d.*]+', entry):
+            return False
+        under, name = (r'.+\.', entry[2:]) if entry.startswith('*.') else ('', entry)
+        self._hostnames.append(re.compile(under + r'[^.]*'.join(re.escape(part) for part in name.rstrip('.').split('*'))))
+        return True
+
+    def allows(self, hostname, ip):
+        # ::ffff:192.168.1.5 connects to 192.168.1.5
+        ip = getattr(ip, 'ipv4_mapped', None) or ip
+        if any(ip.version == network.version and ip in network for network in self._networks):
+            return True
+        # Whoever controls the DNS of a listed hostname chooses where it goes. Never to link-local, the cloud
+        # metadata service (169.254.169.254) is there: that takes an entry with the address
+        if ip.is_link_local:
+            return False
+        hostname = hostname.lower().rstrip('.')
+        return any(pattern.fullmatch(hostname) for pattern in self._hostnames)
+
+
+_parse_private_hosts = functools.lru_cache(maxsize=8)(_PrivateHosts)
+
+
+def is_private_host_allowed(hostname, ip):
+    """Is this private/reserved address, that hostname resolved to, one that ALLOW_IANA_PRIVATE_HOSTS allows?
+    For everything that connects somewhere: watches, notifications, proxies, browsers, the AI endpoint."""
+    return _parse_private_hosts(os.getenv('ALLOW_IANA_PRIVATE_HOSTS', '')).allows(hostname, ip)
+
+
 # fe80::/10 itself. Not ip.is_link_local: from Python 3.13 that is also True for an IPv4-mapped
 # address such as ::ffff:169.254.169.254, which is not link-local IPv6 at all - it is IPv4 cloud
 # metadata, and connecting to it works.
@@ -182,7 +249,8 @@ def is_private_hostname(hostname, classify_only=False):
 
     classify_only=True is for callers that only want to know whether a host is local
     (e.g. picking a longer LLM timeout) and are not refusing anything - logs at debug
-    instead of a misleading "refused" warning (issue #4700).
+    instead of a misleading "refused" warning (issue #4700). ALLOW_IANA_PRIVATE_HOSTS makes no difference for
+    these, a local host is local whether it is allowed or not.
 
     Unresolvable hostnames return False (allow them) — DNS may be temporarily unavailable
     or the domain not yet live. The actual DNS rebinding attack is mitigated by fetch-time
@@ -207,7 +275,7 @@ def is_private_hostname(hostname, classify_only=False):
             family, sockaddr = info[0], info[4]
             ip = ipaddress.ip_address(sockaddr[0])
             blocked, why = is_special_purpose_ip(ip)
-            if not blocked:
+            if not blocked or (not classify_only and is_private_host_allowed(hostname, ip)):
                 allowed_addresses += 1
                 continue
             if _is_unreachable_link_local(family, ip, sockaddr):
@@ -219,6 +287,11 @@ def is_private_hostname(hostname, classify_only=False):
                 logger.warning(f"Hostname '{hostname}' resolves to {ip} which is {why} — refused.")
             return True
     except socket.gaierror as e:
+        # Asked from inside refuse_restricted_addresses() (a redirect hop), the resolver itself already refused it.
+        # Imported here, that module imports this one.
+        from changedetectionio.restricted_address_guard import RestrictedAddressRefused
+        if isinstance(e, RestrictedAddressRefused):
+            return True
         (logger.debug if classify_only else logger.warning)(f"{hostname} error checking {str(e)}")
         return False
     except ValueError as e:
@@ -291,6 +364,84 @@ def is_url_private_or_parser_confused(url):
         if is_private_hostname(hostname):
             return True
     return False
+
+
+def notification_private_destinations_allowed():
+    """May a notification go to a private/reserved address? ALLOW_IANA_RESTRICTED_ADDRESSES=true allows them
+    for everything, ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true for notifications only (a ntfy, Gotify or
+    mail server on the local network, while watches still may not fetch from it)."""
+    import os
+    from changedetectionio.strtobool import strtobool
+    return bool(strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
+                or strtobool(os.getenv('ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE', 'false')))
+
+
+def _private_addresses_allowed_by(override_env):
+    import os
+    from changedetectionio.strtobool import strtobool
+    return bool(strtobool(os.getenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false'))
+                or strtobool(os.getenv(override_env, 'false')))
+
+
+def _settings_endpoint_allowed(url, override_env, what):
+    """(ok, reason) for an address that was typed into the settings page and that the server (or its browser)
+    then connects to. Never with the URL in the reason, a proxy URL has its password in it."""
+    if _private_addresses_allowed_by(override_env) or not url or not url.strip():
+        return True, ''
+    if is_url_private_or_parser_confused(url.strip()):
+        return False, _settings_endpoint_refusal_message(override_env, what)
+    return True, ''
+
+
+def _settings_endpoint_refusal_message(override_env, what, name=None):
+    """name: what it is called in Settings, so the message says which one. Never its URL."""
+    which = f'The {what} "{name}" (added in Settings)' if name else f"This {what}"
+    return (f"{which} is at a private or reserved address, which is not allowed. "
+            f"Set {override_env}=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which allows "
+            f"it for everything), or add its hostname or address to ALLOW_IANA_PRIVATE_HOSTS, and restart.")
+
+
+def settings_proxy_refusal_message(name=None):
+    """What a watch says (last_error) when its proxy from Settings turned out to be at a private address."""
+    return _settings_endpoint_refusal_message('ALLOW_PROXIES_IANA_PRIVATE', 'proxy', name)
+
+
+def settings_browser_refusal_message(name=None):
+    return _settings_endpoint_refusal_message('ALLOW_BROWSERS_IANA_PRIVATE', 'browser', name)
+
+
+def settings_endpoints_refused(requests_settings):
+    """The refusal message for every proxy and browser saved in Settings that a check may not use, by its name.
+    These were saved before the private address limit (or before the address became a private one), a check
+    that uses one is refused. Looks hostnames up, so for the settings page only, never per watch."""
+    refused = []
+    for list_key, name_key, url_key, is_allowed, refusal_message in (
+            ('extra_proxies', 'proxy_name', 'proxy_url', is_settings_proxy_url_allowed, settings_proxy_refusal_message),
+            ('extra_browsers', 'browser_name', 'browser_connection_url', is_settings_browser_url_allowed,
+             settings_browser_refusal_message)):
+        for entry in requests_settings.get(list_key) or []:
+            name, url = (entry.get(name_key) or '').strip(), (entry.get(url_key) or '').strip()
+            if name and url and not is_allowed(url)[0]:
+                refused.append(refusal_message(name))
+    return refused
+
+
+def settings_proxies_may_be_private():
+    """ALLOW_PROXIES_IANA_PRIVATE=true: a proxy added in Settings may be at a private address
+    (ALLOW_IANA_RESTRICTED_ADDRESSES=true allows it for everything)."""
+    return _private_addresses_allowed_by('ALLOW_PROXIES_IANA_PRIVATE')
+
+
+def is_settings_proxy_url_allowed(url):
+    """A proxy added in Settings ("Extra Proxies"). The ones in proxies.json are the operator's own and are not
+    asked about here."""
+    return _settings_endpoint_allowed(url, 'ALLOW_PROXIES_IANA_PRIVATE', 'proxy')
+
+
+def is_settings_browser_url_allowed(url):
+    """A browser added in Settings ("Extra Browsers"). ALLOW_BROWSERS_IANA_PRIVATE=true allows private
+    addresses for these only."""
+    return _settings_endpoint_allowed(url, 'ALLOW_BROWSERS_IANA_PRIVATE', 'browser')
 
 
 def is_fetch_url_allowed(url):
@@ -372,7 +523,8 @@ def is_fetch_url_allowed(url):
             return False, (
                 f"Fetch blocked: '{url}' resolves to a private/reserved IP address "
                 f"or contains a parser-differential payload. "
-                f"Set ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow."
+                f"Set ALLOW_IANA_RESTRICTED_ADDRESSES=true to allow, or add only its hostname or address to "
+                f"ALLOW_IANA_PRIVATE_HOSTS."
             )
 
     return True, ''
@@ -470,7 +622,10 @@ def is_safe_valid_url(test_url):
         _cache = None  # No app context
 
     allow_file_access = strtobool(os.getenv('ALLOW_FILE_URI', 'false'))
-    safe_protocol_regex = '^(http|https|ftp|file):' if allow_file_access else '^(http|https|ftp):'
+    # Only what a fetcher can load. Another scheme (ftp:// with a fetcher that takes it, say) is the operator's
+    # to allow, with SAFE_PROTOCOL_REGEX
+    # `requests` itself (plain fetcher) doesnt support ftp:// anyway
+    safe_protocol_regex = '^(http|https|file):' if allow_file_access else '^(http|https):'
 
     # See https://github.com/dgtlmoon/changedetection.io/issues/1358
 
@@ -508,7 +663,7 @@ def is_safe_valid_url(test_url):
     # Be sure the protocol is safe (no file, etcetc)
     pattern = re.compile(os.getenv('SAFE_PROTOCOL_REGEX', safe_protocol_regex), re.IGNORECASE)
     if not pattern.match(test_url.strip()):
-        logger.warning(f'URL "{test_url}" is not safe, aborting.')
+        logger.warning(f'URL "{test_url}" is not safe, aborting. (The schemes that are allowed can be set with SAFE_PROTOCOL_REGEX)')
         return False
 
     # If hosts that only contain alphanumerics are allowed ("localhost" for example)

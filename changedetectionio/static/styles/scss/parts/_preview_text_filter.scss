@@ -48,7 +48,8 @@ body.preview-text-enabled {
 }
 
 #activate-text-preview {
-  right: 0;
+  // Its right edge on the fields' right edge: inside the padding of the box it is placed against
+  right: 1.1rem;
   position: absolute;
   z-index: 3;
   box-shadow: 1px 1px 4px var(--color-shadow-jump);

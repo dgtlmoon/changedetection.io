@@ -1,4 +1,4 @@
-#language-selector-flag {
+:is(#language-selector-flag, #language-selector-flag-mobile) {
   display: inline-block;
   width: 22px;
   height: 22px;
@@ -30,7 +30,7 @@
   display: flex;
   background: none;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   align-items: center;
   gap: 1rem;
@@ -77,3 +77,7 @@
   }
 }
 
+// Words for the flag, shown where there is room for them (the mobile drawer, see _hamburger_menu.scss)
+.language-selector-label {
+  display: none;
+}

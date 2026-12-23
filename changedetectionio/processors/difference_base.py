@@ -77,7 +77,7 @@ def resolve_diff_versions(watch, request) -> DiffVersions:
         to_contents = f"Unable to read to-version at {to_version}.\n"
 
     try:
-        from_contents = watch.get_history_snapshot(timestamp=from_version)
+        from_contents = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=from_version))
     except Exception as e:
         logger.error(f"Unable to read watch history from-version for version {from_version}: {str(e)}")
         from_contents = f"Unable to read from-version {from_version}.\n"

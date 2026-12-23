@@ -37,6 +37,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  app_rss_token=datastore.data['settings']['application'].get('rss_access_token'),
                                  available_tags=sorted_tags,
                                  extra_title=f" - {gettext('Groups')}",
+                                 section_title=gettext('Groups'),
                                  form=add_form,
                                  generate_tag_colors=processors.generate_processor_badge_colors,
                                  tag_count=tag_count,
@@ -72,27 +73,43 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         return redirect(url_for('tags.tags_overview_page'))
 
+    def _group(uuid):
+        """(uuid, the group), the group is None when there is none with that uuid: it was deleted in another tab, or
+        the address was made up. 'first' is the group that was added last, None when there are no groups."""
+        tags = datastore.data['settings']['application']['tags']
+        if uuid == 'first':
+            uuid = next(reversed(tags), None)
+        return uuid, tags.get(uuid) if uuid else None
+
+    def _group_not_found(back_to='tags.tags_overview_page'):
+        flash(gettext("Tag not found"), "error")
+        return redirect(url_for(back_to))
+
     @tags_blueprint.route("/mute/<uuid_str:uuid>", methods=['POST'])
     @login_optionally_required
     def mute(uuid):
-        tag = datastore.data['settings']['application']['tags'].get(uuid)
-        if tag:
-            tag['notification_muted'] = not tag['notification_muted']
-            tag.commit()
-            # What muting a group does and does not do (notification_service.py): only the group's own
-            # notification settings stop being used, its watches still send with their own or the system's
-            if tag['notification_muted']:
-                flash(gettext("Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the system notification settings.", title=tag.get('title', '')), 'notice')
-            else:
-                flash(gettext("Group '%(title)s' is unmuted, its notification settings are used again.", title=tag.get('title', '')), 'notice')
+        uuid, tag = _group(uuid)
+        if not tag:
+            return _group_not_found()
+        tag['notification_muted'] = not tag['notification_muted']
+        tag.commit()
+        # What muting a group does and does not do (notification_service.py): only the group's own
+        # notification settings stop being used, its watches still send with their own or the system's
+        if tag['notification_muted']:
+            flash(gettext("Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the system notification settings.", title=tag.get('title', '')), 'notice')
+        else:
+            flash(gettext("Group '%(title)s' is unmuted, its notification settings are used again.", title=tag.get('title', '')), 'notice')
         return redirect(url_for('tags.tags_overview_page'))
 
     @tags_blueprint.route("/delete/<uuid_str:uuid>", methods=['POST'])
     @login_optionally_required
     def delete(uuid):
+        uuid, tag = _group(uuid)
+        if not tag:
+            return _group_not_found()
+
         # Delete the tag from settings immediately
-        if datastore.data['settings']['application']['tags'].get(uuid):
-            del datastore.data['settings']['application']['tags'][uuid]
+        del datastore.data['settings']['application']['tags'][uuid]
 
         # Remove tag from all watches in background thread to avoid blocking
         def remove_tag_background(tag_uuid):
@@ -117,6 +134,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
     @tags_blueprint.route("/unlink/<uuid_str:uuid>", methods=['POST'])
     @login_optionally_required
     def unlink(uuid):
+        uuid, tag = _group(uuid)
+        if not tag:
+            return _group_not_found()
+
         # Unlink tag from all watches in background thread to avoid blocking
         def unlink_tag_background(tag_uuid):
             """Background thread to unlink tag from watches - discarded after completion."""
@@ -191,13 +212,9 @@ def construct_blueprint(datastore: ChangeDetectionStore):
     @login_optionally_required
     def form_tag_edit(uuid):
         from changedetectionio.blueprint.tags.form import group_restock_settings_form
-        if uuid == 'first':
-            uuid = list(datastore.data['settings']['application']['tags'].keys()).pop()
-
-        default = datastore.data['settings']['application']['tags'].get(uuid)
+        uuid, default = _group(uuid)
         if not default:
-            flash(gettext("Tag not found"), "error")
-            return redirect(url_for('watchlist.index'))
+            return _group_not_found(back_to='watchlist.index')
 
         form = group_restock_settings_form(
                                        formdata=request.form if request.method == 'POST' else None,
@@ -257,6 +274,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  settings_application=datastore.data['settings']['application'],
                                  # Same wording as the heading above the tabs
                                  extra_title=f" - {gettext('Group: %(name)s', name=default.get('title', ''))}",
+                                 section_title=gettext('Group: %(name)s', name=default.get('title', '')),
                                  **template_args
                                  )
 
@@ -267,10 +285,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
     @login_optionally_required
     def form_tag_edit_submit(uuid):
         from changedetectionio.blueprint.tags.form import group_restock_settings_form
-        if uuid == 'first':
-            uuid = list(datastore.data['settings']['application']['tags'].keys()).pop()
-
-        tag = datastore.data['settings']['application']['tags'].get(uuid)
+        # Deleted in another tab while this page was open: the same answer as opening the page for it
+        uuid, tag = _group(uuid)
+        if not tag:
+            return _group_not_found(back_to='watchlist.index')
 
         form = group_restock_settings_form(formdata=request.form if request.method == 'POST' else None,
                                data=tag,

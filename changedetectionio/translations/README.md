@@ -192,6 +192,7 @@ Never fix one language and move on.
 
 | Code | Language |
 |---|---|
+| `ar` | Arabic (العربية) |
 | `cs` | Czech (Čeština) |
 | `de` | German (Deutsch) |
 | `en_GB` | English (UK) |
@@ -204,6 +205,7 @@ Never fix one language and move on.
 | `ko` | Korean (한국어) |
 | `pt_BR` | Portuguese (Brasil) |
 | `ru` | Russian (Русский) |
+| `sv` | Swedish (Svenska) |
 | `tr` | Turkish (Türkçe) |
 | `uk` | Ukrainian (Українська) |
 | `zh` | Chinese Simplified (中文简体) |

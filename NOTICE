@@ -15,3 +15,18 @@ dependency offers a choice of licence, we use it under:
 
   feedgen    - BSD          (offered as BSD or LGPLv3+)
   paho-mqtt  - BSD-3-Clause (offered as EPL-2.0 or BSD-3-Clause)
+
+The interface's text font is a separate work that keeps its own licence, the
+Apache-2.0 licence above does not apply to it:
+
+  Hanken Grotesk
+    Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+    Licence: SIL Open Font License 1.1, changedetectionio/static/fonts/OFL-HankenGrotesk.txt
+    File: changedetectionio/static/fonts/hanken-grotesk.woff2
+    Changed: cut down to the Latin, Greek and Cyrillic character sets, repacked as WOFF2.
+
+  Noto Sans Arabic
+    Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+    Licence: SIL Open Font License 1.1, changedetectionio/static/fonts/OFL-NotoSansArabic.txt
+    Files: changedetectionio/static/fonts/noto-sans-arabic-400.woff2, noto-sans-arabic-700.woff2
+    Changed: the Arabic character blocks only, regular and bold, taken from the @fontsource/noto-sans-arabic 5.3.0 package (WOFF2).

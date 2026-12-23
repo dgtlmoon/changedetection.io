@@ -7,6 +7,10 @@
 .seg {
   display: inline-flex;
   align-items: center;
+  // On a narrow screen its options go onto a second line, they do not run off the edge
+  flex-wrap: wrap;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--color-border-table-cell);
@@ -20,8 +24,9 @@
     gap: 6px;
     border: 0;
     background: transparent;
-    color: var(--color-text-input-description);
-    font-size: 0.8rem;
+    // The options not chosen are quieter than the chosen one, and still easily read on the track
+    color: color-mix(in srgb, var(--color-text) 78%, transparent);
+    font-size: 0.85rem;
     font-weight: 600;
     line-height: 1.4;
     padding: 5px 11px;
@@ -58,7 +63,7 @@
 // Small count bubble inside a seg option (e.g. "Unread (12)") — same pill shape
 // as the sidebar's .action-badge, recoloured for a light track.
 .seg-count {
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   line-height: 1;
   font-weight: 700;
   padding: 2px 6px;
@@ -66,7 +71,7 @@
   background: var(--color-background-button-tag);
   color: var(--color-white);
 
-  &--unread { background: #3e95bb; }                        // matches the sidebar unread badge
+  &--unread { background: #25708f; }                        // the sidebar unread badge's blue, dark enough for white digits
   &--error  { background: var(--color-background-button-error); }
   &--deal   { background: var(--color-background-button-success); } // price drop = good = green
 }
@@ -82,8 +87,9 @@
     align-items: center;
     gap: 6px;
     list-style: none;
-    color: var(--color-text-input-description);
-    font-size: 0.8rem;
+    // The options not chosen are quieter than the chosen one, and still easily read on the track
+    color: color-mix(in srgb, var(--color-text) 78%, transparent);
+    font-size: 0.85rem;
     font-weight: 600;
     line-height: 1.4;
     padding: 5px 11px;

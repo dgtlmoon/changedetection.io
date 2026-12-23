@@ -979,6 +979,74 @@ def test_mcp_recheck_one_shot_proxy(client, live_server, measure_memory_usage, d
         delete_all_watches(client)
 
 
+@pytest.mark.parametrize('remove_it', [False, True])
+def test_mcp_recheck_one_shot_waits_for_its_own_check(client, live_server, measure_memory_usage, datastore_path, monkeypatch, remove_it):
+    """Another check of the monitor is running when one through a proxy is asked for: the answer was that earlier
+    check's result ("no change"), with the one through the proxy still to come."""
+    import threading
+    import time
+    from flask import url_for
+    from changedetectionio import worker, worker_pool
+    from changedetectionio.content_fetchers.requests import fetcher
+    monkeypatch.setenv('REQUESTS_RETRY_MAX_COUNT', '0')
+    datastore = client.application.config['DATASTORE']
+    api_key = new_mcp_token(client)
+    requests_settings = datastore.data['settings']['requests']
+    requests_settings['extra_proxies'] = [{'proxy_name': 'Dead exit', 'proxy_url': 'http://127.0.0.1:9'}]
+    with open(os.path.join(datastore_path, 'endpoint-content.txt'), 'w') as f:
+        f.write('<html><body>Hello there</body></html>')
+
+    # The first check stays in its fetch until the second one was asked for..
+    fetches, first_may_finish = [], threading.Event()
+    real_fetch = fetcher._run_sync
+
+    def fetch(self, *args, **kwargs):
+        fetches.append(self.proxy_override)
+        if len(fetches) == 1:
+            first_may_finish.wait(20)
+        return real_fetch(self, *args, **kwargs)
+    monkeypatch.setattr(fetcher, '_run_sync', fetch)
+
+    # ..and is let go once a worker holds the second one back, which then is neither queued nor running for longer
+    # than the tool takes to look again
+    monkeypatch.setattr(worker, 'DEFER_SLEEP_TIME_ALREADY_QUEUED', 2)
+    real_claim = worker_pool.claim_uuid_for_processing
+
+    def claim(uuid, worker_id):
+        claimed = real_claim(uuid, worker_id)
+        if not claimed:
+            if remove_it:
+                datastore.delete(uuid)
+            first_may_finish.set()
+        return claimed
+    monkeypatch.setattr(worker_pool, 'claim_uuid_for_processing', claim)
+
+    try:
+        # Paused, so that the scheduler has no check of its own to add
+        uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True),
+                                   extras={'title': 'Endpoint', 'proxy': 'no-proxy', 'paused': True})
+        client.post(url_for("ui.form_watch_checknow", uuid=uuid))
+        deadline = time.monotonic() + 20
+        while not fetches and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert len(fetches) == 1
+
+        started = time.monotonic()
+        result = _call(client, api_key, 'recheck_watches', watches=[uuid], proxy='dead exit', wait=True, wait_seconds=30)
+        assert not result['isError'], result
+        check = result['structuredContent']['checks'][0]
+        if remove_it:
+            assert check['state'] == 'not queued' and time.monotonic() - started < 20, "A removed monitor is not waited for"
+        else:
+            assert len(fetches) == 2 and fetches[0] != fetches[1], fetches
+            assert check['state'] == 'checked' and check['error'], result['content'][0]['text']
+    finally:
+        first_may_finish.set()
+        wait_for_all_checks(client)
+        requests_settings['extra_proxies'] = []
+        delete_all_watches(client)
+
+
 def test_queue_rechecks_with_one_shot_options():
     """Options for a check that is already waiting in the queue go onto that item, instead of being dropped"""
     from changedetectionio.api.operations import queue_rechecks
@@ -988,10 +1056,14 @@ def test_queue_rechecks_with_one_shot_options():
     q.put(PrioritizedItem(priority=5, item={'uuid': 'aaa'}))
 
     assert queue_rechecks(q, ['aaa']) == (0, 1)  # as before: already queued, skipped
-    assert queue_rechecks(q, ['aaa', 'bbb'], metadata={'record_har': True}) == (2, 0)
+    q._priority_items[0].item['scheduled_at'] = 1
+    job_ids = {}
+    assert queue_rechecks(q, ['aaa', 'bbb'], metadata={'record_har': True}, job_ids=job_ids) == (2, 0)
     queued = {i.item['uuid']: i.item for i in q._priority_items}
     assert len(q._priority_items) == 2, "The waiting item is updated, not queued a second time"
     assert queued['aaa'].get('record_har') is True and queued['bbb'].get('record_har') is True
+    assert job_ids == {uuid: item['job_id'] for uuid, item in queued.items()}, "The checks to wait for"
+    assert 'scheduled_at' not in queued['aaa'], "A worker drops a scheduled check when there was one since, and the options with it"
     assert not q.update_queued_metadata('not-queued', {'record_har': True})
 
 

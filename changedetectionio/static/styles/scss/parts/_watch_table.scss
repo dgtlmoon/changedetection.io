@@ -11,19 +11,11 @@ $title-col-stack-breakpoint: 1200px;
   background-color: var(--watchlist-row-selected);
 }
 
-// Reveal the per-row action buttons on hover/focus/selection (hidden at rest —
-// see td.buttons below). The row-hover background itself comes from .cdio-table.
-.watch-table tbody tr:hover td.buttons *,
-.watch-table tbody tr:focus-within td.buttons *,
-.watch-table tbody tr:has(input[name="uuids"]:checked) td.buttons * {
-  opacity: 1;
-}
-
 // "Select all matching" banner shown under the bulk-operations bar when the
 // whole visible page is selected but more matching rows exist on other pages.
 .select-all-banner {
   padding: 0.5rem 0.75rem;
-  color: #fff;
+  color: var(--color-text-on-page);
   font-size: var(--body-main-text-size);
   button {
     margin-left: 0.5rem;
@@ -33,6 +25,15 @@ $title-col-stack-breakpoint: 1200px;
 
 // Row-control Feather icons (pause/play, bell/bell-off) on the watch list AND the
 // groups/tags list — both use td.watch-controls. Sized + stroked to match.
+// The icon as the page arrives is an empty <i data-feather>, a script puts the SVG in its place. It holds the
+// SVG's space until then, or the column grows by two icons once the script has run and moves every title along.
+.watch-controls i[data-feather] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+
 .watch-controls svg {
   width: 18px;
   height: 18px;
@@ -41,13 +42,32 @@ $title-col-stack-breakpoint: 1200px;
   vertical-align: middle;
 }
 
+.watch-table {
+  .watch-controls a,
+  // Only at rest: paused and muted keep the colour that says so
+  .watch-controls .bare-btn.state-off,
+  a.external {
+    color: var(--color-watch-table-icon);
+  }
+  // The address of a watch under its title: small, monospace and quieter than the title
+  .watch-url {
+    font-family: var(--font-family-url);
+    font-size: 0.75rem;
+    color: var(--color-watch-table-url);
+    word-break: break-all;
+  }
+  tbody td.last-checked {
+    color: var(--color-watch-table-quiet-text);
+  }
+}
+
 
 /* table related */
 #stats_row {
   display: flex;
   align-items: center;
   width: 100%;
-  color: #fff;
+  color: var(--color-text-on-page);
   font-size: 0.85rem;
   >* {
     padding-bottom: 0.5rem;
@@ -72,13 +92,32 @@ body.has-queue {
 }
 
 
+// The form to add a watch and the list, one column that is as wide as the list's table wants to be (and never
+// wider than the page). The form stretches to that width.
+#watchlist-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+}
+
 #checkbox-operations {
   background: var(--color-background-checkbox-operations);
   padding: 1em;
   border-radius: 10px;
+  // As wide as the list, whatever is in it: its row of buttons asks for no width of its own (it wraps), or
+  // ticking a watch would widen the whole list to fit them on one line
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
   max-width: 100%;
   position: sticky;
   top: 20px;
+  // Over the list that scrolls under it (parts of a row are positioned and would otherwise be drawn on top of
+  // it), under the menus
+  z-index: 20;
   // Not hard against the list under it. With the "select all matching" banner showing the banner is what is
   // under it, see below
   margin-bottom: 1rem;
@@ -92,13 +131,25 @@ body.has-queue {
     /* vertically center icon and text */
     display: inline-flex;
     align-items: center;
-    background: #00125b;
+    background: var(--color-background-button-bulk);
     font-weight: bold;
+
+    // Close, and the two that cannot be undone
+    &.button-cancel {
+      background: var(--color-background-button-cancel);
+      color: var(--color-text-button-cancel);
+      text-shadow: none;
+    }
+
+    &.button-danger {
+      background: var(--color-background-button-red);
+    }
   }
-    i,svg {
+  // The icon is the colour of the button's words
+  i,svg {
     width: 16px;
     height: 16px;
-    stroke: white;
+    stroke: currentColor;
   }
 }
 
@@ -115,7 +166,7 @@ body.select-all-banner-shown #checkbox-operations {
 // Watch-list-specific styling layered on top of the shared .cdio-table base.
 .watch-table {
   td,th {
-    padding-block: $common-gap; /* top/bottom*/
+    padding-block: var(--padding-block-table-row); /* top/bottom*/
     padding-inline: $common-gap/2; /*side to side */
     &:first-child {
       padding-left: 1rem;
@@ -132,6 +183,25 @@ body.select-all-banner-shown #checkbox-operations {
     text-align: center;
   }
 
+  // The tick box of every row under the one in the heading, which has the "#" after it: both start at the
+  // same place in the column in place of each being centred on its own
+  @media only screen and (min-width: 768px) {
+    th.checkbox-uuid,
+    td.checkbox-uuid {
+      text-align: start;
+      padding-left: 1rem;
+    }
+
+    td.checkbox-uuid > div {
+      display: flex;
+      align-items: center;
+    }
+
+    .checkbox-uuid input[type='checkbox'] {
+      margin: 0;
+    }
+  }
+
   @media only screen and (max-width: $title-col-stack-breakpoint) {
     .last-checked, .last-changed {
       text-align: center;
@@ -139,11 +209,18 @@ body.select-all-banner-shown #checkbox-operations {
   }
 
   #th-webpage {
-    text-align: center;
+    text-align: var(--text-align-watch-title-heading);
   }
   tbody tr {
     &.unviewed {
-      font-weight: bold;
+      font-weight: var(--font-weight-watch-unviewed);
+      // A dot before the title, drawn in the title's own padding: nothing at all at the default size of 0.
+      // (Not a ::before: the title is a flex row, where even an empty one takes a gap and moves the baseline.)
+      .watch-title {
+        padding-left: calc(var(--size-unread-dot) * 2);
+        background: radial-gradient(circle closest-side, var(--color-unread-dot) calc(100% - 0.5px), transparent 100%)
+          left center / var(--size-unread-dot) var(--size-unread-dot) no-repeat;
+      }
     }
 
     /*
@@ -186,6 +263,20 @@ body.select-all-banner-shown #checkbox-operations {
       display: inline-flex;
       align-items: center;
       gap: .25rem;
+      font-family: var(--font-family-watch-title);
+      font-size: var(--font-size-watch-title);
+      letter-spacing: var(--letter-spacing-watch-title);
+      line-height: var(--line-height-watch-title);
+      // A title breaks between its words; only a word too long for the cell (an address) breaks inside
+      word-break: normal;
+      overflow-wrap: anywhere;
+
+      // No title of its own, the address stands in for it
+      &.title-is-url {
+        font-family: var(--font-family-watch-title-url);
+        font-size: calc(var(--font-size-watch-title) * var(--font-scale-watch-title-url));
+        letter-spacing: var(--letter-spacing-watch-title-url);
+      }
 
       > * {
         display: inline-flex;
@@ -259,6 +350,27 @@ body.select-all-banner-shown #checkbox-operations {
       }
     }
 
+    &.pinned {
+      .pin-toggle {
+        &.state-on {
+          display: inline !important;
+          color: var(--color-watch-table-pinned);
+          svg {
+            fill: currentColor;
+          }
+        }
+
+        &.state-off {
+          display: none !important;
+        }
+      }
+    }
+
+    // Drawn a little past its box when turned, as a pin is
+    .watch-controls svg.icon-pin {
+      overflow: visible;
+    }
+
     &.notification_muted {
       .mute-toggle {
         &.state-on {
@@ -278,10 +390,23 @@ body.select-all-banner-shown #checkbox-operations {
       margin-top: 0.15em;
     }
 
+    // The error of the last check: its first line, so the same long message on many rows does not bury the
+    // titles (the Status column says "Error" too). A click on it shows all of it (watch-overview.js).
     &.has-error {
       .error-text {
-        display: block !important;
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 1;
+        line-clamp: 1;
+        overflow: hidden;
+        overflow-wrap: anywhere;
         color: var(--color-watch-table-error);
+        cursor: pointer;
+
+        &.expanded {
+          -webkit-line-clamp: unset;
+          line-clamp: unset;
+        }
       }
     }
 
@@ -307,23 +432,19 @@ body.select-all-banner-shown #checkbox-operations {
 
   td {
     &.buttons {
-      font-size: 12px;
       white-space: nowrap;
-      // Per-row actions are hidden at rest and revealed on row hover/focus (see
-      // the .watch-table tbody tr:hover rule above). Opacity (not display) keeps
-      // the column width stable so the table doesn't shift on hover.
+      // Per-row actions are always there at full strength: faded until the row was pointed at, they could
+      // not be read, looked switched off, and a touch screen has no pointing at.
+
+      .cdio-btn {
+        font-size: 0.8125rem;
+      }
 
       // The actions live in a wrapper div — lay them out as an evenly-spaced row.
       > div {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        @media (min-width: 767px) {
-          > * {
-            opacity: 0.2;
-            transition: opacity 0.12s ease;
-          }
-        }
       }
     }
     &.title-col {
@@ -349,10 +470,10 @@ body.select-all-banner-shown #checkbox-operations {
       text-align: center;
     }
     a {
-      font-weight: normal;
+      font-weight: inherit;
 
       &.active {
-        font-weight: bolder;
+        font-weight: bold;
       }
 
       &.inactive {
@@ -402,12 +523,14 @@ body.select-all-banner-shown #checkbox-operations {
     vertical-align: middle;
   }
 
-  /* favicon styling */
+  // A watch with no icon of its own: nothing is drawn (an empty circle looked like a button, or like
+  // something still loading). Its place is kept, so the titles stay in one line down the list.
+  tr:not(.has-favicon) img.favicon {
+    visibility: hidden;
+  }
+
+  // The icon of a row, the rest of it is in parts/_favicon.scss
   img.favicon {
-    vertical-align: middle;
-    max-width: 36px;
-    max-height: 36px;
-    height: 36px;
     &:hover {
       outline: 2px solid color-mix(
         in srgb,
@@ -416,7 +539,6 @@ body.select-all-banner-shown #checkbox-operations {
       );
       outline-offset: 1px;
     }
-    border-radius: var(--common-round-border);
   }
 
   // Reserved for future use
@@ -505,6 +627,12 @@ body.has-any-unviewed #post-list-mark-views {
   }
 
   #tag-lister {
+    // A row that wraps, with room between its lines as well as between the groups
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.3rem;
+
     #tag-all {
       opacity: 1.0;
     }
@@ -604,6 +732,44 @@ body.blueprint-watchlist {
   }
   #add-watch-url-row {
     margin-bottom: 0 !important;
+    // On a phone the two buttons are a line of their own under the address
+    flex-wrap: wrap;
+  }
+
+  // "Watch" and "Edit first, then watch": side by side and sharing the line, one under the other only when a
+  // language's words are too long for that
+  #add-watch-ui #add-watch-url-row #add-watch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1 1 100%;
+    gap: 0.5rem;
+
+    > button {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      margin: 0;
+      white-space: nowrap;
+      // The two are a pair: the same corners and lettering, only the colour says which is the main one
+      border-radius: var(--common-round-border);
+      text-shadow: none;
+    }
+
+    svg {
+      flex: none;
+    }
+
+    // "Edit first, then watch" in full only where the row has the room for it (see below)
+    .label-long {
+      display: none;
+    }
+  }
+
+  // The arrow points the way the page reads
+  [dir="rtl"] & #add-watch-go svg {
+    transform: scaleX(-1);
   }
 
   #quick-watch-llm-intent {
@@ -708,6 +874,110 @@ body.blueprint-watchlist {
   }
 }
 
+// The form to add a watch, on a screen wider than a phone: one row across the page. The address and the group
+// side by side with their labels over them, the button at the end. The elements are the same, placed on a grid;
+// what a filled-in address reveals (what matters, the kind of watch) goes under the row at its full width.
+@media only screen and (min-width: 768px) {
+  body.blueprint-watchlist {
+    #add-watch-ui {
+      display: block;
+      box-sizing: border-box;
+    }
+
+    #new-watch-form {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) auto;
+      column-gap: 0.75rem;
+      row-gap: 0.35rem;
+      align-items: end;
+      min-width: 0;
+    }
+
+    // Neither is a row of its own any more, and the group is there from the start
+    #new-watch-form #add-watch-url-row,
+    #new-watch-form #quick-watch-group {
+      display: contents !important;
+    }
+
+    #new-watch-form label[for='url'],
+    #new-watch-form #quick-watch-group > label {
+      grid-row: 1;
+      margin: 0;
+      color: inherit;
+      // A fixed line, so the row is as tall while a font is still loading as after
+      line-height: 1rem;
+      height: 1rem;
+      font-size: 0.8125rem;
+      font-weight: normal;
+    }
+
+    #new-watch-form label[for='url'],
+    #new-watch-form #url {
+      grid-column: 1;
+    }
+
+    #new-watch-form #url {
+      grid-row: 2;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+    }
+
+    // The group field twice: as the page arrives it is a plain input, a script then puts it in its
+    // .tag-chips-field. Both get the same cell, or the form is laid out once without it and jumps
+    #new-watch-form #quick-watch-group > label,
+    #new-watch-form #quick-watch-group > input.tag-chips,
+    #new-watch-form #quick-watch-group .tag-chips-field {
+      grid-column: 2;
+    }
+
+    #new-watch-form #quick-watch-group > input.tag-chips,
+    #new-watch-form #quick-watch-group .tag-chips-field {
+      grid-row: 2;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    // As tall as the address beside it
+    #new-watch-form #quick-watch-group .tag-chips-field {
+      align-self: stretch;
+    }
+
+    // The buttons, at the end of the row. As tall as the fields beside them, whatever their own padding would make them
+    #add-watch-ui #new-watch-form #add-watch-url-row #add-watch-actions {
+      grid-column: 3;
+      grid-row: 2;
+      align-self: stretch;
+      flex-wrap: nowrap;
+
+      > button {
+        flex: 0 0 auto;
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+    }
+
+    #new-watch-form #quick-watch-llm-intent,
+    #new-watch-form #quick-watch-processor-type {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+// ... and from here the row is wide enough for the second button's words in full
+@media only screen and (min-width: 1100px) {
+  body.blueprint-watchlist #add-watch-ui #add-watch-url-row #add-watch-actions {
+    .label-long {
+      display: inline;
+    }
+
+    .label-short {
+      display: none;
+    }
+  }
+}
+
 // A group's label that carries its colours itself (the labels of a watch list row do, so that a row kept current
 // in an open page has the right colours for a group that was made after the page was loaded). The same four
 // variables as the chips of the "Group tag" field.
@@ -719,4 +989,65 @@ body.blueprint-watchlist {
     background: var(--tag-chip-dark-bg);
     color: var(--tag-chip-dark-color);
   }
+}
+
+// The Status column (the `watchlist_status_column` UI setting). Every state is in the cell, the row's classes
+// pick the one that shows: realtime.js and the pause button change those classes between two renders of the row.
+.watch-table .col-watch-state {
+  white-space: nowrap;
+}
+
+.watch-state {
+  display: none;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.65em;
+  border-radius: 999px;
+  font-size: var(--font-size-watch-state);
+  font-weight: var(--font-weight-watch-state);
+  line-height: 1.4;
+  color: var(--watch-state-color, var(--color-text));
+  background: color-mix(in srgb, var(--watch-state-color, var(--color-text)) 14%, transparent);
+
+  // A dot, so the state does not rest on colour and word alone looking alike in a narrow column
+  &::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--same {
+    --watch-state-color: var(--color-watch-state-same);
+    display: inline-flex;
+  }
+  &--changed  { --watch-state-color: var(--color-watch-state-changed); }
+  &--error    { --watch-state-color: var(--color-watch-state-error); }
+  &--paused   { --watch-state-color: var(--color-watch-state-paused); }
+  &--queued   { --watch-state-color: var(--color-watch-state-queued); }
+  &--checking { --watch-state-color: var(--color-watch-state-checking); }
+}
+
+// One state at a time, the later the rule the more it matters: a watch that is being checked says so
+// whatever else is true of it, then queued, then paused, then its error, then its unread change.
+@each $row-class, $state in (
+  'unviewed': 'changed',
+  'has-error': 'error',
+  'paused': 'paused',
+  'queued': 'queued',
+  'checking-now': 'checking'
+) {
+  .watch-table tr.#{$row-class} .watch-state {
+    display: none;
+  }
+  .watch-table tr.#{$row-class} .watch-state--#{$state} {
+    display: inline-flex;
+  }
+}
+
+// No heading of the watch list is bold but the one it is sorted by (its link is .active)
+.cdio-table.watch-table thead th {
+  font-weight: normal;
 }

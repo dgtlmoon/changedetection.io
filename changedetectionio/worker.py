@@ -27,6 +27,8 @@ from loguru import logger
 
 IN_PYTEST = "pytest" in sys.modules or "PYTEST_CURRENT_TEST" in os.environ
 DEFER_SLEEP_TIME_ALREADY_QUEUED = 0.3 if IN_PYTEST else 10.0
+# What a check that ran out of time gets to clean up after itself
+PROCESSOR_CANCEL_GRACE_SECONDS = 15
 
 
 def set_watch_minitext_status(watch, status):
@@ -44,7 +46,44 @@ def set_watch_minitext_status(watch, status):
     signal('watch_small_status_comment').send(watch_uuid=watch['uuid'], status=safe_status)
 
 
-async def async_update_worker(worker_id, q, notification_q, app, datastore, executor=None):
+def _max_runtime_seconds(update_handler):
+    """How long this processor's call_browser() may take, 0 is no limit"""
+    own = getattr(update_handler, 'max_runtime_seconds', None)
+    if own is not None:
+        return own
+    configured = os.getenv('PROCESSOR_MAX_RUNTIME_SECONDS', '').strip()
+    if configured:
+        return int(configured)
+    # Somebody who already gave the browser longer than the default meant it
+    return max(300, int(os.getenv('PUPPETEER_MAX_PROCESSING_TIMEOUT_SECONDS', 180)) + 30)
+
+
+async def _with_max_runtime(coroutine, seconds, url):
+    """Wait for coroutine, at most this many seconds. Not asyncio.wait_for(): its TimeoutError looks the same as one that
+    the fetcher itself raised, and it waits forever for something that doesn't react to being cancelled."""
+    if not seconds:
+        return await coroutine
+
+    task = asyncio.ensure_future(coroutine)
+    try:
+        done, _ = await asyncio.wait({task}, timeout=seconds)
+    except asyncio.CancelledError:
+        # The worker itself is being stopped
+        task.cancel()
+        raise
+    if done:
+        return task.result()
+
+    task.cancel()
+    # Time to close its browser etc
+    done, _ = await asyncio.wait({task}, timeout=PROCESSOR_CANCEL_GRACE_SECONDS)
+    if done and not task.cancelled():
+        # Looked at, or asyncio logs "exception was never retrieved"
+        task.exception()
+    raise ProcessorException(message=f"The check took longer than {seconds} seconds and was stopped", url=url)
+
+
+async def async_update_worker(worker_id, q, notification_q, app, datastore, executor=None, leaving=None):
     """
     Async worker function that processes watch check jobs from the queue.
 
@@ -55,6 +94,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
         app: Flask application instance
         datastore: Application datastore
         executor: ThreadPoolExecutor for queue operations (optional)
+        leaving: threading.Event, set when this worker is not needed any more: it finishes what it has and ends (optional)
 
     Returns:
         "restart" if worker should restart, "shutdown" for clean exit
@@ -76,7 +116,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
     thread_name = threading.current_thread().name
     logger.info(f"Starting async worker {worker_id} on thread '{thread_name}' (max_jobs={max_jobs}, max_runtime={max_runtime_seconds}s)")
 
-    while not app.config.exit.is_set():
+    while not app.config.exit.is_set() and not (leaving and leaving.is_set()):
         update_handler = None
         finalize_handler = None  # The handler update_finalize gets, see below
         watch = None
@@ -109,7 +149,9 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
             checked_watch = datastore.data['watching'].get(uuid)
             if scheduled_at and checked_watch is not None and checked_watch.get('last_checked', 0) >= int(scheduled_at):
                 logger.debug(f"Worker {worker_id} skipping scheduled check of {uuid}, already checked since it was queued")
-                worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id)
+                worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id, job_id=job_id)
+                # Pages may have been told that it is queued or being checked, it is neither now
+                signal('watch_check_update').send(watch_uuid=uuid)
                 continue
 
         except asyncio.TimeoutError:
@@ -206,7 +248,8 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     set_watch_minitext_status(watch, "Fetching...")
 
                     # All fetchers are now async, so call directly
-                    await update_handler.call_browser()
+                    # with a time limit, one check that never ends would keep this worker from all other watches
+                    await _with_max_runtime(update_handler.call_browser(), _max_runtime_seconds(update_handler), url=watch['url'])
 
                     # The fetch is the long part of a check, the watch can be deleted while it runs
                     if uuid not in datastore.data['watching']:
@@ -274,6 +317,9 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         err_text = "Error - 403 (Access denied) received"
                     elif e.status_code == 404:
                         err_text = "Error - 404 (Page not found) received"
+                    elif e.status_code == 410:
+                        # Removed on purpose by the site, not a block: saying "blocked" here sends people after proxies
+                        err_text = "Error - 410 (Page is gone) received"
                     elif e.status_code == 407:
                         err_text = "Error - 407 (Proxy authentication required) received, did you need a username and password for the proxy?"
                     elif e.status_code == 500:
@@ -360,17 +406,17 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         continue
 
                     error_step = e.step_n
-                    from playwright._impl._errors import TimeoutError, Error
 
                     # Generally enough info for TimeoutError (couldnt locate the element after default seconds)
                     err_text = f"Browser step at position {error_step} could not run, check the watch, add a delay if necessary, view Browser Steps to see screenshot at that step."
 
-                    if e.original_e.name == "TimeoutError":
+                    # Only the errors of Playwright have a name, not the ValueError of a URL that a step may not open
+                    if getattr(e.original_e, 'name', None) == "TimeoutError":
                         # Just the first line is enough, the rest is the stack trace
                         err_text += " Could not find the target."
                     else:
                         # Other Error, more info is good.
-                        err_text += " " + str(e.original_e).splitlines()[0]
+                        err_text += " " + (str(e.original_e).splitlines() or [''])[0]
 
                     logger.debug(f"BrowserSteps exception at step {error_step} {str(e.original_e)}")
 
@@ -494,7 +540,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                             try:
                                 from changedetectionio.llm.evaluator import (
                                     evaluate_change, llm_enabled_for_watch, resolve_intent,
-                                    resolve_llm_field, summarise_change, _runtime_llm_config,
+                                    summarise_change, _runtime_llm_config,
                                 )
                                 # Per-watch (or group-wide) AI on/off — #4204. Checked before
                                 # any diff work so a switched-off watch costs nothing.
@@ -513,7 +559,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                                     # Capture from_version before new snapshot is added
                                     _llm_from_version = _watch_dates[-1] if _watch_dates else None
                                     if _watch_dates:
-                                        _prev_text = watch.get_history_snapshot(timestamp=_watch_dates[-1]) or ''
+                                        _prev_text = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=_watch_dates[-1]) or '')
                                         from difflib import unified_diff as _unified_diff
                                         _diff_lines = list(_unified_diff(
                                             _prev_text.splitlines(keepends=True),
@@ -592,8 +638,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                                 await asyncio.sleep(1)
 
                             watch.save_history_blob(contents=contents,
-                                                    timestamp=int(fetch_start_time),
-                                                    snapshot_id=update_obj.get('previous_md5', 'none'))
+                                                    timestamp=int(fetch_start_time))
 
                             # Save AI summary file now that the new snapshot is committed —
                             # watch.history.keys()[-1] now reflects the just-saved version,
@@ -765,7 +810,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                 # Release UUID from processing AFTER all cleanup and hooks complete (thread-safe)
                 # This ensures wait_for_all_checks() waits for finalize hooks to complete
                 try:
-                    worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id)
+                    worker_pool.release_uuid_from_processing(uuid, worker_id=worker_id, job_id=job_id)
                 except Exception as release_error:
                     logger.error(f"Worker {worker_id} error releasing UUID: {release_error}")
                     logger.exception(f"Worker {worker_id} full exception details:")

@@ -2,7 +2,7 @@ from os import getenv
 from copy import deepcopy
 
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES_DEFAULT
-from changedetectionio.blueprint.rss import RSS_FORMAT_TYPES, RSS_CONTENT_FORMAT_DEFAULT
+from changedetectionio.blueprint.rss import RSS_CONTENT_FORMAT_DEFAULT
 from changedetectionio.model.Tags import TagsDict
 
 from changedetectionio.notification import (
@@ -86,8 +86,12 @@ class model(dict):
                         'open_diff_in_new_tab': True,
                         'socket_io_enabled': True,
                         'favicons_enabled': True,
+                        'pin_new_until_checked': False,  # A watch that was never checked stays at the top of the list, see Watch.is_pinned
                         'timeago_format': 'long',  # 'long' = "1 minute ago", 'short' = "1m ago"
+                        'watchlist_status_column': '',  # '' = default (on, unless the skin says off), 'on' or 'off', see flask_app.watchlist_status_column()
                         'sidebar_mode': MENU_SIDEBAR_ACTIONMODES_DEFAULT,  # one of blueprint.menu_modes.MENU_SIDEBAR_ACTIONMODES
+                        'text_direction': 'auto',  # 'auto' = the direction of the language, 'ltr' or 'rtl', see flask_app.page_direction
+                        'skin': '',  # id of a skin (see changedetectionio/skins), '' for the built-in look
                     },
                 }
             }

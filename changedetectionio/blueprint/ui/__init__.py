@@ -65,6 +65,17 @@ def _handle_operations(op, uuids, datastore, worker_pool, update_q, queuedWatchM
                 updated += 1
         result_message = gettext("{} watches updated").format(updated)
 
+    elif op in ('pin', 'unpin'):
+        changed = 0
+        for uuid in uuids:
+            watch = datastore.data['watching'].get(uuid)
+            # toggle_pin: only a pinned watch carries the key
+            if watch and bool(watch.get('pinned')) != (op == 'pin'):
+                watch.toggle_pin()
+                watch.commit()
+                changed += 1
+        result_message = (gettext("{} watches pinned") if op == 'pin' else gettext("{} watches unpinned")).format(changed)
+
     elif (op == 'mute'):
         for uuid in uuids:
             if datastore.data['watching'].get(uuid):
@@ -92,6 +103,7 @@ def _handle_operations(op, uuids, datastore, worker_pool, update_q, queuedWatchM
         for uuid in uuids:
             if datastore.data['watching'].get(uuid):
                 datastore.data['watching'][uuid]["last_error"] = False
+                datastore.data['watching'][uuid]["last_notification_error"] = False
                 datastore.data['watching'][uuid].commit()
         result_message = gettext("{} watches errors cleared").format(len(uuids))
 
@@ -359,11 +371,23 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, worker_pool, 
             # (tag/processor/status/search) via the shared filter, skipping paused.
             list_filters = wl_filters.list_filters_from_args(datastore, request.args)
             watches_to_queue = []
+            # Paused watches in the same set are left alone, and counted so the message can say so
+            paused_count = 0
             for k in sorted(datastore.data['watching'].items(), key=lambda item: item[1].get('last_checked', 0)):
                 watch_uuid = k[0]
                 watch = k[1]
-                if not watch['paused'] and watch_uuid and wl_filters.watch_matches_filters(datastore, watch, list_filters):
-                    watches_to_queue.append(watch_uuid)
+                if watch_uuid and wl_filters.watch_matches_filters(datastore, watch, list_filters):
+                    if watch['paused']:
+                        paused_count += 1
+                    else:
+                        watches_to_queue.append(watch_uuid)
+
+            paused_note = ''
+            if paused_count:
+                paused_note = ' ' + ngettext(
+                    "%(count)s paused watch was not queued.",
+                    "%(count)s paused watches were not queued.",
+                    paused_count, count=paused_count)
 
             # If less than 20 watches, queue synchronously for immediate feedback
             if len(watches_to_queue) < 20:
@@ -393,7 +417,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, worker_pool, 
                                    skipped_count=skipped_count)
                 # TRANSLATORS: sentence-final full stop
                 msg += gettext(".")
-                flash(msg)
+                flash(msg + paused_note)
             else:
                 # 20+ watches - queue in background thread to avoid blocking HTTP response
                 # Capture queued/running state before background thread
@@ -417,7 +441,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, worker_pool, 
                 thread.start()
 
                 # Return immediately with approximate message
-                flash(gettext("Queueing watches for rechecking in background..."))
+                flash(gettext("Queueing watches for rechecking in background...") + paused_note)
 
         return redirect(url_for('watchlist.index', **wl_filters.filter_query_args(request.args)))
 

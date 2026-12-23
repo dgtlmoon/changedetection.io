@@ -94,6 +94,7 @@ def test_snapshot_refuses_browser_that_cannot_preview(client, live_server, measu
     res = client.post(snapshot_url, data={'url': 'https://example.com'})
     assert res.status_code == 400
     assert b'No interactive browser' in res.data
+    assert res.mimetype == 'text/plain'
 
     # Explicitly asking for a browser that can't preview is refused just the same
     res = client.post(snapshot_url, data={'url': 'https://example.com',
@@ -221,3 +222,37 @@ def test_watchlist_quick_add_is_unaffected(client, live_server, measure_memory_u
     assert len(added) == 1
     uuid = added.pop()
     assert datastore.data['watching'][uuid].get('fetch_backend') in (None, '', 'system')
+
+
+def test_browser_labels_are_short(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    """The address of a browser's driver (any length, nothing to break a line on) is left out of the labels"""
+    from changedetectionio import content_fetchers
+    from changedetectionio.blueprint.add_watch_ui import browser_config
+
+    long_name = "Some browser/Javascript via 'ws://127.0.0.1:3000?--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable'"
+    assert browser_config.short_browser_label(long_name) == 'Some browser/Javascript'
+    assert browser_config.short_browser_label('WebDriver Chrome/Javascript via "http://browser:4444"') == 'WebDriver Chrome/Javascript'
+    # Nothing to cut: returned as it is
+    assert browser_config.short_browser_label('Basic fast Plaintext/HTTP Client') == 'Basic fast Plaintext/HTTP Client'
+    assert browser_config.short_browser_label('Travel via ferry') == 'Travel via ferry'
+
+    monkeypatch.setattr(content_fetchers, 'available_fetchers', lambda: [('html_webdriver', long_name), ('html_requests', 'Basic')])
+    monkeypatch.setattr(browser_config, 'is_visual_capable', lambda name, datastore: name in ('html_webdriver', browser_config.SYSTEM_DEFAULT))
+    live_server.app.config['DATASTORE'].data['settings']['application']['fetch_backend'] = 'html_webdriver'
+
+    res = client.get(url_for('add_watch_ui.add_watch_ui_index'))
+    assert res.status_code == 200
+    assert b'Some browser/Javascript' in res.data
+    assert b'ws://127.0.0.1:3000' not in res.data
+    assert b'HttpsUpgrades' not in res.data
+
+
+def test_snapshot_refusal_is_plain_text(client, live_server, measure_memory_usage, datastore_path):
+    """GHSA-pggv-vxjf-c8rh (minor finding): the reason a URL is refused holds the URL itself. It is answered as
+    text/plain with nosniff, so a tag spelled in the URL is never markup of this origin."""
+    res = client.post(url_for('add_watch_ui.add_watch_ui_snapshot'),
+                      data={'url': 'http://example.com/\\<img src=x onerror=alert(1)>'})
+    assert res.status_code == 400
+    assert b'backslash' in res.data, "Refused for its backslash, with the URL in the reason"
+    assert res.headers['Content-Type'] == 'text/plain; charset=utf-8'
+    assert res.headers.get('X-Content-Type-Options') == 'nosniff'

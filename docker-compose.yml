@@ -77,11 +77,19 @@ services:
   #      - FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1
   #      - FLASKAPI_GUARD_ALLOWED_IPS=192.168.1.0/24
   #
+  #        Basic login flood protection, on by default: after 3 wrong passwords in a row the same address waits 10 seconds
+  #        before each further try. Behind a reverse proxy it needs USE_X_SETTINGS (above) to know the visitor's address.
+  #        Not used when FLASKAPI_GUARD_ENABLED is on, the guard's own login rate limit takes over.
+  #      - LOGIN_FLOOD_PROTECTION=off
+  #
   #        Hides the `Referer` header so that monitored websites can't see the changedetection.io hostname.
   #      - HIDE_REFERER=true
   #        
   #        Default number of parallel/concurrent fetchers
   #      - FETCH_WORKERS=10
+  #
+  #       A check that is still fetching after this many seconds is stopped (default 300, 0 is no limit)
+  #      - PROCESSOR_MAX_RUNTIME_SECONDS=300
   #
   #        Absolute minimum seconds to recheck, overrides any watch minimum, change to 0 to disable
   #      - MINIMUM_SECONDS_RECHECK_TIME=3
@@ -95,6 +103,19 @@ services:
   #
   #        Off by default - Private lan, local-only, testing/documentation, multicast, protocol infrastructure, and ranges intentionally not usable as normal public unicast IPs
   #      - ALLOW_IANA_RESTRICTED_ADDRESSES=true
+  #
+  #        ..or allow them only for where notifications are sent (a ntfy, Gotify or mail server on your own network)
+  #      - ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true
+  #
+  #        ..or allow them only for the proxies / only for the browsers that are added in Settings
+  #        (the proxies in proxies.json and PLAYWRIGHT_DRIVER_URL are yours and are always allowed)
+  #      - ALLOW_PROXIES_IANA_PRIVATE=true
+  #      - ALLOW_BROWSERS_IANA_PRIVATE=true
+  #
+  #        ..or allow only these hosts, for everything (notifications, proxies, browsers, watches, AI), while all other
+  #        private addresses stay refused. Hostnames, *.wildcards, addresses and subnets. An address or subnet is the
+  #        strictest, with a hostname you trust whoever controls its DNS.
+  #      - ALLOW_IANA_PRIVATE_HOSTS=ha-notify,*.lan,192.168.1.5,10.8.0.0/24
   #
   #        For complete privacy if you don't want to use the 'check version' / telemetry service
   #      - DISABLE_VERSION_CHECK=true

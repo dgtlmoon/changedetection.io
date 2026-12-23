@@ -59,8 +59,11 @@
                 <td>{{ _('The diff output - only changes, additions, and removals') }}<br>
                     <small>
                         {# TRANSLATORS: FIXME: fragment msgids (#4074) #}
-                        {{ _('All diff variants accept') }} <code>lines=</code>, <code>context=</code>, <code>word_diff=</code>, <code>ignore_junk=</code> {{ _('args, e.g.') }}
-                        <code>{{ '{{diff(lines=10)}}' }}</code>, <code>{{ '{{diff_added(lines=5, context=2)}}' }}</code>
+                        {{ _('All diff variants accept') }} <code>lines=</code>, <code>context=</code>, <code>word_diff=</code>, <code>ignore_junk=</code>, <code>max_len=</code> {{ _('args, e.g.') }}
+                        <code>{{ '{{diff(lines=10)}}' }}</code>, <code>{{ '{{diff_added(lines=5, context=2, max_len=1500)}}' }}</code><br>
+                        {{ _('Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with <code>%(slice_example)s</code>.',
+                             max_len_arg='max_len=1500',
+                             slice_example='{{diff_full[:3000]}}') | safe }}
                     </small>
                 </td>
             </tr>
@@ -190,7 +193,7 @@
 
                             <div class="pure-form-message-inline">
                                 <br>
-                                <details class="form-wrapper" id="edit-advanced">
+                                <details class="form-wrapper">
                                     <summary>{{ _('Show advanced help and tips') }}</summary>
 
                                     <ul>
@@ -222,7 +225,7 @@
                                 </details>
                             </div>
                         </div>
-<details  class="form-wrapper" id="edit-advanced">
+<details  class="form-wrapper">
     <summary>{{ _('Customise notifications') }}</summary>
 
                         <div class="pure-control-group grey-form-border">

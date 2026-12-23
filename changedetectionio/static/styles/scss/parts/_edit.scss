@@ -129,6 +129,15 @@ hr.settings-divider {
     background: var(--color-background-table-thead);
     border-radius: var(--common-round-border);
   }
+  // The "Failed" tab: how a notification gets into the list
+  .nq-failed-info {
+    margin: 0 0 1em 0;
+    font-size: 0.85rem;
+    color: var(--color-text-input-description);
+    strong {
+      color: var(--color-text);
+    }
+  }
   .nq-muted,
   .notification-queue-index,
   .notification-queue-empty {
@@ -136,7 +145,7 @@ hr.settings-divider {
   }
   .notification-queue-type {
     font-weight: 600;
-    font-family: var(--font-monospace, monospace);
+    font-family: var(--font-family-mono);
   }
 
   // "Pause all sending [On | Off]" above the list
@@ -255,7 +264,7 @@ hr.settings-divider {
       border-radius: var(--common-round-border);
       background: var(--color-background-input);
       color: var(--color-text-input);
-      font-family: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+      font-family: var(--font-family-mono);
       font-size: 0.85rem;
       line-height: 1.5;
       box-shadow: none;
@@ -504,6 +513,8 @@ hr.settings-divider {
     align-items: center;
     border-bottom: 1px solid var(--color-border-table-cell);
     border-radius: 6px;
+    // A link to a notification ends in #nq-item-<id>: the row comes into view with some of the list above it
+    scroll-margin-top: 25vh;
     &:hover {
       background: var(--color-background-table-thead);
     }
@@ -804,5 +815,137 @@ hr.settings-divider {
     font-size: 0.95em;
     border-radius: var(--common-round-border);
     background: var(--color-background-table-thead);
+  }
+}
+
+// The watch list's pin on the edit page: after the tabs, in their row, but not drawn as one of them (no
+// background, nothing opens). Nothing of the page moves or is covered for it.
+.tabs ul li.tab-pin {
+  display: flex;
+  align-items: center;
+  background: none;
+  // Not a tab: none of a tab's frame (a skin may draw one), and a little room either side
+  border: none;
+  box-shadow: none;
+  padding: 0 0.5rem;
+
+  &::before,
+  &::after {
+    content: none;
+  }
+
+  &:not(.active):hover {
+    background: none;
+  }
+}
+
+button.edit-pin {
+  flex: 0 0 auto;
+  display: inline-flex;
+  padding: 0.3rem;
+  border-radius: 6px;
+  color: var(--color-text-tab);
+  opacity: 0.7;
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    height: 20px;
+    overflow: visible;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &.is-pinned {
+    opacity: 1;
+    color: var(--color-watch-table-pinned);
+
+    svg {
+      fill: currentColor;
+    }
+  }
+
+  &.is-saving {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
+// The column that sets how wide a page's main area is (its form, its tabs, its list), with the page's heading
+// (section_title, drawn by base.html) at the top of it. As wide as the content is, so in the centred page the
+// heading starts where the content starts.
+.section-column {
+  display: flex;
+  flex-direction: column;
+  // At least this wide on every page, so going from one to the next (Settings, Notifications, Backups, a
+  // watch's edit page) the main area does not jump between a narrow form and a wide one. Up to the width the
+  // Settings form has anyway, so on a very wide window a short form is not stretched right across.
+  min-width: min(75%, 1080px);
+  max-width: 95%;
+
+  > .edit-form {
+    max-width: 100%;
+  }
+
+  // Narrow windows (the same as where styles.scss gives .edit-form the whole width plus a little padding, which
+  // makes it that much wider than the page and centred over it): the column is the whole width, the form is
+  // centred over it as it was over the page, and the heading has the room above it that the form's padding gave
+  @media only screen and (max-width: 760px), (min-device-width: 768px) and (max-device-width: $desktop-wide-breakpoint) {
+    width: 100%;
+    max-width: 100%;
+    align-items: center;
+
+    > .edit-form-heading {
+      align-self: stretch;
+      margin-top: 0.5rem;
+    }
+
+    > .edit-form {
+      padding-top: 0;
+    }
+  }
+}
+
+// A setting that a link pointed out (?attention=<field name>&attention_value=<value>, static/js/watch-settings.js).
+// The field gets a calm outline so it is found, and the one choice that was meant flashes behind its text a few
+// times and then stays marked, so it is still found after looking away. Without a value the field itself pulses.
+@keyframes needs-attention-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 0 6px rgba(24, 119, 242, 0.25); }
+}
+
+@keyframes needs-attention-choice-flash {
+  0%, 100% { background-color: rgba(255, 196, 0, 0.16); box-shadow: 0 0 0 0 rgba(255, 170, 0, 0); }
+  50% { background-color: rgba(255, 196, 0, 0.55); box-shadow: 0 0 0 5px rgba(255, 170, 0, 0.28); }
+}
+
+.needs-attention {
+  border-radius: 8px;
+  outline: 2px solid var(--color-link, #1877f2);
+  outline-offset: 6px;
+
+  &:not(:has(.needs-attention-choice)) {
+    animation: needs-attention-pulse 1.1s ease-in-out 4;
+  }
+
+  .needs-attention-choice {
+    border-radius: 6px;
+    // What it keeps after the flashing
+    background-color: rgba(255, 196, 0, 0.16);
+    animation: needs-attention-choice-flash 0.9s ease-in-out 6;
+
+    label {
+      font-weight: 700;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    .needs-attention-choice {
+      animation: none !important;
+    }
   }
 }

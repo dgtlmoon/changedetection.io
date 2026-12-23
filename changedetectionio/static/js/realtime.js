@@ -100,6 +100,10 @@ $(document).ready(function () {
         return Array.from(uuids);
     }
 
+    // A count for a small sidebar badge: "999+" past 999, so the badge never outgrows its place.
+    // Same rule as the format_count_capped template filter.
+    const cappedCount = (n) => (n > 999 ? '999+' : String(n));
+
     // Cache DOM elements for performance.
     // queue-size-int is a class (not an id) because the count is rendered in
     // BOTH the desktop sidebar and the hamburger drawer — keep them in sync.
@@ -113,6 +117,8 @@ $(document).ready(function () {
         // Try to create the socket connection to the SocketIO server - if it fails, the site will still work normally
         try {
             // Connect to Socket.IO on the same host/port, with path from template
+            // Set when the page is being left, see 'pagehide' below
+            let leavingPage = false;
             const socket = io({
                 path: socketio_url,  // This will be the path prefix like "/app/socket.io" from the template
                 transports: ['websocket', 'polling'],
@@ -123,6 +129,12 @@ $(document).ready(function () {
             // Expose the socket so other pages can attach their own listeners
             // (e.g. the queue page reacts to watch_update / queue_size events).
             window.cdioSocket = socket;
+
+            // Any message at all from the server is a sign of life: the header's "Running" dot pulses for it
+            // (toggle-theme.js). The server sends nothing on a timer, so a quiet install leaves the dot still.
+            socket.onAny(function () {
+                if (window.cdioActivity) window.cdioActivity();
+            });
             document.dispatchEvent(new CustomEvent('cdio:socket-ready', { detail: { socket: socket } }));
 
             // Connection status logging
@@ -166,21 +178,45 @@ $(document).ready(function () {
                 console.log('Socket.IO disconnected, reason:', reason);
                 $(document).off('click.socketHandlerNamespace', '.ajax-op');
                 $('#checkbox-operations button[name="op"]').off('.socketHandlerNamespace');
-                $('#realtime-conn-error').show();
+                // Not while the page is being left: that is us closing the connection, nothing is offline
+                if (!leavingPage) {
+                    $('#realtime-conn-error').show();
+                }
             });
 
             // Tell the server we're leaving cleanly so it can release the connection
             // immediately rather than waiting for a timeout.
-            // Note: this only fires for voluntary closes (tab/window close, navigation away).
+            // 'pagehide' and not 'beforeunload': that one also fires when the page is not left after all (a download
+            // link, a "leave this page?" question answered with no), which closed the connection of a page still in use.
             // Hard kills, crashes and network drops will still timeout normally on the server.
-            window.addEventListener('beforeunload', function () {
-                socket.disconnect();
+            window.addEventListener('pagehide', function () {
+                leavingPage = true;
+                // A connection that is changing how it talks to the server at this moment (long polling to
+                // WebSocket) has nothing open to say goodbye on, and throws. The server drops it after its timeout.
+                try {
+                    socket.disconnect();
+                } catch (error) {
+                    console.log('Socket.IO not told about leaving:', error.message);
+                }
+            });
+
+            // Back to a page the browser kept (back/forward): it is in use again
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    leavingPage = false;
+                    socket.connect();
+                }
             });
 
             socket.on('queue_size', function (data) {
                 console.log(`${data.event_timestamp} - Queue size update: ${data.q_length}`);
-                const formattedCount = parseInt(data.q_length).toLocaleString() || 'None';
-                queueSizeNodes.forEach(node => { node.textContent = formattedCount; });
+                const formattedCount = cappedCount(parseInt(data.q_length) || 0);
+                // Hidden at 0, so a bubble on the rail always means there is something
+                const queueLength = parseInt(data.q_length) || 0;
+                queueSizeNodes.forEach(node => {
+                    node.textContent = formattedCount;
+                    node.style.display = queueLength > 0 ? '' : 'none';
+                });
                 document.body.classList.toggle('has-queue', parseInt(data.q_length) > 0);
 
                 // Update queue bubble in action sidebar
@@ -286,7 +322,7 @@ $(document).ready(function () {
                 // so would show e.g. the whole-list unread count on a filtered view.
 
                 // The left-rail "Page Watches" unread badge IS global — keep it live.
-                const unreadText = new Intl.NumberFormat(navigator.language).format(general_stats.unread_changes_count);
+                const unreadText = cappedCount(general_stats.unread_changes_count);
                 $('.js-unread-count').text(unreadText).toggle(general_stats.unread_changes_count !== 0);
             });
 
@@ -294,9 +330,20 @@ $(document).ready(function () {
             // server draws it for the watch list, takes the place of the one on the page. One renderer, so the
             // page cannot drift from what a reload would show.
             const rowsLastPutIn = {};
+            const rowsLastEventTimestamp = {};
             socket.on('watch_row', function (data) {
                 const current = document.querySelector('tr[data-watch-uuid="' + data.uuid + '"]');
-                if (!current || rowsLastPutIn[data.uuid] === data.html) {
+                if (!current) {
+                    return;
+                }
+                // Rows rendered concurrently can arrive out of order. An older queued/checking row must not
+                // replace the newer state just because it was delivered last. Record the timestamp before the
+                // duplicate-HTML check too, so a newer identical row still protects against older later arrivals.
+                if (data.event_timestamp < (rowsLastEventTimestamp[data.uuid] || 0)) {
+                    return;
+                }
+                rowsLastEventTimestamp[data.uuid] = data.event_timestamp;
+                if (rowsLastPutIn[data.uuid] === data.html) {
                     return;
                 }
                 const holder = document.createElement('tbody');
@@ -322,6 +369,16 @@ $(document).ready(function () {
                     newIcon.classList.remove('lazy-favicon');
                 }
                 current.replaceWith(fresh);
+                // Pinned or unpinned just now: it goes to where the pinned ones end (they are first in the
+                // list, see Watch.is_pinned), so the page shows it without a reload. Its exact place by the
+                // column the list is sorted on comes with the next load.
+                if (current.classList.contains('pinned-first') !== fresh.classList.contains('pinned-first')) {
+                    const body = fresh.parentNode;
+                    const firstNotPinned = Array.from(body.children).find(function (row) {
+                        return row !== fresh && row.matches('tr[data-watch-uuid]:not(.pinned-first)');
+                    });
+                    body.insertBefore(fresh, firstNotPinned || null);
+                }
                 if (window.feather) {
                     feather.replace();
                 }
