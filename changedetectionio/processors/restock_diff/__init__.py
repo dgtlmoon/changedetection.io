@@ -25,6 +25,8 @@ class Restock(dict):
         # Clean and standardize the value (ie 1,400.00 should be 1400.00), even better would be store the whole thing as an integer.
         # A dot that ends a currency abbreviation ("Rs. 1299", "Rs.499", "1299 kr.") is not a decimal point
         standardized_value = re.sub(r'(?<=[^\W\d_])\.', '', raw_value)
+        # A dash in place of the cents ("39,-", "1.299,-", "39.-") means zero cents
+        standardized_value = re.sub(r'(?<=\d)([.,])-+(?!\d)', r'\g<1>00', standardized_value)
 
         if ',' in standardized_value and '.' in standardized_value:
             # Identify the correct decimal separator

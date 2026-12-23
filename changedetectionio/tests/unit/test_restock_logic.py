@@ -59,7 +59,10 @@ class TestDiffBuilder(unittest.TestCase):
                               ("1,29,900", 129900.0), ("₹1,00,000", 100000.0), ("12,34,567", 1234567.0), ("₹ 12,34,567.50", 1234567.5),
                               # The dot of a currency abbreviation is not a decimal point, "Rs. 1299" used to be read as 0.1299
                               ("Rs. 1299", 1299.0), ("Rs.499", 499.0), ("Rs. 1,299", 1299.0), ("Rs. 1,29,900.00", 129900.0),
-                              ("Rs. 1.299.000", 1299000.0), ("1299 kr.", 1299.0), ("$.99", 0.99)]:
+                              ("Rs. 1.299.000", 1299000.0), ("1299 kr.", 1299.0), ("$.99", 0.99),
+                              # A dash in place of the cents, used to raise NumberFormatError
+                              ("39,-", 39.0), ("1.299,-", 1299.0), ("€ 39,-", 39.0), ("39.-", 39.0), ("1,299.-", 1299.0),
+                              ("39,-€", 39.0), ("39,--", 39.0)]:
             assert Restock().parse_currency(raw) == expected, f"parse_currency({raw!r})"
 
             microdata = f"""<div itemscope itemtype="http://schema.org/Product"><div itemprop="offers" itemscope itemtype="http://schema.org/Offer">
