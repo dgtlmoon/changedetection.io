@@ -16,7 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
@@ -2517,6 +2517,10 @@ msgstr "태그를 찾을 수 없습니다."
 msgid "Group: %(name)s"
 msgstr "그룹: %(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "필드는 필수입니다."
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "업데이트되었습니다."
@@ -4139,10 +4143,6 @@ msgstr "값"
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
 msgstr "연산자는 필수입니다."
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "필드는 필수입니다."
 
 #: changedetectionio/conditions/form.py
 msgid "Value is required."
