@@ -62,7 +62,14 @@ class TestDiffBuilder(unittest.TestCase):
                               ("Rs. 1.299.000", 1299000.0), ("1299 kr.", 1299.0), ("$.99", 0.99),
                               # A dash in place of the cents, used to raise NumberFormatError
                               ("39,-", 39.0), ("1.299,-", 1299.0), ("€ 39,-", 39.0), ("39.-", 39.0), ("1,299.-", 1299.0),
-                              ("39,-€", 39.0), ("39,--", 39.0)]:
+                              ("39,-€", 39.0), ("39,--", 39.0), ("1.299.-", 1299.0), ("1,299,-", 1299.0),
+                              # Three decimals (fuel prices) are not thousands
+                              ("0.999", 0.999), ("€ 0.999", 0.999), ("1.659 €", 1.659), ("1.659 kr.", 1.659), ("Rs.39", 39.0),
+                              ("1 299,00 kr", 1299.0), ("1'299.00", 1299.0),
+                              # Read by ourselves because price_parser gets them wrong, see _PRICE_PARSER_GETS_WRONG
+                              (",89 €", 0.89), ("€ ,89", 0.89), ("CHF 1\u2019299.00", 1299.0), ("1299,000", 1299.0),
+                              ("1,299.000", 1299.0), ("1.234.567,890", 1234567.89), ("KWD 1.500", 1.5),
+                              ("B/.39", 39.0), ("S/.39.90", 39.9), ("Rs.1299/-", 1299.0), ("Rs. 1,299/-", 1299.0)]:
             assert Restock().parse_currency(raw) == expected, f"parse_currency({raw!r})"
 
             microdata = f"""<div itemscope itemtype="http://schema.org/Product"><div itemprop="offers" itemscope itemtype="http://schema.org/Offer">
@@ -75,6 +82,19 @@ class TestDiffBuilder(unittest.TestCase):
             assert restock_diff.get_itemprop_availability(ld_json).get('price') == expected, f"JSON-LD {raw!r}"
             assert query_price_availability(extract_metadata_pure_python(ld_json)).get('price') == expected, f"pure python JSON-LD {raw!r}"
             assert query_price_availability(extract_metadata_pure_python(microdata_text)).get('price') == expected, f"pure python microdata text {raw!r}"
+
+    def test_price_not_a_single_price(self):
+        from changedetectionio.processors.restock_diff import Restock
+
+        assert Restock().parse_currency("-5.00") == -5.0
+        assert Restock().parse_currency("-$5,50") == -5.5
+        assert Restock().parse_currency("R$ -2,00") == -2.0
+        for raw in ["", " ", "Call for price", "Free"]:
+            assert Restock().parse_currency(raw) is None, f"parse_currency({raw!r})"
+        # Taking the first price of a range would silently track the wrong thing
+        for raw in ["10-20", "10.00 - 20.00", "€10 \u2013 20", "$1,299.00 - $1,399.00", "10 EUR - 20 EUR", "39,- - 49,-"]:
+            with self.assertRaises(ValueError):
+                Restock().parse_currency(raw)
 
 if __name__ == '__main__':
     unittest.main()
