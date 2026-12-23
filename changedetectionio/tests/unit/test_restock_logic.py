@@ -66,6 +66,15 @@ class TestDiffBuilder(unittest.TestCase):
                               # Three decimals (fuel prices) are not thousands
                               ("0.999", 0.999), ("€ 0.999", 0.999), ("1.659 €", 1.659), ("1.659 kr.", 1.659), ("Rs.39", 39.0),
                               ("1 299,00 kr", 1299.0), ("1'299.00", 1299.0),
+                              # A space between the thousands (Scandinavian, French..) is one price, not two numbers. Pages
+                              # mostly have it as a no-break space (\u00a0), a narrow one (\u202f) or a thin space (\u2009)
+                              ("1\u00a0299,00 kr", 1299.0), ("1\u202f299,00 kr", 1299.0), ("1\u2009299,00 kr", 1299.0),
+                              ("1 299 kr", 1299.0), ("1\u00a0299\u00a0kr", 1299.0), ("12 999,50 kr.", 12999.5),
+                              ("1 234 567,89 kr", 1234567.89), ("kr 1 299,00", 1299.0), ("1 299 SEK", 1299.0),
+                              ("1 299,- kr", 1299.0), ("1 299:-", 1299.0), ("1\u00a0299,00\u00a0€", 1299.0), ("1 299.00 €", 1299.0),
+                              ("-1 299,00 kr", -1299.0),
+                              # Danish: a dot between the thousands and a decimal comma
+                              ("1.299,00 kr.", 1299.0), ("kr. 1.299,00", 1299.0), ("DKK 1.299,-", 1299.0),
                               # Read by ourselves because price_parser gets them wrong, see _PRICE_PARSER_GETS_WRONG
                               (",89 €", 0.89), ("€ ,89", 0.89), ("CHF 1\u2019299.00", 1299.0), ("1299,000", 1299.0),
                               ("1,299.000", 1299.0), ("1.234.567,890", 1234567.89), ("KWD 1.500", 1.5),
