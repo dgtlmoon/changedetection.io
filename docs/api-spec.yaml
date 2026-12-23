@@ -2080,6 +2080,10 @@ paths:
       responses:
         '200':
           description: Tag updated successfully
+        '400':
+          description: Invalid input, for example a `title` that is empty or is the name of another tag
+        '404':
+          description: Tag not found
         '500':
           description: Server error
 
