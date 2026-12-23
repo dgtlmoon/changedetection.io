@@ -1168,6 +1168,25 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
         return None
 
+    def group_title_problem(self, title, uuid=None):
+        """Why `title` cannot be the name of the group `uuid`: 'empty', 'exists' (another group has it, in any
+        capitals) or None when it can. The one rule for renaming a group, whichever way it is renamed (its edit
+        page, the API, MCP): what finds a group by its name (tag_uuid_for_title(), ?tag=, the import's group
+        column..) takes the first one with that name, so a second one could not be reached by it any more.
+
+        The name it already has is always fine, so a group that got a name like that before this was checked can
+        still have its other settings saved."""
+        n = (title or '').strip().lower()
+        tag = self.__data['settings']['application'].get('tags', {}).get(uuid) if uuid else None
+        if tag is not None and n == (tag.get('title') or '').strip().lower():
+            return None
+        if not n:
+            return 'empty'
+        for other_uuid, other in self.__data['settings']['application'].get('tags', {}).items():
+            if other_uuid != uuid and n == (other.get('title') or '').strip().lower():
+                return 'exists'
+        return None
+
     def add_tag(self, title):
         # If name exists, return that
         n = title.strip().lower()

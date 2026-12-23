@@ -2666,6 +2666,10 @@ msgstr "Nicht gesetzt – Systemstandard"
 msgid "Group: %(name)s"
 msgstr "Gruppe: %(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "Feld ist erforderlich."
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "Aktualisiert"
@@ -4333,10 +4337,6 @@ msgstr "Ein Wert"
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
 msgstr "Operator ist erforderlich."
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "Feld ist erforderlich."
 
 #: changedetectionio/conditions/form.py
 msgid "Value is required."

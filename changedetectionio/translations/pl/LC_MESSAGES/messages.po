@@ -2663,6 +2663,10 @@ msgstr ""
 msgid "Group: %(name)s"
 msgstr "Grupa: %(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "To pole jest obowiązkowe."
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "Zaktualizowano"
@@ -4319,10 +4323,6 @@ msgstr "Wartość"
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
 msgstr "Wymagany jest operator."
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "To pole jest obowiązkowe."
 
 #: changedetectionio/conditions/form.py
 msgid "Value is required."

@@ -2591,6 +2591,10 @@ msgstr "غير محدد - استخدم الافتراضي من إعدادات ا
 msgid "Group: %(name)s"
 msgstr "المجموعة: %(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "الحقل مطلوب."
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "تم التحديث"
@@ -4241,10 +4245,6 @@ msgstr "قيمة"
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
 msgstr "المُعامِل مطلوب."
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "الحقل مطلوب."
 
 #: changedetectionio/conditions/form.py
 msgid "Value is required."

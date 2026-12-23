@@ -2505,6 +2505,10 @@ msgstr "未設定 - 使用系統設定預設值"
 msgid "Group: %(name)s"
 msgstr "群組：%(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "必須填寫欄位。"
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "已更新"
@@ -4125,10 +4129,6 @@ msgstr "數值"
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
 msgstr "必須填寫運算子。"
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "必須填寫欄位。"
 
 #: changedetectionio/conditions/form.py
 msgid "Value is required."

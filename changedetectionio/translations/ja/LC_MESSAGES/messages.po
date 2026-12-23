@@ -2517,6 +2517,10 @@ msgstr "未設定 - システム設定のデフォルトを使用"
 msgid "Group: %(name)s"
 msgstr "グループ: %(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "フィールドは必須です。"
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "更新しました"
@@ -4149,10 +4153,6 @@ msgstr "値"
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
 msgstr "演算子は必須です。"
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "フィールドは必須です。"
 
 #: changedetectionio/conditions/form.py
 msgid "Value is required."

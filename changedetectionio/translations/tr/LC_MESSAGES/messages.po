@@ -2583,6 +2583,10 @@ msgstr ""
 msgid "Group: %(name)s"
 msgstr "Grup: %(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr ""
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "Güncellendi"
@@ -4220,10 +4224,6 @@ msgstr ""
 
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
-msgstr ""
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
 msgstr ""
 
 #: changedetectionio/conditions/form.py

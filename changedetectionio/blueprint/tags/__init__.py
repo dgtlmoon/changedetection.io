@@ -300,6 +300,16 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             flash(gettext("A group name cannot have a comma in it, commas are what goes between several groups."), "error")
             return redirect(url_for('tags.form_tag_edit', uuid=uuid))
 
+        # The same as adding a group: it needs a name, and not the one of another group
+        if tag and 'title' in request.form:
+            problem = datastore.group_title_problem(new_title, uuid)
+            if problem == 'empty':
+                flash(f"{form.title.label.text}: {gettext('Field is required.')}", "error")
+            elif problem == 'exists':
+                flash(gettext('The tag "{}" already exists').format(new_title), "error")
+            if problem:
+                return redirect(url_for('tags.form_tag_edit', uuid=uuid))
+
         # The form is a watch's form with the group's fields added, so validating all of it would fail on fields
         # a group's page does not have (the URL..). Validate what was sent: nothing is saved on trust - an
         # invalid notification URL or template is refused here and not found out when a notification is sent,
@@ -319,6 +329,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         # (With no proxies configured the proxy fields are not on the page and were taken off the form above, what
         # the group has stored is kept)
         changes = dict(form.data)
+        if 'title' in request.form:
+            changes['title'] = new_title
         if 'proxy' in changes and not changes['proxy']:
             changes['proxy'] = None
 

@@ -2517,6 +2517,10 @@ msgstr "미설정 - 시스템 설정 기본값 사용"
 msgid "Group: %(name)s"
 msgstr "그룹: %(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "필드는 필수입니다."
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "업데이트되었습니다."
@@ -4139,10 +4143,6 @@ msgstr "값"
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
 msgstr "연산자는 필수입니다."
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "필드는 필수입니다."
 
 #: changedetectionio/conditions/form.py
 msgid "Value is required."

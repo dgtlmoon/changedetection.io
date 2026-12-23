@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.5\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-23 13:45+0100\n"
+"POT-Creation-Date: 2026-12-23 15:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2491,6 +2491,10 @@ msgstr ""
 msgid "Group: %(name)s"
 msgstr ""
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr ""
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr ""
@@ -4110,10 +4114,6 @@ msgstr ""
 
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
-msgstr ""
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
 msgstr ""
 
 #: changedetectionio/conditions/form.py

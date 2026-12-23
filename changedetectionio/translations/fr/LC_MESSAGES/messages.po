@@ -2667,6 +2667,10 @@ msgstr "Non défini - Utiliser le défaut du système"
 msgid "Group: %(name)s"
 msgstr "Groupe : %(name)s"
 
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "Le champ est requis."
+
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
 msgstr "Muet"
@@ -4328,10 +4332,6 @@ msgstr "Une valeur"
 #: changedetectionio/conditions/form.py
 msgid "Operator is required."
 msgstr "L'opérateur est requis."
-
-#: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "Le champ est requis."
 
 #: changedetectionio/conditions/form.py
 msgid "Value is required."
