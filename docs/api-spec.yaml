@@ -921,16 +921,21 @@ components:
 
     Tag:
       allOf:
+        # A tag's `title` is not a watch's: it is its name, and has to be there. Said in two places because of how
+        # the documentation is built from an allOf: it shows the first description it finds and the last type.
+        - type: object
+          properties:
+            title:
+              description: |
+                The name of the tag/group. Unlike a watch's title it cannot be empty, only spaces or null: a tag is
+                found by its name. It also has to be a name that no other tag has (in any capitals), a request that
+                gives it another tag's name is answered with 400.
         - $ref: '#/components/schemas/WatchBase'
         - type: object
           properties:
             title:
               type: string
               pattern: '\S'
-              description: |
-                The name of the tag/group. Unlike a watch's title it cannot be empty, only spaces or null: a tag is
-                found by its name. It also has to be a name that no other tag has (in any capitals), a request that
-                gives it another tag's name is answered with 400.
             overrides_watch:
               type: [boolean, 'null']
               description: |
