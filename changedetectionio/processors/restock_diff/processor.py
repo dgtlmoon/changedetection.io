@@ -4,6 +4,7 @@ from . import Restock
 from loguru import logger
 from changedetectionio.content_fetchers.exceptions import checksumFromPreviousCheckWasTheSame
 
+import re
 import urllib3
 import time
 
@@ -32,6 +33,11 @@ def _search_prop_by_value(matches, value):
         for prop in properties:
             if value in prop[0]:
                 return prop[1]  # Yield the desired value and exit the function
+
+def _normalise_availability(value):
+    """'https://schema.org/InStock' and 'In stock' both become 'instock', the form the in-stock matcher looks for."""
+    value = re.sub(r'(?i)^(https|http)://schema.org/', '', value.strip(' "\'').lower())
+    return re.sub(r'\s+', '', value)
 
 def _deduplicate_prices(data):
 
@@ -232,6 +238,7 @@ def extract_itemprop_availability_safe(html_content) -> Restock:
         # If we got price AND availability, we're done!
         if price_data.get('price') and price_data.get('availability'):
             result = Restock(price_data)
+            result['availability'] = _normalise_availability(result['availability'])
             logger.debug(f"Pure Python extraction successful: {dict(result)}")
             return result
 
@@ -320,7 +327,6 @@ def get_itemprop_availability(html_content) -> Restock:
     """
     from jsonpath_ng import parse
 
-    import re
     now = time.time()
     import extruct
     logger.trace(f"Imported extruct module in {time.time() - now:.3f}s")
@@ -382,9 +388,7 @@ def get_itemprop_availability(html_content) -> Restock:
         # OpenGraph stays raw. The OpenGraph vocabulary spells it "in stock" while the in-stock
         # matcher looks for "instock", so the spaces have to go too.
         if value.get('availability'):
-            value['availability'] = re.sub(r'(?i)^(https|http)://schema.org/', '',
-                                           value.get('availability').strip(' "\'').lower())
-            value['availability'] = re.sub(r'\s+', '', value['availability'])
+            value['availability'] = _normalise_availability(value['availability'])
     logger.trace(f"Processed with Extruct in {time.time()-now:.3f}s")
 
     return value

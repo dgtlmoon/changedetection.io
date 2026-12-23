@@ -2481,6 +2481,10 @@ msgid "Tag added"
 msgstr "タグが追加されました"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "タグが見つかりません"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2507,10 +2511,6 @@ msgstr "すべてのタグを削除しました。バックグラウンドでウ
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Not set - Use system settings default"
 msgstr "未設定 - システム設定のデフォルトを使用"
-
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "タグが見つかりません"
 
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format

@@ -2622,6 +2622,10 @@ msgid "Tag added"
 msgstr "Tagg tillagd"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "Taggen hittades inte"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2650,10 +2654,6 @@ msgstr "Alla taggar borttagna, rensas från bevakningar i bakgrunden"
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Not set - Use system settings default"
 msgstr "Ej angiven – använd systemets standardinställning"
-
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "Taggen hittades inte"
 
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format

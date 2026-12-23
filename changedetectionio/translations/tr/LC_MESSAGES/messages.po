@@ -2545,6 +2545,10 @@ msgid "Tag added"
 msgstr "Etiket eklendi"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "Etiket bulunamadı"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2573,10 +2577,6 @@ msgstr "Tüm etiketler silindi, arka planda izleyicilerden temizleniyor"
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Not set - Use system settings default"
 msgstr ""
-
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "Etiket bulunamadı"
 
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format

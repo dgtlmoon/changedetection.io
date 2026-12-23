@@ -14,6 +14,23 @@ supports_request_type = True
 _price_re = re.compile(r"Price:\s*(\d+(?:\.\d+)?)", re.IGNORECASE)
 
 
+# "10-20", "€10 - €20", "10 EUR - 20 EUR"
+_PRICE_RANGE = re.compile(r'\d\D{0,5}[-\u2013\u2014]\D{0,5}\d')
+
+# What price_parser is known to get wrong, parse_currency() reads these itself. Tested in test_restock_logic.py
+# The numbers are issues at https://github.com/scrapinghub/price-parser/issues
+_PRICE_PARSER_GETS_WRONG = re.compile(r"""
+      ^\d*\.?\d+$                              # Already a plain number, "0.999" is read as 999 (46)
+    | ^\D*\d{1,3}\.\d{3}(?:[^\d.,]\D*)?$      # One dotted group could be a decimal, "1.659 €" (fuel) is read as 1659 (46)
+    | \d{4}[.,]\d{3}(?!\d)                     # Not grouped so these are decimals, "1299,000" is read as 1299000 (67)
+    | \.\d{3},\d{3}(?!\d) | ,\d{3}\.\d{3}(?!\d)  # The last separator is the decimal one, "1,299.000" is read as 1299000 (63)
+    | [^\W\d_]/?\.\d                          # The dot of a currency abbreviation, "Rs.39" is read as 0.39
+    | ^\D*,\d                                 # No digit before the comma, ",89 €" is read as 89 (58)
+    | \d\u2019\d                              # A typographic apostrophe, "CHF 1\u2019299" is read as 1 (61)
+    | ^- | \s-\d                              # The sign is dropped, "-$5" is read as 5 (29)
+""", re.VERBOSE)
+
+
 class Restock(dict):
 
     # The one place price text becomes a number - keep it that way, don't strip to [^\d.] and float()
@@ -22,9 +39,27 @@ class Restock(dict):
     #   pure_python_extractor.py MicrodataExtractor, query_price_availability()
     #   plugins/llm_restock.py get_itemprop_availability_override() (price the LLM returns as a string)
     def parse_currency(self, raw_value: str) -> Union[float, None]:
+        # "Rs.1299/-" is how whole rupees are written
+        raw_value = re.sub(r'(?<=\d)\s*/-+', '', raw_value).strip()
+
+        if not re.search(r'\d', raw_value):
+            return None
+
+        if _PRICE_RANGE.search(raw_value):
+            # price_parser would silently take the first one
+            raise ValueError(f"'{raw_value}' is a price range, not a single price")
+
+        if not _PRICE_PARSER_GETS_WRONG.search(raw_value):
+            # Imported here to keep it out of every instance's startup memory
+            from price_parser import Price
+            return Price.fromstring(raw_value).amount_float
+
+        # Our own parser, only for what price_parser is known to get wrong - don't add new formats here
         # Clean and standardize the value (ie 1,400.00 should be 1400.00), even better would be store the whole thing as an integer.
-        # A dot that ends a currency abbreviation ("Rs. 1299", "Rs.499", "1299 kr.") is not a decimal point
-        standardized_value = re.sub(r'(?<=[^\W\d_])\.', '', raw_value)
+        # A dot that ends a currency abbreviation ("Rs. 1299", "Rs.499", "1299 kr.", "B/.39") is not a decimal point
+        standardized_value = re.sub(r'(?<=[^\W\d_])/?\.|(?<=[^\W\d_]/)\.', '', raw_value)
+        # A dash in place of the cents ("39,-", "1.299,-", "39.-") means zero cents
+        standardized_value = re.sub(r'(?<=\d)([.,])-+(?!\d)', r'\g<1>00', standardized_value)
 
         if ',' in standardized_value and '.' in standardized_value:
             # Identify the correct decimal separator

@@ -2629,6 +2629,10 @@ msgid "Tag added"
 msgstr "Ajouté"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "Étiquette introuvable"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2657,10 +2661,6 @@ msgstr "Toutes les étiquettes supprimées, retrait des moniteurs en arrière-pl
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Not set - Use system settings default"
 msgstr "Non défini - Utiliser le défaut du système"
-
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "Étiquette introuvable"
 
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format

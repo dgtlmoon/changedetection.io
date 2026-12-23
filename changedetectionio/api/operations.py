@@ -377,9 +377,10 @@ def update_tag(datastore, uuid, data):
 
 
 def delete_tag(datastore, uuid):
-    """Delete a tag/group and remove it from every watch. Raises ApiError when it doesn't exist."""
+    """Delete a tag/group and remove it from every watch. Raises ApiError, 404 when the tag doesn't exist."""
     if not datastore.data['settings']['application']['tags'].get(uuid):
-        raise ApiError(f'No tag exists with the UUID of {uuid}')
+        # 404 as reading and updating it answer, this one said 400
+        raise ApiError(f'No tag exists with the UUID of {uuid}', 404)
 
     del datastore.data['settings']['application']['tags'][uuid]
     for watch in datastore.data['watching'].values():
