@@ -6091,12 +6091,8 @@ msgid "Reset"
 msgstr "재설정"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "경고: 설정한 '요일' 중 하나 이상이 다음 날까지 이어지는 시간대로 설정되어 있습니다."
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "의도하지 않은 결과가 생길 수 있습니다."
+msgid "Runs into the next day"
+msgstr "다음 날까지 이어짐"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"

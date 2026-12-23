@@ -6235,12 +6235,8 @@ msgid "Reset"
 msgstr "Reset"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "Peringatan, satu atau beberapa 'hari' Anda memiliki durasi yang akan berlanjut ke hari berikutnya."
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "Hal ini dapat menimbulkan konsekuensi yang tidak diinginkan."
+msgid "Runs into the next day"
+msgstr "Berlanjut ke hari berikutnya"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"
