@@ -225,7 +225,7 @@
                                 </details>
                             </div>
                         </div>
-<details  class="form-wrapper">
+<details  class="form-wrapper"{% if expand_collapsed_sections() %} open{% endif %}>
     <summary>{{ _('Customise notifications') }}</summary>
 
                         <div class="pure-control-group grey-form-border">

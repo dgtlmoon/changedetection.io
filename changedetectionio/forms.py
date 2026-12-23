@@ -1253,6 +1253,7 @@ class globalSettingsApplicationUIForm(Form):
     socket_io_enabled = BooleanField(_l('Realtime UI Updates Enabled'), default=True, validators=[validators.Optional()])
     favicons_enabled = BooleanField(_l('Favicons Enabled'), default=True, validators=[validators.Optional()])
     pin_new_until_checked = BooleanField(_l('Pin new items until they are checked the first time'), default=False, validators=[validators.Optional()])
+    expand_collapsed_sections = BooleanField(_l('Expand collapsed sections'), default=False, validators=[validators.Optional()])
     use_page_title_in_list = BooleanField(_l('Use page <title> in watch overview list')) #BooleanField=True
     use_share_watch = BooleanField(_l('Enable watch "sharing"'))
     timeago_format = SelectField(_l('Relative time format'),

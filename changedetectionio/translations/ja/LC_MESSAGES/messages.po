@@ -2380,6 +2380,16 @@ msgid ""
 msgstr "ウォッチを一時的なホスト側データベースにコピーし、他の人と共有・コピーするためのリンクを発行します。"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid ""
+"Sections with more settings, such as \"Customise notifications\", are open when you edit a monitor, a group or the "
+"notification settings."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Help texts stay closed."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Number of items per page in the watch overview list, 0 to disable."
 msgstr "ウォッチ一覧ページの1ページあたりの表示件数（0で無効化）。"
 
@@ -4799,6 +4809,10 @@ msgstr "ファビコンを有効化"
 #: changedetectionio/forms.py
 msgid "Pin new items until they are checked the first time"
 msgstr "新しい項目を初回チェックまで固定"
+
+#: changedetectionio/forms.py
+msgid "Expand collapsed sections"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

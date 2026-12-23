@@ -2515,6 +2515,16 @@ msgstr ""
 " till andra"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid ""
+"Sections with more settings, such as \"Customise notifications\", are open when you edit a monitor, a group or the "
+"notification settings."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Help texts stay closed."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Number of items per page in the watch overview list, 0 to disable."
 msgstr "Antal objekt per sida i bevakningsöversikten, 0 för att inaktivera."
 
@@ -4972,6 +4982,10 @@ msgstr "Favikoner aktiverade"
 #: changedetectionio/forms.py
 msgid "Pin new items until they are checked the first time"
 msgstr "Fäst nya objekt tills de har kontrollerats första gången"
+
+#: changedetectionio/forms.py
+msgid "Expand collapsed sections"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

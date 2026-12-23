@@ -35,7 +35,7 @@
                 </fieldset>
                 {#- Error alerts, folded away like "Customise notifications". The same "Add a notification service"
                     as above, adding to this list instead. #}
-                <details class="form-wrapper" id="notification-errors-urls"{% if form.notification_errors_urls.data or form.notification_errors_urls.errors %} open{% endif %}>
+                <details class="form-wrapper" id="notification-errors-urls"{% if form.notification_errors_urls.data or form.notification_errors_urls.errors or expand_collapsed_sections() %} open{% endif %}>
                     <summary>{{ _('Where to send errors?') }}</summary>
                     <div class="pure-control-group grey-form-border">
                         <span class="pure-form-message-inline">

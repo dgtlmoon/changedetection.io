@@ -2380,6 +2380,16 @@ msgid ""
 msgstr "모니터링을 임시 호스팅 데이터베이스에 복사하고, 다른 사람과 공유/복사할 수 있는 링크를 돌려줍니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid ""
+"Sections with more settings, such as \"Customise notifications\", are open when you edit a monitor, a group or the "
+"notification settings."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Help texts stay closed."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Number of items per page in the watch overview list, 0 to disable."
 msgstr "모니터링 목록 페이지당 항목 수입니다. 0이면 비활성화됩니다."
 
@@ -4789,6 +4799,10 @@ msgstr "파비콘 활성화"
 #: changedetectionio/forms.py
 msgid "Pin new items until they are checked the first time"
 msgstr "새 항목을 첫 확인 전까지 고정"
+
+#: changedetectionio/forms.py
+msgid "Expand collapsed sections"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

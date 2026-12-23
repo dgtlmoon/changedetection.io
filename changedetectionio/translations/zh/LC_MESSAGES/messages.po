@@ -2367,6 +2367,16 @@ msgid ""
 msgstr "这会将您的监控项复制到一个临时托管的数据库，并返回一个链接，便于与他人分享/复制该监控项"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+msgid ""
+"Sections with more settings, such as \"Customise notifications\", are open when you edit a monitor, a group or the "
+"notification settings."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Help texts stay closed."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Number of items per page in the watch overview list, 0 to disable."
 msgstr "监控概览列表每页数量，0 为禁用。"
 
@@ -4773,6 +4783,10 @@ msgstr "启用站点图标"
 #: changedetectionio/forms.py
 msgid "Pin new items until they are checked the first time"
 msgstr "新项目在首次检查前置顶"
+
+#: changedetectionio/forms.py
+msgid "Expand collapsed sections"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Use page <title> in watch overview list"

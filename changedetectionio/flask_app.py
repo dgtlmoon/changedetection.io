@@ -671,6 +671,12 @@ def favicons_enabled():
     return datastore.data['settings']['application'].get('ui', {}).get('favicons_enabled', True)
 
 
+@app.template_global()
+def expand_collapsed_sections():
+    """The "Expand collapsed sections" setting: whether the sections of settings that an edit page keeps closed start open"""
+    return datastore.data['settings']['application'].get('ui', {}).get('expand_collapsed_sections', False)
+
+
 @app.template_global('is_safe_valid_url')
 def _is_safe_valid_url(test_url):
     from .validate_url import is_safe_valid_url

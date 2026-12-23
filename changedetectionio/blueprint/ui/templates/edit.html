@@ -133,7 +133,7 @@
                         <span class="pure-form-message-inline">{{ _('Automatically uses the page title if found, you can also use your own title/description here') }}</span>
                     </div>
                     <div class="pure-control-group">
-                        <details class="form-wrapper">
+                        <details class="form-wrapper"{% if expand_collapsed_sections() %} open{% endif %}>
                             <summary>{{ _('Extra Page Title and Link options') }}</summary>
                             <br>
                             <div class=" border-fieldset">
@@ -184,6 +184,10 @@
 
             {% if capabilities.supports_request_type %}
             <div class="tab-pane-inner" id="request">
+                    {#- What "Show advanced options" shows, and vis.js hides again whenever a radio button is used. With the
+                        "Expand collapsed sections" UI option these are fields like the others: no button, nothing for vis.js to hide #}
+                    {%- set advanced_options = '' if expand_collapsed_sections() else 'advanced-options' %}
+                    {%- set advanced_options_hidden = '' if expand_collapsed_sections() else 'style="display: none;"'|safe %}
                     {{ decided_elsewhere_note(fetch_route.changed_by.fetch_backend, 'request') }}
                     <div class="pure-control-group inline-radio {{ 'decided-elsewhere' if fetch_route.changed_by.fetch_backend and fetch_route.changed_by.fetch_backend.replaces_watch is not false }}">
                         {{ render_field(form.fetch_backend, class="fetch-backend") }}
@@ -217,10 +221,12 @@
                             {% endif %}
                         </div>
                     </div>
+                    {%- if advanced_options %}
                     <div class="pure-control-group">
                         <a class="pure-button button-secondary button-xsmall show-advanced">{{ _('Show advanced options') }}</a>
                     </div>
-                    <div class="advanced-options"  style="display: none;">
+                    {%- endif %}
+                    <div class="{{ advanced_options }}"  {{ advanced_options_hidden }}>
                         {{ render_field(form.webdriver_js_execute_code) }}
                         <div class="pure-form-message-inline">
                             {{ _('Run this code before performing change detection, handy for filling in fields and other actions') }} <a
@@ -230,10 +236,12 @@
                 </fieldset>
                 <!-- html requests always -->
                 <fieldset data-visible-for="fetch_backend=html_requests">
+                    {%- if advanced_options %}
                     <div class="pure-control-group">
                         <a class="pure-button button-secondary button-xsmall show-advanced">{{ _('Show advanced options') }}</a>
                     </div>
-                    <div class="advanced-options"  style="display: none;">
+                    {%- endif %}
+                    <div class="{{ advanced_options }}"  {{ advanced_options_hidden }}>
                         <div class="pure-control-group" id="request-method">
                             {{ render_field(form.method) }}
                         </div>
@@ -250,7 +258,7 @@
                     </div>
                 </fieldset>
             <!-- hmm -->
-                <div class="pure-control-group advanced-options"  style="display: none;">
+                <div class="pure-control-group {{ advanced_options }}"  {{ advanced_options_hidden }}>
                     {{ render_field(form.headers, rows=7, placeholder="Example
 Cookie: foobar
 User-Agent: wonderbra 1.0
@@ -267,13 +275,13 @@ Math: {{ 1 + 1 }}") }}
                         </div>
                     </div>
             {% for section in plugin_request_settings %}
-                <div class="pure-control-group advanced-options plugin-request-settings" id="plugin-request-settings-{{ section.plugin_id }}" style="display: none;"> <!-- from pluggy plugin -->
+                <div class="pure-control-group {{ advanced_options }} plugin-request-settings" id="plugin-request-settings-{{ section.plugin_id }}" {{ advanced_options_hidden }}> <!-- from pluggy plugin -->
                     <input type="hidden" name="plugin_request_settings_shown" value="{{ section.plugin_id }}">
                     {% with plugin_form=form[section.field_name] %}{% include section.template %}{% endwith %}
                 </div>
             {% endfor %}
             <fieldset data-visible-for="fetch_backend=html_requests fetch_backend=html_webdriver" >
-                    <div class="pure-control-group inline-radio advanced-options"  style="display: none;">
+                    <div class="pure-control-group inline-radio {{ advanced_options }}"  {{ advanced_options_hidden }}>
                     {{ render_checkbox_field(form.ignore_status_codes) }}
                     </div>
             </fieldset>

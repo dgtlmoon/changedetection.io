@@ -375,6 +375,10 @@ nav
                     <span class="pure-form-message-inline">{{ _('This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other people') }}</span>
                 </div>
                 <div class="pure-control-group">
+                    {{ render_checkbox_field(form.application.form.ui.form.expand_collapsed_sections, class="") }}
+                    <span class="pure-form-message-inline">{{ _('Sections with more settings, such as "Customise notifications", are open when you edit a monitor, a group or the notification settings.') }} {{ _('Help texts stay closed.') }}</span>
+                </div>
+                <div class="pure-control-group">
                     {{ render_field(form.application.form.pager_size) }}
                     <span class="pure-form-message-inline">{{ _('Number of items per page in the watch overview list, 0 to disable.') }}</span>
                 </div>

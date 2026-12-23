@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.5\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-23 16:34+0100\n"
+"POT-Creation-Date: 2026-12-23 20:56+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2351,6 +2351,16 @@ msgstr ""
 msgid ""
 "This copies your watch to a temporary hosted database and returns a link to make sharing/copying the watch to other "
 "people"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid ""
+"Sections with more settings, such as \"Customise notifications\", are open when you edit a monitor, a group or the "
+"notification settings."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Help texts stay closed."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/templates/settings.html
@@ -4767,6 +4777,10 @@ msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Pin new items until they are checked the first time"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Expand collapsed sections"
 msgstr ""
 
 #: changedetectionio/forms.py
