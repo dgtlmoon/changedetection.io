@@ -44,6 +44,21 @@ class TestDiffBuilder(unittest.TestCase):
         assert any(s in value.get('availability') for s in ['instock', 'instoreonly']), \
             "a product advertised as available must read as in stock, not out of stock"
 
+    def test_availability_as_text_is_normalised(self):
+        """Availability written as text ("In stock") has to come out as 'instock', the form the in-stock matcher
+        looks for, also when price and availability are both found without extruct."""
+        page = '<html><head>{}</head><body>{}</body></html>'
+        json_ld = '<script type="application/ld+json">{{"@type": "Product", "offers": {{"@type": "Offer", "price": "19.99", "availability": "{}"}}}}</script>'
+        opengraph = '<meta property="og:price:amount" content="19.99"><meta property="og:availability" content="{}">'
+        microdata = '<div itemscope itemtype="https://schema.org/Offer"><span itemprop="price">19.99</span> <span itemprop="availability">{}</span></div>'
+
+        for raw, expected in [("In stock", 'instock'), ("Out of stock", 'outofstock'), ("https://schema.org/InStock", 'instock')]:
+            for html_content in [page.format(json_ld.format(raw), ''), page.format(opengraph.format(raw), ''), page.format('', microdata.format(raw))]:
+                with self.subTest(raw=raw, html_content=html_content):
+                    value = restock_diff.extract_itemprop_availability_safe(html_content)
+                    self.assertEqual(value.get('price'), 19.99)
+                    self.assertEqual(value.get('availability'), expected)
+
     def test_price_decimal_comma(self):
         """A decimal comma ("39,99", common for EUR) must not be stripped into 3999"""
         from changedetectionio.processors.restock_diff import Restock
