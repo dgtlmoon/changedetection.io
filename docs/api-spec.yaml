@@ -2112,6 +2112,8 @@ paths:
       responses:
         '200':
           description: Tag deleted successfully
+        '404':
+          description: Tag not found
 
 
   /notifications:
