@@ -47,7 +47,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
     @watchlist_blueprint.route("/", methods=['GET'])
     @login_optionally_required
     @one_listing()
-    def index():
+    def index(form=None):
+        # form: a quickWatchForm that could not be saved, to show again (form_quick_watch_add)
         # Redirect for the old rss path which used the /?rss=true, by the group in its own address only
         if request.args.get('rss'):
             return redirect(url_for('rss.feed', tag=wl_filters.resolve_active_tag_uuid(datastore, request.args.get('tag', '').lower().strip())))
@@ -113,7 +114,9 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         if sorted_by_discount:
             sorted_watches.sort(key=lambda w: wl_filters.watch_price_change_percent(w) or 0)
 
-        form = forms.quickWatchForm(request.form)
+        form_shown_again = form is not None
+        if not form_shown_again:
+            form = forms.quickWatchForm(request.form)
 
         # A share from the Android share sheet lands here (see pwa_preset_url). Prefill only -
         # the operator still picks a mode and presses Watch.
@@ -178,7 +181,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             active_tag=active_tag,
             active_tag_uuids=active_tag_uuids,
             # A new watch starts in the groups that are open
-            active_tag_titles=', '.join(t.get('title', '') for t in active_tags),
+            form_shown_again=form_shown_again,
+            new_watch_groups=form.tags.data if form_shown_again else ', '.join(t.get('title', '') for t in active_tags),
             tag_match_all=tag_match_all,
             no_group=wl_filters.NO_GROUP,
             checking_now_size=len(worker_pool.get_running_uuids()),

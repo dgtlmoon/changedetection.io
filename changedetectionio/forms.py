@@ -916,7 +916,36 @@ def visual_browser_choices():
     return browser_config.radio_choices(datastore) if datastore else []
 
 
-class quickWatchForm(Form):
+class SavesWatchMixin:
+    """For a form that saves a watch: once its fields are valid, core and the plugins are asked whether the watch can be
+    saved like this (watch_validate hook). What they say is in form.form_errors, and the page shows the form again with
+    everything that was entered."""
+    # Set by the view. Without a datastore nothing is asked: a group's page uses a watch's form too
+    saves_watch_in = None
+    # The watch that is edited, None for a new one
+    saves_watch_uuid = None
+    # What goes in the watch from elsewhere than a field of this form
+    other_watch_values = {}
+    # Fields that are not saved in the watch
+    not_in_watch = ()
+
+    def _watch_can_be_saved(self):
+        if not self.saves_watch_in:
+            return True
+        from changedetectionio.pluggy_interface import validate_watch
+        changes = {name: field.data for name, field in self._fields.items()
+                   if name not in self.not_in_watch and not isinstance(field, SubmitField)}
+        # Names to the uuids of the groups there are. One that is new is not created for this, it decides nothing yet
+        tags = changes.get('tags') or ''
+        changes['tags'] = tags if isinstance(tags, list) else self.saves_watch_in.existing_tag_uuids_in(tags)
+        self.form_errors = validate_watch(self.saves_watch_in, {**changes, **self.other_watch_values}, uuid=self.saves_watch_uuid)
+        return not self.form_errors
+
+
+class quickWatchForm(SavesWatchMixin, Form):
+    def validate(self, **kwargs):
+        return super().validate(**kwargs) and self._watch_can_be_saved()
+
     url = StringField('URL', validators=[validateURL()])
     tags = StringTagUUIDAutocompleteChip(_l('Group tag'), validators=[validators.Optional()])
     # 'button' context: the action ("watch this page"), not the noun ("a watch") that other screens translate
@@ -1027,7 +1056,7 @@ class SingleBrowserStep(Form):
 #    remove_button = SubmitField(_l('-'), render_kw={"type": "button", "class": "pure-button pure-button-primary", 'title': 'Remove'})
 #    add_button = SubmitField(_l('+'), render_kw={"type": "button", "class": "pure-button pure-button-primary", 'title': 'Add new step after'})
 
-class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettingsForm):
+class processor_text_json_diff_form(SavesWatchMixin, commonSettingsForm, commonNotificationSettingsForm):
 
     url = StringField(_l('Web Page URL'), validators=[validateURL()])
     link_to_open = StringField(_l('Open Link Override'), validators=[validators.Optional(), validateURL()], default='')
@@ -1143,7 +1172,7 @@ class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettin
             getattr(self, field_name).errors.append(error)
             result = False
 
-        return result
+        return result and self._watch_can_be_saved()
 
     def __init__(
             self,

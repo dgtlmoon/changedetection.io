@@ -263,7 +263,13 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 form.proxy.choices.append(tuple((p, datastore.proxy_list[p]['label'])))
 
 
-        if request.method == 'POST' and form.validate():
+        # Core and plugins can refuse the save too, see SavesWatchMixin
+        form.saves_watch_in = datastore
+        form.saves_watch_uuid = uuid
+        form.not_in_watch = {section['field_name'] for section in plugin_request_settings}
+        form_is_valid = request.method == 'POST' and form.validate()
+
+        if form_is_valid:
 
             extra_update_obj = {
                 'consecutive_filter_failures': 0,
@@ -407,7 +413,9 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             return redirect(url_for('watchlist.index', tag=request.args.get("tag")))
 
         else:
-            if request.method == 'POST' and not form.validate():
+            for message in form.form_errors:
+                flash(message, "error")
+            if request.method == 'POST' and not form.form_errors:
                 flash(gettext("An error occurred, please see below."), "error")
 
             # JQ is difficult to install on windows and must be manually added (outside requirements.txt)

@@ -85,14 +85,13 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         from changedetectionio import forms
         form = forms.quickWatchForm(request.form)
 
-        if not form.validate():
-            for widget, l in form.errors.items():
-                flash(','.join(l), 'error')
-            return redirect(url_for('watchlist.index'))
-
-        url = request.form.get('url').strip()
-        if datastore.url_exists(url):
-            flash(gettext('Warning, URL {} already exists').format(url), "notice")
+        def show_form_again():
+            """The page that the form is on, with everything that was entered still in it"""
+            from flask import current_app, g
+            # Only the Add Watch page has this field
+            page = 'add_watch_ui.add_watch_ui_index' if 'temporary_uuid' in request.form else 'watchlist.index'
+            g.shown_endpoint = page
+            return current_app.view_functions[page](form=form)
 
         add_paused = request.form.get('edit_and_watch_submit_button') != None
         from changedetectionio import processors
@@ -113,6 +112,17 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         include_filters = [l.strip() for l in request.form.get('include_filters', '').split('\n') if l.strip()]
         if include_filters:
             extras['include_filters'] = include_filters
+
+        form.saves_watch_in = datastore
+        form.other_watch_values = {'fetch_backend': 'system', **extras}
+        if not form.validate():
+            for widget, l in form.errors.items():
+                flash(','.join(l), 'error')
+            return show_form_again()
+
+        url = request.form.get('url').strip()
+        if datastore.url_exists(url):
+            flash(gettext('Warning, URL {} already exists').format(url), "notice")
 
         # If a live preview was fetched on the Add Watch page, promote that snapshot
         # (screenshot + xpath) into the new watch instead of re-fetching. Works for both
@@ -139,7 +149,9 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 if not created_first_snapshot:
                     worker_pool.queue_item_async_safe(update_q, queuedWatchMetaData.PrioritizedItem(priority=1, item={'uuid': new_uuid}))
                 flash(gettext("Watch added."))
+                return redirect(url_for('watchlist.index', tag=request.args.get('tag')))
 
-        return redirect(url_for('watchlist.index', tag=request.args.get('tag')))
+        # add_watch() said why
+        return show_form_again()
 
     return views_blueprint

@@ -1156,6 +1156,12 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         titles = [tag.get('title', '') for tag in self.__data['settings']['application'].get('tags', {}).values()]
         return split_group_names(text, existing_titles=titles)
 
+    def existing_tag_uuids_in(self, text):
+        """UUIDs of the groups in a comma separated text of titles (or UUIDs) that exist. Creates nothing."""
+        tags = self.__data['settings']['application'].get('tags', {})
+        found = [name if name in tags else self.tag_uuid_for_title(name) for name in self.group_names_in(text)]
+        return [uuid for uuid in found if uuid]
+
     def tag_uuid_for_title(self, title):
         """UUID of the tag with this title (case/space insensitive), or None. Creates nothing."""
         n = title.strip().lower()

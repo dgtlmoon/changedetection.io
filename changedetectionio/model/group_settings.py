@@ -11,14 +11,15 @@ Order: a 'replace' group, then the watch's own, then a 'fallback' group, then th
 
 A watch in several groups that would decide the same setting differently is a conflict: the order of a watch's
 groups is not something to rely on, so nothing is picked. See watch_check_conflict_proxy_request_timecheck(), asked
-before a check fetches anything and when a group is saved (the page and the API).
+before a check fetches anything, check_group_change_for_conflicts() when a group is saved and watch_validate() when a
+watch is saved (the page and the API).
 
 Fetch method and proxy are core's own implementation of the fetch_route_alter hook, see
 pluggy_interface.resolve_fetch_route(). The recheck time is read directly by the scheduler, which asks for every
 watch on every pass, see groups_with_recheck_time() and recheck_time_group_choice().
 """
 import os
-from typing import NamedTuple, Optional
+from typing import Iterator, NamedTuple, Optional
 
 from changedetectionio.plugin_api import hookimpl
 from changedetectionio.strtobool import strtobool
@@ -215,13 +216,13 @@ def fetch_route_alter(watch, datastore, route):
 class WatchConfigConflict(Exception):
     """Several groups of a watch decide the same setting (fetch method, proxy or recheck time) differently."""
 
-    def __init__(self, setting, groups, watch=None):
+    def __init__(self, setting, groups, watch=None, how_to_switch_off='Switch it off ("Don\'t use")'):
         self.setting = setting
         self.groups = groups
         self.watch = watch
         names = ', '.join(f"'{group.get('title')}'" for group in groups)
         self.message = (f"Groups {names} each set the {setting} for this watch, to different ones. "
-                        f"Switch it off (\"Don't use\") on all but one of them, or take the watch out of the others.")
+                        f"{how_to_switch_off} on all but one of them, or take the watch out of the others.")
         super().__init__(self.message)
 
 
@@ -236,8 +237,8 @@ def _recheck_time_value(group):
     return group_recheck_seconds(group), json.dumps(group_time_schedule_limit(group), sort_keys=True)
 
 
-def _conflict_for_watch(watch, groups, proxy_list) -> Optional[WatchConfigConflict]:
-    """The first setting that several of this watch's groups (`groups`: uuid -> group) decide differently.
+def _conflicts_for_watch(watch, groups, proxy_list) -> Iterator[WatchConfigConflict]:
+    """Every setting that several of this watch's groups (`groups`: uuid -> group) decide differently.
 
     Only what would really depend on the order counts: the groups that are used instead of the watch's own
     ('replace') when there are any, else the fallback ones when the watch has none of its own. Two groups that
@@ -252,7 +253,7 @@ def _conflict_for_watch(watch, groups, proxy_list) -> Optional[WatchConfigConfli
                 if matcher and matcher(watch_url):
                     applies.append(group)
     if len(applies) < 2:
-        return None
+        return
 
     settings = (
         ('fetch method', FETCH_BACKEND_GROUP_MODE_FIELD,
@@ -271,8 +272,50 @@ def _conflict_for_watch(watch, groups, proxy_list) -> Optional[WatchConfigConfli
         if not deciding and not watch_has_its_own:
             deciding = [g for g in applies if g.get(mode_field) == GROUP_SETTING_MODE_FALLBACK and has_value(g)]
         if len({value_of(g) for g in deciding}) > 1:
-            return WatchConfigConflict(setting, deciding, watch=watch)
-    return None
+            yield WatchConfigConflict(setting, deciding, watch=watch)
+
+
+def _processor_settings_conflict(watch, groups) -> Iterator[WatchConfigConflict]:
+    """Groups the watch is in that each replace the settings of its processor (restock & price) with different ones.
+    Only for refusing a save: a check has always used the first of them (get_resolved_processor_config()), so watches
+    that are like this already are still checked."""
+    import json
+    config_field = f"processor_config_{watch.get('processor') or 'text_json_diff'}"
+    deciding = [groups[uuid] for uuid in (watch.get('tags') or ()) if uuid in groups and groups[uuid].get('overrides_watch')]
+
+    def settings_of(group):
+        # Not set and None are the same
+        config = {k: v for k, v in (group.get(config_field) or {}).items() if v is not None}
+        return json.dumps(config, sort_keys=True, default=str)
+
+    if len({settings_of(group) for group in deciding}) > 1:
+        yield WatchConfigConflict('processor settings', deciding, watch=watch,
+                                  how_to_switch_off='Untick "Activate for individual watches in this tag/group?"')
+
+
+def _conflicts_when_saving(watch, groups, proxy_list):
+    return [*_conflicts_for_watch(watch, groups, proxy_list), *_processor_settings_conflict(watch, groups)]
+
+
+def _was_there_already(conflict, before):
+    """The same groups, or more of them, had the watch in the same conflict before the save"""
+    return any(conflict.setting == c.setting and all(any(group is g for g in c.groups) for group in conflict.groups)
+               for c in before)
+
+
+@hookimpl
+def watch_validate(watch, datastore, values):
+    """A watch is not saved into groups that decide a setting differently: by its groups, by a URL that a group's
+    pattern applies to, or by leaving a setting to the groups. What was like that before the save is not refused."""
+    groups = datastore.data['settings']['application'].get('tags') or {}
+    if len(groups) < 2:
+        return None
+    proxy_list = getattr(datastore, 'proxy_list', None)
+    conflicts = _conflicts_when_saving(values, groups, proxy_list)
+    if conflicts and watch is not None:
+        before = _conflicts_when_saving(watch, groups, proxy_list)
+        conflicts = [conflict for conflict in conflicts if not _was_there_already(conflict, before)]
+    return [conflict.message for conflict in conflicts]
 
 
 def watch_check_conflict_proxy_request_timecheck(watch_uuid, datastore=None):
@@ -287,7 +330,7 @@ def watch_check_conflict_proxy_request_timecheck(watch_uuid, datastore=None):
     groups = datastore.data['settings']['application'].get('tags') or {}
     if len(groups) < 2:
         return
-    conflict = _conflict_for_watch(watch, groups, getattr(datastore, 'proxy_list', None))
+    conflict = next(_conflicts_for_watch(watch, groups, getattr(datastore, 'proxy_list', None)), None)
     if conflict:
         raise conflict
 
@@ -298,16 +341,22 @@ def check_group_change_for_conflicts(datastore, group_uuid, changes):
     group_uuid None for a group that does not exist yet. Conflicts the group is no part of are not its to refuse."""
     groups = dict(datastore.data['settings']['application'].get('tags') or {})
     candidate = {**(groups.get(group_uuid) or {}), **(changes or {})}
-    if not any(candidate.get(field) in (GROUP_SETTING_MODE_FALLBACK, GROUP_SETTING_MODE_REPLACE)
+    replaces_processor_settings = bool(candidate.get('overrides_watch'))
+    if not replaces_processor_settings and not any(candidate.get(field) in (GROUP_SETTING_MODE_FALLBACK, GROUP_SETTING_MODE_REPLACE)
                for field in (FETCH_BACKEND_GROUP_MODE_FIELD, PROXY_GROUP_MODE_FIELD, RECHECK_TIME_GROUP_MODE_FIELD)):
         return
+    stored = groups.get(group_uuid)
     groups[group_uuid or '(new group)'] = candidate
     if len(groups) < 2:
         return
     proxy_list = getattr(datastore, 'proxy_list', None)
     for watch in datastore.data['watching'].values():
-        conflict = _conflict_for_watch(watch, groups, proxy_list)
-        if conflict and any(group is candidate for group in conflict.groups):
+        conflicts = list(_conflicts_for_watch(watch, groups, proxy_list))
+        # Watches can be like this from before it was refused, then the group can still be saved
+        if replaces_processor_settings and not (stored and any(_processor_settings_conflict(watch, {**groups, group_uuid: stored}))):
+            conflicts += _processor_settings_conflict(watch, groups)
+        conflict = next((c for c in conflicts if any(group is candidate for group in c.groups)), None)
+        if conflict:
             title = watch.get('title') or watch.get('url')
             conflict.message = f"Watch '{title}': {conflict.message}"
             conflict.args = (conflict.message,)
