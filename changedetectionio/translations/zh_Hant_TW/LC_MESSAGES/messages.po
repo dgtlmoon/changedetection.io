@@ -596,6 +596,10 @@ msgid ""
 msgstr "當 api_base 與儲存的設定不同時，必須提供 api_key。拒絕將儲存的 API 金鑰發送至不同的端點。"
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
+msgid "Re-enter extra request headers when api_base differs from the saved configuration."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "AI / LLM configuration removed."
 msgstr "AI / LLM 設定已移除。"
 
@@ -857,6 +861,10 @@ msgstr "已儲存。如需變更供應商或金鑰，請使用下方的「移除
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Only needed for Ollama or custom/self-hosted endpoints. Leave blank for cloud providers."
 msgstr "僅適用於 Ollama 或自訂 / 自行架設的端點。雲端供應商請留空。"
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Optional HTTP headers, one \"Name: value\" per line. Authorization, Host, and Content-Length cannot be overridden."
+msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
@@ -4934,6 +4942,10 @@ msgstr "本地推理模型的權杖乘數"
 #: changedetectionio/forms.py
 msgid "Switch thinking off"
 msgstr "關閉思考"
+
+#: changedetectionio/forms.py
+msgid "Extra request headers"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Default AI Change Summary prompt"

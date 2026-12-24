@@ -528,6 +528,31 @@ class StringDictKeyValue(StringField):
         if errors:
             raise ValidationError("Invalid input:\n" + "\n".join(errors))
 
+class LLMExtraHeadersField(TextAreaField):
+    """Multi-line `Name: value` header field whose stored values are masked in HTML."""
+
+    def _value(self):
+        if isinstance(self.data, dict):
+            from changedetectionio.llm.headers import format_extra_headers_masked
+            return format_extra_headers_masked(self.data)
+        if self.raw_data:
+            return self.raw_data[0]
+        return ''
+
+    def process_formdata(self, valuelist):
+        if not valuelist:
+            # Absent from POST (e.g. partial form submissions): preserve existing stored headers.
+            self.data = None
+            return
+        from changedetectionio.llm.headers import parse_extra_headers
+        raw = valuelist[0]
+        try:
+            self.data = parse_extra_headers(raw)
+        except ValueError as e:
+            self.data = {}
+            raise ValidationError(str(e))
+
+
 class ValidateContentFetcherIsReady(object):
     """
     Validates that anything that looks like a regex passes as a regex
@@ -1399,6 +1424,15 @@ class globalSettingsLLMForm(Form):
     local_thinking_off = BooleanField(
         _l('Switch thinking off'),
         default=False,
+    )
+    extra_headers = LLMExtraHeadersField(
+        _l('Extra request headers'),
+        validators=[validators.Optional()],
+        render_kw={
+            "rows": 3,
+            "placeholder": "X-Custom-Header: value",
+            "autocomplete": "off",
+        },
     )
     change_summary_default = TextAreaField(
         _l('Default AI Change Summary prompt'),

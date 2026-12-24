@@ -419,6 +419,8 @@ def get_llm_config(datastore) -> dict | None:
     """
     if is_llm_features_disabled():
         return None
+    from changedetectionio.llm.headers import register_datastore
+    register_datastore(datastore)
     # 1. Environment variable override
     env_model = os.getenv('LLM_MODEL', '').strip()
     if env_model:

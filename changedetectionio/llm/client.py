@@ -61,7 +61,8 @@ class _LoguruInterceptHandler(logging.Handler):
             level = logger.level(record.levelname).name
         except (ValueError, AttributeError):
             level = record.levelno
-        logger.opt(exception=record.exc_info).log(level, record.getMessage())
+        from changedetectionio.llm.headers import strip_secrets
+        logger.opt(exception=record.exc_info).log(level, strip_secrets(record.getMessage()))
 
 
 _debug_installed = False
@@ -97,6 +98,7 @@ def completion(  # noqa: C901
     timeout: int = DEFAULT_TIMEOUT,
     max_tokens: int = None,
     extra_body: dict = None,
+    extra_headers: dict = None,
     debug: bool = False,
 ) -> tuple[str, int, int, int]:
     """
@@ -134,6 +136,24 @@ def completion(  # noqa: C901
         kwargs['api_key'] = api_key
     if api_base:
         kwargs['api_base'] = api_base
+    from changedetectionio.llm.headers import (
+        active_secret_scope,
+        collect_secret_values,
+        get_configured_extra_headers,
+        parse_extra_headers,
+        scrub_exception_secrets,
+    )
+    resolved_headers = (
+        parse_extra_headers(extra_headers)
+        if extra_headers is not None
+        else get_configured_extra_headers(model=model, api_base=api_base)
+    )
+    if resolved_headers:
+        kwargs['extra_headers'] = resolved_headers
+    _header_secrets = collect_secret_values(
+        resolved_headers,
+        get_configured_extra_headers(model=model, api_base=api_base),
+    )
     if extra_body:
         extra_body = dict(extra_body)
         # Anthropic takes thinking as a top-level field and 400s on extra_body ("Extra inputs are not permitted")
@@ -163,7 +183,8 @@ def completion(  # noqa: C901
     logger.trace(messages)
 
     attempt = 0
-    while attempt < DEFAULT_RETRIES:
+    with active_secret_scope(resolved_headers, _header_secrets):
+      while attempt < DEFAULT_RETRIES:
         attempt += 1
         try:
             # A custom api_base passed the private address check when it was saved, DNS can answer differently now
@@ -223,6 +244,7 @@ def completion(  # noqa: C901
                 e.args = tuple(str(a).replace('after None seconds', _fix) for a in e.args)
             except Exception:
                 pass
+            scrub_exception_secrets(e, _header_secrets, resolved_headers)
             if attempt < DEFAULT_RETRIES:
                 logger.warning(
                     f"LLM call timed out/connection error (attempt {attempt}/{DEFAULT_RETRIES}), "
@@ -236,6 +258,7 @@ def completion(  # noqa: C901
             raise
 
         except litellm.BadRequestError as e:
+            scrub_exception_secrets(e, _header_secrets, resolved_headers)
             # If the provider rejected an unsupported sampling param or extra_body
             # (e.g. Gemini INVALID_ARGUMENT on thinkingConfig or temperature), drop
             # them and retry once.
@@ -278,6 +301,7 @@ def completion(  # noqa: C901
             raise
 
         except Exception as e:
+            scrub_exception_secrets(e, _header_secrets, resolved_headers)
             logger.warning(f"LLM call failed: model={model!r} error={e}")
             raise
 

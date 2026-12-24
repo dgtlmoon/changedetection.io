@@ -607,6 +607,10 @@ msgstr ""
 "endpoint yang berbeda."
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
+msgid "Re-enter extra request headers when api_base differs from the saved configuration."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "AI / LLM configuration removed."
 msgstr "Konfigurasi AI / LLM dihapus."
 
@@ -893,6 +897,10 @@ msgstr ""
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Only needed for Ollama or custom/self-hosted endpoints. Leave blank for cloud providers."
 msgstr "Hanya diperlukan untuk Ollama atau endpoint kustom/self-hosted. Biarkan kosong untuk penyedia cloud."
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Optional HTTP headers, one \"Name: value\" per line. Authorization, Host, and Content-Length cannot be overridden."
+msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
@@ -5088,6 +5096,10 @@ msgstr "Pengali token untuk model reasoning lokal"
 #: changedetectionio/forms.py
 msgid "Switch thinking off"
 msgstr "Matikan thinking"
+
+#: changedetectionio/forms.py
+msgid "Extra request headers"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Default AI Change Summary prompt"

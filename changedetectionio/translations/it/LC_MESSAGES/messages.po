@@ -602,6 +602,10 @@ msgid ""
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
+msgid "Re-enter extra request headers when api_base differs from the saved configuration."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "AI / LLM configuration removed."
 msgstr "Configurazione IA / LLM rimossa."
 
@@ -860,6 +864,10 @@ msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Only needed for Ollama or custom/self-hosted endpoints. Leave blank for cloud providers."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Optional HTTP headers, one \"Name: value\" per line. Authorization, Host, and Content-Length cannot be overridden."
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
@@ -4996,6 +5004,10 @@ msgstr ""
 #: changedetectionio/forms.py
 msgid "Switch thinking off"
 msgstr "Disattiva il ragionamento"
+
+#: changedetectionio/forms.py
+msgid "Extra request headers"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Default AI Change Summary prompt"

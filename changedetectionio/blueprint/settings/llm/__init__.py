@@ -16,7 +16,10 @@ SHOWN_ONLY_WITHOUT_ENV_CONFIG = ('local_thinking_off', 'debug')
 def save_llm_form(datastore, llm_form_data):
     """Merge the submitted AI / LLM form over the stored settings (settings.application.llm)."""
     from changedetectionio.llm.evaluator import get_llm_config, llm_configured_via_env
+    from changedetectionio.llm.headers import parse_extra_headers, register_datastore
     from changedetectionio.model.LLMSettings import LLMSettings
+
+    register_datastore(datastore)
 
     # LLM config lives under settings.application.llm.* (post update_31).
     # Hydrate the stored dict into LLMSettings, then merge form input over it.
@@ -49,6 +52,12 @@ def save_llm_form(datastore, llm_form_data):
     if not (llm_form_input.get('api_key') or '').strip():
         llm_form_input.pop('api_key', None)
 
+    if 'extra_headers' in llm_form_input:
+        llm_form_input['extra_headers'] = parse_extra_headers(
+            llm_form_input['extra_headers'],
+            existing=existing_llm.extra_headers,
+        )
+
     # Env-var overrides make these fields read-only in the UI — ignore form input.
     if os.getenv('LLM_TOKEN_BUDGET_MONTH', '').strip():
         llm_form_input.pop('token_budget_month', None)
@@ -60,6 +69,8 @@ def save_llm_form(datastore, llm_form_data):
         llm_form_input.pop(protected, None)
 
     merged = LLMSettings.model_validate({**existing_llm.model_dump(), **llm_form_input})
+    if merged.provider_kind and merged.provider_kind != 'openai_compatible':
+        merged.extra_headers = {}
 
     # Clearing the model field strips only the provider-connection fields.
     # User toggles, budgets, prompts and system counters survive (matches /llm/clear).
@@ -366,14 +377,22 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
         datastore.commit()
         return jsonify({'html': render_template("_mcp-oauth-grants.html", **mcp_oauth_context(datastore))})
 
-    @llm_blueprint.route("/llm/models", methods=['GET'])
+    @llm_blueprint.route("/llm/models", methods=['GET', 'POST'])
     @login_optionally_required
     def llm_get_models():
         from flask import request
+        from changedetectionio.llm.headers import (
+            collect_secret_values,
+            contains_masked_header_placeholder,
+            parse_extra_headers,
+            strip_secrets,
+        )
         from changedetectionio.validate_url import is_llm_api_base_safe
-        provider = request.args.get('provider', '').strip()
-        api_key  = request.args.get('api_key',  '').strip()
-        api_base = request.args.get('api_base', '').strip()
+        provider = request.values.get('provider', '').strip()
+        api_key  = request.values.get('api_key',  '').strip()
+        api_base = request.values.get('api_base', '').strip()
+        has_req_headers = 'extra_headers' in request.values
+        raw_extra_headers = (request.values.get('extra_headers') or '').strip()
 
         logger.debug(f"LLM model list requested for provider={provider!r} api_base={api_base!r}")
 
@@ -394,8 +413,10 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
         # attacker-controlled URL.
         stored_llm     = datastore.data['settings']['application'].get('llm') or {}
         stored_api_base = (stored_llm.get('api_base') or '').strip()
+        stored_extra_headers = stored_llm.get('extra_headers') or {}
+        same_base = (api_base == stored_api_base)
         if not api_key:
-            if api_base == stored_api_base:
+            if same_base:
                 api_key = (stored_llm.get('api_key') or '')
                 logger.debug("LLM model list: no api_key in request, using stored key (api_base matches saved)")
             elif api_base and (stored_llm.get('api_key') or '').strip():
@@ -405,18 +426,47 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
                     "Refusing to send the stored API key to a different endpoint."
                 )}), 400
 
+        extra_headers = {}
+        if provider == 'openai_compatible':
+            if raw_extra_headers:
+                if not same_base and stored_extra_headers and contains_masked_header_placeholder(raw_extra_headers):
+                    logger.warning("LLM model list refused: api_base differs from saved config with masked extra_headers")
+                    return jsonify({'models': [], 'error': gettext(
+                        "Re-enter extra request headers when api_base differs from the saved configuration."
+                    )}), 400
+                try:
+                    extra_headers = parse_extra_headers(
+                        raw_extra_headers,
+                        existing=(stored_extra_headers if same_base else None),
+                    )
+                except ValueError as e:
+                    return jsonify({'models': [], 'error': str(e)}), 400
+            elif not has_req_headers and same_base and stored_extra_headers:
+                try:
+                    extra_headers = parse_extra_headers(stored_extra_headers)
+                except ValueError:
+                    extra_headers = {}
+
+        secrets = collect_secret_values(extra_headers, stored_extra_headers, api_key)
+
         # Plain HTTP, not litellm.get_valid_models() - browsing the model list must not
         # pull ~200MB of litellm into the process before AI is even configured.
         from changedetectionio.llm.model_list import list_models, ModelListError
         try:
-            models = list_models(provider, api_key=api_key, api_base=api_base)
+            models = list_models(
+                provider,
+                api_key=api_key,
+                api_base=api_base,
+                extra_headers=(extra_headers if provider == 'openai_compatible' else None),
+            )
         except ModelListError as e:
-            logger.debug(f"LLM model list: provider={provider!r} refused or unreachable: {e}")
-            return jsonify({'models': [], 'error': str(e)}), 400
+            safe_err = strip_secrets(str(e), secrets=secrets)
+            logger.debug(f"LLM model list: provider={provider!r} refused or unreachable: {safe_err}")
+            return jsonify({'models': [], 'error': safe_err}), 400
         except Exception as e:
-            logger.error(f"LLM model list failed for provider={provider!r}: {e}")
-            logger.exception("LLM model list full traceback:")
-            return jsonify({'models': [], 'error': str(e)}), 400
+            safe_err = strip_secrets(str(e), secrets=secrets)
+            logger.error(f"LLM model list failed for provider={provider!r}: {safe_err}")
+            return jsonify({'models': [], 'error': safe_err}), 400
 
         logger.debug(f"LLM model list: got {len(models)} models for provider={provider!r}")
         return jsonify({'models': models, 'error': None})
@@ -426,23 +476,32 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
     def llm_test():
         from flask import request
         from changedetectionio.llm.client import completion_isolated
+        from changedetectionio.llm.headers import (
+            collect_secret_values,
+            contains_masked_header_placeholder,
+            parse_extra_headers,
+            strip_secrets,
+        )
         from changedetectionio.validate_url import is_llm_api_base_safe
 
         # Pull stored config as the fallback, then override with anything the
-        # form-driven JS sent as query params. Lets users test config changes
+        # form-driven JS sent as query/form params. Lets users test config changes
         # without first hitting Save (matching how /settings/ai/llm/models works).
         stored = datastore.data['settings']['application'].get('llm') or {}
         # Keep the raw request-supplied values around so we can detect whether
         # the caller explicitly steered api_base / api_key (credential-exfil guard below).
-        req_api_key  = (request.args.get('api_key')  or '').strip()
-        req_api_base = (request.args.get('api_base') or '').strip()
+        req_api_key  = (request.values.get('api_key')  or '').strip()
+        req_api_base = (request.values.get('api_base') or '').strip()
         stored_api_base = (stored.get('api_base') or '').strip()
+        stored_extra_headers = stored.get('extra_headers') or {}
+        has_req_headers = 'extra_headers' in request.values
+        raw_req_headers = (request.values.get('extra_headers') or '').strip()
         llm_cfg = {
-            'model':                   (request.args.get('model')                   or stored.get('model', '')).strip(),
+            'model':                   (request.values.get('model')                   or stored.get('model', '')).strip(),
             'api_key':                 (req_api_key  or stored.get('api_key', '')).strip(),
             'api_base':                (req_api_base or stored_api_base).strip(),
-            'provider_kind':           (request.args.get('provider_kind')           or stored.get('provider_kind', '')).strip(),
-            'local_token_multiplier':   request.args.get('local_token_multiplier')  or stored.get('local_token_multiplier'),
+            'provider_kind':           (request.values.get('provider_kind')           or stored.get('provider_kind', '')).strip(),
+            'local_token_multiplier':   request.values.get('local_token_multiplier')  or stored.get('local_token_multiplier'),
         }
         model    = llm_cfg['model']
         api_base = llm_cfg['api_base']
@@ -450,7 +509,7 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
         logger.debug(
             f"LLM connection test requested: model={model!r} api_base={api_base!r} "
             f"provider_kind={llm_cfg['provider_kind']!r} "
-            f"source={'form' if request.args.get('model') else 'datastore'}"
+            f"source={'form' if request.values.get('model') else 'datastore'}"
         )
 
         if not model:
@@ -467,7 +526,8 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
         # did NOT supply a matching api_key, refuse to substitute the stored key.
         # Otherwise a CSRF / unauthenticated request can route the operator's
         # long-lived provider key to an attacker-controlled endpoint.
-        if req_api_base and req_api_base != stored_api_base and not req_api_key:
+        same_base = not (req_api_base and req_api_base != stored_api_base)
+        if not same_base and not req_api_key:
             if (stored.get('api_key') or '').strip():
                 logger.warning("LLM connection test refused: api_base differs from saved config but no api_key supplied")
                 return jsonify({'ok': False, 'error': gettext(
@@ -477,6 +537,29 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
             # No key saved, so none to leak: e.g. a local Ollama tried before Save. Send a placeholder rather than no
             # key, or litellm falls back to a provider key from the environment (OPENAI_API_KEY...) and sends that
             llm_cfg['api_key'] = NO_KEY_PLACEHOLDER
+
+        resolved_headers = {}
+        is_compatible = llm_cfg['provider_kind'] in ('', 'openai_compatible')
+        if raw_req_headers:
+            if not same_base and stored_extra_headers and contains_masked_header_placeholder(raw_req_headers):
+                logger.warning("LLM connection test refused: api_base differs from saved config with masked extra_headers")
+                return jsonify({'ok': False, 'error': gettext(
+                    "Re-enter extra request headers when api_base differs from the saved configuration."
+                )}), 400
+            try:
+                resolved_headers = parse_extra_headers(
+                    raw_req_headers,
+                    existing=(stored_extra_headers if same_base else None),
+                )
+            except ValueError as e:
+                return jsonify({'ok': False, 'error': str(e)}), 400
+        elif not has_req_headers and same_base and stored_extra_headers and is_compatible:
+            try:
+                resolved_headers = parse_extra_headers(stored_extra_headers)
+            except ValueError:
+                resolved_headers = {}
+
+        secrets = collect_secret_values(resolved_headers, stored_extra_headers, llm_cfg.get('api_key'))
 
         try:
             logger.debug(f"LLM connection test: sending test prompt to model={model!r}")
@@ -492,16 +575,18 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
             from changedetectionio.llm.evaluator import apply_local_token_multiplier, get_llm_settings, resolve_llm_timeout
             # Isolated: trying a provider from the settings page must not leave ~200MB of
             # litellm resident in this process (it runs in-process if already loaded).
-            text, total_tokens, input_tokens, output_tokens = completion_isolated(
-                model=model,
-                messages=[{'role': 'user', 'content':
-                    'Respond with just the word: ready'}],
-                api_key=llm_cfg.get('api_key') or None,
-                api_base=api_base or None,
-                timeout=resolve_llm_timeout(llm_cfg),
-                max_tokens=apply_local_token_multiplier(200, llm_cfg),
-                debug=get_llm_settings(datastore).debug,
-            )
+            test_kwargs = {
+                'model': model,
+                'messages': [{'role': 'user', 'content': 'Respond with just the word: ready'}],
+                'api_key': llm_cfg.get('api_key') or None,
+                'api_base': api_base or None,
+                'timeout': resolve_llm_timeout(llm_cfg),
+                'max_tokens': apply_local_token_multiplier(200, llm_cfg),
+                'debug': get_llm_settings(datastore).debug,
+            }
+            if resolved_headers:
+                test_kwargs['extra_headers'] = resolved_headers
+            text, total_tokens, input_tokens, output_tokens = completion_isolated(**test_kwargs)
             reply = text.strip()
             if not reply:
                 logger.warning(
@@ -519,9 +604,9 @@ def construct_llm_blueprint(datastore: ChangeDetectionStore):
             return jsonify({'ok': True, 'text': reply, 'tokens': total_tokens})
 
         except Exception as e:
-            logger.error(f"LLM connection test FAILED: model={model!r} api_base={api_base!r} error={e}")
-            logger.exception("LLM connection test full traceback:")
-            return jsonify({'ok': False, 'error': str(e)}), 400
+            safe_err = strip_secrets(str(e), secrets=secrets)
+            logger.error(f"LLM connection test FAILED: model={model!r} api_base={api_base!r} error={safe_err}")
+            return jsonify({'ok': False, 'error': safe_err}), 400
 
     # Both clear endpoints accept POST only — GET would let an attacker fire them via
     # <img src="...">, wiping LLM configuration / cached summaries on a logged-in

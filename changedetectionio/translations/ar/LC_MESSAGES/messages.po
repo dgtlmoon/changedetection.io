@@ -606,6 +606,10 @@ msgid ""
 msgstr "مطلوب api_key عندما يختلف api_base عن الإعدادات المحفوظة. يُرفض إرسال مفتاح API المحفوظ إلى نقطة نهاية مختلفة."
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
+msgid "Re-enter extra request headers when api_base differs from the saved configuration."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "AI / LLM configuration removed."
 msgstr "تمت إزالة إعدادات الذكاء الاصطناعي / LLM."
 
@@ -886,6 +890,10 @@ msgstr "تم الحفظ. استخدم «إزالة المزوّد» أدناه �
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Only needed for Ollama or custom/self-hosted endpoints. Leave blank for cloud providers."
 msgstr "مطلوب فقط مع Ollama أو نقاط النهاية المخصصة/المستضافة ذاتيًا. اتركه فارغًا لمزوّدي السحابة."
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Optional HTTP headers, one \"Name: value\" per line. Authorization, Host, and Content-Length cannot be overridden."
+msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
@@ -5085,6 +5093,10 @@ msgstr "مضاعِف الرموز لنماذج الاستدلال المحلية
 #: changedetectionio/forms.py
 msgid "Switch thinking off"
 msgstr "إيقاف وضع التفكير"
+
+#: changedetectionio/forms.py
+msgid "Extra request headers"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Default AI Change Summary prompt"
