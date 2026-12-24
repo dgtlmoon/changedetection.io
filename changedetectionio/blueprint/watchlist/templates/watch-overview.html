@@ -380,7 +380,7 @@ window.watchOverviewI18n = {
             {%- for watch in watches -%}
                 {%- include "watch-overview-single-row.html" -%}
 
-                {%- if watch['processor'] == 'restock_diff' -%}
+                {%- if watch.processor_in_use == 'restock_diff' -%}
                     {%- set ns.any_in_page_had_restock = true -%}
                 {%- endif -%}
             {%- endfor -%}

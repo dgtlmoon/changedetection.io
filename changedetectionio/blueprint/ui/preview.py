@@ -36,7 +36,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('watchlist.index'))
 
         # Get the processor type for this watch
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # Try to get the processor's preview module (works for both built-in and plugin processors)
         from changedetectionio.processors import get_processor_submodule
@@ -158,7 +158,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('watchlist.index'))
 
         # Get the processor type for this watch
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # Try to get the processor's preview module (works for both built-in and plugin processors)
         from changedetectionio.processors import get_processor_submodule

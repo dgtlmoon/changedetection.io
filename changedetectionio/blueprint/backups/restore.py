@@ -103,9 +103,8 @@ def import_from_zip(zip_stream, datastore, include_groups, include_groups_replac
                 title = tag_data.get('title', uuid)
                 logger.debug(f"Restore: importing group '{title}' ({uuid})")
 
-                # Mirror _load_tags: set uuid and force processor
+                # Mirror _load_tags: set uuid
                 tag_data['uuid'] = uuid
-                tag_data['processor'] = 'restock_diff'
 
                 # A backup from before a group's notifications could be switched off: keep it notifying as it did
                 if 'notification_group_mode' not in tag_data:

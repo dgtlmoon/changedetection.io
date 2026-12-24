@@ -37,7 +37,7 @@
 {% if llm_group_mode %}
     {% set show_ai_section = true %}
 {% else %}
-    {% set show_ai_section = not watch.get('processor') or watch.get('processor') in ['text_json_diff', 'restock_diff'] %}
+    {% set show_ai_section = watch.processor_in_use in ['text_json_diff', 'restock_diff'] %}
 {% endif %}
 
 {# An unrendered switch is absent from the POST, and WTForms reads that as off. So whenever we

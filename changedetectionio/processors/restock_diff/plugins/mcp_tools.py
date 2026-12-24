@@ -87,7 +87,7 @@ def restock_status(ctx, args, watch):
     tag_uuid = _resolve_tag(ctx, args['tag']) if args.get('tag') else None
     # ctx.watches(): only the monitors this access token may see
     watches = [w for w in ctx.watches()
-               if w.get('processor') == PROCESSOR and (not tag_uuid or tag_uuid in (w.get('tags') or []))]
+               if w.processor_in_use == PROCESSOR and (not tag_uuid or tag_uuid in (w.get('tags') or []))]
     if watch is not None:
         watches = [watch]
     search = (args.get('search') or '').strip().lower()

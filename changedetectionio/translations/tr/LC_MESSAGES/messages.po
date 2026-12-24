@@ -2656,6 +2656,10 @@ msgid "Instead of the watch's own"
 msgstr "İzleyicinin bildirimleri yerine"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "Bu grubun işlemcisini kullan"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "Bu grubun getirme yöntemini kullan"
 

@@ -203,7 +203,7 @@ def _draw_bounding_box_if_configured(img_bytes, watch, datastore):
         # Get processor configuration
         from changedetectionio import processors
         processor_instance = processors.difference_detection_processor(datastore, watch.get('uuid'))
-        processor_name = watch.get('processor', 'default')
+        processor_name = watch.processor_in_use
         config_filename = f'{processor_name}.json'
         processor_config = processor_instance.get_extra_watch_config(config_filename)
 

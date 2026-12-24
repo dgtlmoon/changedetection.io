@@ -82,7 +82,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 continue
             if not wl_filters.watch_passes_search(watch, list_filters):
                 continue
-            proc = watch.get('processor')
+            proc = watch.processor_in_use
             if proc:
                 processor_counts[proc] = processor_counts.get(proc, 0) + 1
 

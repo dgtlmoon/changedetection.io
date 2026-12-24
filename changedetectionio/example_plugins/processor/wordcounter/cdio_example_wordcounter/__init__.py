@@ -28,7 +28,7 @@ def register_processor():
 @hookimpl
 def watch_list_extra_text(watch):
     """A note under the watch in the watch list. Called for every row, so in memory only."""
-    if watch.get('processor') != PROCESSOR_NAME:
+    if watch.processor_in_use != PROCESSOR_NAME:
         return None
     word_count = (watch.get(f'processor_state_{PROCESSOR_NAME}') or {}).get('word_count')
     return f"Found: {word_count} words" if word_count is not None else None

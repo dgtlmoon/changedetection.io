@@ -436,7 +436,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
 
     word_diff = requested_output_format_original != 'text'
     watch = datastore.data['watching'].get(n_object['uuid'])
-    processor_name = watch.get('processor') if watch else None
+    processor_name = watch.processor_in_use if watch else None
     if processor_name:
         from changedetectionio.processors import get_processor_module
         processor_module = get_processor_module(processor_name)

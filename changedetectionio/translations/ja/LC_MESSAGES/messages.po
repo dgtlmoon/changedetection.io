@@ -2590,6 +2590,10 @@ msgid "Instead of the watch's own"
 msgstr "ウォッチ独自の通知の代わりに"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "このグループのプロセッサーを使用"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "このグループの取得方式を使用"
 

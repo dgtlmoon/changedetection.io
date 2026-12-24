@@ -2664,6 +2664,10 @@ msgid "Instead of the watch's own"
 msgstr "بدلًا من إشعارات المراقبة الخاصة"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "استخدم معالج هذه المجموعة"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "استخدم طريقة الجلب لهذه المجموعة"
 

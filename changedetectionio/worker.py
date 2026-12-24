@@ -220,7 +220,12 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     watch_check_update.send(watch_uuid=uuid)
 
                     # Processor is what we are using for detecting the "Change"
-                    processor = watch.get('processor', 'text_json_diff')
+                    # A group can decide it, but not two of them differently: asked first, the processor has its own history
+                    from changedetectionio.processors.base import refuse_conflicting_groups
+                    refuse_conflicting_groups(watch, datastore)
+                    watch = datastore.recast_watch_for_processor_in_use(uuid) or watch
+                    processor = watch.processor_in_use
+                    watch.start_check_with_processor(processor)
 
                     # Init a new 'difference_detection_processor'
                     # Use get_processor_module() to support both built-in and plugin processors
@@ -507,6 +512,11 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     continue
 
                 logger.debug(f"Processing watch UUID: {uuid} - xpath_data length returned {len(update_handler.xpath_data) if update_handler and update_handler.xpath_data else 'empty.'}")
+                if update_handler and process_changedetection_results and datastore.data['watching'][uuid].processor_in_use != processor:
+                    # Its result does not go in the history of the other one, the next check starts over
+                    logger.info(f"Watch {uuid} got another processor while it was checked with '{processor}', leaving out this result")
+                    process_changedetection_results = False
+
                 if update_handler and process_changedetection_results:
                     try:
                         # Reset the edited flag BEFORE update_watch (which calls watch.update() and would set it again)
@@ -639,6 +649,10 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
 
                             watch.save_history_blob(contents=contents,
                                                     timestamp=int(fetch_start_time))
+                            # Saving the watch or a group during the check can have made it another object, with its own idea of the history
+                            current_watch = datastore.data['watching'].get(uuid)
+                            if current_watch is not None and current_watch is not watch:
+                                bump = current_watch.history
 
                             # Save AI summary file now that the new snapshot is committed —
                             # watch.history.keys()[-1] now reflects the just-saved version,

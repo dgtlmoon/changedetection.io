@@ -2706,6 +2706,10 @@ msgid "Instead of the watch's own"
 msgstr "Sebagai ganti milik monitor"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "Gunakan prosesor grup ini"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "Gunakan metode pengambilan grup ini"
 
