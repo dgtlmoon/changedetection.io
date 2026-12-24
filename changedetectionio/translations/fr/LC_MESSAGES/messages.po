@@ -2779,6 +2779,10 @@ msgstr ""
 "Applique automatiquement cette étiquette à tout moniteur dont l'URL correspond. Jokers pris en charge : "
 "<code>*example.com*</code> ou simple sous-chaîne : <code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Séparez-en plusieurs par des virgules"
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Moniteurs correspondants"
@@ -4498,7 +4502,8 @@ msgstr ""
 "Au moins une période doit être spécifiée (semaines, jours, heures, minutes, ou secondes) quand les paramètres "
 "généraux ne sont pas utilisés."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Supprimer"
 
@@ -5893,10 +5898,6 @@ msgstr "Aucun proxy"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Aucun service correspondant"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Séparez-en plusieurs par des virgules"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

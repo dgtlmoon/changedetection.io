@@ -20,8 +20,20 @@ See: Watch.py model docstring for full Pydantic architecture explanation
 See: processors/restock_diff/processor.py:184-192 for current manual implementation
 """
 
+import re
+
 from changedetectionio.model import watch_base
 from changedetectionio.model.persistence import EntityPersistenceMixin
+
+
+def split_url_patterns(text) -> list:
+    """The patterns in a group's url_match_pattern, "*example.com*, github.com/myorg" is two.
+
+    A comma only separates when a space (or nothing) follows it: a URL can have a comma in it but not a space, so
+    a pattern like "*/article,123*" stays the one pattern it is. static/js/tag-chips.js splits the same way.
+    """
+    return [pattern.strip() for pattern in re.split(r',(?:\s+|$)', (text or '').strip()) if pattern.strip()]
+
 
 class model(EntityPersistenceMixin, watch_base):
     """
@@ -65,19 +77,18 @@ class model(EntityPersistenceMixin, watch_base):
             del kw['default']
 
     def url_matcher(self):
-        """A function that says whether a (lower-cased) URL matches this tag's pattern, None if no pattern is
-        configured. For asking about many URLs: the pattern is prepared once.
+        """A function that says whether a (lower-cased) URL matches any of this tag's patterns, None if no pattern
+        is configured. For asking about many URLs: the patterns are prepared once.
 
         Wildcard patterns (*,?,[ ) use fnmatch; anything else is a case-insensitive substring match.
         """
         import fnmatch
-        import re
-        pattern = self.get('url_match_pattern', '').strip().lower()
-        if not pattern:
+        patterns = split_url_patterns((self.get('url_match_pattern') or '').lower())
+        if not patterns:
             return None
-        if any(c in pattern for c in ('*', '?', '[')):
-            return re.compile(fnmatch.translate(pattern)).match
-        return lambda url: pattern in url
+        wildcards = [re.compile(fnmatch.translate(p)).match for p in patterns if any(c in p for c in '*?[')]
+        substrings = [p for p in patterns if not any(c in p for c in '*?[')]
+        return lambda url: any(p in url for p in substrings) or any(match(url) for match in wildcards)
 
     def matches_url(self, url: str) -> bool:
         """Return True if this tag should be auto-applied to the given watch URL, see url_matcher().

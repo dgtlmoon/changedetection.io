@@ -1990,7 +1990,8 @@ _TAG_SETTINGS = {
                                                           "instead of its monitors' own"},
     'url_match_pattern': {'type': 'string', 'maxLength': 500,
                           'description': "Also apply the group to every monitor whose URL matches, e.g. "
-                                         "'*.amazon.com/*' (* and ? wildcards, else a case insensitive substring); "
+                                         "'*.amazon.com/*' (* and ? wildcards, else a case insensitive substring), "
+                                         "several are separated by a comma and a space; "
                                          "'' turns it off"},
     **_NOTIFICATION_TEMPLATES,
 }

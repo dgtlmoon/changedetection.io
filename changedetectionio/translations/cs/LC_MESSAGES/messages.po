@@ -2652,6 +2652,10 @@ msgid ""
 "plain substring: <code>github.com/myorg</code>"
 msgstr ""
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Více hodnot oddělte čárkami"
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr ""
@@ -4345,7 +4349,8 @@ msgstr ""
 "Je třeba zadat alespoň jeden časový interval (týdny, dny, hodiny, minuty nebo sekundy) pokud nejsou použita globální "
 "nastavení."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Odstranit"
 
@@ -5733,10 +5738,6 @@ msgstr ""
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Žádná odpovídající služba"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Více hodnot oddělte čárkami"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

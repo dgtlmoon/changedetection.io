@@ -2615,6 +2615,10 @@ msgid ""
 "plain substring: <code>github.com/myorg</code>"
 msgstr "自動將此標籤套用至任何 URL 符合條件的監測任務。支援萬用字元：<code>*example.com*</code> 或純字串：<code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "多個值以逗號分隔"
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "目前符合的監測任務"
@@ -4284,7 +4288,8 @@ msgstr "必須指定至少一個時間間隔（週、天、小時、分鐘或秒
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "當不使用全域設定時，必須指定至少一個時間間隔（週、天、小時、分鐘或秒）。"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "移除"
 
@@ -5672,10 +5677,6 @@ msgstr "不使用代理伺服器"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "沒有符合的服務"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "多個值以逗號分隔"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

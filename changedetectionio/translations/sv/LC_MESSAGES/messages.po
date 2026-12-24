@@ -2772,6 +2772,10 @@ msgstr ""
 "Tillämpar den här taggen automatiskt på varje bevakning vars URL matchar. Stöder jokertecken: "
 "<code>*example.com*</code> eller en enkel delsträng: <code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Separera flera med kommatecken"
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Bevakningar som matchar just nu"
@@ -4481,7 +4485,8 @@ msgstr ""
 "Minst ett tidsintervall (veckor, dagar, timmar, minuter eller sekunder) måste anges när globala inställningar inte "
 "används."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Ta bort"
 
@@ -5873,10 +5878,6 @@ msgstr "Ingen proxy"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Ingen matchande tjänst"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Separera flera med kommatecken"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

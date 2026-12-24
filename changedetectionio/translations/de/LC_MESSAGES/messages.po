@@ -2778,6 +2778,10 @@ msgstr ""
 "Wendet dieses Tag automatisch auf jede Überwachung an, deren URL passt. Unterstützt Platzhalter: "
 "<code>*example.com*</code> oder einfache Teilzeichenfolge: <code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Mehrere mit Kommas trennen"
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Derzeit passende Überwachungen"
@@ -4503,7 +4507,8 @@ msgstr ""
 "Wenn keine globalen Einstellungen verwendet werden, muss mindestens ein Zeitintervall (Wochen, Tage, Stunden, Minuten"
 " oder Sekunden) angegeben werden."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -5899,10 +5904,6 @@ msgstr "Kein Proxy"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Kein passender Dienst"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Mehrere mit Kommas trennen"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

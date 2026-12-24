@@ -2627,6 +2627,10 @@ msgid ""
 "plain substring: <code>github.com/myorg</code>"
 msgstr "이 태그는 URL이 일치하는 모든 모니터링에 자동 적용됩니다. 와일드카드 <code>*example.com*</code> 또는 일반 부분 문자열 <code>github.com/myorg</code>를 지원합니다."
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "여러 개는 쉼표로 구분"
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "현재 일치하는 모니터링"
@@ -4298,7 +4302,8 @@ msgstr "최소 하나 이상의 시간 간격(주, 일, 시, 분 또는 초)을 
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "전역 설정을 사용하지 않을 때는 최소 하나 이상의 시간 간격(주, 일, 시, 분 또는 초)을 지정해야 합니다."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "제거"
 
@@ -5688,10 +5693,6 @@ msgstr "프록시 없음"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "일치하는 서비스 없음"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "여러 개는 쉼표로 구분"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

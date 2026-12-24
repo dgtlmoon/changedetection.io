@@ -965,3 +965,45 @@ def test_what_a_screen_reader_is_told(client, live_server, measure_memory_usage,
         assert page.url.split('#')[0] == edit_url, "Enter on the x does not save the form"
 
     run_in_browser(steps, name='what_a_screen_reader_is_told')
+
+
+def test_url_patterns_of_a_group_as_chips(client, live_server, measure_memory_usage, datastore_path, running_app):
+    """"Auto-apply to watches with URLs matching" takes several patterns, each is a chip and any of them can match.
+    The watch that is matched shows that the group decides its processor."""
+    async def stored(page):
+        return await page.evaluate("""() => document.querySelector('input[type="hidden"][name="url_match_pattern"]').value""")
+
+    async def steps(page):
+        await _add_groups(page, ['Several patterns'])
+        group_url = await _group_edit_url(page, 'Several patterns')
+        await _open_edit_page(page, group_url)
+        await page.type(BOX, '*nothing-like-it.org*,')
+        assert await _chips(page) == ['*nothing-like-it.org*'], "A typed comma ends a pattern"
+        await page.type(BOX, '*several-patterns*')
+        await page.evaluate("""() => {
+            document.querySelector('select[name="processor_group_mode"]').value = 'replace';
+            document.querySelector('input[name="processor"][value="restock_diff"]').checked = true;
+        }""")
+        await _save(page)
+
+        await _open_edit_page(page, group_url)
+        assert await _chips(page) == ['*nothing-like-it.org*', '*several-patterns*'], "What was still in the box is saved too"
+        await screenshot(page, 'group-url-patterns', FIELD, room_below=110)
+
+        edit_url = await _add_watch(page, 'several-patterns')
+        await _open_edit_page(page, edit_url)
+        greyed = await page.evaluate("""() => {
+            const field = document.querySelector('input[name="processor"]').closest('.pure-control-group');
+            return {greyed: field.classList.contains('decided-elsewhere'), note: field.previousElementSibling.textContent};
+        }""")
+        assert greyed['greyed'] and 'Several patterns' in greyed['note']
+        await screenshot(page, 'processor-decided-by-group', '.decided-elsewhere', room_below=110)
+
+        # A comma with no space after it, from before there could be several patterns, is part of the pattern
+        await _open_edit_page(page, group_url)
+        await page.evaluate("""() => { document.querySelector('input[type="hidden"][name="url_match_pattern"]').value = '*/article,1*, plain'; }""")
+        await _save(page)
+        await _open_edit_page(page, group_url)
+        assert await _chips(page) == ['*/article,1*', 'plain'] and await stored(page) == '*/article,1*, plain'
+
+    run_in_browser(steps, name='url_patterns_of_a_group')

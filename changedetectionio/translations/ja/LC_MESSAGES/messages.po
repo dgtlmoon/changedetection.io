@@ -2627,6 +2627,10 @@ msgid ""
 "plain substring: <code>github.com/myorg</code>"
 msgstr "URLが一致するウォッチにこのタグを自動適用します。ワイルドカード: <code>*example.com*</code> または部分文字列: <code>github.com/myorg</code> に対応します。"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "複数ある場合はカンマで区切ります"
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "現在マッチしているウォッチ"
@@ -4308,7 +4312,8 @@ msgstr "時間間隔（週、日、時間、分、または秒）を少なくと
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "グローバル設定を使用しない場合、時間間隔（週、日、時間、分、または秒）を少なくとも1つ指定する必要があります。"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "削除"
 
@@ -5699,10 +5704,6 @@ msgstr "プロキシなし"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "一致するサービスがありません"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "複数ある場合はカンマで区切ります"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

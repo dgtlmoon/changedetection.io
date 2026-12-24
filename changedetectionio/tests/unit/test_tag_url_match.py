@@ -63,6 +63,23 @@ class TestTagUrlMatch(unittest.TestCase):
         self.assertTrue(tag.matches_url('https://evil.com/page'))
         self.assertFalse(tag.matches_url('https://notevil.com/page'))
 
+    def test_several_patterns(self):
+        """Any of them can match, wildcards and plain text mixed"""
+        tag = make_tag('*alza.cz*, *rohlik.cz*,  GitHub.com/myorg, ')
+        for url in ('https://www.alza.cz/x', 'https://www.rohlik.cz/', 'https://github.com/myorg/repo'):
+            self.assertTrue(tag.matches_url(url), url)
+        self.assertFalse(tag.matches_url('https://example.com/a, b'))
+
+    def test_only_separators_never_match(self):
+        self.assertFalse(make_tag(' , , ').matches_url('https://example.com/'))
+
+    def test_comma_inside_a_pattern(self):
+        """A URL can have a comma in it, a pattern with one from before several were possible stays one pattern"""
+        tag = make_tag('*/article,1*')
+        self.assertTrue(tag.matches_url('https://example.com/article,123'))
+        self.assertFalse(tag.matches_url('https://example.com/article'))
+        self.assertFalse(make_tag('article,1').matches_url('https://example.com/1'))
+
 
 if __name__ == '__main__':
     unittest.main()
