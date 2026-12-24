@@ -2681,6 +2681,10 @@ msgid "Instead of the watch's own"
 msgstr "En lugar de las del monitor"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "Usar el procesador de este grupo"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "Usar el método de recuperación de este grupo"
 

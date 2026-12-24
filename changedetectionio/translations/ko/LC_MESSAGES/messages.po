@@ -2590,6 +2590,10 @@ msgid "Instead of the watch's own"
 msgstr "모니터링 자체 알림 대신"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "이 그룹의 프로세서 사용"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "이 그룹의 가져오기 방식 사용"
 

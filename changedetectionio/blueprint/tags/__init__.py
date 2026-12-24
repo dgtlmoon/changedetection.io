@@ -346,12 +346,11 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('tags.form_tag_edit', uuid=uuid))
 
         tag.update(changes)
-        tag['processor'] = 'restock_diff'
         tag.commit()
 
         # Clear checksums for all watches using this tag to force reprocessing
         # Tag changes affect inherited configuration
-        cleared_count = datastore.clear_checksums_for_tag(uuid)
+        cleared_count = datastore.group_was_changed(uuid)
         logger.info(f"Tag {uuid} updated, cleared {cleared_count} watch checksums")
 
         flash(gettext("Updated"))

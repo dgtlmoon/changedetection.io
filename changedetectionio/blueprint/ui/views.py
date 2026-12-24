@@ -24,7 +24,12 @@ def run_preloaded_first_check(datastore, uuid):
         return False
 
     try:
-        processor_module = get_processor_module(watch.get('processor', 'text_json_diff'))
+        # The same start as in the worker
+        from changedetectionio.processors.base import refuse_conflicting_groups
+        refuse_conflicting_groups(watch, datastore)
+        watch = datastore.recast_watch_for_processor_in_use(uuid)
+        watch.start_check_with_processor(watch.processor_in_use)
+        processor_module = get_processor_module(watch.processor_in_use)
         if not processor_module:
             return False
 

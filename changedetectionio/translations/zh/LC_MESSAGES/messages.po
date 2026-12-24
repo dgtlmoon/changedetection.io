@@ -2577,6 +2577,10 @@ msgid "Instead of the watch's own"
 msgstr "代替监控项自己的通知"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "使用此分组的处理器"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "使用此分组的抓取方式"
 

@@ -2634,6 +2634,10 @@ msgid "Instead of the watch's own"
 msgstr "Замість сповіщень завдання"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "Використовувати процесор цієї групи"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "Використовувати метод завантаження цієї групи"
 

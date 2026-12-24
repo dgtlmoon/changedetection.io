@@ -201,7 +201,7 @@ def test_group_request_and_proxy_tabs_and_watch_edit_note(client, live_server, m
     watch_uuid, watch = _watch(datastore, tags=[group_uuid], fetch_backend='html_requests')
 
     res = client.get(url_for("tags.form_tag_edit", uuid=group_uuid))
-    assert res.data.count(b'group-setting-off" data-dimmed-while-off=') == 3, "Fetch method, proxy and recheck time are dimmed while off"
+    assert res.data.count(b'group-setting-off" data-dimmed-while-off=') == 4, "Processor, fetch method, proxy and recheck time are dimmed while off"
     # Notification settings: dimmed while they are only the fallback for a watch with none (the default), or muted
     assert b'id="group-notification-settings" class="group-setting-off"' in res.data
     group['notification_group_mode'] = 'add'

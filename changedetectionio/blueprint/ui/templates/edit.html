@@ -125,7 +125,8 @@
                         </div>
                         {%- endif %}
                     </div>
-                    <div class="pure-control-group inline-radio">
+                    {{ decided_elsewhere_note(processor_decided, 'general') }}
+                    <div class="pure-control-group inline-radio {{ 'decided-elsewhere' if processor_decided and processor_decided.replaces_watch }}">
                         {{ render_field(form.processor) }}
                     </div>
                     <div class="pure-control-group">
@@ -501,7 +502,7 @@ Math: {{ 1 + 1 }}") }}
                                     {{ _('The Visual Selector tool lets you select the') }} <i>{{ _('text') }}</i> {{ _('elements that will be used for the change detection. It automatically fills-in the filters in the "CSS/JSONPath/JQ/XPath Filters" box of the') }} <a href="#filters-and-triggers">{{ _('Filters & Triggers') }}</a> {{ _('tab. Use') }} <strong>{{ _('Shift+Click') }}</strong> {{ _('to select multiple items.') }}
                                 </span>
 
-                                {% if watch['processor'] == 'image_ssim_diff' %} {# @todo, integrate with image_ssim_diff selector better, use some extra form ? #}
+                                {% if watch.processor_in_use == 'image_ssim_diff' %} {# @todo, integrate with image_ssim_diff selector better, use some extra form ? #}
                                 <div id="selection-mode-controls" style="margin: 10px 0; padding: 10px; background: var(--color-background-tab); border-radius: 5px;">
                                     <label style="font-weight: 600; margin-right: 15px;">{{ _('Selection Mode:') }}</label>
                                     <label style="margin-right: 15px;">
