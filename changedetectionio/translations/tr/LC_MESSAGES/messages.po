@@ -2714,8 +2714,12 @@ msgstr ""
 "desen tek desen olarak kalır."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "Bu alanda, desen içindeki virgül için <code>?</code> kullanın: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> herhangi bir tek karakterle eşleşir: <code>example.com/info.php?one=1</code> olduğu gibi çalışır, "
+"<code>*/article?123*</code> ise desen içinde virgül kullanmanın yoludur."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

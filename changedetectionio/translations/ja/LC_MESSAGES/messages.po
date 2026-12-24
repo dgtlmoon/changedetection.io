@@ -2646,8 +2646,12 @@ msgid ""
 msgstr "保存されたパターンは、後ろにスペースがあるカンマでのみ区切られます。そのため <code>*/article,123*</code> のようなパターンは 1 つのパターンのままです。"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "この欄でパターン内のカンマを表すには <code>?</code> を使います: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> は任意の 1 文字に一致します。<code>example.com/info.php?one=1</code> はそのまま使えます。パターン内にカンマを含めるには "
+"<code>*/article?123*</code> のように書きます。"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

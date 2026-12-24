@@ -2673,8 +2673,12 @@ msgstr ""
 "vzorem."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "V poli použijte <code>?</code> místo čárky uvnitř vzoru: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> odpovídá libovolnému jednomu znaku: <code>example.com/info.php?one=1</code> funguje tak, jak je, a "
+"<code>*/article?123*</code> je způsob, jak mít čárku uvnitř vzoru."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

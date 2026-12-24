@@ -2793,8 +2793,12 @@ msgstr ""
 " ett enda mönster."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "I fältet, använd <code>?</code> för ett kommatecken inuti ett mönster: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> matchar ett valfritt tecken: <code>example.com/info.php?one=1</code> fungerar som det är, och "
+"<code>*/article?123*</code> är sättet att ha ett kommatecken inuti ett mönster."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

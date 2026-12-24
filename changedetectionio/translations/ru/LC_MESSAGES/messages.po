@@ -2766,8 +2766,12 @@ msgstr ""
 "остаётся одним шаблоном."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "В этом поле используйте <code>?</code> вместо запятой внутри шаблона: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> соответствует любому одному символу: <code>example.com/info.php?one=1</code> работает как есть, а "
+"<code>*/article?123*</code> позволяет указать запятую внутри шаблона."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

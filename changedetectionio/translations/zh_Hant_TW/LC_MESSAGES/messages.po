@@ -2634,8 +2634,10 @@ msgid ""
 msgstr "已儲存的模式僅以後接空格的逗號分隔，因此像 <code>*/article,123*</code> 這樣的模式仍是一個模式。"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "在此欄位中，用 <code>?</code> 代表模式內的逗號：<code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr "<code>?</code> 符合任一個字元：<code>example.com/info.php?one=1</code> 可直接使用，而 <code>*/article?123*</code> 是在模式內包含逗號的寫法。"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

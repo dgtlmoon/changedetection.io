@@ -2646,8 +2646,12 @@ msgid ""
 msgstr "저장된 패턴은 뒤에 공백이 있는 쉼표로만 구분되므로 <code>*/article,123*</code> 같은 패턴은 하나의 패턴으로 유지됩니다."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "이 입력란에서 패턴 안의 쉼표에는 <code>?</code>를 사용하세요: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code>는 임의의 문자 하나와 일치합니다. <code>example.com/info.php?one=1</code>는 그대로 사용할 수 있고, 패턴 안에 쉼표를 넣으려면 "
+"<code>*/article?123*</code>처럼 쓰세요."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

@@ -2722,8 +2722,12 @@ msgid ""
 msgstr "لا يُفصل بين الأنماط المحفوظة إلا بفاصلة تليها مسافة، لذا يبقى نمط مثل <code>*/article,123*</code> نمطًا واحدًا."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "في هذا الحقل، استخدم <code>?</code> بدل الفاصلة داخل النمط: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"يطابق <code>?</code> أي حرف واحد: يعمل <code>example.com/info.php?one=1</code> كما هو، و<code>*/article?123*</code> "
+"هي طريقة وضع فاصلة داخل النمط."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

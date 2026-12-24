@@ -2689,8 +2689,12 @@ msgstr ""
 "<code>*/article,123*</code> resta un unico modello."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "Nel campo, usa <code>?</code> per una virgola dentro un modello: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> corrisponde a un singolo carattere qualsiasi: <code>example.com/info.php?one=1</code> funziona così "
+"com'è, e <code>*/article?123*</code> è il modo per avere una virgola dentro un modello."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

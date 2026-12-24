@@ -73,6 +73,15 @@ class TestTagUrlMatch(unittest.TestCase):
     def test_only_separators_never_match(self):
         self.assertFalse(make_tag(' , , ').matches_url('https://example.com/'))
 
+    def test_url_with_a_query(self):
+        """The "?" of a URL that is given without any * is not only a wildcard"""
+        url = 'https://example.com/info.php?one=1&foo=2'
+        for pattern in ('example.com/info.php?one=1', '*example.com/info.php?one=1*', url):
+            self.assertTrue(make_tag(pattern).matches_url(url), pattern)
+        self.assertFalse(make_tag('example.com/info.php?one=2').matches_url(url))
+        self.assertTrue(make_tag('example.com/?a[]=1').matches_url('https://example.com/?a[]=1&b=2'))
+        self.assertTrue(make_tag('*/article?123*').matches_url('https://example.com/article,123.html'))
+
     def test_comma_inside_a_pattern(self):
         """A URL can have a comma in it, a pattern with one from before several were possible stays one pattern"""
         tag = make_tag('*/article,1*')

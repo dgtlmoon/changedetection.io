@@ -80,15 +80,16 @@ class model(EntityPersistenceMixin, watch_base):
         """A function that says whether a (lower-cased) URL matches any of this tag's patterns, None if no pattern
         is configured. For asking about many URLs: the patterns are prepared once.
 
-        Wildcard patterns (*,?,[ ) use fnmatch; anything else is a case-insensitive substring match.
+        A pattern matches where it is in the URL as it is written (no matter the case), and one with wildcards
+        (*,?,[ ) when fnmatch says the whole URL fits it. The first also for one with wildcards: the "?" of
+        "example.com/info.php?one=1" is just a part of that URL.
         """
         import fnmatch
         patterns = split_url_patterns((self.get('url_match_pattern') or '').lower())
         if not patterns:
             return None
         wildcards = [re.compile(fnmatch.translate(p)).match for p in patterns if any(c in p for c in '*?[')]
-        substrings = [p for p in patterns if not any(c in p for c in '*?[')]
-        return lambda url: any(p in url for p in substrings) or any(match(url) for match in wildcards)
+        return lambda url: any(p in url for p in patterns) or any(match(url) for match in wildcards)
 
     def matches_url(self, url: str) -> bool:
         """Return True if this tag should be auto-applied to the given watch URL, see url_matcher().

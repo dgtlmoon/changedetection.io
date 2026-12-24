@@ -2739,8 +2739,12 @@ msgstr ""
 "<code>*/article,123*</code> sigue siendo un solo patrón."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
-msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
-msgstr "En el campo, usa <code>?</code> para una coma dentro de un patrón: <code>*/article?123*</code>"
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> coincide con un carácter cualquiera: <code>example.com/info.php?one=1</code> funciona tal cual, y "
+"<code>*/article?123*</code> es la forma de tener una coma dentro de un patrón."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"

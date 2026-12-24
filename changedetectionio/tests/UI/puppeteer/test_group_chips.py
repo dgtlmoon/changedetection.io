@@ -993,7 +993,11 @@ def test_url_patterns_of_a_group_as_chips(client, live_server, measure_memory_us
         assert await page.evaluate("(selector) => !document.querySelector(selector).checkVisibility()", help_text)
         await page.click('.url-pattern-help summary')
         assert '*/article?123*' in await page.evaluate("(selector) => document.querySelector(selector).innerText", help_text)
+        light = (await _chip_colours(page))['*several-patterns*']
         await screenshot(page, 'group-url-patterns', '.pure-control-group:has(.url-pattern-help)')
+        await page.evaluate("() => document.documentElement.setAttribute('data-darkmode', 'true')")
+        assert (await _chip_colours(page))['*several-patterns*'] != light, "A colour that reads on the dark field too"
+        await screenshot(page, 'group-url-patterns-dark', '.pure-control-group:has(.url-pattern-help)')
 
         edit_url = await _add_watch(page, 'several-patterns')
         await _open_edit_page(page, edit_url)
