@@ -5,7 +5,8 @@ $(function () {
     const $form = $url.closest('form');
     const radios = () => $form.find('input[name="processor"]');
     const before = radios().filter(':checked').val();
-    let chosen = false, timer, asked = '';
+    // A form that came back because it could not be saved has the processor that was chosen in it
+    let chosen = $form.is('[data-shown-again]'), timer, asked = '';
 
     function select(name) {
         radios().filter((i, radio) => radio.value === name).prop('checked', true);

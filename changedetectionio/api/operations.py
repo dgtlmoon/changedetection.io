@@ -110,6 +110,14 @@ def validate_notification_urls(notification_urls):
         raise ApiError(str(e))
 
 
+def _refuse_invalid_watch(datastore, changes, uuid=None):
+    """What core (its groups contradict each other) or a plugin has against saving this watch, see watch_validate"""
+    from changedetectionio.pluggy_interface import validate_watch
+    messages = validate_watch(datastore, changes, uuid=uuid)
+    if messages:
+        raise ApiError('; '.join(messages))
+
+
 def create_watch(datastore, data):
     """Create a watch from API-style JSON (`url` required, `tag` = comma separated tag names). Returns its uuid."""
     from changedetectionio import processors
@@ -149,6 +157,9 @@ def create_watch(datastore, data):
         current_watch_count = len(datastore.data['watching'])
         raise ApiError(f"Watch limit reached ({current_watch_count}/{datastore.watch_limit} watches). "
                        f"Cannot add more watches.", 429)
+
+    _refuse_invalid_watch(datastore, dict(extras, url=url, tags=list(extras.get('tags') or []) +
+                                          (datastore.existing_tag_uuids_in(tags) if isinstance(tags, str) else [])))
 
     # With processor config, add it paused until the config is saved: the scheduler picks up a new watch on its
     # next pass, and a first check before the config file exists would run with the processor's defaults
@@ -216,6 +227,8 @@ def update_watch(datastore, uuid, data):
     unknown_fields = set(json_data.keys()) - valid_fields
     if unknown_fields:
         raise ApiError(f"Unknown field(s): {', '.join(sorted(unknown_fields))}")
+
+    _refuse_invalid_watch(datastore, json_data, uuid=uuid)
 
     watch.update(json_data)
     # The request alone can be valid but leave no interval once merged, e.g. nulling the

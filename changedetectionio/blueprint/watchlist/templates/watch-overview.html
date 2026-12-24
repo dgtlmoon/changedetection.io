@@ -92,7 +92,7 @@ window.watchOverviewI18n = {
 {#- The form and the list are one column: as wide as the list wants to be, and the form over it is that wide too #}
 <div id="watchlist-column">
 <div class="box" id="add-watch-ui">
-    <form class="pure-form" action="{{ url_for('ui.ui_views.form_quick_watch_add', tag=active_tag_uuid) }}" method="POST" id="new-watch-form">
+    <form class="pure-form" action="{{ url_for('ui.ui_views.form_quick_watch_add', tag=active_tag_uuid) }}" method="POST" id="new-watch-form"{% if form_shown_again %} data-shown-again{% endif %}>
         <div id="add-watch-url-row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="url">{{ _('Web page') }}</label>
@@ -111,14 +111,14 @@ window.watchOverviewI18n = {
                       id="quick_watch_llm_intent"
                       rows="4"
                       class="pure-input-1"
-                      placeholder="{{ _('e.g. Notify me when products go in/out of stock, lead times change by more than a week, or new product variants appear. Skip review additions.') }}"></textarea>
+                      placeholder="{{ _('e.g. Notify me when products go in/out of stock, lead times change by more than a week, or new product variants appear. Skip review additions.') }}">{{ request.form.get('llm_intent', '') }}</textarea>
         </div>
         {% endif %}
         {#- The groups for the new watch, the same field as a watch's "Group tag" (chips, existing groups suggested).
             Adding from inside a group starts with that group in it. #}
         <div class="add-watch-option-group" id="quick-watch-group">
             <label for="{{ form.tags.id }}">{{ _('Group') }}</label>
-            {{ form.tags(value=active_tag_titles, placeholder=_("Watch group / tag")) }}
+            {{ form.tags(value=new_watch_groups, placeholder=_("Watch group / tag")) }}
         </div>
         <div class="add-watch-option-group" id="quick-watch-processor-type">
             {{ render_simple_field(form.processor) }}
