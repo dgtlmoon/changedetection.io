@@ -83,6 +83,20 @@ class difference_detection_processor():
         except IOError as e:
             logger.warning(f"Failed to write checksum file for {self.watch_uuid}: {e}")
 
+    def clear_last_raw_content_checksum(self):
+        """Forget the raw content checksum, so the next check is processed even when the page is unchanged."""
+        self.last_raw_content_checksum = None
+        watch = self.datastore.data['watching'].get(self.watch_uuid)
+        if not watch or not watch.data_dir:
+            return
+
+        try:
+            os.remove(os.path.join(watch.data_dir, 'last-checksum.txt'))
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            logger.warning(f"Failed to delete checksum file for {self.watch_uuid}: {e}")
+
     def read_last_raw_content_checksum(self):
         """
         Read the last raw content MD5 checksum from file.
