@@ -972,6 +972,7 @@ components:
                 - off: Not used, the group's `processor` has no effect (default)
                 - fallback: Used only when the watch is left on the default (`text_json_diff`)
                 - replace: Used instead of the watch's own
+
                 The `processor` of the watch itself keeps its own value. Each processor has its own history, so the
                 watch has the one of the processor that is used, and its other history back when it is switched off.
                 A request that would have a watch in several groups that set different processors is answered with 400.
