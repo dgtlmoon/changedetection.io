@@ -156,6 +156,11 @@
     <span class="pure-form-message-inline">{{ _('Only needed for Ollama or custom/self-hosted endpoints. Leave blank for cloud providers.') }}</span>
   </div>
 
+  <div class="pure-control-group" id="llm-extra-headers-group" style="display:none">
+    {{ render_field(form.llm.form.extra_headers) }}
+    <span class="pure-form-message-inline">{{ _('Optional HTTP headers, one "Name: value" per line. Authorization, Host, and Content-Length cannot be overridden.') }}</span>
+  </div>
+
   {# Hidden field carrying the dropdown selection so the backend knows when to apply
      reasoning-friendly token caps (Ollama and OpenAI-compatible endpoints, which commonly
      serve reasoning models that need headroom for chain-of-thought to complete). #}
@@ -518,6 +523,7 @@
   window.llmOnProviderChange = function (provider) {
     const fetchGroup    = document.getElementById('llm-fetch-group');
     const baseGroup     = document.getElementById('llm-base-group');
+    const headersGroup  = document.getElementById('llm-extra-headers-group');
     const modelSelGrp   = document.getElementById('llm-model-select-group');
     const localAdvGrp   = document.getElementById('llm-local-advanced-group');
     const baseField     = document.querySelector('[name="llm-api_base"]');
@@ -528,6 +534,7 @@
 
     const needsBase = provider === 'ollama' || provider === 'openai_compatible';
     baseGroup.style.display = needsBase ? '' : 'none';
+    if (headersGroup) headersGroup.style.display = (provider === 'openai_compatible') ? '' : 'none';
     if (BASE_DEFAULTS[provider] !== undefined) {
       if (!baseField.value) baseField.value = BASE_DEFAULTS[provider];
     }
@@ -550,13 +557,14 @@
   };
 
   window.llmFetchModels = async function () {
-    const provider  = document.getElementById('llm-provider').value;
-    const apiKey    = document.querySelector('[name="llm-api_key"]').value.trim();
-    const apiBase   = document.querySelector('[name="llm-api_base"]').value.trim();
-    const btn       = document.getElementById('llm-fetch-btn');
-    const statusEl  = document.getElementById('llm-fetch-status');
-    const selGroup  = document.getElementById('llm-model-select-group');
-    const modelSel  = document.getElementById('llm-model-select');
+    const provider     = document.getElementById('llm-provider').value;
+    const apiKey       = document.querySelector('[name="llm-api_key"]').value.trim();
+    const apiBase      = document.querySelector('[name="llm-api_base"]').value.trim();
+    const extraHeaders = ((document.querySelector('[name="llm-extra_headers"]') || {}).value || '').trim();
+    const btn          = document.getElementById('llm-fetch-btn');
+    const statusEl     = document.getElementById('llm-fetch-status');
+    const selGroup     = document.getElementById('llm-model-select-group');
+    const modelSel     = document.getElementById('llm-model-select');
 
     if (!provider) { statusEl.textContent = '{{ _("Select a provider first.") }}'; return; }
 
@@ -567,9 +575,14 @@
     const params = new URLSearchParams({ provider });
     if (apiKey)  params.set('api_key',  apiKey);
     if (apiBase) params.set('api_base', apiBase);
+    if (provider === 'openai_compatible') params.set('extra_headers', extraHeaders);
 
     try {
-      const resp = await fetch('{{ url_for("settings.llm.llm_get_models") }}?' + params);
+      const resp = await fetch('{{ url_for("settings.llm.llm_get_models") }}', {
+        method: 'POST',
+        headers: {'X-CSRFToken': csrftoken},
+        body: params
+      });
       const data = await resp.json();
 
       if (data.error) {
@@ -625,21 +638,24 @@
     // testing a config change. Endpoint falls back to the stored datastore values
     // for any field we don't send.
     const params = new URLSearchParams();
-    const model   = (document.querySelector('[name="llm-model"]')    || {}).value || '';
-    const apiKey  = (document.querySelector('[name="llm-api_key"]')  || {}).value || '';
-    const apiBase = (document.querySelector('[name="llm-api_base"]') || {}).value || '';
-    const kind    = (document.querySelector('[name="llm-provider_kind"]') || {}).value || '';
-    const mult    = (document.querySelector('[name="llm-local_token_multiplier"]') || {}).value || '';
+    const model        = (document.querySelector('[name="llm-model"]')    || {}).value || '';
+    const apiKey       = (document.querySelector('[name="llm-api_key"]')  || {}).value || '';
+    const apiBase      = (document.querySelector('[name="llm-api_base"]') || {}).value || '';
+    const kind         = (document.querySelector('[name="llm-provider_kind"]') || {}).value || '';
+    const mult         = (document.querySelector('[name="llm-local_token_multiplier"]') || {}).value || '';
+    const extraHeaders = (document.querySelector('[name="llm-extra_headers"]') || {}).value || '';
     if (model.trim())   params.set('model',    model.trim());
     if (apiKey.trim())  params.set('api_key',  apiKey.trim());
     if (apiBase.trim()) params.set('api_base', apiBase.trim());
     if (kind.trim())    params.set('provider_kind', kind.trim());
     if (mult.trim())    params.set('local_token_multiplier', mult.trim());
+    if (kind.trim() === 'openai_compatible') params.set('extra_headers', extraHeaders.trim());
 
     try {
-      const resp = await fetch('{{ url_for("settings.llm.llm_test") }}?' + params, {
+      const resp = await fetch('{{ url_for("settings.llm.llm_test") }}', {
         method: 'POST',
-        headers: {'X-CSRFToken': csrftoken}
+        headers: {'X-CSRFToken': csrftoken},
+        body: params
       });
       const data = await resp.json();
       if (data.ok) {

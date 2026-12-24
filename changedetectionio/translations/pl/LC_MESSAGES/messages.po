@@ -612,6 +612,10 @@ msgstr ""
 "zapisanego klucza API do innego punktu końcowego."
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
+msgid "Re-enter extra request headers when api_base differs from the saved configuration."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "AI / LLM configuration removed."
 msgstr "Usunięto konfigurację AI / LLM."
 
@@ -905,6 +909,10 @@ msgid "Only needed for Ollama or custom/self-hosted endpoints. Leave blank for c
 msgstr ""
 "Wymagane wyłącznie w przypadku Ollamy lub niestandardowych/własnych punktów końcowych. W przypadku dostawców usług w "
 "chmurze pozostaw to pole puste."
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Optional HTTP headers, one \"Name: value\" per line. Authorization, Host, and Content-Length cannot be overridden."
+msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
@@ -5146,6 +5154,10 @@ msgstr "Mnożnik tokenów dla modeli wnioskowania lokalnego"
 #: changedetectionio/forms.py
 msgid "Switch thinking off"
 msgstr "Wyłącz myślenie"
+
+#: changedetectionio/forms.py
+msgid "Extra request headers"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Default AI Change Summary prompt"

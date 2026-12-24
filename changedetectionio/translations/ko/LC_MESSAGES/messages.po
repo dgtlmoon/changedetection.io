@@ -594,6 +594,10 @@ msgid ""
 msgstr "api_base가 저장된 설정과 다르면 api_key가 필요합니다. 저장된 API 키를 다른 엔드포인트로 보내지 않습니다."
 
 #: changedetectionio/blueprint/settings/llm/__init__.py
+msgid "Re-enter extra request headers when api_base differs from the saved configuration."
+msgstr ""
+
+#: changedetectionio/blueprint/settings/llm/__init__.py
 msgid "AI / LLM configuration removed."
 msgstr "AI / LLM 설정이 제거되었습니다."
 
@@ -861,6 +865,10 @@ msgstr "저장되었습니다. 프로바이더나 키를 바꾸려면 아래의 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 msgid "Only needed for Ollama or custom/self-hosted endpoints. Leave blank for cloud providers."
 msgstr "Ollama 또는 사용자 지정/자체 호스팅 엔드포인트에만 필요합니다. 클라우드 프로바이더는 비워 두세요."
+
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+msgid "Optional HTTP headers, one \"Name: value\" per line. Authorization, Host, and Content-Length cannot be overridden."
+msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #, python-format
@@ -4948,6 +4956,10 @@ msgstr "로컬 추론 모델의 토큰 배수"
 #: changedetectionio/forms.py
 msgid "Switch thinking off"
 msgstr "추론 끄기"
+
+#: changedetectionio/forms.py
+msgid "Extra request headers"
+msgstr ""
 
 #: changedetectionio/forms.py
 msgid "Default AI Change Summary prompt"

@@ -64,23 +64,27 @@ def _provider_error_message(response) -> str:
     return f"HTTP {response.status_code}" + (f": {text[:300]}" if text else '')
 
 
-def _get_json(url, headers, timeout):
+def _get_json(url, headers, timeout, secrets=None):
     import requests
+    from changedetectionio.llm.headers import active_secret_scope, strip_secrets
 
     logger.debug(f"LLM model list: GET {url}")
-    try:
-        # No redirects: api_base has already passed the SSRF check, a redirect must not
-        # be able to bounce the request (and its Authorization header) somewhere else.
-        response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=False)
-    except requests.exceptions.RequestException as e:
-        raise ModelListError(f"Could not connect to {urlparse(url).netloc}: {e.__class__.__name__}") from e
+    with active_secret_scope(headers, secrets):
+        try:
+            # No redirects: api_base has already passed the SSRF check, a redirect must not
+            # be able to bounce the request (and its Authorization header) somewhere else.
+            response = requests.get(url, headers=headers, timeout=timeout, allow_redirects=False)
+        except requests.exceptions.RequestException as e:
+            raise ModelListError(
+                strip_secrets(f"Could not connect to {urlparse(url).netloc}: {e.__class__.__name__}", secrets=secrets)
+            ) from e
 
     if response.status_code != 200:
-        raise ModelListError(_provider_error_message(response))
+        raise ModelListError(strip_secrets(_provider_error_message(response), secrets=secrets))
     try:
         return response.json()
     except ValueError as e:
-        raise ModelListError(f"Provider returned a non-JSON response from {url}") from e
+        raise ModelListError(strip_secrets(f"Provider returned a non-JSON response from {url}", secrets=secrets)) from e
 
 
 def _openai_models_url(api_base):
@@ -98,29 +102,54 @@ def _ollama_base(api_base):
     return base
 
 
-def list_models(provider, api_key=None, api_base=None, timeout=DEFAULT_TIMEOUT):
+def list_models(provider, api_key=None, api_base=None, timeout=DEFAULT_TIMEOUT, extra_headers=None):
     """Return the sorted model names for `provider` (the UI dropdown value).
 
     Raises ModelListError with a user-presentable message on any failure.
     """
     import contextlib
     import os
+    from changedetectionio.llm.headers import (
+        collect_secret_values,
+        get_configured_extra_headers,
+        parse_extra_headers,
+    )
     from changedetectionio.restricted_address_guard import refuse_restricted_addresses
+
+    try:
+        resolved_extra_headers = (
+            parse_extra_headers(extra_headers)
+            if extra_headers is not None
+            else (get_configured_extra_headers(api_base=api_base) if provider == 'openai_compatible' else {})
+        )
+    except ValueError as e:
+        raise ModelListError(str(e)) from e
+
+    secrets = collect_secret_values(resolved_extra_headers, api_key)
 
     # A custom api_base has passed the private address check, DNS can answer differently for the connection
     # (DNS rebinding), so the address it connects to is checked as well. Not for the provider defaults,
     # a local model server on its default address is the operator's own, and so is one named in LLM_API_BASE.
     with (refuse_restricted_addresses(exempt_urls=[os.getenv('LLM_API_BASE', '')]) if api_base else contextlib.nullcontext()):
-        return _list_models(provider, api_key=api_key, api_base=api_base, timeout=timeout)
+        return _list_models(
+            provider,
+            api_key=api_key,
+            api_base=api_base,
+            timeout=timeout,
+            extra_headers=resolved_extra_headers,
+            secrets=secrets,
+        )
 
 
-def _list_models(provider, api_key=None, api_base=None, timeout=DEFAULT_TIMEOUT):
+def _list_models(provider, api_key=None, api_base=None, timeout=DEFAULT_TIMEOUT, extra_headers=None, secrets=None):
     api_key = api_key or None
     api_base = api_base or None
 
     if provider in ('openai', 'openai_compatible'):
-        headers = {'Authorization': f'Bearer {api_key}'} if api_key else {}
-        data = _get_json(_openai_models_url(api_base), headers, timeout)
+        headers = dict(extra_headers) if (provider == 'openai_compatible' and extra_headers) else {}
+        if api_key:
+            headers['Authorization'] = f'Bearer {api_key}'
+        data = _get_json(_openai_models_url(api_base), headers, timeout, secrets=secrets)
         # Self-hosted servers speak OpenAI's wire format, litellm routes them via 'openai/'
         prefix = 'openai/' if provider == 'openai_compatible' else ''
         names = [prefix + m['id'] for m in (data.get('data') or []) if m.get('id')]
