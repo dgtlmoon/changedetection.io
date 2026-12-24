@@ -2771,6 +2771,14 @@ msgid "Add a new organisational tag / group name."
 msgstr "Yeni etiket / grup adı ekle."
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr "Ekle"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
+msgstr "Ekle ve düzenle"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Groups allows you to manage filters and notifications for multiple watches under a single organisational tag."
 msgstr "Gruplar, birden çok izleyici için filtreleri ve bildirimleri tek bir organizasyonel etiket altında yönetmenizi sağlar."
 
@@ -4568,9 +4576,7 @@ msgid "Not set"
 msgstr "Ayarlanmadı"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Save"
 msgstr "Kaydet"
 

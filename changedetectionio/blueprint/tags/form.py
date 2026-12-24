@@ -3,7 +3,6 @@ from wtforms import (
     RadioField,
     SelectField,
     StringField,
-    SubmitField,
     TextAreaField,
     validators,
 )
@@ -119,4 +118,3 @@ class group_restock_settings_form(restock_settings_form):
 class SingleTag(Form):
 
     name = StringField(_l('Tag name'), [validators.InputRequired()], render_kw={"placeholder": _l("Name")})
-    save_button = SubmitField(_l('Save'), render_kw={"class": "pure-button pure-button-primary"})
