@@ -12,6 +12,8 @@ It seems that _most_ PRs generated completely ignore the applications architectu
 
 Please just write a clear and concise issue as **Feature Request** or **Bug Report**
 
+In some cases I will accept others as valuable contributors to the project - Please contact me directly so I can add you as a contributor.
+
 ## How to
 
 Install the development and test dependencies with `pip install -r requirements-dev.txt`.
