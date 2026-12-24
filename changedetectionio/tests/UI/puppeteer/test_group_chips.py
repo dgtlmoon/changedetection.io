@@ -31,11 +31,12 @@ async def _add_watch(page, marker):
     """Through the form above the watch list. Returns the address of the new watch's edit page."""
     # "All": the list otherwise comes back to the groups it was last filtered by, and the new watch is in none
     await page.goto(site_url('watchlist.index', tag=''))
-    # Never fetched, every watch of the application under test is paused
     await page.type('#new-watch-form input[name="url"]', f'https://example.com/?{marker}')
     await click_and_wait_for_new_page(page, '#add-watch-go')
+    # By its link to the page, not by the text shown: a new watch is checked straight away, and the row then shows the
+    # page's title in place of the address
     edit_url = await page.evaluate('''(marker) => {
-        const row = [...document.querySelectorAll('tr')].find((tr) => tr.innerText.includes(marker) && tr.querySelector('a[href*="/edit/"]'));
+        const row = [...document.querySelectorAll('tr')].find((tr) => tr.querySelector(`a[href*="${marker}"]`) && tr.querySelector('a[href*="/edit/"]'));
         return row ? row.querySelector('a[href*="/edit/"]').href : null;
     }''', marker)
     assert edit_url, "The new watch is in the list with a link to edit it"
