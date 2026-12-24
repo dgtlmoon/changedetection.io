@@ -2777,6 +2777,26 @@ msgid "Separate several with commas"
 msgstr "Separera flera med kommatecken"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Mer hjälp"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Ett kommatecken börjar ett nytt mönster, taggen används när något av dem matchar."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Sparade mönster skiljs bara åt av ett kommatecken följt av mellanslag, så ett som <code>*/article,123*</code> förblir"
+" ett enda mönster."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "I fältet, använd <code>?</code> för ett kommatecken inuti ett mönster: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Bevakningar som matchar just nu"
 

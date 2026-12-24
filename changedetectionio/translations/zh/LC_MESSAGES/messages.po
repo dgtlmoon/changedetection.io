@@ -2619,6 +2619,24 @@ msgid "Separate several with commas"
 msgstr "多个值用逗号分隔"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "更多帮助"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "逗号会开始一个新的模式，任意一个匹配时即应用该标签。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "已保存的模式仅以后跟空格的逗号分隔，因此像 <code>*/article,123*</code> 这样的模式仍是一个模式。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "在此输入框中，用 <code>?</code> 表示模式内的逗号：<code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "当前匹配的监控项"
 

@@ -2673,6 +2673,26 @@ msgid "Separate several with commas"
 msgstr "Separa più valori con virgole"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Altro aiuto"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Una virgola inizia un nuovo modello, il tag viene applicato quando uno qualsiasi corrisponde."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"I modelli salvati sono separati solo da una virgola seguita da uno spazio, quindi uno come "
+"<code>*/article,123*</code> resta un unico modello."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "Nel campo, usa <code>?</code> per una virgola dentro un modello: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr ""
 

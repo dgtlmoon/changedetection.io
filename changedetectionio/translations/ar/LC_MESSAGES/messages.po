@@ -2708,6 +2708,24 @@ msgid "Separate several with commas"
 msgstr "افصل بين عدة عناصر بفواصل"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "مساعدة إضافية"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "تبدأ الفاصلة نمطًا جديدًا، ويُطبَّق الوسم عند تطابق أي منها."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "لا يُفصل بين الأنماط المحفوظة إلا بفاصلة تليها مسافة، لذا يبقى نمط مثل <code>*/article,123*</code> نمطًا واحدًا."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "في هذا الحقل، استخدم <code>?</code> بدل الفاصلة داخل النمط: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "المراقبات المطابقة حاليًا"
 

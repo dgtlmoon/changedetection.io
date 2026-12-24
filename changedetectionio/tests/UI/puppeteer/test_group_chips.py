@@ -988,7 +988,12 @@ def test_url_patterns_of_a_group_as_chips(client, live_server, measure_memory_us
 
         await _open_edit_page(page, group_url)
         assert await _chips(page) == ['*nothing-like-it.org*', '*several-patterns*'], "What was still in the box is saved too"
-        await screenshot(page, 'group-url-patterns', FIELD, room_below=110)
+        # The help on commas is folded away until it is asked for
+        help_text = '.url-pattern-help ul'
+        assert await page.evaluate("(selector) => !document.querySelector(selector).checkVisibility()", help_text)
+        await page.click('.url-pattern-help summary')
+        assert '*/article?123*' in await page.evaluate("(selector) => document.querySelector(selector).innerText", help_text)
+        await screenshot(page, 'group-url-patterns', '.pure-control-group:has(.url-pattern-help)')
 
         edit_url = await _add_watch(page, 'several-patterns')
         await _open_edit_page(page, edit_url)

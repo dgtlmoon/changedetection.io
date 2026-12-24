@@ -2750,6 +2750,26 @@ msgid "Separate several with commas"
 msgstr "Несколько значений — через запятую"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Дополнительная справка"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Запятая начинает новый шаблон, тег применяется при совпадении любого из них."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Сохранённые шаблоны разделяет только запятая с пробелом после неё, поэтому, например, <code>*/article,123*</code> "
+"остаётся одним шаблоном."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "В этом поле используйте <code>?</code> вместо запятой внутри шаблона: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Подходящие мониторы"
 

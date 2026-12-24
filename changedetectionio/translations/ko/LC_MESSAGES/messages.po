@@ -2632,6 +2632,24 @@ msgid "Separate several with commas"
 msgstr "여러 개는 쉼표로 구분"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "추가 도움말"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "쉼표를 입력하면 새 패턴이 시작되며, 그중 하나라도 일치하면 태그가 적용됩니다."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "저장된 패턴은 뒤에 공백이 있는 쉼표로만 구분되므로 <code>*/article,123*</code> 같은 패턴은 하나의 패턴으로 유지됩니다."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "이 입력란에서 패턴 안의 쉼표에는 <code>?</code>를 사용하세요: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "현재 일치하는 모니터링"
 

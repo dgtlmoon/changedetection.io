@@ -2723,6 +2723,26 @@ msgid "Separate several with commas"
 msgstr "Separe varios con comas"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Más ayuda"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Una coma inicia un nuevo patrón; la etiqueta se aplica cuando coincide cualquiera de ellos."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Los patrones guardados solo se separan con una coma seguida de un espacio, así que uno como "
+"<code>*/article,123*</code> sigue siendo un solo patrón."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "En el campo, usa <code>?</code> para una coma dentro de un patrón: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr ""
 

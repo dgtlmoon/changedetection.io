@@ -2698,6 +2698,26 @@ msgid "Separate several with commas"
 msgstr "Birden fazlasını virgülle ayırın"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Ek yardım"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Virgül yeni bir desen başlatır, herhangi biri eşleştiğinde etiket uygulanır."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Kaydedilen desenler yalnızca ardından boşluk gelen virgülle ayrılır, bu nedenle <code>*/article,123*</code> gibi bir "
+"desen tek desen olarak kalır."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "Bu alanda, desen içindeki virgül için <code>?</code> kullanın: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr ""
 

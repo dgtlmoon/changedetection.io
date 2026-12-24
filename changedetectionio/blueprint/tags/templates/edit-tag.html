@@ -60,6 +60,14 @@
                     <div class="pure-control-group">
                         {{ render_field(form.url_match_pattern, class="m-d tag-chips", autocomplete="off", **{'data-url-patterns': 'true', 'data-remove-label': _('Remove')}) }}
                         <span class="pure-form-message-inline">{{ _('Automatically applies this tag to any watch whose URL matches. Supports wildcards: <code>*example.com*</code> or plain substring: <code>github.com/myorg</code>')|safe }}. {{ _('Separate several with commas') }}.</span>
+                        <details class="pure-form-message url-pattern-help">
+                            <summary>{{ _('Extra help') }}</summary>
+                            <ul>
+                                <li>{{ _('A comma starts a new pattern, the tag is applied when any of them match.') }}</li>
+                                <li>{{ _('Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one pattern.')|safe }}</li>
+                                <li>{{ _('In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>')|safe }}</li>
+                            </ul>
+                        </details>
                     </div>
                     <div class="pure-control-group">
                         {{ render_field(form.processor_group_mode) }}

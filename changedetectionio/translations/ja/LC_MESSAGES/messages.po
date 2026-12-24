@@ -2632,6 +2632,24 @@ msgid "Separate several with commas"
 msgstr "複数ある場合はカンマで区切ります"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "追加ヘルプ"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "カンマで新しいパターンが始まり、いずれかが一致するとタグが適用されます。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "保存されたパターンは、後ろにスペースがあるカンマでのみ区切られます。そのため <code>*/article,123*</code> のようなパターンは 1 つのパターンのままです。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "この欄でパターン内のカンマを表すには <code>?</code> を使います: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "現在マッチしているウォッチ"
 

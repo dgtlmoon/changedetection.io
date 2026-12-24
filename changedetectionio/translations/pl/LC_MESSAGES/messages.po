@@ -2780,6 +2780,26 @@ msgid "Separate several with commas"
 msgstr "Kilka wartości oddziel przecinkami"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Dodatkowa pomoc"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Przecinek rozpoczyna nowy wzorzec, tag jest stosowany, gdy pasuje dowolny z nich."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Zapisane wzorce rozdziela tylko przecinek, po którym jest spacja, więc na przykład <code>*/article,123*</code> "
+"pozostaje jednym wzorcem."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "In the field, use <code>?</code> for a comma inside a pattern: <code>*/article?123*</code>"
+msgstr "W polu użyj <code>?</code> zamiast przecinka wewnątrz wzorca: <code>*/article?123*</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Aktualnie pasujące obserwacje"
 
