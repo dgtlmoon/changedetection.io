@@ -123,9 +123,23 @@ def convert_to_jsonlogic(logic_operator: str, rule_dict: list):
     return {logic_operator: json_logic_conditions} if len(json_logic_conditions) > 1 else json_logic_conditions[0]
 
 
+def _rules_for_watch(watch, application_datastruct):
+    """The (rules, match logic) to run for this watch: a group's when one decides them, else the watch's own.
+
+    application_datastruct is the datastore's data, which group_settings reads through a small stand-in here,
+    because the conditions preview runs it against a temporary structure that has no groups in it."""
+    from types import SimpleNamespace
+    from changedetectionio.model.group_settings import effective_conditions
+    if not watch:
+        return [], None
+    return effective_conditions(watch, SimpleNamespace(data=application_datastruct))
+
+
 def execute_ruleset_against_all_plugins(current_watch_uuid: str, application_datastruct, ephemeral_data={} ):
     """
     Build our data and options by calling our plugins then pass it to jsonlogic and see if the conditions pass
+
+    The rules are the watch's own, unless a group of its decides them instead, see model/group_settings.py.
 
     :param ruleset: JSON Logic rule dictionary.
     :param extracted_data: Dictionary containing the facts.   <-- maybe the app struct+uuid
@@ -137,10 +151,11 @@ def execute_ruleset_against_all_plugins(current_watch_uuid: str, application_dat
     result = True
     
     watch = application_datastruct['watching'].get(current_watch_uuid)
+    rules, match_logic = _rules_for_watch(watch, application_datastruct)
 
-    if watch and watch.get("conditions"):
-        logic_operator = "and" if watch.get("conditions_match_logic", "ALL") == "ALL" else "or"
-        complete_rules = filter_complete_rules(watch['conditions'])
+    if rules:
+        logic_operator = "and" if (match_logic or "ALL") == "ALL" else "or"
+        complete_rules = rules
         if complete_rules:
             # Give all plugins a chance to update the data dict again (that we will test the conditions against)
             # Each implementation is called on its own so a slow one can be skipped without losing the others.

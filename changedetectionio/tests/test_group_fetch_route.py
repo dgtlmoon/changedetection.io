@@ -201,7 +201,7 @@ def test_group_request_and_proxy_tabs_and_watch_edit_note(client, live_server, m
     watch_uuid, watch = _watch(datastore, tags=[group_uuid], fetch_backend='html_requests')
 
     res = client.get(url_for("tags.form_tag_edit", uuid=group_uuid))
-    assert res.data.count(b'group-setting-off" data-dimmed-while-off=') == 3, "Fetch method, proxy and recheck time are dimmed while off"
+    assert res.data.count(b'group-setting-off" data-dimmed-while-off=') == 4, "Fetch method, proxy, recheck time and conditions are dimmed while off"
     # Notification settings: dimmed while they are only the fallback for a watch with none (the default), or muted
     assert b'id="group-notification-settings" class="group-setting-off"' in res.data
     group['notification_group_mode'] = 'add'
@@ -213,6 +213,10 @@ def test_group_request_and_proxy_tabs_and_watch_edit_note(client, live_server, m
     assert b'name="fetch_backend_group_mode"' in res.data and b'name="proxy_group_mode"' in res.data
     assert b'href="#request"' in res.data and b'id="request"' in res.data, "The fetch method is on the Request tab"
     assert b'href="#proxy"' in res.data and b'id="proxy"' in res.data, "The proxy has its own tab"
+    assert b'href="#conditions"' in res.data and b'id="conditions"' in res.data, "The conditions have their own tab"
+    assert b'name="conditions_group_mode"' in res.data
+    # The rules table is on the page with an id of its own, a watch page can be open at the same time
+    assert b'id="groupRulesTable"' in res.data and b'id="rulesTable"' not in res.data
     assert b"Don&#39;t use" in res.data or b"Don't use" in res.data
 
     # Nothing on the watch's page while the group is off
