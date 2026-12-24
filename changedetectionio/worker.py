@@ -133,6 +133,11 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
             # in wait_for_all_checks() which checks qsize() and running_uuids separately
             uuid = queued_item_data.item.get('uuid')
             job_id = queued_item_data.item.get('job_id')
+            if uuid not in datastore.data['watching']:
+                # Deleted while it was in the queue. Not claimed: that would say a deleted watch is being checked
+                logger.debug(f"Worker {worker_id} skipping {uuid}, it was deleted while it was queued")
+                worker_pool.job_is_over(job_id)
+                continue
             if not worker_pool.claim_uuid_for_processing(uuid, worker_id):
                 # Already being processed - re-queue and continue
                 logger.trace(f"Worker {worker_id} detected UUID {uuid} already processing during claim - deferring")
