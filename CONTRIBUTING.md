@@ -1,8 +1,18 @@
-Contributing is always welcome!
+# DEC 2026 - PUBLIC PULL-REQUESTS ARE NOW CLOSED DUE TO THE FLOOD OF LOW QUALITY LLM GENERATED REQUESTS
 
-I am no professional flask developer, if you know a better way that something can be done, please let me know!
+These requests cost a _lot_ of human brain time to compile and understand, please accept that this is _not_ a sustainable situation. 
+Your badly written low quality PR that took you 2 minutes still takes a human 10-240 minutes to think about and make sure that your PR fits the architecture.
 
-Otherwise, it's always best to PR into the `master` branch.
+**I have noticed that nearly all AI PR requests simply do not fit the architecture and could have been written better with less code or solved a much wider architectural problem rather than dozens of annoying small "fixes"**.
+
+
+Most public PR's take away motivation and energy from other ongoing interesting and valuable work on the project.
+
+It seems that _most_ PRs generated completely ignore the applications architecture, whilst I am grateful for your interest - it does not weigh against the personal cost of dealing with these low quality PR's
+
+Please just write a clear and concise issue as **Feature Request** or **Bug Report**
+
+## How to
 
 Install the development and test dependencies with `pip install -r requirements-dev.txt`.
 
