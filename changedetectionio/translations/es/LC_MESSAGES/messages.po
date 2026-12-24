@@ -2681,6 +2681,10 @@ msgid "Instead of the watch's own"
 msgstr "En lugar de las del monitor"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "Usar el procesador de este grupo"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "Usar el método de recuperación de este grupo"
 
@@ -2795,6 +2799,14 @@ msgstr "Usar los valores predeterminados del sistema"
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Add a new organisational tag / group name."
 msgstr "Añadir nueva etiqueta / nombre de grupo."
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr "Añadir"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
+msgstr "Añadir y editar"
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Groups allows you to manage filters and notifications for multiple watches under a single organisational tag."
@@ -4619,9 +4631,7 @@ msgid "Not set"
 msgstr "Sin definir"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Save"
 msgstr "Guardar"
 

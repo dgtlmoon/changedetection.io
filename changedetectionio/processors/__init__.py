@@ -490,7 +490,7 @@ def save_processor_config(datastore, watch_uuid, config_data):
             logger.error(f"Cannot save processor config: watch {watch_uuid} not found")
             return False
 
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # The processor name becomes a filename below, and it is not enum-validated on every
         # write path (/imports/import accepts it verbatim), so treat it as untrusted: a value
@@ -503,6 +503,14 @@ def save_processor_config(datastore, watch_uuid, config_data):
 
         # Create a processor instance to access config methods
         processor_instance = difference_detection_processor(datastore, watch_uuid)
+
+        # While a group decides the processor, settings for the watch's own one (the API) are still for that one
+        own_processor = watch.get('processor')
+        if own_processor != processor_name and own_processor in config_data and is_plain_processor_name(own_processor):
+            processor_instance.update_extra_watch_config(f'{own_processor}.json', {own_processor: config_data[own_processor]})
+            config_data = {k: v for k, v in config_data.items() if k != own_processor}
+            if not config_data:
+                return True
 
         # Use processor name as filename so each processor keeps its own config
         config_filename = f'{processor_name}.json'
@@ -528,7 +536,7 @@ def get_resolved_processor_config(datastore, watch):
     """
     import json
 
-    processor_name = watch.get('processor') or 'text_json_diff'
+    processor_name = watch.processor_in_use
 
     tags = datastore.data['settings']['application'].get('tags', {})
     for tag_uuid in (watch.get('tags') or []):

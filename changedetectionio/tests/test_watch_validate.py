@@ -26,6 +26,8 @@ def _two_groups(datastore, setting):
         'schedule': lambda: ({'time_between_check': {'hours': 1}, 'time_between_check_group_mode': 'replace'},
                              {'time_between_check': {'hours': 1}, 'time_schedule_limit': SCHEDULE,
                               'time_between_check_group_mode': 'replace'}, 'recheck time'),
+        'processor': lambda: ({'processor': 'restock_diff', 'processor_group_mode': 'replace'},
+                              {'processor': 'text_json_diff', 'processor_group_mode': 'replace'}, 'processor'),
         'restock': lambda: ({'overrides_watch': True, 'processor_config_restock_diff': {'price_change_min': 5.0}},
                             {'overrides_watch': True, 'processor_config_restock_diff': {'price_change_min': 9.0}}, 'processor settings'),
     }[setting]()
@@ -50,7 +52,7 @@ def _titles(datastore):
     return sorted(tag['title'] for tag in datastore.data['settings']['application']['tags'].values())
 
 
-@pytest.mark.parametrize('setting', ['fetch method', 'proxy', 'interval', 'schedule', 'restock'])
+@pytest.mark.parametrize('setting', ['processor', 'fetch method', 'proxy', 'interval', 'schedule', 'restock'])
 def test_watch_is_not_saved_into_a_conflict(client, live_server, measure_memory_usage, datastore_path, setup, setting):
     datastore = setup
     a, b, name = _two_groups(datastore, setting)
@@ -216,6 +218,19 @@ def test_group_with_other_restock_settings_is_not_saved(client, live_server, mea
     # A text watch has nothing to do with restock settings
     watch['processor'] = 'text_json_diff'
     assert save({'overrides_watch': True}).status_code == 200
+
+
+def test_restock_settings_count_when_a_group_makes_it_a_restock_watch(client, live_server, measure_memory_usage, datastore_path, setup):
+    """A text watch, that two groups have other restock settings for, is put in the group that makes it a restock watch"""
+    datastore = setup
+    a, b, _ = _two_groups(datastore, 'restock')
+    uuid, _ = _watch(datastore, tags=[a, b])
+    for mode in ('replace', 'fallback'):
+        c, _ = _group(datastore, f'C {mode}', processor='restock_diff', processor_group_mode=mode)
+        res = _put(client, datastore, uuid, {'tags': [a, b, c]})
+        assert res.status_code == 400 and b'each set the processor settings' in res.data
+        assert _put(client, datastore, uuid, {'tags': [a, c]}).status_code == 200
+        assert _put(client, datastore, uuid, {'tags': [a, b]}).status_code == 200
 
 
 def test_plugin_can_refuse(client, live_server, measure_memory_usage, datastore_path, setup):

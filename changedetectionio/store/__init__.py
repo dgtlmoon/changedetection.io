@@ -140,13 +140,10 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
             self.__data['watching'].update(settings_data['watching'])
 
     def _rehydrate_tags(self):
-        """Rehydrate tag entities from stored data into Tag objects with restock_diff processor."""
+        """Rehydrate tag entities from stored data into Tag objects."""
         from ..model import Tag
 
         for uuid, tag in self.__data['settings']['application']['tags'].items():
-            # Force processor to restock_diff for override functionality (technical debt)
-            tag['processor'] = 'restock_diff'
-
             self.__data['settings']['application']['tags'][uuid] = Tag.model(
                 datastore_path=self.datastore_path,
                 __datastore=self.__data,
@@ -260,6 +257,8 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         self._after_load(version_tag)
 
     def _after_load(self, version_tag):
+        # The groups are loaded after the watches, and one can decide the processor of its watches
+        self.recast_watches_for_processor_in_use()
         """Startup housekeeping once the datastore is loaded: the running version, missing IDs and tokens,
         and the password reset lockfile."""
         # Set version tag
@@ -441,9 +440,8 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         from ..model import Tag
 
         def rehydrate_tag(uuid, entity_dict):
-            """Rehydrate tag as Tag object with forced restock_diff processor."""
+            """Rehydrate tag as Tag object."""
             entity_dict['uuid'] = uuid
-            entity_dict['processor'] = 'restock_diff'  # Force processor for override functionality
 
             return Tag.model(
                 datastore_path=self.datastore_path,
@@ -528,6 +526,34 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
         logger.info(f"Cleared {deleted_count} checksum files to force reprocessing")
         return deleted_count
+
+    def recast_watch_for_processor_in_use(self, uuid):
+        """The watch, as an object of the Watch class that its processor has (restock_diff adds {{ restock.price }} and
+        so on). Which processor that is can change without the watch being saved, when a group decides it."""
+        watch = self.__data['watching'].get(uuid)
+        if not watch:
+            return watch
+        watch_class = get_custom_watch_obj_for_processor(watch.processor_in_use)
+        if type(watch) is not watch_class:
+            logger.debug(f"Watch {uuid} uses processor '{watch.processor_in_use}', making it a {watch_class.__module__}.{watch_class.__name__}")
+            # Of a copy and with the lock of update_watch(): a check can be writing to the watch right now
+            with self.lock:
+                if uuid not in self.__data['watching']:
+                    return None
+                watch = watch_class(datastore_path=self.datastore_path, __datastore=self.__data, default=dict(self.__data['watching'][uuid]))
+                self.__data['watching'][uuid] = watch
+        return watch
+
+    def recast_watches_for_processor_in_use(self):
+        from changedetectionio.listing_scope import one_listing
+        with one_listing():
+            for uuid in list(self.__data['watching'].keys()):
+                self.recast_watch_for_processor_in_use(uuid)
+
+    def group_was_changed(self, tag_uuid):
+        """After the settings of a group were saved (its page, the API). Returns how many checksums were cleared."""
+        self.recast_watches_for_processor_in_use()
+        return self.clear_checksums_for_tag(tag_uuid)
 
     def clear_checksums_for_tag(self, tag_uuid):
         """
@@ -894,7 +920,8 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
         logger.debug(f"Adding URL '{url}' - {new_uuid}")
 
-        for k in ['uuid', 'history', 'last_checked', 'last_changed', 'newest_history_key', 'previous_md5', 'viewed']:
+        for k in ['uuid', 'history', 'last_checked', 'last_changed', 'newest_history_key', 'previous_md5', 'viewed',
+                  'last_checked_processor', 'previous_md5_by_processor']:
             if k in apply_extras:
                 del apply_extras[k]
 
@@ -1287,7 +1314,7 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
     def any_watches_have_processor_by_name(self, processor_name):
         for watch in self.data['watching'].values():
-            if watch.get('processor') == processor_name:
+            if watch.processor_in_use == processor_name:
                 return True
         return False
 
@@ -1336,7 +1363,7 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         watch_processors_checked = set()
 
         for watch_uuid, watch in self.__data['watching'].items():
-            processor = watch.get('processor')
+            processor = watch.processor_in_use
             if processor not in watch_processors_checked:
                 extra_notification_tokens.update(watch.extra_notification_token_values())
                 watch_processors_checked.add(processor)
@@ -1349,7 +1376,7 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         watch_processors_checked = set()
 
         for watch_uuid, watch in self.__data['watching'].items():
-            processor = watch.get('processor')
+            processor = watch.processor_in_use
             if processor not in watch_processors_checked:
                 extra_notification_tokens += watch.extra_notification_token_placeholder_info()
                 watch_processors_checked.add(processor)

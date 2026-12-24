@@ -231,7 +231,7 @@ def get_processor_api_fields(watch, datastore, context):
     Returns:
         dict: Fields to merge into the response
     """
-    processor_name = watch.get('processor') or 'text_json_diff'
+    processor_name = watch.processor_in_use
     fields = {}
 
     if context == 'get':

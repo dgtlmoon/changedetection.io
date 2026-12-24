@@ -13,6 +13,17 @@ from loguru import logger
 SCREENSHOT_FORMAT_JPEG = 'JPEG'
 SCREENSHOT_FORMAT_PNG = 'PNG'
 
+def refuse_conflicting_groups(watch, datastore):
+    """Several groups that decide this watch's processor, fetch method, proxy or recheck time differently: say so on
+    the watch before anything is fetched, never pick one of them by the order they happen to be in"""
+    from changedetectionio.model.group_settings import WatchConfigConflict, watch_check_conflict_proxy_request_timecheck
+    try:
+        watch_check_conflict_proxy_request_timecheck(watch.get('uuid'), datastore)
+    except WatchConfigConflict as e:
+        from changedetectionio.processors.exceptions import ProcessorException
+        raise ProcessorException(message=e.message, url=watch.link)
+
+
 class difference_detection_processor():
     browser_steps = None
     datastore = None
@@ -209,14 +220,7 @@ class difference_detection_processor():
         return self.datastore.get_preferred_proxy_for_watch(uuid=self.watch.get('uuid'))
 
     def _refuse_conflicting_groups(self):
-        # Several groups that decide this watch's fetch method, proxy or recheck time differently: say so on the
-        # watch before anything is fetched, never pick one of them by the order they happen to be in
-        from changedetectionio.model.group_settings import WatchConfigConflict, watch_check_conflict_proxy_request_timecheck
-        try:
-            watch_check_conflict_proxy_request_timecheck(self.watch.get('uuid'), self.datastore)
-        except WatchConfigConflict as e:
-            from changedetectionio.processors.exceptions import ProcessorException
-            raise ProcessorException(message=e.message, url=self.watch.link)
+        refuse_conflicting_groups(self.watch, self.datastore)
 
     def _request_headers(self, backend_name):
         """The headers to send: the fetcher's default User-Agent, then the watch's, the groups' and the headers files"""

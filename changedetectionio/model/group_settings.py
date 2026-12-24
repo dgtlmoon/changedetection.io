@@ -1,4 +1,4 @@
-"""A group can choose the fetch method (browser), the proxy and the recheck time for its watches.
+"""A group can choose the processor, the fetch method (browser), the proxy and the recheck time for its watches.
 
 For each of them, the group says how its choice relates to the watch's own:
 
@@ -17,6 +17,10 @@ watch is saved (the page and the API).
 Fetch method and proxy are core's own implementation of the fetch_route_alter hook, see
 pluggy_interface.resolve_fetch_route(). The recheck time is read directly by the scheduler, which asks for every
 watch on every pass, see groups_with_recheck_time() and recheck_time_group_choice().
+
+The processor is asked for with watch.processor_in_use, everywhere: it is not only what checks the watch but also
+which history, settings file and Watch class it has. watch['processor'] stays the watch's own choice. That one is
+always set, so for 'fallback' a watch "has none of its own" when it is on the default, text_json_diff.
 """
 import os
 from typing import Iterator, NamedTuple, Optional
@@ -32,6 +36,12 @@ FETCH_BACKEND_GROUP_MODE_FIELD = 'fetch_backend_group_mode'
 PROXY_GROUP_MODE_FIELD = 'proxy_group_mode'
 # One mode for the interval and the time schedule together, a watch also has one switch for both
 RECHECK_TIME_GROUP_MODE_FIELD = 'time_between_check_group_mode'
+PROCESSOR_GROUP_MODE_FIELD = 'processor_group_mode'
+
+GROUP_MODE_FIELDS = (PROCESSOR_GROUP_MODE_FIELD, FETCH_BACKEND_GROUP_MODE_FIELD, PROXY_GROUP_MODE_FIELD,
+                     RECHECK_TIME_GROUP_MODE_FIELD)
+
+DEFAULT_PROCESSOR = 'text_json_diff'
 
 
 class GroupChoice(NamedTuple):
@@ -43,6 +53,17 @@ class GroupChoice(NamedTuple):
 
 def is_fetch_backend_set(value):
     return bool(value) and value != 'system'
+
+
+def is_processor_set(value):
+    """For a group. One that is not installed (a plugin that was removed) still counts: the check then says that it is
+    missing, the same as for a watch that chose it itself, and does not quietly go on with another processor."""
+    from changedetectionio.processors import is_plain_processor_name
+    return is_plain_processor_name(value)
+
+
+def watch_has_own_processor(value):
+    return bool(value) and value != DEFAULT_PROCESSOR
 
 
 def is_proxy_set(value, proxy_list):
@@ -62,7 +83,10 @@ class SwitchedOnGroups(NamedTuple):
 
 def _switched_on_groups(datastore, mode_field, has_value, value_of) -> Optional[SwitchedOnGroups]:
     """The groups that are switched on for this setting and have something to give, None when there are none."""
-    all_groups = datastore.data['settings']['application'].get('tags') or {}
+    return _switched_on_of(datastore.data['settings']['application'].get('tags') or {}, mode_field, has_value, value_of)
+
+
+def _switched_on_of(all_groups, mode_field, has_value, value_of) -> Optional[SwitchedOnGroups]:
     choices = {}
     for uuid, group in all_groups.items():
         mode = group.get(mode_field)
@@ -72,7 +96,7 @@ def _switched_on_groups(datastore, mode_field, has_value, value_of) -> Optional[
         return None
     with_url_pattern = []
     for uuid, choice in choices.items():
-        matcher = choice.group.url_matcher()
+        matcher = _url_matcher_of(choice.group)
         if matcher:
             with_url_pattern.append((uuid, choice, matcher))
     return SwitchedOnGroups(choices, with_url_pattern)
@@ -126,6 +150,28 @@ def _groups_that_decide(datastore, field, mode_field, is_set) -> Optional[Switch
                             lambda: _switched_on_groups(datastore, mode_field,
                                                         has_value=lambda group: is_set(group.get(field)),
                                                         value_of=lambda group: group.get(field)))
+
+
+def processor_group_choice(watch, data) -> Optional[GroupChoice]:
+    """The group that decides the processor of this watch, None when it stays the watch's own. See
+    watch.processor_in_use. `data` is datastore.data, which is what a watch has at hand (also while loading)."""
+    try:
+        all_groups = data['settings']['application'].get('tags')
+    except (KeyError, TypeError, AttributeError):
+        return None
+    if not all_groups:
+        return None
+    from changedetectionio.listing_scope import once_per_listing
+    candidates = once_per_listing(('groups_that_decide_processor', id(data)),
+                                  lambda: _switched_on_of(all_groups, PROCESSOR_GROUP_MODE_FIELD,
+                                                          has_value=lambda group: is_processor_set(group.get('processor')),
+                                                          value_of=lambda group: group.get('processor')))
+    if not candidates:
+        return None
+    choice = _first_choice(watch, candidates)
+    if choice and not choice.replaces_watch and watch_has_own_processor(watch.get('processor')):
+        return None
+    return choice
 
 
 def groups_decide_fetch_route(datastore) -> bool:
@@ -191,7 +237,7 @@ def recheck_time_group_choice(watch, candidates: Optional[SwitchedOnGroups]) -> 
     return choice
 
 
-def _changed_by(choice: GroupChoice):
+def changed_by(choice: GroupChoice):
     return {
         'label': choice.group.get('title'),
         'group_uuid': choice.group.get('uuid'),
@@ -204,17 +250,17 @@ def fetch_route_alter(watch, datastore, route):
     choice = _group_choice(watch, datastore, 'fetch_backend', FETCH_BACKEND_GROUP_MODE_FIELD, is_fetch_backend_set)
     if choice:
         route['fetch_backend'] = choice.value
-        route['changed_by']['fetch_backend'] = _changed_by(choice)
+        route['changed_by']['fetch_backend'] = changed_by(choice)
 
     proxy_list = getattr(datastore, 'proxy_list', None)
     choice = _group_choice(watch, datastore, 'proxy', PROXY_GROUP_MODE_FIELD, lambda value: is_proxy_set(value, proxy_list))
     if choice:
         route['proxy'] = choice.value
-        route['changed_by']['proxy'] = _changed_by(choice)
+        route['changed_by']['proxy'] = changed_by(choice)
 
 
 class WatchConfigConflict(Exception):
-    """Several groups of a watch decide the same setting (fetch method, proxy or recheck time) differently."""
+    """Several groups of a watch decide the same setting (processor, fetch method, proxy or recheck time) differently."""
 
     def __init__(self, setting, groups, watch=None, how_to_switch_off='Switch it off ("Don\'t use")'):
         self.setting = setting
@@ -237,12 +283,8 @@ def _recheck_time_value(group):
     return group_recheck_seconds(group), json.dumps(group_time_schedule_limit(group), sort_keys=True)
 
 
-def _conflicts_for_watch(watch, groups, proxy_list) -> Iterator[WatchConfigConflict]:
-    """Every setting that several of this watch's groups (`groups`: uuid -> group) decide differently.
-
-    Only what would really depend on the order counts: the groups that are used instead of the watch's own
-    ('replace') when there are any, else the fallback ones when the watch has none of its own. Two groups that
-    say the same thing are not a conflict, nor is a group that is switched off or has nothing set."""
+def _groups_applied_to(watch, groups):
+    """The groups (`groups`: uuid -> group) this watch is in, then the ones that apply by their URL pattern"""
     assigned = [uuid for uuid in (watch.get('tags') or ()) if uuid in groups]
     applies = [groups[uuid] for uuid in assigned]
     watch_url = (watch.get('url') or '').lower()
@@ -252,10 +294,23 @@ def _conflicts_for_watch(watch, groups, proxy_list) -> Iterator[WatchConfigConfl
                 matcher = _url_matcher_of(group)
                 if matcher and matcher(watch_url):
                     applies.append(group)
+    return applies
+
+
+def _conflicts_for_watch(watch, groups, proxy_list) -> Iterator[WatchConfigConflict]:
+    """Every setting that several of this watch's groups (`groups`: uuid -> group) decide differently.
+
+    Only what would really depend on the order counts: the groups that are used instead of the watch's own
+    ('replace') when there are any, else the fallback ones when the watch has none of its own. Two groups that
+    say the same thing are not a conflict, nor is a group that is switched off or has nothing set."""
+    applies = _groups_applied_to(watch, groups)
     if len(applies) < 2:
         return
 
     settings = (
+        ('processor', PROCESSOR_GROUP_MODE_FIELD,
+         lambda group: is_processor_set(group.get('processor')), lambda group: group.get('processor'),
+         watch_has_own_processor(watch.get('processor'))),
         ('fetch method', FETCH_BACKEND_GROUP_MODE_FIELD,
          lambda group: is_fetch_backend_set(group.get('fetch_backend')), lambda group: group.get('fetch_backend'),
          is_fetch_backend_set(watch.get('fetch_backend'))),
@@ -275,12 +330,25 @@ def _conflicts_for_watch(watch, groups, proxy_list) -> Iterator[WatchConfigConfl
             yield WatchConfigConflict(setting, deciding, watch=watch)
 
 
+def _processor_with_groups(watch, groups):
+    """watch.processor_in_use for what is not saved yet: a watch or a group that is only its values"""
+    own = watch.get('processor')
+    applies = [group for group in _groups_applied_to(watch, groups) if is_processor_set(group.get('processor'))]
+    for mode in (GROUP_SETTING_MODE_REPLACE, GROUP_SETTING_MODE_FALLBACK):
+        if mode == GROUP_SETTING_MODE_FALLBACK and watch_has_own_processor(own):
+            break
+        for group in applies:
+            if group.get(PROCESSOR_GROUP_MODE_FIELD) == mode:
+                return group.get('processor')
+    return own or DEFAULT_PROCESSOR
+
+
 def _processor_settings_conflict(watch, groups) -> Iterator[WatchConfigConflict]:
     """Groups the watch is in that each replace the settings of its processor (restock & price) with different ones.
     Only for refusing a save: a check has always used the first of them (get_resolved_processor_config()), so watches
     that are like this already are still checked."""
     import json
-    config_field = f"processor_config_{watch.get('processor') or 'text_json_diff'}"
+    config_field = f"processor_config_{_processor_with_groups(watch, groups)}"
     deciding = [groups[uuid] for uuid in (watch.get('tags') or ()) if uuid in groups and groups[uuid].get('overrides_watch')]
 
     def settings_of(group):
@@ -319,8 +387,8 @@ def watch_validate(watch, datastore, values):
 
 
 def watch_check_conflict_proxy_request_timecheck(watch_uuid, datastore=None):
-    """Raises WatchConfigConflict when this watch is in several groups that decide its fetch method, proxy or
-    recheck time differently. Nothing happens for a watch that is in one group or none."""
+    """Raises WatchConfigConflict when this watch is in several groups that decide its processor, fetch
+    method, proxy or recheck time differently. Nothing happens for a watch that is in one group or none."""
     if datastore is None:
         from changedetectionio import flask_app
         datastore = flask_app.datastore
@@ -343,7 +411,7 @@ def check_group_change_for_conflicts(datastore, group_uuid, changes):
     candidate = {**(groups.get(group_uuid) or {}), **(changes or {})}
     replaces_processor_settings = bool(candidate.get('overrides_watch'))
     if not replaces_processor_settings and not any(candidate.get(field) in (GROUP_SETTING_MODE_FALLBACK, GROUP_SETTING_MODE_REPLACE)
-               for field in (FETCH_BACKEND_GROUP_MODE_FIELD, PROXY_GROUP_MODE_FIELD, RECHECK_TIME_GROUP_MODE_FIELD)):
+                                                   for field in GROUP_MODE_FIELDS):
         return
     stored = groups.get(group_uuid)
     groups[group_uuid or '(new group)'] = candidate

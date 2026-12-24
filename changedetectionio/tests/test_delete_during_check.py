@@ -46,6 +46,21 @@ def test_delete_watch_while_it_is_being_checked(client, live_server, measure_mem
     delete_all_watches(client)
 
 
+def test_queued_check_of_a_deleted_watch_is_never_running(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    """A second copy of the check that was still queued at the delete was claimed for a moment, so the deleted watch
+    was "being checked" again."""
+    from changedetectionio import queuedWatchMetaData
+    from changedetectionio.flask_app import update_q
+
+    claimed = []
+    claim = worker_pool.claim_uuid_for_processing
+    monkeypatch.setattr(worker_pool, 'claim_uuid_for_processing', lambda uuid, worker_id: claimed.append(uuid) or claim(uuid, worker_id))
+    item = queuedWatchMetaData.PrioritizedItem(priority=1, item={'uuid': 'deleted-meanwhile'})
+    worker_pool.queue_item_async_safe(update_q, item)
+    assert _wait_until(lambda: worker_pool.is_job_finished(item.item['job_id'])), "Whoever waits for it gets an answer"
+    assert claimed == []
+
+
 def test_extra_watch_config_of_deleted_watch(client, live_server, measure_memory_usage, datastore_path):
     """A processor that is still running when its watch is deleted reads no config and saves none."""
     from changedetectionio.processors.restock_diff.processor import perform_site_check

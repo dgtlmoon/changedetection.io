@@ -140,7 +140,7 @@ def watch_in_context(datastore, watch, f):
     """Tag + processor + browser — the working set the operator is looking at."""
     if not watch_matches_tag(datastore, watch, f):
         return False
-    if f['processor'] and watch.get('processor') != f['processor']:
+    if f['processor'] and watch.processor_in_use != f['processor']:
         return False
     if f['browser'] and watch_browser(datastore, watch) != f['browser']:
         return False

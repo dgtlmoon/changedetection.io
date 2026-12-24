@@ -2565,6 +2565,10 @@ msgid "Instead of the watch's own"
 msgstr ""
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr ""
 
@@ -2673,6 +2677,14 @@ msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Add a new organisational tag / group name."
+msgstr ""
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr ""
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
 msgstr ""
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
@@ -4466,9 +4478,7 @@ msgid "Not set"
 msgstr ""
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Save"
 msgstr ""
 

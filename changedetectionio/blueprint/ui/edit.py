@@ -34,11 +34,22 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 decided['value_label'] = str(labels.get(route[setting]) or route[setting])
         return route
 
+    def _processor_for_edit_page(watch, datastore, form):
+        """The group that decides this watch's processor and the label of that one, None when it is the watch's own"""
+        from changedetectionio.model.group_settings import changed_by, processor_group_choice
+
+        choice = processor_group_choice(watch, datastore.data)
+        if not choice:
+            return None
+        labels = dict(form.processor.choices)
+        return {**changed_by(choice), 'value_label': str(labels.get(choice.value) or choice.value)}
+
     def _recheck_time_for_edit_page(watch, datastore):
         """The group that decides this watch's recheck interval and time schedule, with a label of what it set,
         None when they are the watch's own or the system's. Same lookup the scheduler uses."""
         from flask import current_app
         from changedetectionio.model.group_settings import (
+            changed_by,
             group_time_schedule_limit,
             groups_with_recheck_time,
             recheck_time_group_choice,
@@ -55,9 +66,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             parts.append(gettext('Schedule time limits'))
 
         return {
-            'label': choice.group.get('title'),
-            'group_uuid': choice.group.get('uuid'),
-            'replaces_watch': choice.replaces_watch,
+            **changed_by(choice),
             'value_label': ' + '.join(parts),
         }
 
@@ -142,6 +151,9 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             flash(gettext("No watch with the UUID {} found.").format(uuid), "error")
             return redirect(url_for('watchlist.index'))
 
+        # A group can have changed its processor since the last check, and with it the notification tokens it has
+        datastore.recast_watch_for_processor_in_use(uuid)
+
         # be sure we update with a copy instead of accidently editing the live object by reference
         default = None
         while not default:
@@ -160,7 +172,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         # proxy_override set to the json/text list of the items
 
         # Does it use some custom form? does one exist?
-        processor_name = datastore.data['watching'][uuid].get('processor', '')
+        processor_name = datastore.data['watching'][uuid].processor_in_use
         processor_classes = next((tpl for tpl in processors.find_processors() if tpl[1] == processor_name), None)
         if not processor_classes:
             flash(gettext("Could not load '{}' processor, processor plugin might be missing. Please select a different processor.").format(processor_name), 'error')
@@ -345,7 +357,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 datastore.data['watching'][uuid]['tags'] = []
 
             # Recast it if need be to right data Watch handler
-            watch_class = processors.get_custom_watch_obj_for_processor(form.data.get('processor'))
+            watch_class = processors.get_custom_watch_obj_for_processor(datastore.data['watching'][uuid].processor_in_use)
             datastore.data['watching'][uuid] = watch_class(datastore_path=datastore.datastore_path, __datastore=datastore.data, default=datastore.data['watching'][uuid])
 
             # Save the watch immediately
@@ -443,7 +455,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
             app_rss_token = datastore.data['settings']['application'].get('rss_access_token'),
 
-            c = [f"processor-{watch.get('processor')}"]
+            c = [f"processor-{watch.processor_in_use}"]
             if worker_pool.is_watch_running(uuid):
                 c.append('checking-now')
 
@@ -488,6 +500,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 # Which fetch method and proxy the watch really uses, and who decided (a group, a plugin)
                 'fetch_route': _fetch_route_for_edit_page(watch, datastore, form),
                 # Same for the recheck interval and time schedule
+                'processor_decided': _processor_for_edit_page(watch, datastore, form),
                 'recheck_time_decided': _recheck_time_for_edit_page(watch, datastore),
                 # What "Use the system default instead" would give
                 'system_recheck_seconds': time_between_check_to_seconds(datastore.data['settings']['requests'].get('time_between_check')),

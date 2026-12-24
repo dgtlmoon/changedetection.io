@@ -74,7 +74,8 @@ class ChangeDetectionSpec:
         On the pages of text watches and of processors without a difference.py / preview.py of their own.
 
         This runs each time one of these pages is opened, also when nobody looks at your tab, so be quick: no network
-        and nothing that takes longer for a large watch. Check that the watch is one of yours (watch['processor']).
+        and nothing that takes longer for a large watch. Check that the watch is one of yours: watch.processor_in_use
+        (Plugin API 0.12.0+), a group can decide it and watch['processor'] is only the watch's own choice.
 
         These pages can be open to everybody, see the "share access when password is enabled" setting.
 

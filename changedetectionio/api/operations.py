@@ -286,8 +286,8 @@ def queue_rechecks(update_q, uuids, metadata=None, job_ids=None):
 
 
 def _refuse_group_conflict(datastore, uuid, data):
-    """A group is not saved when it would have a watch follow two groups that decide its fetch method, proxy or
-    recheck time differently (model/group_settings.py)."""
+    """A group is not saved when it would have a watch follow two groups that decide its processor, fetch
+    method, proxy or recheck time differently (model/group_settings.py)."""
     from changedetectionio.model.group_settings import WatchConfigConflict, check_group_change_for_conflicts
     try:
         check_group_change_for_conflicts(datastore, uuid, data)
@@ -337,6 +337,7 @@ def create_tag(datastore, data):
         if tag:
             tag.update(extra)
             tag.commit()
+            datastore.group_was_changed(new_uuid)
     return new_uuid
 
 
@@ -385,7 +386,7 @@ def update_tag(datastore, uuid, data):
     tag.commit()
 
     # Clear checksums for all watches using this tag to force reprocessing, tag changes affect inherited configuration
-    cleared_count = datastore.clear_checksums_for_tag(uuid)
+    cleared_count = datastore.group_was_changed(uuid)
     logger.info(f"Tag {uuid} updated, cleared {cleared_count} watch checksums")
 
 
