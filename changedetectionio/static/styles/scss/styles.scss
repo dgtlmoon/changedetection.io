@@ -620,8 +620,8 @@ label {
   }
 
 
-  // The form to add a group (groups list): "Tag name", the field and Save on one line, level with each other.
-  // The two <div>s around them are left out of the layout, so their three parts line up in one grid.
+  // The form to add a group (groups list): "Tag name", the field and the buttons on one line, level with each other.
+  // The <div> around the name and its field is left out of the layout, so the three parts line up in one grid.
   #watch-add-wrapper-zone {
     display: grid;
     grid-template-columns: auto minmax(0, 30em) auto;
@@ -629,8 +629,13 @@ label {
     align-items: center;
     gap: 0.4rem 0.5rem;
 
-    > div {
+    > div:first-child {
       display: contents;
+    }
+
+    #add-group-actions {
+      display: flex;
+      gap: 0.5rem;
     }
 
     label,
@@ -648,13 +653,9 @@ label {
       min-width: 70vw;
     }
 
-    // Small screens: "Tag name" on a line of its own, the field and Save share the line under it
+    // Small screens: "Tag name", the field and the buttons each have a line of their own
     @media only screen and (max-width: 760px) {
-      grid-template-columns: minmax(0, 1fr) auto;
-
-      .label {
-        grid-column: 1 / -1;
-      }
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

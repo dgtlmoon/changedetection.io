@@ -67,9 +67,12 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             flash(gettext('The tag "{}" already exists').format(title), "error")
             return redirect(url_for('tags.tags_overview_page'))
 
-        datastore.add_tag(title)
+        new_uuid = datastore.add_tag(title)
         flash(gettext("Tag added"))
 
+        # "Add & Edit"
+        if new_uuid and request.form.get('add_and_edit_submit_button') is not None:
+            return redirect(url_for('tags.form_tag_edit', uuid=new_uuid))
 
         return redirect(url_for('tags.tags_overview_page'))
 
