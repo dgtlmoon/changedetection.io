@@ -58,13 +58,19 @@ _EXTRACT_ADDED_RE = re.compile(
 )
 
 
+def _extract_fragments(pattern, raw_diff: str) -> str:
+    # A word diff puts the space between two words inside the marker (" USD"), the token is only the value
+    fragments = (next((g for g in m.groups() if g is not None), '').strip() for m in pattern.finditer(raw_diff))
+    return '\n'.join(f for f in fragments if f)
+
+
 def extract_changed_from(raw_diff: str) -> str:
     """Extract only the removed/changed-from fragments from a raw diff string.
 
     Useful for {{diff_changed_from}} — gives just the old value (e.g. old price),
     not the full surrounding line. Multiple fragments joined with newlines.
     """
-    return '\n'.join(next((g for g in m.groups() if g is not None), '') for m in _EXTRACT_REMOVED_RE.finditer(raw_diff))
+    return _extract_fragments(_EXTRACT_REMOVED_RE, raw_diff)
 
 
 def extract_changed_to(raw_diff: str) -> str:
@@ -73,7 +79,7 @@ def extract_changed_to(raw_diff: str) -> str:
     Useful for {{diff_changed_to}} — gives just the new value (e.g. new price),
     not the full surrounding line. Multiple fragments joined with newlines.
     """
-    return '\n'.join(next((g for g in m.groups() if g is not None), '') for m in _EXTRACT_ADDED_RE.finditer(raw_diff))
+    return _extract_fragments(_EXTRACT_ADDED_RE, raw_diff)
 
 
 def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool = False, markdown_style: str = None, tokenizer: str = 'words_and_html', include_change_type_prefix: bool = True) -> tuple[str, bool]:
@@ -111,9 +117,11 @@ def render_inline_word_diff(before_line: str, after_line: str, ignore_junk: bool
     after_tokens = tokenizer_func(after_normalized or ' ')
 
     # Create mappings for linesToChars (using it for word-mode)
-    # Join tokens with newline so each "line" is a token
-    before_text = '\n'.join(before_tokens)
-    after_text = '\n'.join(after_tokens)
+    # End every token with a newline so each "line" is a token. A plain '\n'.join() leaves the
+    # last token without one, so "10" at the end of a line and "10" in the middle of the other
+    # line became different "lines" and the unchanged word showed as removed and added again.
+    before_text = ''.join(f'{token}\n' for token in before_tokens)
+    after_text = ''.join(f'{token}\n' for token in after_tokens)
 
     # Use linesToChars for word-mode diffing
     lines_result = dmp.diff_linesToChars(before_text, after_text)
@@ -246,9 +254,9 @@ def render_nested_line_diff(before_line: str, after_line: str, ignore_junk: bool
     before_tokens = tokenizer_func(before_normalized)
     after_tokens = tokenizer_func(after_normalized or ' ')
 
-    # Create mappings for linesToChars
-    before_text = '\n'.join(before_tokens)
-    after_text = '\n'.join(after_tokens)
+    # Create mappings for linesToChars, every token ends with a newline (see render_inline_word_diff)
+    before_text = ''.join(f'{token}\n' for token in before_tokens)
+    after_text = ''.join(f'{token}\n' for token in after_tokens)
 
     # Use linesToChars for word-mode diffing
     lines_result = dmp.diff_linesToChars(before_text, after_text)

@@ -74,6 +74,10 @@ class import_url_list(Importer):
             processor=None
             ):
 
+        from changedetectionio.pluggy_interface import processor_for_url
+        from changedetectionio.processors import get_default_processor
+        default_processor = get_default_processor()
+
         urls = data.split("\n")
         good = 0
         now = time.time()
@@ -103,7 +107,9 @@ class import_url_list(Importer):
 
                 extras = None
                 if processor:
-                    extras = {'processor': processor}
+                    # There is one choice for the whole list, so when that is still the default a plugin may know better for some
+                    suggested = processor_for_url(url, datastore) if processor == default_processor else None
+                    extras = {'processor': suggested or processor}
                 new_uuid = datastore.add_watch(url=url.strip(), tag=tags, save_immediately=False, extras=extras)
 
                 if new_uuid:
@@ -155,7 +161,7 @@ class import_distill_io_json(Importer):
                 try:
                     # @todo we only support CSS ones at the moment
                     if d_config['selections'][0]['frames'][0]['excludes'][0]['type'] == 'css':
-                        extras['subtractive_selectors'] = d_config['selections'][0]['frames'][0]['excludes'][0]['expr']
+                        extras['subtractive_selectors'] = [d_config['selections'][0]['frames'][0]['excludes'][0]['expr']]
                 except KeyError:
                     pass
                 except IndexError:
@@ -205,14 +211,24 @@ class import_xlsx_wachete(Importer):
             flash(gettext("Unable to read export XLSX file, something wrong with the file?"), 'error')
             return
 
+        # Column titles of the first row, a column without one is left out
+        column_titles = {}
+        for header in next(wb.active.iter_rows(min_row=1, max_row=1), []):
+            title = str(header.value).strip().lower() if header.value is not None else ''
+            if title:
+                column_titles[header.column] = title
+
         for row_id, row in enumerate(wb.active.iter_rows(min_row=2), start=2):
             try:
                 extras = {}
                 data = {}
                 for cell in row:
-                    if not cell.value:
+                    if cell.value is None:
                         continue
-                    column_title = wb.active.cell(row=1, column=cell.column).value.strip().lower()
+                    column_title = column_titles.get(cell.column)
+                    if not column_title:
+                        # Nothing says what this cell is, don't lose the whole row over it
+                        continue
                     data[column_title] = cell.value
 
                 # Forced switch to webdriver/playwright/etc
@@ -286,10 +302,8 @@ class import_xlsx_custom(Importer):
 
         # @todo cehck atleast 2 rows, same in other method
         from changedetectionio.forms import validate_url
-        row_i = 0
-
-        try:
-            for row_i, row in enumerate(wb.active.iter_rows(), start=1):
+        for row_i, row in enumerate(wb.active.iter_rows(), start=1):
+            try:
                 url = None
                 tags = None
                 extras = {}
@@ -340,8 +354,8 @@ class import_xlsx_custom(Importer):
                         # Straight into the queue.
                         self.new_uuids.append(new_uuid)
                         good += 1
-        except Exception as e:
-            logger.error(e)
-            flash(gettext("Error processing row number {}, check all cell data types are correct, row was skipped.").format(row_i), 'error')
+            except Exception as e:
+                logger.error(e)
+                flash(gettext("Error processing row number {}, check all cell data types are correct, row was skipped.").format(row_i), 'error')
 
         flash(gettext("{count} imported from custom .xlsx in {duration}s").format(count=len(self.new_uuids), duration=f"{time.time() - now:.2f}"))

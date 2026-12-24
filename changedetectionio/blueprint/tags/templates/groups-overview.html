@@ -41,8 +41,10 @@ html[data-darkmode="true"] .watch-tag-list.tag-{{ class_name }} {
                 <div>
                     {{ render_simple_field(form.name, placeholder=_("Watch group / tag")) }}
                 </div>
-                <div>
-                    {{ render_simple_field(form.save_button, title=_("Save"), label=false ) }}
+                {#- "Add" is first, so Enter in the name field is "Add" #}
+                <div id="add-group-actions">
+                    <button type="submit" id="add-group-go" name="add_submit_button" value="1" class="pure-button pure-button-primary">{{ _('Add') }}</button>
+                    <button type="submit" id="add-group-edit" name="add_and_edit_submit_button" value="1" class="pure-button button-secondary">{{ _('Add & Edit') }}</button>
                 </div>
             </div>
             <br>

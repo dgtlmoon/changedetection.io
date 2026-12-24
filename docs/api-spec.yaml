@@ -586,6 +586,11 @@ components:
         strip_ignored_lines:
           type: [boolean, 'null']
           description: Remove lines matching ignore patterns
+        render_anchor_tag_content:
+          type: [boolean, 'null']
+          description: |
+            Render links in the text as `[link text](https://somesite.com)`, so a change of where a link points to is
+            also a change. `null` uses the system setting (Settings > Filters "Render anchor tag content").
 
         # Change Detection Filters
         filter_text_added:
@@ -746,6 +751,12 @@ components:
 
     DaySchedule:
       type: object
+      description: >-
+        One day of the weekly schedule. A day that is left out of the schedule is a day no checks
+        run on. A day that is given must carry its start time and both parts of its duration.
+      required:
+        - start_time
+        - duration
       properties:
         enabled:
           type: boolean
@@ -753,19 +764,20 @@ components:
         start_time:
           type: string
           pattern: '^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$'
-          default: '00:00'
-          description: Start time in HH:MM format
+          description: Start time in HH:MM format, e.g. `00:00`
         duration:
           type: object
+          description: How long the day's window lasts from the start time, e.g. 24 hours and 0 minutes for the whole day
+          required:
+            - hours
+            - minutes
           properties:
             hours:
               type: string
               pattern: '^[0-9]+$'
-              default: '24'
             minutes:
               type: string
               pattern: '^[0-9]+$'
-              default: '00'
 
     Watch:
       allOf:
@@ -909,9 +921,21 @@ components:
 
     Tag:
       allOf:
+        # A tag's `title` is not a watch's: it is its name, and has to be there. Said in two places because of how
+        # the documentation is built from an allOf: it shows the first description it finds and the last type.
+        - type: object
+          properties:
+            title:
+              description: |
+                The name of the tag/group. Unlike a watch's title it cannot be empty, only spaces or null: a tag is
+                found by its name. It also has to be a name that no other tag has (in any capitals), a request that
+                gives it another tag's name is answered with 400.
         - $ref: '#/components/schemas/WatchBase'
         - type: object
           properties:
+            title:
+              type: string
+              pattern: '\S'
             overrides_watch:
               type: [boolean, 'null']
               description: |
@@ -939,6 +963,19 @@ components:
                 - add: Sent as a separate notification, as well as the watch's own
                 - replace: Sent as a separate notification, instead of the watch's own
                 With add and replace the group's notification uses the group's own title, body and format.
+            processor_group_mode:
+              type: string
+              enum: ['off', fallback, replace]
+              default: 'off'
+              description: |
+                How this group's `processor` relates to the one its watches chose.
+                - off: Not used, the group's `processor` has no effect (default)
+                - fallback: Used only when the watch is left on the default (`text_json_diff`)
+                - replace: Used instead of the watch's own
+
+                The `processor` of the watch itself keeps its own value. Each processor has its own history, so the
+                watch has the one of the processor that is used, and its other history back when it is switched off.
+                A request that would have a watch in several groups that set different processors is answered with 400.
             fetch_backend_group_mode:
               type: string
               enum: ['off', fallback, replace]
@@ -2068,6 +2105,10 @@ paths:
       responses:
         '200':
           description: Tag updated successfully
+        '400':
+          description: Invalid input, for example a `title` that is empty or is the name of another tag
+        '404':
+          description: Tag not found
         '500':
           description: Server error
 
@@ -2100,6 +2141,8 @@ paths:
       responses:
         '200':
           description: Tag deleted successfully
+        '404':
+          description: Tag not found
 
 
   /notifications:

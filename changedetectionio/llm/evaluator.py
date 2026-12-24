@@ -39,7 +39,7 @@ from changedetectionio.model.LLMSettings import (
     LLMSettings,
     LLM_DEFAULT_MAX_INPUT_CHARS as _DEFAULT_MAX_INPUT_CHARS,
     LLM_DEFAULT_MAX_SUMMARY_TOKENS,
-    LLM_DEFAULT_THINKING_BUDGET,
+    LLM_DEFAULT_THINKING_BUDGET,  # noqa: F401
 )
 
 
@@ -98,11 +98,14 @@ def _thinking_extra_body(model: str, budget: int, llm_cfg: dict | None = None) -
     rolling aliases (`gemini-flash-latest`, etc.) as litellm's registry tracks
     them, without us hardcoding model names here.
 
+    Gemini 3 and newer take a level instead of a budget. reasoning_effort is litellm's name for it, it picks the
+    nearest level that the model has ('none' is 'minimal' or 'low', these can't be switched off completely).
+
     Claude 5.x thinks by default and has no token budget any more (budget_tokens is a 400), so for Anthropic
     only Off (0) does anything: thinking={'type': 'disabled'} on Haiku/Sonnet 5.x, or 'between_tools' on
     Sonnet 5.5 which rejects 'disabled'. Left alone: Opus 5 (with thinking disabled it can leak <thinking>
     tags into the answer), Opus 5.5 / Fable (thinking can't be switched off) and 4.x (no thinking unless asked).
-    client.completion() lifts 'thinking' out of extra_body, Anthropic rejects unknown body fields.
+    client.completion() lifts 'thinking' and 'reasoning_effort' out of extra_body, they are not body fields.
     """
     llm_cfg = llm_cfg or {}
     if llm_cfg.get('local_thinking_off'):
@@ -126,6 +129,10 @@ def _thinking_extra_body(model: str, budget: int, llm_cfg: dict | None = None) -
         return {'thinking': {'type': 'disabled'}}
     if not model.startswith('gemini/'):
         return None
+    if llm_client.is_gemini_3_or_newer(model):
+        if not budget:
+            return {'reasoning_effort': 'none'}
+        return {'reasoning_effort': 'low' if budget <= 1024 else 'medium'}
     if 'flash-lite' in model.lower():
         return None
     try:
@@ -213,7 +220,7 @@ def apply_local_token_multiplier(base_max_tokens: int, llm_cfg: dict) -> int:
     or `'stop'` with empty content) and the answer never lands — callers see an empty
     string and silently fall through to safe defaults, hiding the problem.
 
-    Cloud providers with stable, non-reasoning defaults (OpenAI, Anthropic, Gemini,
+    Cloud providers with stable, non-reasoning defaults (OpenAI, Anthropic, Gemini 2.x,
     OpenRouter) keep their original tight caps so existing users see no behavior or
     cost change. Ollama / OpenAI-compatible users can dial the multiplier down to 1x
     in Settings → AI → Provider if they want to keep costs tight on a paid endpoint.
@@ -233,7 +240,8 @@ def apply_local_token_multiplier(base_max_tokens: int, llm_cfg: dict) -> int:
     """
     llm_cfg = llm_cfg or {}
     _model = (llm_cfg.get('model') or '').lower()
-    _is_reasoning_model = any(k in _model for k in REASONING_MODEL_KEYWORDS)
+    # Gemini 3 and newer think even at their lowest level, and that counts against max_tokens
+    _is_reasoning_model = any(k in _model for k in REASONING_MODEL_KEYWORDS) or llm_client.is_gemini_3_or_newer(_model)
 
     if (llm_cfg.get('provider_kind') not in ('ollama', 'openai_compatible')
             and not _is_reasoning_model):

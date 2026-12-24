@@ -69,8 +69,9 @@ jobs:
           python setup.py extract_messages
           python setup.py update_catalog
           python setup.py compile_catalog
-          # Ignore POT-Creation-Date timestamp lines — they change on every extract_messages run
-          if git diff changedetectionio/translations | grep -v 'POT-Creation-Date' | grep -qE '^[+-][^+-]'; then
+          # Ignore header lines that are not strings: POT-Creation-Date changes on every extract_messages run,
+          # Generated-By changes with the Babel version of whoever ran it last
+          if git diff changedetectionio/translations | grep -vE 'POT-Creation-Date|Generated-By' | grep -qE '^[+-][^+-]'; then
             echo "ERROR: Translation catalog is out of sync. Run: python setup.py extract_messages && python setup.py update_catalog && python setup.py compile_catalog"
             git diff --stat changedetectionio/translations
             exit 1
@@ -155,16 +156,13 @@ jobs:
     uses: ./.github/workflows/test-stack-reusable-workflow.yml
     with:
       python-version: '3.12'
-      skip-pypuppeteer: true
 
   test-application-3-13:
-    # Only run on push to master (including PR merges)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # Always run, this is the Python the shipped image is built with
     needs: [lint-code, lint-translations, lint-template-i18n]
     uses: ./.github/workflows/test-stack-reusable-workflow.yml
     with:
       python-version: '3.13'
-      skip-pypuppeteer: true
 
 
   test-application-3-14:
@@ -173,4 +171,3 @@ jobs:
     uses: ./.github/workflows/test-stack-reusable-workflow.yml
     with:
       python-version: '3.14'
-      skip-pypuppeteer: false

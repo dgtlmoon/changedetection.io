@@ -50,16 +50,24 @@ class Context:
     changes and creates monitors in one of them, e.g. one group per case or customer. Set per request from the token
     (scoped()), so the same rule holds whichever way the token was issued. Every core tool finds its monitors and
     tags through in_scope() / watches() / _resolve_watch() / _resolve_tag(), and so should plugin tools.
+
+    permissions: the token's {row: level} grid (permissions()), None for a caller inside the app that isn't a token.
+    A read tool of one row that also shows what another row guards asks can_read() for that row first.
     """
-    def __init__(self, datastore, update_q=None, tags=None):
+    def __init__(self, datastore, update_q=None, tags=None, permissions=None):
         self.datastore = datastore
         self.update_q = update_q
         # An empty list is "not limited"; a list whose tags have all been deleted since still limits (to nothing)
         self.tags = frozenset(tags) if tags else None
+        self.permissions = dict(permissions) if permissions is not None else None
 
-    def scoped(self, tags):
-        """This context for a token limited to `tags` (None or [] for every monitor)."""
-        return Context(self.datastore, self.update_q, tags)
+    def scoped(self, tags, permissions=None):
+        """This context for a token limited to `tags` (None or [] for every monitor), with its permissions grid."""
+        return Context(self.datastore, self.update_q, tags, permissions)
+
+    def can_read(self, area):
+        """Whether the token has at least read access to this row of the grid."""
+        return self.permissions is None or self.permissions.get(area, NONE) in (READ, WRITE_ACCESS)
 
     @property
     def limited(self):
@@ -193,7 +201,7 @@ def _summary(ctx, watch):
         'title': watch.label,
         'url': watch.get('url'),
         'tags': _tag_names(ctx, watch),
-        'processor': watch.get('processor'),
+        'processor': watch.processor_in_use,
         'paused': bool(watch.get('paused')),
         'notification_muted': bool(watch.get('notification_muted')),
         'last_checked': _iso(watch['last_checked']) if watch.get('last_checked') else None,
@@ -321,10 +329,35 @@ def _watch_notes(watch, keys):
     return notes
 
 
+def _browser_steps_of(watch):
+    """The browser steps that are set, without the empty rows the edit form leaves behind."""
+    return [s for s in watch.get('browser_steps') or [] if s.get('operation') not in (None, '', 'Choose one')]
+
+
+def _browser_settings(ctx, watch):
+    """({fields for get_watch}, note or None). Browser steps can hold the username and password typed into a login
+    form and the JavaScript can hold tokens, so both are only shown with access to the browser row, the same row that
+    writing them needs. Without it: how much there is, never what it is."""
+    steps = _browser_steps_of(watch)
+    code = watch.get('webdriver_js_execute_code') or ''
+    if ctx.can_read('browser'):
+        return {'browser_steps': steps, 'webdriver_js_execute_code': code}, None
+    fields = {'browser_steps_count': len(steps),
+              'webdriver_js_execute_code': f"[hidden, {len(code)} characters]" if code else ''}
+    if not steps and not code:
+        return fields, None
+    has = ' and '.join(filter(None, [f"{len(steps)} browser step{'s' if len(steps) != 1 else ''}" if steps else '',
+                                     'JavaScript that runs on the page' if code else '']))
+    return fields, (f"This monitor has {has}, hidden from this connection (they can hold logins): seeing them needs "
+                    f"access to '{area_label('browser')}', which the user can give an access token on the 'Access "
+                    f"tokens' sub-tab of the 'MCP Server' settings, or they can look in the UI.")
+
+
 def get_watch(ctx, args):
     datastore = ctx.datastore
     watch = _resolve_watch(ctx, args.get('watch'))
     info = _summary(ctx, watch)
+    browser, browser_note = _browser_settings(ctx, watch)
     keys = sorted(int(k) for k in (watch.history or {}).keys())
     info.update({
         'snapshots': len(keys),
@@ -339,9 +372,8 @@ def get_watch(ctx, args):
         'conditions': watch.get('conditions') or [],
         'conditions_match_logic': watch.get('conditions_match_logic') if watch.get('conditions') else None,
         'llm_intent': watch.get('llm_intent') or '',
-        'browser_steps': [s for s in watch.get('browser_steps') or [] if s.get('operation') not in (None, '', 'Choose one')],
         'webdriver_delay': watch.get('webdriver_delay'),
-        'webdriver_js_execute_code': watch.get('webdriver_js_execute_code') or '',
+        **browser,
         # How many, never the URLs themselves: they hold tokens and passwords
         'notification_urls_count': len(watch.get('notification_urls') or []),
         **{k: watch.get(k) for k in ('notification_title', 'notification_body', 'notification_format') if watch.get(k)},
@@ -356,14 +388,14 @@ def get_watch(ctx, args):
     # The latest change, so "what changed on X?" is one call
     latest = None
     if len(keys) >= 2:
-        lines = _unified(watch.get_history_snapshot(timestamp=str(keys[-2])) or '',
+        lines = _unified(watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=str(keys[-2])) or ''),
                          watch.get_history_snapshot(timestamp=str(keys[-1])) or '', keys[-2], keys[-1], 1)
         truncated = len(lines) > LATEST_CHANGE_MAX_LINES
         if truncated:
             lines = lines[:LATEST_CHANGE_MAX_LINES] + [f"... {len(lines) - LATEST_CHANGE_MAX_LINES} more lines, use get_diff"]
         latest = {'from': _iso(keys[-2]), 'to': _iso(keys[-1]), 'diff': '\n'.join(lines), 'truncated': truncated}
     info['latest_change'] = latest
-    notes = _watch_notes(watch, keys)
+    notes = _watch_notes(watch, keys) + ([browser_note] if browser_note else [])
     if notes:
         info['notes'] = notes
 
@@ -371,8 +403,8 @@ def get_watch(ctx, args):
     for key in ('tags', 'processor', 'paused', 'notification_muted', 'last_checked', 'last_changed', 'last_error',
                 'snapshots', 'first_snapshot', 'fetch_backend', 'effective_fetcher', 'proxy', 'effective_proxy',
                 'include_filters', 'ignore_text', 'trigger_text', 'conditions', 'conditions_match_logic', 'llm_intent',
-                'browser_steps', 'webdriver_delay', 'webdriver_js_execute_code', 'notification_urls_count',
-                'notification_title', 'notification_body', 'notification_format', *processor_fields):
+                'browser_steps', 'browser_steps_count', 'webdriver_delay', 'webdriver_js_execute_code',
+                'notification_urls_count', 'notification_title', 'notification_body', 'notification_format', *processor_fields):
         if info.get(key) not in (None, [], {}, '', False):
             out.append(f"{key}: {info[key]}")
     if info['recent_snapshots']:
@@ -428,7 +460,7 @@ def get_diff(ctx, args):
     from_key = _snapshot_key(watch, args.get('from'), 'previous')
     if from_key >= to_key:
         raise ToolError("'from' must be an earlier snapshot than 'to'")
-    before = watch.get_history_snapshot(timestamp=str(from_key)) or ''
+    before = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=str(from_key)) or '')
     after = watch.get_history_snapshot(timestamp=str(to_key)) or ''
     context = _int(args, 'context', 3, 0, 20)
     lines = _word_diff(before, after, context) if args.get('word_diff') else _unified(before, after, from_key, to_key, context)
@@ -942,6 +974,9 @@ def get_network_log(ctx, args):
                       response_body_truncated=False)
         lines = [head, f"Request {n}: {row['method']} {row['url']}", "Request headers:"] + _header_lines(request_headers)
         post = (request.get('postData') or {}).get('text')
+        if post and not ctx.can_read('browser') and (_browser_steps_of(watch) or watch.get('webdriver_js_execute_code')):
+            # What the browser steps typed into a form (a login) is sent in a request body
+            post = f"[hidden, {len(post)} characters: needs access to '{area_label('browser')}']"
         if post:
             detail['request_body'] = post[:2000]
             lines += ["Request body:", post[:2000] + ('... (cut)' if len(post) > 2000 else '')]
@@ -1392,12 +1427,19 @@ def _check_marks(watches):
     return {w.get('uuid'): (w.get('check_count', 0), w.last_changed) for w in watches}
 
 
-def _check_states(ctx, watches, before, in_flight=()):
+def _checked_state(w, mark):
+    return {'state': 'checked', 'last_checked': _iso(w['last_checked']),
+            'changed': bool(w.last_changed and w.last_changed != mark[1]), 'error': w.get('last_error') or None}
+
+
+def _check_states(ctx, watches, before, in_flight=(), job_ids=None):
     """Where each check is: 'checked' (with whether it changed and any error), 'checking' or 'queued' (position).
     before: _check_marks() from before they were queued.
     in_flight: the monitors that were not queued because a check of them was already queued or running. That
     check is the one being waited for, and it can be past the point where it counts itself (check_count) when
-    `before` is read: when it is over there is then no higher count to tell by, only that it is no longer going."""
+    `before` is read: when it is over there is then no higher count to tell by, only that it is no longer going.
+    job_ids: {uuid: job_id} of the checks with options for that one check. Only that check is the answer: another one
+    may be running when it is asked for, the worker holds ours back until that is over."""
     import time
     from changedetectionio import worker_pool
     positions = ctx.update_q.get_queue_positions() if ctx.update_q is not None and hasattr(ctx.update_q, 'get_queue_positions') else {}
@@ -1407,14 +1449,27 @@ def _check_states(ctx, watches, before, in_flight=()):
     for w in watches:
         uuid = w.get('uuid')
         state = {'uuid': uuid, 'title': w.label}
-        if uuid in running:
+        job_id = (job_ids or {}).get(uuid)
+        if job_id:
+            done = worker_pool.is_job_finished(job_id)
+            removed = uuid not in ctx.datastore.data['watching']
+        else:
+            done = w.get('check_count', 0) > before[uuid][0] or (uuid in in_flight and w.get('last_checked'))
+            removed = False
+        if removed:
+            state.update(state='not queued')
+        elif job_id and done:
+            state.update(_checked_state(w, before[uuid]))
+        elif uuid in running:
             started = worker_pool.get_uuid_started_at(uuid)
             state.update(state='checking', running_seconds=round(time.time() - started) if started else None)
         elif uuid in positions:
             state.update(state='queued', position=positions[uuid], queued_total=queued_total)
-        elif w.get('check_count', 0) > before[uuid][0] or (uuid in in_flight and w.get('last_checked')):
-            state.update(state='checked', last_checked=_iso(w['last_checked']),
-                         changed=bool(w.last_changed and w.last_changed != before[uuid][1]), error=w.get('last_error') or None)
+        elif done:
+            state.update(_checked_state(w, before[uuid]))
+        elif job_id:
+            # Between the queue and a worker, or held back by a worker until the check before it is over
+            state.update(state='queued', position=None, queued_total=queued_total)
         else:
             state.update(state='not queued')
         states.append(state)
@@ -1426,6 +1481,8 @@ def _describe_state(s):
         return (f"checked, {'CHANGED' if s['changed'] else 'no change'}" + (f", error: {s['error']}" if s['error'] else ''))
     if s['state'] == 'checking':
         return f"checking now ({s['running_seconds']}s so far)"
+    if s['state'] == 'queued' and not s['position']:
+        return 'queued, about to start'
     if s['state'] == 'queued':
         return f"queued, position {s['position']} of {s['queued_total']}"
     return 'not queued'
@@ -1474,7 +1531,9 @@ def recheck_watches(ctx, args):
         from changedetectionio import worker_pool
         busy = set(ctx.update_q.get_queued_uuids()) | set(worker_pool.get_running_uuids())
         in_flight = {w.get('uuid') for w in watches if w.get('uuid') in busy}
-    queued, skipped = queue_rechecks(ctx.update_q, [w.get('uuid') for w in watches], metadata=metadata or None)
+    # With options only the check that has them is the one to wait for, not one that was already going
+    job_ids = {} if metadata else None
+    queued, skipped = queue_rechecks(ctx.update_q, [w.get('uuid') for w in watches], metadata=metadata or None, job_ids=job_ids)
     text = f"Queued {queued} monitors for a recheck" + (f" ({skipped} already queued or running)" if skipped else '')
     if notes:
         text += ', for this one check only: ' + ' and '.join(notes)
@@ -1489,7 +1548,7 @@ def recheck_watches(ctx, args):
     # (and greenlets, in gevent mode) run in the meantime
     deadline = time.monotonic() + _int(args, 'wait_seconds', 30, 1, RECHECK_WAIT_MAX_SECONDS)
     while True:
-        states = _check_states(ctx, watches, before, in_flight=in_flight)
+        states = _check_states(ctx, watches, before, in_flight=in_flight, job_ids=job_ids)
         # 'not queued' right after queueing can be a worker that has taken it but not yet marked it running, so it
         # only counts as settled after a few seconds
         settled = ('checked', 'not queued') if time.time() - started > 3 else ('checked',)
@@ -1732,7 +1791,7 @@ def send_test_notification(ctx, args):
     previous = "Example text: example test\nExample text: change detection is cool\n"
     current = "Example text: example test\nExample text: change detection is fantastic\n"
     if len(dates) > 1:
-        previous = watch.get_history_snapshot(timestamp=dates[-2])
+        previous = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=dates[-2]))
         current = watch.get_history_snapshot(timestamp=dates[-1])
     n_object = NotificationContextData({'watch_url': watch.get('url'), 'watch_open_url': watch.open_link_override or watch.get('url'),
                                         'notification_urls': urls,
@@ -1951,7 +2010,8 @@ TOOLS = {
                  'limit': _limit(500, 50, 'monitors'), 'offset': _OFFSET})),
     'get_watch': (get_watch, READ_ONLY, 'Monitor details',
         "One monitor's settings, status, last error, price/stock if it has one, and its latest change as a diff. "
-        "Answers 'what changed on X?' in one call.",
+        "Answers 'what changed on X?' in one call. Its browser steps and JavaScript are only shown to a connection "
+        "with access to 'Browser steps & JavaScript', otherwise only how many there are.",
         _schema({'watch': _WATCH}, ['watch'])),
     'list_tags': (list_tags, READ_ONLY, 'List tags/groups',
         "List every tag (group) with its uuid, how many monitors it has and whether its notifications are muted. A "
@@ -2074,7 +2134,8 @@ TOOLS = {
         "request with its status, type and size, for 'why is this page blocked / empty / different here?' - a 403, "
         "a challenge script, an API call behind the page that failed or came back empty. Lists the requests "
         "(narrow with url_contains or only_errors), then request=<number> gives one request's headers and response "
-        "body. Cookie and authorization values are hidden. Nothing is recorded until asked: first call "
+        "body. Cookie and authorization values are hidden, and without access to 'Browser steps & JavaScript' so are "
+        "the request bodies of a monitor that has browser steps or JavaScript. Nothing is recorded until asked: first call "
         "recheck_watches with record_network=true and wait=true. Only the latest recording is kept.",
         _schema({'watch': _WATCH,
                  'url_contains': {'type': 'string', 'description': 'Only requests whose URL contains this'},
@@ -2207,7 +2268,7 @@ def _wrap_plugin_handler(name, spec):
         watch = None
         if args.get('watch') not in (None, ''):
             watch = _resolve_watch(ctx, args['watch'])
-            uses = watch.get('processor') or 'text_json_diff'
+            uses = watch.processor_in_use
             if processor and uses != processor:
                 raise ToolError(f"'{name}' only works on {processor} monitors, '{watch.label}' uses {uses}")
         text, structured = spec['handler'](ctx, args, watch)
@@ -2328,6 +2389,7 @@ TOOL_AREAS = {'list_tags': 'tags', 'create_tag': 'tags', 'update_tag': 'tags', '
 # - notifications: what changes where alerts go, what they say, or whether they're sent. A page an assistant reads
 #   could try to get it to send alerts, and the page text in them, somewhere else, or to mute them.
 # - browser: browser steps and JavaScript, which run in the browser fetcher and can do anything a user there could.
+#   Reading them needs the row too (Context.can_read('browser')): steps can hold a login typed into a form.
 _NOTIFY = {k: 'notifications' for k in ('notification_muted', 'notification_title', 'notification_body',
                                          'notification_format')}
 _BROWSER = {k: 'browser' for k in ('browser_steps', 'webdriver_js_execute_code')}

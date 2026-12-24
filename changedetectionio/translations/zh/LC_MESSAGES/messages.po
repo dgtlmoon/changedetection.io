@@ -16,7 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
@@ -25,6 +25,24 @@ msgstr "使用浏览器添加监控项需要交互式浏览器（截图 + 元素
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Add watch"
 msgstr "添加监控项"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "没有可用于呈现实时预览的交互式浏览器（需要截图 + 元素数据）"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr "无法启动 Playwright 浏览器会话，sockpuppetbrowser 是否在运行？实时预览需要支持 Javascript 和截图的抓取器。"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "无法获取该页面"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "无法为该 URL 截图"
 
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
@@ -95,7 +113,8 @@ msgid "Watch this URL!"
 msgstr "监控此 URL！"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "先编辑，再监控"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -515,6 +534,10 @@ msgstr "设置已更新。"
 msgid "An error occurred, please see below."
 msgstr "发生错误，请查看下方详情。"
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -524,6 +547,10 @@ msgstr "设置"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr "API Key 已重新生成。"
+
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "所有会话已退出。"
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -1132,6 +1159,7 @@ msgid "Connected"
 msgstr "已连接"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "失败"
@@ -1629,6 +1657,22 @@ msgid "Queued"
 msgstr "队列中"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr "无法发送的通知会重试 <strong>%(times)s</strong> 次（分别在 %(delays)s 之后），之后列在这里。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "无法发送的通知不会重试，会立即列在这里。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "保留 <strong>%(days)s</strong> 天，可重新发送、编辑或删除。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr "通知发送"
 
@@ -1637,7 +1681,8 @@ msgid "Not paused"
 msgstr "未暂停"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "已暂停"
 
@@ -1791,6 +1836,10 @@ msgid "Attempt %(number)s"
 msgstr "第 %(number)s 次尝试"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "失败队列中没有内容。"
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr "没有符合这些筛选条件的通知。"
 
@@ -1839,8 +1888,9 @@ msgid "Edit and send again"
 msgstr "编辑并重新发送"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
-msgstr "仅此监控项"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "监控项 UUID %(uuid)s 的所有通知"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Attempts"
@@ -1990,6 +2040,35 @@ msgstr "密码已锁定。"
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "清除快照历史"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "所有已登录的浏览器（包括当前浏览器）都需要用密码重新登录。密码保持不变。"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "未知浏览器"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "当前浏览器"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "登录于 %(since)s，最近活动 %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "退出所有会话？"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "全部退出"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "退出所有会话"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"
@@ -2143,7 +2222,8 @@ msgstr "每行单独处理，匹配的行会被忽略（在生成校验和前移
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "支持正则表达式，整行用斜杠 / 包裹"
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "更改此项会影响对比校验和，可能触发警报"
 
@@ -2344,6 +2424,13 @@ msgid ""
 msgstr "带认证的 SOCKS5 代理仅支持“明文请求”抓取器，其他抓取器请改为白名单 IP"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
 msgstr "运行时间："
 
@@ -2381,6 +2468,10 @@ msgid "Tag added"
 msgstr "标签已添加"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "未找到标签"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2408,14 +2499,14 @@ msgstr "已删除所有标签，正在后台从监控项中清理"
 msgid "Not set - Use system settings default"
 msgstr "未设置 - 使用系统设置默认值"
 
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "未找到标签"
-
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "分组：%(name)s"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "必须填写字段。"
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
@@ -2484,6 +2575,10 @@ msgstr "与监控项自己的通知一起发送"
 #: changedetectionio/blueprint/tags/form.py
 msgid "Instead of the watch's own"
 msgstr "代替监控项自己的通知"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "使用此分组的处理器"
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
@@ -2597,6 +2692,14 @@ msgid "Add a new organisational tag / group name."
 msgstr "添加新的标签 / 分组名称。"
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr "添加"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
+msgstr "添加并编辑"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Groups allows you to manage filters and notifications for multiple watches under a single organisational tag."
 msgstr "分组可让您在一个组织标签下管理多个监控项的过滤器与通知。"
 
@@ -2692,7 +2795,7 @@ msgstr "已置顶 {} 个监控"
 msgid "{} watches unpinned"
 msgstr "已取消置顶 {} 个监控"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "已静音 {} 个监控项"
@@ -2852,11 +2955,6 @@ msgstr "没有可编辑的监控项"
 #, python-brace-format
 msgid "No watch with the UUID {} found."
 msgstr "未找到 UUID 为 {} 的监控项。"
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "已切换到模式 - {}。"
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -3194,6 +3292,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr "可选 - 列表、历史和通知中的链接将改为打开此 URL。不会更改被检查的 URL。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "每 %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "留空则使用系统设置默认值"
 
@@ -3376,6 +3479,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "移除每行文本前后的空白"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr "AI 意图预览"
 
@@ -3483,10 +3593,6 @@ msgid "Download watch data package"
 msgstr "下载监控项数据包"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "删除监控项？"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "确定要删除以下监控项吗："
 
@@ -3495,16 +3601,20 @@ msgid "This action cannot be undone."
 msgstr "此操作不可撤销。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "清除历史记录？"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "确定要清除以下监控项的全部历史记录吗："
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "这将删除所有快照和历史版本。此操作不可撤销。"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "删除监控项？"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "清除历史记录？"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
@@ -3741,10 +3851,6 @@ msgstr "无法加载价格历史。"
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Web page"
 msgstr "网页"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "添加"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
@@ -4035,10 +4141,6 @@ msgid "Operator is required."
 msgstr "必须填写运算符。"
 
 #: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "必须填写字段。"
-
-#: changedetectionio/conditions/form.py
 msgid "Value is required."
 msgstr "必须填写值。"
 
@@ -4318,7 +4420,7 @@ msgstr "不允许为空。"
 msgid "Invalid value."
 msgstr "值无效。"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "监控"
@@ -4331,7 +4433,7 @@ msgstr "处理器"
 msgid "Browser"
 msgstr "浏览器"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "编辑 > 监控项"
 
@@ -4380,9 +4482,7 @@ msgid "Not set"
 msgstr "未设置"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Save"
 msgstr "保存"
 
@@ -4439,8 +4539,8 @@ msgid "Time Between Check"
 msgstr "检查间隔"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "检查间隔与调度时间使用全局设置。"
+msgid "Use the system default instead"
+msgstr "改用系统默认值"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -4521,6 +4621,10 @@ msgid "Strip ignored lines"
 msgstr "去除忽略的行"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "渲染 a 标签内容"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "去除文本前后空白"
 
@@ -4557,6 +4661,11 @@ msgstr "代理"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "当页面上找不到该过滤器时发送通知"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "静音"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "开启"
@@ -4568,10 +4677,6 @@ msgstr "开启"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "通知"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "静音"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
@@ -4787,10 +4892,6 @@ msgstr "RSS “系统默认”模板覆盖"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "移除密码"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "渲染 a 标签内容"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
@@ -5123,6 +5224,11 @@ msgstr "%s年前"
 #, python-format
 msgid "in %syr"
 msgstr "%s年后"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
@@ -5710,6 +5816,13 @@ msgid "args, e.g."
 msgstr "参数，例如"
 
 #: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
+
+#: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
 msgstr "差异输出 - 仅包含更改、新增与删除 —"
 
@@ -5972,12 +6085,8 @@ msgid "Reset"
 msgstr "重置"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "警告：一个或多个“天”的时长会延续到次日。"
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "这可能导致意外结果。"
+msgid "Runs into the next day"
+msgstr "延续到次日"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"
@@ -6170,6 +6279,10 @@ msgstr "下移此步骤"
 #: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "主导航"
+
+#: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "支持 changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

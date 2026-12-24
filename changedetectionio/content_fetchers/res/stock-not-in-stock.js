@@ -32,6 +32,7 @@ async () => {
             'in kürze lieferbar',
             'indisponible',
             'indisponível',
+            'išparduota',
             'isn\'t in stock right now',
             'isnt in stock right now',
             'isn’t in stock right now',

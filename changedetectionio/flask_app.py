@@ -5,7 +5,6 @@ import hashlib
 import locale
 import os
 import queue
-import re
 import sys
 import threading
 import time
@@ -62,7 +61,8 @@ from changedetectionio.api.Search import Search
 from changedetectionio.api.NotificationQueue import NotificationFailedList, NotificationQueueList
 from changedetectionio.api.Changes import Changes
 from changedetectionio.blueprint.menu_modes import MENU_SIDEBAR_ACTIONMODES, MENU_SIDEBAR_ACTIONMODES_DEFAULT
-from changedetectionio.favicon_utils import get_favicon_mime_type
+from changedetectionio.favicon_utils import favicon_response
+from changedetectionio.forwarded_headers import forwarded_prefix
 from changedetectionio.model.group_settings import (
     group_time_schedule_limit,
     groups_with_recheck_time,
@@ -96,8 +96,24 @@ app = Flask(__name__, static_url_path="", static_folder="static", template_folde
 # Will be initialized in changedetection_app
 socketio_server = None
 
-# Enable CORS, especially useful for the Chrome extension to operate from anywhere
-CORS(app)
+# Registered before CORS() so that it runs after it: with the API key switched off the API takes anybody's
+# request, and with CORS headers on top any web page somebody visits could work it through their browser.
+@app.after_request
+def no_cors_for_an_api_without_a_key(response):
+    if request.path.startswith('/api/') and 'Access-Control-Allow-Origin' in response.headers:
+        datastore = app.config.get('DATASTORE')
+        if datastore and not datastore.data['settings']['application'].get('api_access_token_enabled'):
+            for header in [h for h in response.headers.keys() if h.lower().startswith('access-control-')]:
+                del response.headers[header]
+    return response
+
+
+# Other sites' pages may read (in a visitor's browser) only what is made for it: the API, which needs its key
+# with every request (the browser extension adds watches this way, from anywhere), and the RSS feeds, which
+# need their token. Never the pages of the UI: the settings page has the API key in it (GHSA-99fm-f725-xw79).
+# send_wildcard: a plain "*", not the asking site's own address echoed back. Cookies are never allowed with it.
+_cors_any_site = {"origins": "*", "send_wildcard": True, "supports_credentials": False}
+CORS(app, resources={r"/api/*": _cors_any_site, r"/rss*": _cors_any_site})
 from uuid import UUID
 
 from werkzeug.routing import BaseConverter, ValidationError
@@ -338,6 +354,21 @@ def selected_skin_id():
     return skin_id
 
 
+def _selected_skin_layout():
+    """The layout switches of the skin this page is drawn with (skins.skin_layout).
+
+    Every row of the watch list asks, twice, and each answer looks at the skin's files on disk to see whether they
+    changed: worked out once for a page, like selected_skin_id() above.
+    """
+    from flask import has_request_context
+    from changedetectionio import skins
+    if not has_request_context():
+        return skins.skin_layout(selected_skin_id())
+    if not hasattr(request, '_skin_layout'):
+        request._skin_layout = skins.skin_layout(selected_skin_id())
+    return request._skin_layout
+
+
 @app.template_global()
 def watchlist_status_column():
     """Whether the watch list has its Status column: the `watchlist_status_column` UI setting, 'on' or 'off'.
@@ -349,8 +380,7 @@ def watchlist_status_column():
     ui = datastore.data['settings']['application'].get('ui', {})
     if ui.get('watchlist_status_column') in ('on', 'off'):
         return ui['watchlist_status_column'] == 'on'
-    from changedetectionio import skins
-    return skins.skin_layout(selected_skin_id()).get('watchlist_status_column') is True
+    return _selected_skin_layout().get('watchlist_status_column') is True
 
 
 @app.template_global()
@@ -360,15 +390,13 @@ def skin_layout_on(name):
     For the switches that change what a template renders. Asked by the watch list row too, which is also
     rendered on its own for the realtime updates.
     """
-    from changedetectionio import skins
-    return skins.skin_layout(selected_skin_id()).get(name) is True
+    return _selected_skin_layout().get(name) is True
 
 
 @app.template_global()
 def skin_layout_classes():
     """One class for each switch that is on ("layout-button-icons"), for the <html> element: what a stylesheet acts on."""
-    from changedetectionio import skins
-    layout = skins.skin_layout(selected_skin_id())
+    layout = _selected_skin_layout()
     return ' '.join('layout-' + name.replace('_', '-') for name, on in layout.items() if on is True)
 
 
@@ -475,6 +503,13 @@ class PublicStaticAssetSessionInterface(SecureCookieSessionInterface):
     caching would never be used at all. Nothing in those groups depends on the session.
     """
 
+    def get_cookie_path(self, app):
+        # Served under a sub-path, the cookie belongs to that path. Asked of each request and never kept in
+        # app.config: one instance can be reached at several addresses (through a sub-path and by a name at its
+        # root), and a path kept from one request would be given to the cookies of the others, whose browsers
+        # then never send them back - signing in fails there with a missing CSRF token.
+        return forwarded_prefix() or super().get_cookie_path(app)
+
     def save_session(self, app, session, response):
         public_asset = g.get('public_static_asset', False)
 
@@ -503,6 +538,14 @@ def notification_queued_count():
     from changedetectionio import notification_delivery
     handler = notification_delivery.get_handler()
     return handler.queued_count() if handler else 0
+
+
+@app.template_global()
+def notification_failed_total():
+    """How many notifications are in the failed list: "Failed (n)" on the notification pages' tabs."""
+    from changedetectionio import notification_delivery
+    handler = notification_delivery.get_handler()
+    return handler.failed_total() if handler else 0
 
 
 @app.template_global('filtered_action_url')
@@ -610,7 +653,8 @@ def get_blueprint_class():
     """Body class for the currently-executing blueprint, e.g. 'blueprint-watchlist'
     or 'blueprint-ui-ui_queue' (dots → dashes), so CSS can target a section. Empty
     when there's no blueprint (e.g. an error page)."""
-    bp = request.blueprint or ''
+    # A view can show the page of another one (a form that could not be saved), the styles are for that page
+    bp = g.get('shown_endpoint', request.endpoint or '').rpartition('.')[0]
     return ('blueprint-' + bp.replace('.', '-')) if bp else ''
 
 
@@ -618,12 +662,14 @@ def get_blueprint_class():
 def get_socketio_path():
     """Generate the correct Socket.IO path prefix for the client"""
     # If behind a proxy with a sub-path, we need to respect that path
-    prefix = ""
-    if os.getenv('USE_X_SETTINGS') and 'X-Forwarded-Prefix' in request.headers:
-        prefix = request.headers['X-Forwarded-Prefix']
-
     # Socket.IO will be available at {prefix}/socket.io/
-    return prefix
+    return forwarded_prefix()
+
+
+@app.template_global()
+def favicons_enabled():
+    """The "Favicons Enabled" setting: whether the icons of watches are shown (and fetched) at all"""
+    return datastore.data['settings']['application'].get('ui', {}).get('favicons_enabled', True)
 
 
 @app.template_global('is_safe_valid_url')
@@ -928,11 +974,33 @@ USER_ID_FINGERPRINT_SEPARATOR = '|'
 
 def password_fingerprint():
     """Identifies the password that is set right now, without revealing anything about it (cookies are
-    signed, not encrypted). Changes whenever the password is changed, removed or set again."""
+    signed, not encrypted). Changes whenever the password is changed, removed or set again, and when every
+    session is logged out (log_out_all_sessions())."""
     import hmac
 
-    current_password = os.getenv("SALTED_PASS") or datastore.data['settings']['application'].get('password') or ''
-    return hmac.new(str(app.secret_key).encode('utf-8'), str(current_password).encode('utf-8'), hashlib.sha256).hexdigest()
+    application = datastore.data['settings']['application']
+    current_password = os.getenv("SALTED_PASS") or application.get('password') or ''
+    # Only there once "Log out all sessions" was used, so the cookies of an installation that never did stay as they are
+    nonce = application.get('login_sessions_nonce')
+    signed = f"{current_password}{USER_ID_FINGERPRINT_SEPARATOR}{nonce}" if nonce else str(current_password)
+    return hmac.new(str(app.secret_key).encode('utf-8'), signed.encode('utf-8'), hashlib.sha256).hexdigest()
+
+
+def log_out_all_sessions():
+    """Every login cookie there is stops working, the one of whoever asks included: the fingerprint they carry
+    is not the current one any more. The password stays as it is."""
+    import secrets
+    from changedetectionio import login_sessions
+
+    application = datastore.data['settings']['application']
+    application['login_sessions_nonce'] = secrets.token_hex(16)
+    # (KEEP_OLD_SESSIONS: the cookies from before logins carried a fingerprint end here too)
+    application.pop('password_marker_at_login_fingerprint_upgrade', None)
+    datastore.commit()
+    login_sessions.clear(datastore.datastore_path, password_fingerprint())
+    # Realtime connections were let in by those logins
+    from changedetectionio.realtime.socket_server import disconnect_all_clients
+    disconnect_all_clients(app)
 
 
 # When nobody is logged in Flask-Login's current_user is set to an AnonymousUser object.
@@ -1132,6 +1200,17 @@ def changedetection_app(config=None, datastore_o=None):
         has_password_enabled = datastore.data['settings']['application'].get(
             'password'
         ) or os.getenv("SALTED_PASS", False)
+
+        # The list of logged in browsers for "Log out all sessions" (login_sessions.py): a page asked for by
+        # one that is logged in. Not its static files, the API or the realtime connection.
+        if has_password_enabled and flask_login.current_user.is_authenticated \
+                and request.endpoint not in ('static_content', 'static_flags', 'skin_css', 'skin_asset') \
+                and not request.path.startswith(('/api/', '/socket.io/')):
+            from changedetectionio import login_sessions
+            if not session.get(login_sessions.SESSION_KEY):
+                session[login_sessions.SESSION_KEY] = login_sessions.new_id()
+            login_sessions.seen(datastore.datastore_path, password_fingerprint(), session[login_sessions.SESSION_KEY],
+                                request.user_agent.string)
 
         if has_password_enabled and not flask_login.current_user.is_authenticated:
             # Permitted
@@ -1341,6 +1420,10 @@ def changedetection_app(config=None, datastore_o=None):
 
     @app.route('/logout', methods=['POST'])
     def logout():
+        from changedetectionio import login_sessions
+        session_id = session.pop(login_sessions.SESSION_KEY, None)
+        if session_id:
+            login_sessions.forget(datastore.datastore_path, password_fingerprint(), session_id)
         flask_login.logout_user()
 
         # Check if there's a redirect parameter to return to after re-login
@@ -1427,6 +1510,8 @@ def changedetection_app(config=None, datastore_o=None):
 
         if user.check_password(password):
             login_throttle.forget(throttle_key)
+            # A new login is a new line in the list of logged in browsers (login_sessions.py)
+            session.pop('login_sid', None)
             flask_login.login_user(user, remember=True)
             # Redirect to the validated URL after successful login
             return redirect(validated_redirect)
@@ -1441,10 +1526,11 @@ def changedetection_app(config=None, datastore_o=None):
 
     @app.before_request
     def before_request_handle_cookie_x_settings():
-        # Set the auth cookie path if we're running as X-settings/X-Forwarded-Prefix
-        if os.getenv('USE_X_SETTINGS') and 'X-Forwarded-Prefix' in request.headers:
-            app.config['REMEMBER_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']
-            app.config['SESSION_COOKIE_PATH'] = request.headers['X-Forwarded-Prefix']
+        # flask_login only reads the path of its "remember me" cookie from the config, which every request shares:
+        # set it for this request, and back to the root when there is no prefix, or the prefix of an earlier
+        # request scopes the cookie of every later one. (The session cookie takes its path from the request
+        # itself, see get_cookie_path() of the session interface.)
+        app.config['REMEMBER_COOKIE_PATH'] = forwarded_prefix() or '/'
         return None
 
     @app.route("/static/flags/<path:flag_path>", methods=['GET'])
@@ -1572,14 +1658,17 @@ def changedetection_app(config=None, datastore_o=None):
                 else "last-error-screenshot.png"
             )
 
-            # These files should be in our subdirectory
+            # `filename` is the UUID of the watch, and only a watch's own directory is read: put into a path as it
+            # came, "." or ".." was a directory outside every watch, and on Windows a backslash or a drive letter
+            # in it makes os.path.join() drop the datastore's path, \\host\share being a connection out to that
+            # host (GHSA-c329-wwfv-mpx9)
+            watch = datastore.data['watching'].get(filename)
+            if not watch:
+                abort(404)
+
             try:
                 # set nocache, set content-type
-                response = make_response(
-                    send_from_directory(
-                        os.path.join(datastore_o.datastore_path, filename), screenshot_filename
-                    )
-                )
+                response = make_response(send_from_directory(watch.data_dir, screenshot_filename))
                 response.headers['Content-type'] = 'image/png'
                 response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
                 response.headers['Pragma'] = 'no-cache'
@@ -1603,23 +1692,11 @@ def changedetection_app(config=None, datastore_o=None):
 
             favicon_filename = watch.get_favicon_filename()
             if favicon_filename:
-                # Use cached MIME type detection
-                filepath = os.path.join(watch.data_dir, favicon_filename)
-
-                mime = get_favicon_mime_type(filepath)
-                if 'text' in mime:
-                    logger.debug(
-                        f"Aborting favicon request for {filename} because mimetype might be text (bad mimetype) '{mime}'"
-                    )
-                    abort(404)
-
-                response = make_response(send_from_directory(watch.data_dir, favicon_filename))
-                response.headers['Content-type'] = mime
-                response.headers['Cache-Control'] = (
-                    'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
-                )
-                from changedetectionio.favicon_utils import harden_favicon_response
-                return harden_favicon_response(response)
+                response = favicon_response(watch.data_dir, favicon_filename)
+                if response:
+                    return response
+                logger.debug(f"Aborting favicon request for {filename} because {favicon_filename} might be text (bad mimetype)")
+                abort(404)
 
         if group == 'visual_selector_data':
             # Could be sensitive, follow password requirements
@@ -1629,11 +1706,14 @@ def changedetection_app(config=None, datastore_o=None):
             ):
                 abort(403)
 
-            # These files should be in our subdirectory
+            # `filename` is the UUID of the watch, only a watch's own directory is read (GHSA-c329-wwfv-mpx9)
+            watch = datastore.data['watching'].get(filename)
+            if not watch:
+                abort(404)
+
             try:
                 # set nocache, set content-type,
-                # `filename` is actually directory UUID of the watch
-                watch_directory = str(os.path.join(datastore_o.datastore_path, filename))
+                watch_directory = str(watch.data_dir)
                 response = None
                 if os.path.isfile(os.path.join(watch_directory, "elements.deflate")):
                     response = make_response(
@@ -1662,16 +1742,25 @@ def changedetection_app(config=None, datastore_o=None):
             # Serve files from plugin static directories
             import os as os_check
 
+            from werkzeug.security import safe_join
+
             from changedetectionio.pluggy_interface import plugin_manager
+
+            # Nobody has to be logged in for this one, so the name is settled before the filesystem is asked
+            # about it: on Windows a backslash or a drive letter in it makes os.path.join() drop the plugin's
+            # directory, and "is this a file" on \\host\share\x is then a connection out to that host
+            # (GHSA-w586-hcjq-33q6)
+            if any(c in filename for c in ('\\', ':', '\x00')):
+                abort(404)
 
             for plugin_name, plugin_obj in plugin_manager.list_name_plugin():
                 if hasattr(plugin_obj, 'plugin_static_path'):
                     try:
                         static_path = plugin_obj.plugin_static_path()
                         if static_path and os_check.path.isdir(static_path):
-                            # Check if file exists in plugin's static directory
-                            plugin_file_path = os_check.path.join(static_path, filename)
-                            if os_check.path.isfile(plugin_file_path):
+                            # Check if file exists in plugin's static directory, None when it would be outside it
+                            plugin_file_path = safe_join(static_path, filename)
+                            if plugin_file_path and os_check.path.isfile(plugin_file_path):
                                 # Found the file in a plugin
                                 response = make_response(send_from_directory(static_path, filename))
                                 response.headers['Cache-Control'] = (
@@ -2101,29 +2190,13 @@ def notification_runner(worker_id=0):
                         f"Notification worker {worker_id} - Watch URL: {n_object['watch_url']}  Error {str(e)}"
                     )
 
-                    # UUID wont be present when we submit a 'test' from the global settings
-                    if 'uuid' in n_object:
-                        datastore.update_watch(
-                            uuid=n_object['uuid'],
-                            update_obj={
-                                'last_notification_error': "Notification error detected, see the notification activity."
-                            },
-                        )
-
-                    with app.app_context():
-                        app.config['watch_check_update_SIGNAL'].send(
-                            app_context=app, watch_uuid=n_object.get('uuid')
-                        )
-
-                # Tell the queue handler how it went: sent, or to be tried again / kept as failed
-                if queue_handler:
-                    try:
-                        if send_error is None:
-                            queue_handler.sent(queued_item, sent_obj)
-                        else:
-                            queue_handler.failed(queued_item, send_error)
-                    except Exception as e:
-                        logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
+                # Sent, or to be tried again / kept as failed, and the error on the watch set or cleared
+                try:
+                    notification_delivery.record_result(
+                        queue_handler, datastore, queued_item, n_object.get('uuid'), sent_objs=sent_obj, error=send_error
+                    )
+                except Exception as e:
+                    logger.error(f"Notification worker {worker_id} - recording the result of a notification: {e}")
 
 
 # Threaded runner, look for new watches to feed into the Queue.

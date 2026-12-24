@@ -125,7 +125,8 @@
                         </div>
                         {%- endif %}
                     </div>
-                    <div class="pure-control-group inline-radio">
+                    {{ decided_elsewhere_note(processor_decided, 'general') }}
+                    <div class="pure-control-group inline-radio {{ 'decided-elsewhere' if processor_decided and processor_decided.replaces_watch }}">
                         {{ render_field(form.processor) }}
                     </div>
                     <div class="pure-control-group">
@@ -151,14 +152,17 @@
 
                     <div class="pure-control-group time-between-check border-fieldset {{ 'decided-elsewhere' if recheck_time_decided and recheck_time_decided.replaces_watch }}">
                         {{ decided_elsewhere_note(recheck_time_decided, 'recheck-time') }}
-                        {{ render_checkbox_field(form.time_between_check_use_default, class="use-default-timecheck") }}
-                        <br>
                         <div id="time-check-widget-wrapper">
                             {{ render_field(form.time_between_check, class="time-check-widget") }}
 
                             <span class="pure-form-message-inline">
                              {{ _('The interval/amount of time between each check.') }}
                             </span>
+                        </div>
+                        <div class="checkbox use-default-timecheck-wrapper">
+                            {{ form.time_between_check_use_default(class="use-default-timecheck") }}
+                            <label for="{{ form.time_between_check_use_default.id }}">{{ form.time_between_check_use_default.label.text }}
+                                <span class="system-default-interval">({{ _('every %(time)s', time=system_recheck_seconds|format_duration) }})</span></label>
                         </div>
                         <div id="time-between-check-schedule">
                             <!-- Start Time and End Time -->
@@ -350,7 +354,8 @@ Math: {{ 1 + 1 }}") }}
                          {{ _('Sends a notification when the filter can no longer be seen on the page, good for knowing when the page changed and your filter will not work anymore.') }}
                         </span>
                     </div>
-                    <div class="field-group" id="notification-field-group">
+                    {#- With system-wide URLs an empty list here still sends (to those), so there is something to test: notifications.js keeps "Send test notification" -#}
+                    <div class="field-group" id="notification-field-group"{% if has_default_notification_urls %} data-empty-list-still-sends="true"{% endif %}>
                         {% if has_default_notification_urls %}
                         <div class="inline-warning">
                             <img class="inline-warning-icon" src="{{url_for('static_content', group='images', filename='notice.svg')}}" alt="{{ _('Look out!') }}" title="{{ _('Lookout!') }}" >
@@ -435,6 +440,11 @@ Math: {{ 1 + 1 }}") }}
                     {{ render_checkbox_field(form.trim_text_whitespace) }}
                     <span class="pure-form-message-inline">{{ _('Remove any whitespace before and after each line of text') }}</span>
                 </fieldset>
+                <fieldset class="pure-control-group">
+                    {{ render_ternary_field(form.render_anchor_tag_content) }}
+                    <span class="pure-form-message-inline">{{ _('Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "Main settings" uses the choice in <a href="%(url)s">Settings</a>.', url=url_for('settings.settings_page') ~ '#filters')|safe }}<br>
+                    {{ _('Changing this will affect the comparison checksum which may trigger an alert') }}</span>
+                </fieldset>
                 {% include "edit/text-options.html" %}
                 </div>
               </div>
@@ -492,7 +502,7 @@ Math: {{ 1 + 1 }}") }}
                                     {{ _('The Visual Selector tool lets you select the') }} <i>{{ _('text') }}</i> {{ _('elements that will be used for the change detection. It automatically fills-in the filters in the "CSS/JSONPath/JQ/XPath Filters" box of the') }} <a href="#filters-and-triggers">{{ _('Filters & Triggers') }}</a> {{ _('tab. Use') }} <strong>{{ _('Shift+Click') }}</strong> {{ _('to select multiple items.') }}
                                 </span>
 
-                                {% if watch['processor'] == 'image_ssim_diff' %} {# @todo, integrate with image_ssim_diff selector better, use some extra form ? #}
+                                {% if watch.processor_in_use == 'image_ssim_diff' %} {# @todo, integrate with image_ssim_diff selector better, use some extra form ? #}
                                 <div id="selection-mode-controls" style="margin: 10px 0; padding: 10px; background: var(--color-background-tab); border-radius: 5px;">
                                     <label style="font-weight: 600; margin-right: 15px;">{{ _('Selection Mode:') }}</label>
                                     <label style="margin-right: 15px;">
@@ -619,13 +629,21 @@ Math: {{ 1 + 1 }}") }}
             <div id="actions">
                 <div class="pure-control-group">
                     {{ render_button(form.save_button) }}
+                    {#- modal.js uses these as HTML after the browser has decoded the attribute: the URL is escaped in the
+                        block for that HTML, and |forceescape escapes the whole of it again for the attribute -#}
+                    {%- set delete_message -%}
+                    <p>{{ _('Are you sure you want to delete the watch for:') }}</p><p><strong>{{ watch.get('url', 'this watch') }}</strong></p><p>{{ _('This action cannot be undone.') }}</p>
+                    {%- endset %}
+                    {%- set clear_history_message -%}
+                    <p>{{ _('Are you sure you want to clear all history for:') }}</p><p><strong>{{ watch.get('url', 'this watch') }}</strong></p><p>{{ _('This will remove all snapshots and previous versions. This action cannot be undone.') }}</p>
+                    {%- endset %}
                     <a href="{{url_for('ui.form_delete', uuid=uuid)}}"
                        class="pure-button button-error"
                        data-method="POST"
                        data-requires-confirm
                        data-confirm-type="danger"
                        data-confirm-title="{{ _('Delete Watch?') }}"
-                       data-confirm-message="<p>{{ _('Are you sure you want to delete the watch for:') }}</p><p><strong>{{ watch.get('url', 'this watch') }}</strong></p><p>{{ _('This action cannot be undone.') }}</p>"
+                       data-confirm-message="{{ delete_message|forceescape }}"
                        data-confirm-button="{{ _('Delete') }}">{{ _('Delete') }}</a>
                     {% if watch.history_n %}<a href="{{url_for('ui.clear_watch_history', uuid=uuid)}}"
                        class="pure-button button-error"
@@ -633,7 +651,7 @@ Math: {{ 1 + 1 }}") }}
                        data-requires-confirm
                        data-confirm-type="warning"
                        data-confirm-title="{{ _('Clear History?') }}"
-                       data-confirm-message="<p>{{ _('Are you sure you want to clear all history for:') }}</p><p><strong>{{ watch.get('url', 'this watch') }}</strong></p><p>{{ _('This will remove all snapshots and previous versions. This action cannot be undone.') }}</p>"
+                       data-confirm-message="{{ clear_history_message|forceescape }}"
                        data-confirm-button="{{ _('Clear History') }}">{{ _('Clear History') }}</a>{% endif %}
                     <a href="{{url_for('ui.form_clone', uuid=uuid)}}"
                        data-method="POST"

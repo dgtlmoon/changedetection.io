@@ -88,6 +88,9 @@ services:
   #        Default number of parallel/concurrent fetchers
   #      - FETCH_WORKERS=10
   #
+  #       A check that is still fetching after this many seconds is stopped (default 300, 0 is no limit)
+  #      - PROCESSOR_MAX_RUNTIME_SECONDS=300
+  #
   #        Absolute minimum seconds to recheck, overrides any watch minimum, change to 0 to disable
   #      - MINIMUM_SECONDS_RECHECK_TIME=3
   #
@@ -108,6 +111,11 @@ services:
   #        (the proxies in proxies.json and PLAYWRIGHT_DRIVER_URL are yours and are always allowed)
   #      - ALLOW_PROXIES_IANA_PRIVATE=true
   #      - ALLOW_BROWSERS_IANA_PRIVATE=true
+  #
+  #        ..or allow only these hosts, for everything (notifications, proxies, browsers, watches, AI), while all other
+  #        private addresses stay refused. Hostnames, *.wildcards, addresses and subnets. An address or subnet is the
+  #        strictest, with a hostname you trust whoever controls its DNS.
+  #      - ALLOW_IANA_PRIVATE_HOSTS=ha-notify,*.lan,192.168.1.5,10.8.0.0/24
   #
   #        For complete privacy if you don't want to use the 'check version' / telemetry service
   #      - DISABLE_VERSION_CHECK=true

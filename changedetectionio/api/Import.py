@@ -1,5 +1,5 @@
 from changedetectionio.strtobool import strtobool
-from flask_restful import abort, Resource
+from flask_restful import Resource
 from flask import request
 from functools import wraps
 from . import auth, validate_openapi_request

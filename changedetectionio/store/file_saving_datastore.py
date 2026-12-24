@@ -16,9 +16,10 @@ from loguru import logger
 from .base import DataStore
 from .. import strtobool
 
-# Try to import orjson for faster JSON serialization
+# Faster JSON serialization, stdlib json is used when it is missing.
+# meteorjson is the maintained fork of orjson with the same API. Never import the original orjson here
 try:
-    import orjson
+    import meteorjson as orjson
     HAS_ORJSON = True
 except ImportError:
     HAS_ORJSON = False
@@ -426,7 +427,6 @@ def load_tag_from_file(tag_json, uuid, rehydrate_entity_func, missing_ok=False):
 
         tag_data = orjson.loads(raw) if HAS_ORJSON else json.loads(raw.decode('utf-8'))
 
-        tag_data['processor'] = 'restock_diff'
         # Rehydrate tag (convert dict to Tag object)
         # processor_override is set inside the rehydration function
         tag_obj = rehydrate_entity_func(uuid, tag_data)

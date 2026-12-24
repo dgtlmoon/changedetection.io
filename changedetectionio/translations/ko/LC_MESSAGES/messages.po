@@ -16,7 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
@@ -25,6 +25,24 @@ msgstr "브라우저로 모니터링을 추가하려면 대화형 브라우저(�
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Add watch"
 msgstr "모니터링 추가"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "No interactive browser available that can render a live preview (needs screenshots + element data)"
+msgstr "실시간 미리보기를 표시할 수 있는 대화형 브라우저가 없습니다 (스크린샷 + 요소 데이터 필요)"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid ""
+"Unable to start the Playwright Browser session, is sockpuppetbrowser running? The live preview needs a fetcher that "
+"supports Javascript and screenshots."
+msgstr "Playwright 브라우저 세션을 시작할 수 없습니다. sockpuppetbrowser가 실행 중인가요? 실시간 미리보기에는 Javascript와 스크린샷을 지원하는 페처가 필요합니다."
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not fetch the page"
+msgstr "페이지를 가져올 수 없습니다"
+
+#: changedetectionio/blueprint/add_watch_ui/__init__.py
+msgid "Could not capture a screenshot for that URL"
+msgstr "해당 URL의 스크린샷을 캡처할 수 없습니다"
 
 #: changedetectionio/blueprint/add_watch_ui/browser_config.py
 #, python-format
@@ -95,7 +113,8 @@ msgid "Watch this URL!"
 msgstr "이 URL 모니터링 추가"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "편집 후 모니터링 추가"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -512,6 +531,10 @@ msgstr "설정이 업데이트되었습니다."
 msgid "An error occurred, please see below."
 msgstr "오류가 발생했습니다. 아래 내용을 확인해 주세요."
 
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "Until then, checks that use it are refused."
+msgstr ""
+
 #: changedetectionio/blueprint/settings/__init__.py changedetectionio/blueprint/settings/llm/__init__.py
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/__init__.py changedetectionio/templates/menu.html
@@ -521,6 +544,10 @@ msgstr "설정"
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "API Key was regenerated."
 msgstr "API 키가 재생성되었습니다."
+
+#: changedetectionio/blueprint/settings/__init__.py
+msgid "All sessions were logged out."
+msgstr "모든 세션이 로그아웃되었습니다."
 
 #: changedetectionio/blueprint/settings/__init__.py
 msgid "Automatic scheduling paused - checks will not be queued."
@@ -1137,6 +1164,7 @@ msgid "Connected"
 msgstr "연결됨"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/settings/notifications/templates/apprise.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Failed"
 msgstr "실패"
@@ -1642,6 +1670,22 @@ msgid "Queued"
 msgstr "대기 중"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid ""
+"A notification that could not be sent is tried again <strong>%(times)s</strong> times (after %(delays)s), then it is "
+"listed here."
+msgstr "전송하지 못한 알림은 <strong>%(times)s</strong>회 다시 시도한 뒤(%(delays)s 후) 여기에 표시됩니다."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "A notification that could not be sent is not tried again, it is listed here straight away."
+msgstr "전송하지 못한 알림은 다시 시도하지 않고 바로 여기에 표시됩니다."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+#, python-format
+msgid "It is kept for <strong>%(days)s</strong> days, to be sent again, edited or deleted."
+msgstr "<strong>%(days)s</strong>일 동안 보관되며, 다시 보내거나 수정하거나 삭제할 수 있습니다."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Sending notifications"
 msgstr "알림 전송"
 
@@ -1650,7 +1694,8 @@ msgid "Not paused"
 msgstr "일시중지 아님"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html changedetectionio/templates/menu.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview-single-row.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/templates/menu.html
 msgid "Paused"
 msgstr "일시중지됨"
 
@@ -1804,6 +1849,10 @@ msgid "Attempt %(number)s"
 msgstr "시도 %(number)s"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
+msgid "Nothing in the failed queue."
+msgstr "실패 대기열이 비어 있습니다."
+
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "No notifications match these filters."
 msgstr "이 필터와 일치하는 알림이 없습니다."
 
@@ -1852,8 +1901,9 @@ msgid "Edit and send again"
 msgstr "편집 후 다시 보내기"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-msgid "only this watch"
-msgstr "이 모니터링만"
+#, python-format
+msgid "All notifications for watch UUID %(uuid)s"
+msgstr "모니터링 UUID %(uuid)s의 모든 알림"
 
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
 msgid "Attempts"
@@ -2003,6 +2053,35 @@ msgstr "비밀번호가 설정되어 있습니다."
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Clear Snapshot History"
 msgstr "스냅샷 기록 지우기"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Every browser that is logged in has to log in again with the password, this one too. The password stays as it is."
+msgstr "로그인된 모든 브라우저는 이 브라우저를 포함해 비밀번호로 다시 로그인해야 합니다. 비밀번호는 그대로입니다."
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Unknown browser"
+msgstr "알 수 없는 브라우저"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "This browser"
+msgstr "이 브라우저"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid "Logged in %(since)s, last seen %(seen)s"
+msgstr "로그인 %(since)s, 마지막 접속 %(seen)s"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions?"
+msgstr "모든 세션을 로그아웃할까요?"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all"
+msgstr "모두 로그아웃"
+
+#: changedetectionio/blueprint/settings/templates/settings.html
+msgid "Log out all sessions"
+msgstr "모든 세션 로그아웃"
 
 #: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Allow access to the watch change history page when password is enabled (Good for sharing the diff page)"
@@ -2156,7 +2235,8 @@ msgstr "각 줄을 별도로 처리하며, 일치하는 줄은 체크섬을 만�
 msgid "Regular Expression support, wrap the entire line in forward slash"
 msgstr "줄 전체를 슬래시(/)로 감싸면 정규식을 사용할 수 있습니다."
 
-#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/templates/edit/text-options.html
+#: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/blueprint/ui/templates/edit.html
+#: changedetectionio/templates/edit/text-options.html
 msgid "Changing this will affect the comparison checksum which may trigger an alert"
 msgstr "이 값을 바꾸면 비교 체크섬이 달라져 알림이 발생할 수 있습니다."
 
@@ -2357,6 +2437,13 @@ msgid ""
 msgstr "인증이 필요한 SOCKS5 프록시는 'plain requests' 가져오기 방식에서만 지원됩니다. 다른 가져오기 방식에서는 대신 IP 접근을 허용해야 합니다."
 
 #: changedetectionio/blueprint/settings/templates/settings.html
+#, python-format
+msgid ""
+"changedetection.io can do more than monitor pages for changes - check the <a href=\"%(list_url)s\">plugin list</a> or"
+" <a href=\"%(build_url)s\">build your own</a>!"
+msgstr ""
+
+#: changedetectionio/blueprint/settings/templates/settings.html
 msgid "Uptime:"
 msgstr "가동 시간:"
 
@@ -2394,6 +2481,10 @@ msgid "Tag added"
 msgstr "태그가 추가되었습니다."
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "태그를 찾을 수 없습니다."
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2421,14 +2512,14 @@ msgstr "모든 태그가 삭제되었습니다. 백그라운드에서 모니터�
 msgid "Not set - Use system settings default"
 msgstr "미설정 - 시스템 설정 기본값 사용"
 
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "태그를 찾을 수 없습니다."
-
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "그룹: %(name)s"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "필드는 필수입니다."
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
@@ -2497,6 +2588,10 @@ msgstr "모니터링 자체 알림과 함께"
 #: changedetectionio/blueprint/tags/form.py
 msgid "Instead of the watch's own"
 msgstr "모니터링 자체 알림 대신"
+
+#: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "이 그룹의 프로세서 사용"
 
 #: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
@@ -2614,6 +2709,14 @@ msgid "Add a new organisational tag / group name."
 msgstr "새 태그 / 그룹 이름 추가."
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr "추가"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
+msgstr "추가 및 편집"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Groups allows you to manage filters and notifications for multiple watches under a single organisational tag."
 msgstr "그룹을 사용하면 하나의 분류용 태그 아래에서 여러 모니터링의 필터와 알림을 관리할 수 있습니다."
 
@@ -2709,7 +2812,7 @@ msgstr "모니터 {}개 고정됨"
 msgid "{} watches unpinned"
 msgstr "모니터 {}개 고정 해제됨"
 
-#: changedetectionio/blueprint/ui/__init__.py
+#: changedetectionio/blueprint/ui/__init__.py changedetectionio/tests/test_basic_socketio.py
 #, python-brace-format
 msgid "{} watches muted"
 msgstr "{}개 모니터링이 음소거되었습니다."
@@ -2869,11 +2972,6 @@ msgstr "편집할 모니터링이 없습니다."
 #, python-brace-format
 msgid "No watch with the UUID {} found."
 msgstr "UUID {}에 해당하는 모니터링을 찾을 수 없습니다."
-
-#: changedetectionio/blueprint/ui/edit.py
-#, python-brace-format
-msgid "Switched to mode - {}."
-msgstr "{} 모드로 전환되었습니다."
 
 #: changedetectionio/blueprint/ui/edit.py
 #, python-brace-format
@@ -3211,6 +3309,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr "선택 사항 - 목록, 기록, 알림의 링크가 대신 이 URL을 엽니다. 확인하는 URL은 바뀌지 않습니다."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "%(time)s마다"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "비워 두면 시스템 설정 기본값을 사용합니다."
 
@@ -3392,6 +3495,13 @@ msgid "Remove any whitespace before and after each line of text"
 msgstr "각 텍스트 줄 앞뒤 공백 제거"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid ""
+"Show links as <code>[link text](https://somesite.com)</code>, so a link that points somewhere else is also a change. "
+"\"Main settings\" uses the choice in <a href=\"%(url)s\">Settings</a>."
+msgstr ""
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "AI Intent preview"
 msgstr "AI 판단 기준 미리보기"
 
@@ -3499,10 +3609,6 @@ msgid "Download watch data package"
 msgstr "모니터링 데이터 패키지 다운로드"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "모니터링을 삭제하시겠습니까?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "다음 모니터링을 삭제하시겠습니까?"
 
@@ -3511,16 +3617,20 @@ msgid "This action cannot be undone."
 msgstr "이 작업은 취소할 수 없습니다."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "기록 지우기"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "정말로 다음의 기록을 모두 지우시겠습니까?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "이 작업은 모든 스냅샷과 이전 버전을 삭제합니다. 되돌릴 수 없습니다."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "모니터링을 삭제하시겠습니까?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "기록 지우기"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
@@ -3757,10 +3867,6 @@ msgstr "가격 기록을 불러올 수 없습니다."
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Web page"
 msgstr "웹페이지"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "추가"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
@@ -4051,10 +4157,6 @@ msgid "Operator is required."
 msgstr "연산자는 필수입니다."
 
 #: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "필드는 필수입니다."
-
-#: changedetectionio/conditions/form.py
 msgid "Value is required."
 msgstr "값은 필수입니다."
 
@@ -4334,7 +4436,7 @@ msgstr "빈 값은 허용되지 않습니다."
 msgid "Invalid value."
 msgstr "값이 잘못되었습니다."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "모니터링"
@@ -4347,7 +4449,7 @@ msgstr "프로세서"
 msgid "Browser"
 msgstr "브라우저"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "편집 > 모니터링"
 
@@ -4396,9 +4498,7 @@ msgid "Not set"
 msgstr "설정되지 않음"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Save"
 msgstr "저장"
 
@@ -4455,8 +4555,8 @@ msgid "Time Between Check"
 msgstr "확인 간격"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "확인 간격 및 예약 실행에 전역 설정 사용"
+msgid "Use the system default instead"
+msgstr "대신 시스템 기본값 사용"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -4537,6 +4637,10 @@ msgid "Strip ignored lines"
 msgstr "무시된 줄 제거"
 
 #: changedetectionio/forms.py
+msgid "Render anchor tag content"
+msgstr "앵커 태그 콘텐츠 렌더링"
+
+#: changedetectionio/forms.py
 msgid "Trim whitespace before and after text"
 msgstr "텍스트 앞뒤 공백 제거"
 
@@ -4573,6 +4677,11 @@ msgstr "프록시"
 msgid "Send a notification when the filter can no longer be found on the page"
 msgstr "페이지에서 필터를 더 이상 찾을 수 없으면 알림 보내기"
 
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
+#: changedetectionio/templates/menu.html
+msgid "Muted"
+msgstr "음소거됨"
+
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html changedetectionio/forms.py
 msgid "On"
 msgstr "켜짐"
@@ -4584,10 +4693,6 @@ msgstr "켜짐"
 #: changedetectionio/templates/sidebar-nav.html
 msgid "Notifications"
 msgstr "알림"
-
-#: changedetectionio/forms.py changedetectionio/templates/menu.html
-msgid "Muted"
-msgstr "음소거됨"
 
 #: changedetectionio/forms.py
 msgid "Attach screenshot to notification (where possible)"
@@ -4803,10 +4908,6 @@ msgstr "RSS \"System default\" 템플릿 재정의"
 #: changedetectionio/blueprint/settings/templates/settings.html changedetectionio/forms.py
 msgid "Remove password"
 msgstr "비밀번호 제거"
-
-#: changedetectionio/forms.py
-msgid "Render anchor tag content"
-msgstr "앵커 태그 콘텐츠 렌더링"
 
 #: changedetectionio/forms.py
 msgid "Allow anonymous access to watch history page when password is enabled"
@@ -5139,6 +5240,11 @@ msgstr "%s년 전"
 #, python-format
 msgid "in %syr"
 msgstr "%s년 후"
+
+#: changedetectionio/model/Watch.py
+#, python-format
+msgid "<a href=\"%(url)s\">The URL %(watch_url)s is invalid and cannot be used, click to edit</a>"
+msgstr ""
 
 #: changedetectionio/notification/apprise_form.py
 msgid "Custom e-mail"
@@ -5728,6 +5834,13 @@ msgid "args, e.g."
 msgstr "인자를 지원합니다. 예:"
 
 #: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
+
+#: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
 msgstr "비교 결과 - 변경, 추가, 삭제만 —"
 
@@ -5988,12 +6101,8 @@ msgid "Reset"
 msgstr "재설정"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "경고: 설정한 '요일' 중 하나 이상이 다음 날까지 이어지는 시간대로 설정되어 있습니다."
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "의도하지 않은 결과가 생길 수 있습니다."
+msgid "Runs into the next day"
+msgstr "다음 날까지 이어짐"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"
@@ -6186,6 +6295,10 @@ msgstr "이 단계를 아래로 이동"
 #: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "주 내비게이션"
+
+#: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "changedetection.io 후원"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

@@ -54,7 +54,8 @@ class model(EntityPersistenceMixin, watch_base):
         # 'off' so a new group's notification settings do nothing until switched on. Groups from before 'off'
         # existed got their mode from update_36, see notification.group_notification_mode_for_older_data()
         self['notification_group_mode'] = kw.get('default', {}).get('notification_group_mode', 'off')
-        # 'off' so a group's fetch method / proxy / recheck time does nothing until it is switched on, see model/group_settings.py
+        # 'off' so a group's processor / fetch method / proxy / recheck time does nothing until it is switched on, see model/group_settings.py
+        self['processor_group_mode'] = kw.get('default', {}).get('processor_group_mode', 'off')
         self['fetch_backend_group_mode'] = kw.get('default', {}).get('fetch_backend_group_mode', 'off')
         self['proxy_group_mode'] = kw.get('default', {}).get('proxy_group_mode', 'off')
         self['time_between_check_group_mode'] = kw.get('default', {}).get('time_between_check_group_mode', 'off')

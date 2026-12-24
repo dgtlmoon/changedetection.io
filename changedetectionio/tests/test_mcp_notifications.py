@@ -128,3 +128,31 @@ def test_notification_services_and_add_from_tokens(client, live_server, measure_
     assert _call(client, 'add_notification', tag='restock')['isError'] is True
 
     delete_all_watches(client)
+
+
+def test_notification_url_headers_never_come_back_to_the_assistant(client, live_server, measure_memory_usage, datastore_path):
+    """GHSA-2ghj-x7jq-hjr2: a webhook's header (?+Authorization=...) was shown as it is by list_notifications and by
+    what add/remove answer, to a token that may only read notifications as well."""
+    datastore = client.application.config['DATASTORE']
+    secret = 'S3cretBearerValue99'
+    url = f'jsons://hooks.example.com/notify?+Authorization=Bearer%20{secret}&:apikey={secret}'
+    group = datastore.add_tag('webhooks')
+    datastore.data['settings']['application']['tags'][group]['notification_urls'] = [url]
+
+    # A token that may only read
+    listed = _call(client, 'list_notifications', tag='webhooks')
+    assert listed['isError'] is False
+    listed = json.dumps(listed)
+    assert secret not in listed
+    assert 'hooks.example.com' in listed and 'Authorization=****' in listed, "Still says where it goes and what it sends"
+
+    # And one that may change them: adding and removing name the URL in their answer
+    client.application.config['MCP_TEST_TOKEN'] = new_mcp_token(client)
+    added = _call(client, 'add_notification', tag='webhooks', url=f'jsons://other.example.com/notify?+X-Api-Key={secret}')
+    assert added['isError'] is False, added
+    assert secret not in json.dumps(added)
+    removed = _call(client, 'remove_notification', tag='webhooks', position=2)
+    assert removed['isError'] is False, removed
+    assert secret not in json.dumps(removed)
+
+    delete_all_watches(client)

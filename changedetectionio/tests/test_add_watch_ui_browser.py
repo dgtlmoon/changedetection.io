@@ -94,6 +94,7 @@ def test_snapshot_refuses_browser_that_cannot_preview(client, live_server, measu
     res = client.post(snapshot_url, data={'url': 'https://example.com'})
     assert res.status_code == 400
     assert b'No interactive browser' in res.data
+    assert res.mimetype == 'text/plain'
 
     # Explicitly asking for a browser that can't preview is refused just the same
     res = client.post(snapshot_url, data={'url': 'https://example.com',
@@ -244,3 +245,14 @@ def test_browser_labels_are_short(client, live_server, measure_memory_usage, dat
     assert b'Some browser/Javascript' in res.data
     assert b'ws://127.0.0.1:3000' not in res.data
     assert b'HttpsUpgrades' not in res.data
+
+
+def test_snapshot_refusal_is_plain_text(client, live_server, measure_memory_usage, datastore_path):
+    """GHSA-pggv-vxjf-c8rh (minor finding): the reason a URL is refused holds the URL itself. It is answered as
+    text/plain with nosniff, so a tag spelled in the URL is never markup of this origin."""
+    res = client.post(url_for('add_watch_ui.add_watch_ui_snapshot'),
+                      data={'url': 'http://example.com/\\<img src=x onerror=alert(1)>'})
+    assert res.status_code == 400
+    assert b'backslash' in res.data, "Refused for its backslash, with the URL in the reason"
+    assert res.headers['Content-Type'] == 'text/plain; charset=utf-8'
+    assert res.headers.get('X-Content-Type-Options') == 'nosniff'

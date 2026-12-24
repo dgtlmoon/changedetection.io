@@ -288,7 +288,7 @@ def test_skin_switches_the_status_column_on_and_the_setting_wins(client, live_se
     try:
         # A skin without the switch changes nothing: the column is there, as without a skin
         ui['skin'] = 'mine'
-        assert b'<th class="col-watch-state">' in client.get(url_for("watchlist.index")).data
+        assert b'<th scope="col" class="col-watch-state">' in client.get(url_for("watchlist.index")).data
 
         # A skin may do without it
         with open(path, 'w') as f:
@@ -299,13 +299,13 @@ def test_skin_switches_the_status_column_on_and_the_setting_wins(client, live_se
 
         # "On" in Settings is the user's word against the skin's
         ui['watchlist_status_column'] = 'on'
-        assert b'<th class="col-watch-state">' in client.get(url_for("watchlist.index")).data
+        assert b'<th scope="col" class="col-watch-state">' in client.get(url_for("watchlist.index")).data
         assert 'col-watch-state' in render_watch_list_row(datastore.data['watching'][uuid], datastore)
 
         # The skin is not selected: its switch is nobody's default
         ui['watchlist_status_column'] = ''
         ui['skin'] = ''
-        assert b'<th class="col-watch-state">' in client.get(url_for("watchlist.index")).data
+        assert b'<th scope="col" class="col-watch-state">' in client.get(url_for("watchlist.index")).data
     finally:
         ui['watchlist_status_column'] = ''
         ui['skin'] = ''

@@ -7,6 +7,17 @@ import os
 import pkgutil
 import re
 
+# The only characters a processor name is made of. The name ends up in filenames ('{name}.json',
+# 'history-{name}.txt'), so anything else (a slash, a dot, ..) could point outside of the watch's directory.
+_PLAIN_PROCESSOR_NAME_RE = re.compile(r'[A-Za-z0-9_-]+')
+
+
+def is_plain_processor_name(name):
+    """True when `name` has the shape of a processor name. It does not have to be installed:
+    a watch keeps the name of a plugin processor that is missing right now."""
+    return isinstance(name, str) and _PLAIN_PROCESSOR_NAME_RE.fullmatch(name) is not None
+
+
 def find_sub_packages(package_name):
     """
     Find all sub-packages within the given package.
@@ -479,19 +490,27 @@ def save_processor_config(datastore, watch_uuid, config_data):
             logger.error(f"Cannot save processor config: watch {watch_uuid} not found")
             return False
 
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # The processor name becomes a filename below, and it is not enum-validated on every
         # write path (/imports/import accepts it verbatim), so treat it as untrusted: a value
         # like '../../../../tmp/pwned' would otherwise escape the watch directory.
         # update_extra_watch_config() also contains the path, this is the second layer.
-        if not re.fullmatch(r'[A-Za-z0-9_-]+', processor_name or ''):
+        if not is_plain_processor_name(processor_name):
             logger.error(f"Refusing to save processor config: unsafe processor name {processor_name!r} "
                          f"on watch {watch_uuid}")
             return False
 
         # Create a processor instance to access config methods
         processor_instance = difference_detection_processor(datastore, watch_uuid)
+
+        # While a group decides the processor, settings for the watch's own one (the API) are still for that one
+        own_processor = watch.get('processor')
+        if own_processor != processor_name and own_processor in config_data and is_plain_processor_name(own_processor):
+            processor_instance.update_extra_watch_config(f'{own_processor}.json', {own_processor: config_data[own_processor]})
+            config_data = {k: v for k, v in config_data.items() if k != own_processor}
+            if not config_data:
+                return True
 
         # Use processor name as filename so each processor keeps its own config
         config_filename = f'{processor_name}.json'
@@ -517,7 +536,7 @@ def get_resolved_processor_config(datastore, watch):
     """
     import json
 
-    processor_name = watch.get('processor') or 'text_json_diff'
+    processor_name = watch.processor_in_use
 
     tags = datastore.data['settings']['application'].get('tags', {})
     for tag_uuid in (watch.get('tags') or []):
@@ -527,7 +546,7 @@ def get_resolved_processor_config(datastore, watch):
 
     config = {}
     # Same untrusted-name guard as save_processor_config(), the name becomes a filename
-    if watch.data_dir and re.fullmatch(r'[A-Za-z0-9_-]+', processor_name):
+    if watch.data_dir and is_plain_processor_name(processor_name):
         config_path = os.path.join(watch.data_dir, f'{processor_name}.json')
         if os.path.isfile(config_path):
             try:

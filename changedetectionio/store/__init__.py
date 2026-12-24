@@ -25,15 +25,16 @@ from blinker import signal
 
 from ..model.Tags import TagsDict
 
-# Try to import orjson for faster JSON serialization
+# Faster JSON serialization, stdlib json is used when it is missing.
+# meteorjson is the maintained fork of orjson with the same API. Never import the original orjson here
 try:
-    import orjson
+    import meteorjson as orjson
 
     HAS_ORJSON = True
 except ImportError:
     HAS_ORJSON = False
 
-from ..processors import get_custom_watch_obj_for_processor, find_processors
+from ..processors import get_custom_watch_obj_for_processor, find_processors, is_plain_processor_name
 
 # Import the base class and helpers
 from .file_saving_datastore import (FileSavingDataStore, load_all_watches, load_all_tags, load_watch_from_file,
@@ -139,13 +140,10 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
             self.__data['watching'].update(settings_data['watching'])
 
     def _rehydrate_tags(self):
-        """Rehydrate tag entities from stored data into Tag objects with restock_diff processor."""
+        """Rehydrate tag entities from stored data into Tag objects."""
         from ..model import Tag
 
         for uuid, tag in self.__data['settings']['application']['tags'].items():
-            # Force processor to restock_diff for override functionality (technical debt)
-            tag['processor'] = 'restock_diff'
-
             self.__data['settings']['application']['tags'][uuid] = Tag.model(
                 datastore_path=self.datastore_path,
                 __datastore=self.__data,
@@ -162,10 +160,13 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         logger.info(f"Rehydrating {watch_count} watches...")
         watching_rehydrated = {}
         for uuid, watch_dict in self.__data.get('watching', {}).items():
-            if isinstance(watch_dict, dict):
+            if isinstance(watch_dict, Watch.model):
+                # _load_watches() already made a Watch of it, only a watch still kept in the settings file (the old format) is a dict
+                watching_rehydrated[uuid] = watch_dict
+            elif isinstance(watch_dict, dict):
                 watching_rehydrated[uuid] = self.rehydrate_entity(uuid, watch_dict)
             else:
-                logger.error(f"Watch UUID {uuid} already rehydrated")
+                logger.error(f"Watch UUID {uuid} is not a valid watch, skipping")
 
         self.__data['watching'] = watching_rehydrated
         logger.success(f"Rehydrated {watch_count} watches into Watch objects")
@@ -256,6 +257,8 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         self._after_load(version_tag)
 
     def _after_load(self, version_tag):
+        # The groups are loaded after the watches, and one can decide the processor of its watches
+        self.recast_watches_for_processor_in_use()
         """Startup housekeeping once the datastore is loaded: the running version, missing IDs and tokens,
         and the password reset lockfile."""
         # Set version tag
@@ -338,10 +341,17 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         entity['uuid'] = uuid
 
         if processor_override:
-            watch_class = get_custom_watch_obj_for_processor(processor_override)
             entity['processor'] = processor_override
-        else:
-            watch_class = get_custom_watch_obj_for_processor(entity.get('processor'))
+
+        # A watch.json from a restored backup or edited on disk can hold anything here, and the name is
+        # used in filenames. Only its shape is checked: a plugin processor that is not installed right now
+        # keeps its name (and with it its history).
+        processor = entity.get('processor')
+        if processor is not None and not is_plain_processor_name(processor):
+            logger.warning(f"Watch {uuid} has a processor name that is not a plain name {processor!r}, using 'text_json_diff'")
+            entity['processor'] = 'text_json_diff'
+
+        watch_class = get_custom_watch_obj_for_processor(entity.get('processor'))
 
         if entity.get('processor') != 'text_json_diff':
             logger.trace(f"Loading Watch object '{watch_class.__module__}.{watch_class.__name__}' for UUID {uuid}")
@@ -430,9 +440,8 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         from ..model import Tag
 
         def rehydrate_tag(uuid, entity_dict):
-            """Rehydrate tag as Tag object with forced restock_diff processor."""
+            """Rehydrate tag as Tag object."""
             entity_dict['uuid'] = uuid
-            entity_dict['processor'] = 'restock_diff'  # Force processor for override functionality
 
             return Tag.model(
                 datastore_path=self.datastore_path,
@@ -518,6 +527,34 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         logger.info(f"Cleared {deleted_count} checksum files to force reprocessing")
         return deleted_count
 
+    def recast_watch_for_processor_in_use(self, uuid):
+        """The watch, as an object of the Watch class that its processor has (restock_diff adds {{ restock.price }} and
+        so on). Which processor that is can change without the watch being saved, when a group decides it."""
+        watch = self.__data['watching'].get(uuid)
+        if not watch:
+            return watch
+        watch_class = get_custom_watch_obj_for_processor(watch.processor_in_use)
+        if type(watch) is not watch_class:
+            logger.debug(f"Watch {uuid} uses processor '{watch.processor_in_use}', making it a {watch_class.__module__}.{watch_class.__name__}")
+            # Of a copy and with the lock of update_watch(): a check can be writing to the watch right now
+            with self.lock:
+                if uuid not in self.__data['watching']:
+                    return None
+                watch = watch_class(datastore_path=self.datastore_path, __datastore=self.__data, default=dict(self.__data['watching'][uuid]))
+                self.__data['watching'][uuid] = watch
+        return watch
+
+    def recast_watches_for_processor_in_use(self):
+        from changedetectionio.listing_scope import one_listing
+        with one_listing():
+            for uuid in list(self.__data['watching'].keys()):
+                self.recast_watch_for_processor_in_use(uuid)
+
+    def group_was_changed(self, tag_uuid):
+        """After the settings of a group were saved (its page, the API). Returns how many checksums were cleared."""
+        self.recast_watches_for_processor_in_use()
+        return self.clear_checksums_for_tag(tag_uuid)
+
     def clear_checksums_for_tag(self, tag_uuid):
         """
         Delete last-checksum.txt files for all watches using a specific tag.
@@ -600,6 +637,11 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
     @property
     def unread_changes_count(self):
+        # (a page asks more than once: the menu, the body's classes, the list)
+        from changedetectionio.listing_scope import once_per_listing
+        return once_per_listing(('unread_changes_count', id(self)), self._count_unread_changes)
+
+    def _count_unread_changes(self):
         unread_changes_count = 0
         for uuid, watch in self.__data['watching'].items():
             if watch.history_n >= 2 and watch.viewed == False:
@@ -850,6 +892,13 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         if apply_extras.get('tags'):
             apply_extras['tags'] = list(set(apply_extras.get('tags')))
 
+        # Nobody chose one: a plugin may know what suits this URL
+        if not apply_extras.get('processor'):
+            from changedetectionio.pluggy_interface import processor_for_url
+            suggested = processor_for_url(url, self)
+            if suggested:
+                apply_extras['processor'] = suggested
+
         # 'processor' reaches here from callers that do NOT enum-validate it the way the API does:
         # /imports/import passes request.values through verbatim, and the share-link path above
         # takes it straight out of remote JSON. It later becomes a config filename
@@ -871,7 +920,8 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
         logger.debug(f"Adding URL '{url}' - {new_uuid}")
 
-        for k in ['uuid', 'history', 'last_checked', 'last_changed', 'newest_history_key', 'previous_md5', 'viewed']:
+        for k in ['uuid', 'history', 'last_checked', 'last_changed', 'newest_history_key', 'previous_md5', 'viewed',
+                  'last_checked_processor', 'previous_md5_by_processor']:
             if k in apply_extras:
                 del apply_extras[k]
 
@@ -996,6 +1046,11 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
     @property
     def proxy_list(self):
+        # (asked for every watch that a list shows, see listing_scope)
+        from changedetectionio.listing_scope import once_per_listing
+        return once_per_listing(('proxy_list', id(self)), self._read_proxy_list)
+
+    def _read_proxy_list(self):
         proxy_list = {}
         proxy_list_file = os.path.join(self.datastore_path, 'proxies.json')
 
@@ -1128,6 +1183,12 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         titles = [tag.get('title', '') for tag in self.__data['settings']['application'].get('tags', {}).values()]
         return split_group_names(text, existing_titles=titles)
 
+    def existing_tag_uuids_in(self, text):
+        """UUIDs of the groups in a comma separated text of titles (or UUIDs) that exist. Creates nothing."""
+        tags = self.__data['settings']['application'].get('tags', {})
+        found = [name if name in tags else self.tag_uuid_for_title(name) for name in self.group_names_in(text)]
+        return [uuid for uuid in found if uuid]
+
     def tag_uuid_for_title(self, title):
         """UUID of the tag with this title (case/space insensitive), or None. Creates nothing."""
         n = title.strip().lower()
@@ -1138,6 +1199,25 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
             if n == tag.get('title', '').lower().strip():
                 return uuid
 
+        return None
+
+    def group_title_problem(self, title, uuid=None):
+        """Why `title` cannot be the name of the group `uuid`: 'empty', 'exists' (another group has it, in any
+        capitals) or None when it can. The one rule for renaming a group, whichever way it is renamed (its edit
+        page, the API, MCP): what finds a group by its name (tag_uuid_for_title(), ?tag=, the import's group
+        column..) takes the first one with that name, so a second one could not be reached by it any more.
+
+        The name it already has is always fine, so a group that got a name like that before this was checked can
+        still have its other settings saved."""
+        n = (title or '').strip().lower()
+        tag = self.__data['settings']['application'].get('tags', {}).get(uuid) if uuid else None
+        if tag is not None and n == (tag.get('title') or '').strip().lower():
+            return None
+        if not n:
+            return 'empty'
+        for other_uuid, other in self.__data['settings']['application'].get('tags', {}).items():
+            if other_uuid != uuid and n == (other.get('title') or '').strip().lower():
+                return 'exists'
         return None
 
     def add_tag(self, title):
@@ -1175,21 +1255,44 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
     def get_all_tags_for_watch(self, uuid):
         """This should be in Watch model but Watch doesn't have access to datastore, not sure how to solve that yet"""
-        watch = self.data['watching'].get(uuid)
+        watch = self.__data['watching'].get(uuid)
         if not watch:
             return {}
 
-        # Start with manually assigned tags
-        result = dictfilt(self.__data['settings']['application']['tags'], watch.get('tags', []))
+        # Start with manually assigned tags, in the order the groups are kept in
+        all_tags = self.__data['settings']['application']['tags']
+        own = watch.get('tags', [])
+        if not own:
+            result = {}
+        elif len(own) == 1:
+            result = {own[0]: all_tags[own[0]]} if own[0] in all_tags else {}
+        else:
+            own = set(own)
+            result = {tag_uuid: tag for tag_uuid, tag in all_tags.items() if tag_uuid in own}
 
         # Additionally include any tag whose url_match_pattern matches this watch's URL
         watch_url = watch.get('url', '')
         if watch_url:
-            for tag_uuid, tag in self.__data['settings']['application']['tags'].items():
-                if tag_uuid not in result and tag.matches_url(watch_url):
-                    result[tag_uuid] = tag
+            # Only the groups that have a pattern are asked, and their patterns are prepared once for a whole list
+            # of watches: most groups have none, and a list asks this for every watch it has (see listing_scope)
+            from changedetectionio.listing_scope import once_per_listing
+            with_url_pattern = once_per_listing(('groups_with_url_pattern', id(self)), self._groups_with_url_pattern)
+            if with_url_pattern:
+                watch_url = watch_url.lower()
+                for tag_uuid, tag, matches in with_url_pattern:
+                    if tag_uuid not in result and matches(watch_url):
+                        result[tag_uuid] = tag
 
         return result
+
+    def _groups_with_url_pattern(self):
+        """[(uuid, group, Tag.url_matcher())] of the groups that also apply to a watch by its URL"""
+        found = []
+        for tag_uuid, tag in self.__data['settings']['application']['tags'].items():
+            matches = tag.url_matcher()
+            if matches:
+                found.append((tag_uuid, tag, matches))
+        return found
 
     @property
     def extra_browsers(self):
@@ -1211,7 +1314,7 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
 
     def any_watches_have_processor_by_name(self, processor_name):
         for watch in self.data['watching'].values():
-            if watch.get('processor') == processor_name:
+            if watch.processor_in_use == processor_name:
                 return True
         return False
 
@@ -1229,6 +1332,10 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         matching_uuids = []
         query = query.lower().strip()
         tag = self.tag_exists_by_name(tag_limit) if tag_limit else False
+        # A tag name that matches no tag cannot match any watch, so the filter yields no
+        # results. Without this the loop below calls .get() on None and answers with a 500.
+        if tag_limit and not tag:
+            return []
 
         for uuid, watch in self.data['watching'].items():
             # Filter by tag if requested
@@ -1256,7 +1363,7 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         watch_processors_checked = set()
 
         for watch_uuid, watch in self.__data['watching'].items():
-            processor = watch.get('processor')
+            processor = watch.processor_in_use
             if processor not in watch_processors_checked:
                 extra_notification_tokens.update(watch.extra_notification_token_values())
                 watch_processors_checked.add(processor)
@@ -1269,7 +1376,7 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         watch_processors_checked = set()
 
         for watch_uuid, watch in self.__data['watching'].items():
-            processor = watch.get('processor')
+            processor = watch.processor_in_use
             if processor not in watch_processors_checked:
                 extra_notification_tokens += watch.extra_notification_token_placeholder_info()
                 watch_processors_checked.add(processor)

@@ -1,6 +1,6 @@
 from blinker import signal
 from loguru import logger
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any, Optional
 import heapq
 import queue
 import threading
@@ -40,8 +40,6 @@ class RecheckPriorityQueue:
 
     def __init__(self, maxsize: int = 0):
         try:
-            import asyncio
-
             # Sync interface: threading.Queue for ticker thread and Flask routes
             self._notification_queue = queue.Queue(maxsize=maxsize if maxsize > 0 else 0)
 
@@ -274,8 +272,8 @@ class RecheckPriorityQueue:
             logger.error(f"Failed to get queue positions: {str(e)}")
             return {}
 
-    def update_queued_metadata(self, uuid: str, metadata: dict) -> bool:
-        """Merge metadata into the item already queued for uuid, False when it isn't queued (any more).
+    def update_queued_metadata(self, uuid: str, metadata: dict) -> Optional[str]:
+        """Merge metadata into the item already queued for uuid. Returns its job_id, None when it isn't queued (any more).
 
         For one-shot options of a check (the worker hands the item to the processor and fetcher as
         queued_metadata) asked for while that monitor is already waiting in the queue.
@@ -284,8 +282,10 @@ class RecheckPriorityQueue:
             for item in self._priority_items:
                 if hasattr(item, 'item') and isinstance(item.item, dict) and item.item.get('uuid') == uuid:
                     item.item.update(metadata)
-                    return True
-        return False
+                    # Asked for now, so no longer a scheduled check that a worker drops when there was one since
+                    item.item.pop('scheduled_at', None)
+                    return item.item['job_id']
+        return None
 
     def get_queued_uuids(self) -> list:
         """Get list of all queued UUIDs efficiently with single lock"""

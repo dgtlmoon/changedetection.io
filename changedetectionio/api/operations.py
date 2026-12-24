@@ -110,6 +110,14 @@ def validate_notification_urls(notification_urls):
         raise ApiError(str(e))
 
 
+def _refuse_invalid_watch(datastore, changes, uuid=None):
+    """What core (its groups contradict each other) or a plugin has against saving this watch, see watch_validate"""
+    from changedetectionio.pluggy_interface import validate_watch
+    messages = validate_watch(datastore, changes, uuid=uuid)
+    if messages:
+        raise ApiError('; '.join(messages))
+
+
 def create_watch(datastore, data):
     """Create a watch from API-style JSON (`url` required, `tag` = comma separated tag names). Returns its uuid."""
     from changedetectionio import processors
@@ -149,6 +157,9 @@ def create_watch(datastore, data):
         current_watch_count = len(datastore.data['watching'])
         raise ApiError(f"Watch limit reached ({current_watch_count}/{datastore.watch_limit} watches). "
                        f"Cannot add more watches.", 429)
+
+    _refuse_invalid_watch(datastore, dict(extras, url=url, tags=list(extras.get('tags') or []) +
+                                          (datastore.existing_tag_uuids_in(tags) if isinstance(tags, str) else [])))
 
     # With processor config, add it paused until the config is saved: the scheduler picks up a new watch on its
     # next pass, and a first check before the config file exists would run with the processor's defaults
@@ -217,6 +228,8 @@ def update_watch(datastore, uuid, data):
     if unknown_fields:
         raise ApiError(f"Unknown field(s): {', '.join(sorted(unknown_fields))}")
 
+    _refuse_invalid_watch(datastore, json_data, uuid=uuid)
+
     watch.update(json_data)
     # The request alone can be valid but leave no interval once merged, e.g. nulling the
     # interval of a watch that already has time_between_check_use_default=False
@@ -227,7 +240,7 @@ def update_watch(datastore, uuid, data):
     processors.save_processor_config(datastore, uuid, processor_config_data)
 
 
-def queue_rechecks(update_q, uuids, metadata=None):
+def queue_rechecks(update_q, uuids, metadata=None, job_ids=None):
     """Queue watches for a recheck without waiting for them. Skips ones already queued or running.
 
     metadata: one-shot options for these checks only, added to each queue item (the worker hands it to the
@@ -235,21 +248,29 @@ def queue_rechecks(update_q, uuids, metadata=None):
     merged into an item that's already queued, and a monitor that's being checked right now is queued again, which
     the worker holds back until that check is done.
 
+    job_ids: a dict to fill in with {uuid: job_id} of the checks that carry the options, for waiting for exactly those
+    (worker_pool.is_job_finished)
+
     Returns (queued, skipped). 20 or more are queued from a background thread so the request returns at once.
     """
     import threading
     from changedetectionio import queuedWatchMetaData, worker_pool
 
     if metadata:
-        to_queue = [u for u in uuids if not update_q.update_queued_metadata(u, metadata)]
+        merged = {u: update_q.update_queued_metadata(u, metadata) for u in uuids}
+        to_queue = [u for u in uuids if not merged[u]]
+        if job_ids is not None:
+            job_ids.update({u: job_id for u, job_id in merged.items() if job_id})
     else:
         busy = set(update_q.get_queued_uuids()) | set(worker_pool.get_running_uuids())
         to_queue = [u for u in uuids if u not in busy]
 
     def queue_all():
         for uuid in to_queue:
-            worker_pool.queue_item_async_safe(update_q, queuedWatchMetaData.PrioritizedItem(
-                priority=1, item={'uuid': uuid, **(metadata or {})}))
+            item = queuedWatchMetaData.PrioritizedItem(priority=1, item={'uuid': uuid, **(metadata or {})})
+            if job_ids is not None:
+                job_ids[uuid] = item.item['job_id']
+            worker_pool.queue_item_async_safe(update_q, item)
 
     if len(to_queue) < 20:
         queue_all()
@@ -265,8 +286,8 @@ def queue_rechecks(update_q, uuids, metadata=None):
 
 
 def _refuse_group_conflict(datastore, uuid, data):
-    """A group is not saved when it would have a watch follow two groups that decide its fetch method, proxy or
-    recheck time differently (model/group_settings.py)."""
+    """A group is not saved when it would have a watch follow two groups that decide its processor, fetch
+    method, proxy or recheck time differently (model/group_settings.py)."""
     from changedetectionio.model.group_settings import WatchConfigConflict, check_group_change_for_conflicts
     try:
         check_group_change_for_conflicts(datastore, uuid, data)
@@ -276,10 +297,15 @@ def _refuse_group_conflict(datastore, uuid, data):
 
 def create_tag(datastore, data):
     """Create a tag/group from API-style JSON (`title` required). Returns its uuid (the existing one if the title exists)."""
-    from changedetectionio.api import get_tag_schema_properties, strip_internal_api_fields
+    from changedetectionio.api import get_readonly_tag_fields, get_tag_schema_properties, strip_internal_api_fields
     from changedetectionio.api.Tags import validate_tag_colour
 
     data = strip_internal_api_fields(data or {})
+    # Same as update_tag(): what the spec says is readOnly is never the caller's to set. A 'uuid' here was kept on
+    # the new group while the group was known under the one made for it, so its tag.json went to the directory
+    # of the 'uuid' that was sent, which could be the one of a watch or of another group
+    for field in get_readonly_tag_fields():
+        data.pop(field, None)
     title = (data.get('title') or '').strip()
 
     unknown_fields = set(data.keys()) - set(get_tag_schema_properties().keys())
@@ -289,6 +315,10 @@ def create_tag(datastore, data):
     colour_error = validate_tag_colour(data)
     if colour_error:
         raise ApiError(colour_error)
+
+    # Same Apprise URL check update_tag runs, so a tag can't be created with URLs a PUT would refuse
+    if 'notification_urls' in data:
+        validate_notification_urls(data.get('notification_urls', []))
 
     from changedetectionio.model.Tag import group_name_has_separator
     if group_name_has_separator(title) and not datastore.tag_uuid_for_title(title):
@@ -307,6 +337,7 @@ def create_tag(datastore, data):
         if tag:
             tag.update(extra)
             tag.commit()
+            datastore.group_was_changed(new_uuid)
     return new_uuid
 
 
@@ -336,6 +367,15 @@ def update_tag(datastore, uuid, data):
     if group_name_has_separator(new_title) and new_title != (tag.get('title') or '').strip():
         raise ApiError("title: a group name cannot have a comma in it, commas are what goes between several groups")
 
+    # Only when a name was sent: a PUT of other settings leaves the name alone
+    if 'title' in json_data:
+        problem = datastore.group_title_problem(new_title, uuid)
+        if problem == 'empty':
+            raise ApiError("title: a group needs a name")
+        if problem == 'exists':
+            raise ApiError(f'title: the group "{new_title}" already exists')
+        json_data['title'] = new_title
+
     colour_error = validate_tag_colour(json_data)
     if colour_error:
         raise ApiError(colour_error)
@@ -346,14 +386,15 @@ def update_tag(datastore, uuid, data):
     tag.commit()
 
     # Clear checksums for all watches using this tag to force reprocessing, tag changes affect inherited configuration
-    cleared_count = datastore.clear_checksums_for_tag(uuid)
+    cleared_count = datastore.group_was_changed(uuid)
     logger.info(f"Tag {uuid} updated, cleared {cleared_count} watch checksums")
 
 
 def delete_tag(datastore, uuid):
-    """Delete a tag/group and remove it from every watch. Raises ApiError when it doesn't exist."""
+    """Delete a tag/group and remove it from every watch. Raises ApiError, 404 when the tag doesn't exist."""
     if not datastore.data['settings']['application']['tags'].get(uuid):
-        raise ApiError(f'No tag exists with the UUID of {uuid}')
+        # 404 as reading and updating it answer, this one said 400
+        raise ApiError(f'No tag exists with the UUID of {uuid}', 404)
 
     del datastore.data['settings']['application']['tags'][uuid]
     for watch in datastore.data['watching'].values():

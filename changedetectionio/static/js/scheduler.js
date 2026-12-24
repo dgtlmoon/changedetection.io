@@ -18,13 +18,15 @@ function getTimeInTimezone(timezone) {
 
 $(document).ready(function () {
 
-    let exceedsLimit = false;
-    const warning_text = $("#timespan-warning")
     const timezone_text_widget = $("input[id*='time_schedule_limit-timezone']")
 
     toggleVisibility('#time_schedule_limit-enabled, #requests-time_schedule_limit-enabled', '#schedule-day-limits-wrapper', true)
 
     setInterval(() => {
+        // The time zone field is not in the page until the time zone settings are confirmed, nothing to show then
+        if (!timezone_text_widget.length) {
+            return;
+        }
         let success = true;
         try {
             // Show the current local time according to either placeholder or entered TZ name
@@ -44,38 +46,21 @@ $(document).ready(function () {
 
     }, 500);
 
-    $('#schedule-day-limits-wrapper').on('change click blur', 'input, checkbox, select', function() {
-
-        let allOk = true;
-
-        // Controls setting the warning that the time could overlap into the next day
+    // Says on each day that is on when its duration goes past midnight, the watch is checked until it is over
+    function updateNextDayNotes() {
         $("li.day-schedule").each(function () {
             const $schedule = $(this);
-            const $checkbox = $schedule.find("input[type='checkbox']");
+            const [startHours, startMinutes] = ($schedule.find("input[type='time']").val() || '00:00').split(":").map(Number);
+            const durationHours = parseInt($schedule.find("select[name*='-duration-hours']").val(), 10) || 0;
+            const durationMinutes = parseInt($schedule.find("select[name*='-duration-minutes']").val(), 10) || 0;
+            const endMinutes = (startHours + durationHours) * 60 + startMinutes + durationMinutes;
 
-            if ($checkbox.is(":checked")) {
-                const timeValue = $schedule.find("input[type='time']").val();
-                const durationHours = parseInt($schedule.find("select[name*='-duration-hours']").val(), 10) || 0;
-                const durationMinutes = parseInt($schedule.find("select[name*='-duration-minutes']").val(), 10) || 0;
-
-                if (timeValue) {
-                    const [startHours, startMinutes] = timeValue.split(":").map(Number);
-                    const totalMinutes = (startHours * 60 + startMinutes) + (durationHours * 60 + durationMinutes);
-
-                    exceedsLimit = totalMinutes > 1440
-                    if (exceedsLimit) {
-                        allOk = false
-                    }
-                    // Set the row/day-of-week highlight
-                    $schedule.toggleClass("warning", exceedsLimit);
-                }
-            } else {
-                $schedule.toggleClass("warning", false);
-            }
+            $schedule.find('.runs-into-next-day').toggle($schedule.find("input[type='checkbox']").is(":checked") && endMinutes > 1440);
         });
+    }
 
-        warning_text.toggle(!allOk)
-    });
+    $('#schedule-day-limits-wrapper').on('change', 'input, select', updateNextDayNotes);
+    updateNextDayNotes();
 
     $('table[id*="time_schedule_limit-saturday"], table[id*="time_schedule_limit-sunday"]').addClass("weekend-day")
 
@@ -105,5 +90,6 @@ $(document).ready(function () {
                 $('.day-schedule input[id*="-enabled"]').prop('checked', true);
                 break;
         }
+        updateNextDayNotes();
     });
 });

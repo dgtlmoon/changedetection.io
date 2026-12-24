@@ -1,7 +1,7 @@
 import os
 import time
 
-from flask import Blueprint, request, make_response, render_template, redirect, url_for, flash, session
+from flask import Blueprint, current_app, request, make_response, render_template, redirect, url_for, flash, session
 from flask_paginate import Pagination, get_page_parameter
 from flask_babel import gettext as _
 
@@ -13,6 +13,7 @@ from changedetectionio.auth_decorator import login_optionally_required
 # Shared filtering — the single source of truth, also used by the ui blueprint's
 # bulk actions so a filtered view and the actions taken on it always agree.
 from changedetectionio.blueprint.watchlist import filters as wl_filters
+from changedetectionio.listing_scope import one_listing
 from changedetectionio.blueprint.watchlist.row_context import watch_row_context
 # The manifest points share_target at this page, so an Android share lands in index()
 from changedetectionio.blueprint.pwa.service import is_share, pwa_preset_url
@@ -45,7 +46,9 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
     @watchlist_blueprint.route("/", methods=['GET'])
     @login_optionally_required
-    def index():
+    @one_listing()
+    def index(form=None):
+        # form: a quickWatchForm that could not be saved, to show again (form_quick_watch_add)
         # Redirect for the old rss path which used the /?rss=true, by the group in its own address only
         if request.args.get('rss'):
             return redirect(url_for('rss.feed', tag=wl_filters.resolve_active_tag_uuid(datastore, request.args.get('tag', '').lower().strip())))
@@ -80,7 +83,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 continue
             if not wl_filters.watch_passes_search(watch, list_filters):
                 continue
-            proc = watch.get('processor')
+            proc = watch.processor_in_use
             if proc:
                 processor_counts[proc] = processor_counts.get(proc, 0) + 1
 
@@ -111,7 +114,9 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         if sorted_by_discount:
             sorted_watches.sort(key=lambda w: wl_filters.watch_price_change_percent(w) or 0)
 
-        form = forms.quickWatchForm(request.form)
+        form_shown_again = form is not None
+        if not form_shown_again:
+            form = forms.quickWatchForm(request.form)
 
         # A share from the Android share sheet lands here (see pwa_preset_url). Prefill only -
         # the operator still picks a mode and presses Watch.
@@ -125,6 +130,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
         page = request.args.get(get_page_parameter(), type=int, default=1)
         total_count = len(sorted_watches)
+        sort_attribute = request.args.get('sort') if request.args.get('sort') else request.cookies.get('sort')
+        sort_order = request.args.get('order') if request.args.get('order') else request.cookies.get('order')
 
         pagination = Pagination(page=page,
                                 total=total_count,
@@ -132,6 +139,17 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                                 css_framework="semantic",
                                 display_msg=_('displaying <b>{start} - {end}</b> {record_name} in total <b>{total}</b>'),
                                 record_name=_('records'))
+
+        # Only the rows of this page go to the template, in the order of the whole list.
+        # The "Web page" column (sort=label) is sorted by what it shows, Watch.list_label
+        sort_by = sort_attribute or 'last_changed'
+        page_watches = wl_filters.watches_of_page(
+            sorted_watches,
+            sort_attribute=None if sorted_by_discount else ('list_label' if sort_by == 'label' else sort_by),
+            reverse=(sort_order or 'asc') == 'asc',
+            skip=pagination.skip,
+            per_page=pagination.per_page,
+            jinja_env=current_app.jinja_env)
 
         # By name whatever its capitals: "apple" before "Zebra"
         sorted_tags = sorted(datastore.data['settings']['application'].get('tags').items(), key=lambda x: (x[1].get('title') or '').casefold())
@@ -163,7 +181,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             active_tag=active_tag,
             active_tag_uuids=active_tag_uuids,
             # A new watch starts in the groups that are open
-            active_tag_titles=', '.join(t.get('title', '') for t in active_tags),
+            form_shown_again=form_shown_again,
+            new_watch_groups=form.tags.data if form_shown_again else ', '.join(t.get('title', '') for t in active_tags),
             tag_match_all=tag_match_all,
             no_group=wl_filters.NO_GROUP,
             checking_now_size=len(worker_pool.get_running_uuids()),
@@ -198,11 +217,11 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             active_filters=wl_filters.filter_query_args(request.args),
             search_q=request.args.get('q', '').strip(),
             sorted_by_discount=sorted_by_discount,
-            sort_attribute=request.args.get('sort') if request.args.get('sort') else request.cookies.get('sort'),
-            sort_order=request.args.get('order') if request.args.get('order') else request.cookies.get('order'),
+            sort_attribute=sort_attribute,
+            sort_order=sort_order,
             tags=sorted_tags,
             unread_changes_count=datastore.unread_changes_count,
-            watches=sorted_watches,
+            watches=page_watches,
             llm_configured=llm_configured,
             llm_intent_watch_placeholder=LLM_INTENT_WATCH_PLACEHOLDER,
         )
@@ -232,6 +251,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
     @watchlist_blueprint.route("/uuids", methods=['GET'])
     @login_optionally_required
+    @one_listing()
     def uuids():
         """All watch UUIDs matching the current filter (tag/search/status/processor).
 

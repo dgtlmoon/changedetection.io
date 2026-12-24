@@ -8,6 +8,7 @@
 <script src="{{url_for('static_content', group='js', filename='jquery-3.6.0.min.js')}}"></script>
 <script src="{{url_for('static_content', group='js', filename='llm-summary.js')}}" defer></script>
 <script src="{{url_for('static_content', group='js', filename='watch-overview.js')}}" defer></script>
+<script src="{{url_for('static_content', group='js', filename='processor-for-url.js')}}" defer></script>
 <script src="{{url_for('static_content', group='js', filename='restock-price-graph.js')}}" defer></script>
 <script src="{{url_for('static_content', group='js', filename='modal.js')}}"></script>
 {#- For the chips field of the "Group" action's modal: inside its <template> the field's own script tag does not run #}
@@ -22,68 +23,6 @@ window.watchListSelection = {
     total: {{ pagination.total }},
     uuidsUrl: "{{ url_for('watchlist.uuids') }}"
 };
-</script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // (Feather icons are rendered app-wide from base.html.)
-
-    // Placeholder shown when a favicon fails to load (network error, or the URL
-    // returned HTML instead of an image etc). Same round outline as the loading
-    // placeholder, but with a small red dot to signify the error state.
-    const FAVICON_ERROR_SRC = 'data:image/svg+xml;utf8,' +
-        '%3Csvg xmlns="http://www.w3.org/2000/svg" width="7.087" height="7.087" viewBox="0 0 7.087 7.087"%3E' +
-        '%3Ccircle cx="3.543" cy="3.543" r="3.279" stroke="%23e1e1e1" stroke-width="0.45" fill="none" opacity="0.74"/%3E' +
-        '%3Ccircle cx="5.4" cy="5.4" r="0.7" fill="%23d9534f"/%3E' +
-        '%3C/svg%3E';
-
-    // Load the real favicon URL stored in data-src, falling back to an error
-    // placeholder (and a console error) if the image can't be loaded.
-    function loadFavicon(img) {
-        const src = img.getAttribute('data-src');
-        if (!src) {
-            return;
-        }
-        img.removeAttribute('data-src');
-        img.addEventListener('error', function onError() {
-            img.removeEventListener('error', onError);
-            console.error('Favicon failed to load (network error or non-image response):', src);
-            img.src = FAVICON_ERROR_SRC;
-        });
-        img.src = src;
-    }
-
-    // Intersection Observer for lazy loading favicons
-    // Only load favicon images when they enter the viewport
-    if ('IntersectionObserver' in window) {
-        const faviconObserver = new IntersectionObserver((entries, observer) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    loadFavicon(entry.target);
-
-                    // Stop observing this image
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            // Start loading slightly before the image enters viewport
-            rootMargin: '50px',
-            threshold: 0.01
-        });
-
-        // Observe all lazy favicon images
-        document.querySelectorAll('.lazy-favicon').forEach(img => {
-            faviconObserver.observe(img);
-        });
-    } else {
-        // Fallback for older browsers: load all favicons immediately
-        document.querySelectorAll('.lazy-favicon').forEach(loadFavicon);
-    }
-
-    // A row the server sent again (realtime.js): it is on screen, so its favicon is loaded straight away
-    document.addEventListener('cdio:watch-row-replaced', function (e) {
-        e.detail.row.querySelectorAll('.lazy-favicon').forEach(loadFavicon);
-    });
-});
 </script>
 <style>
 .checking-now .last-checked {
@@ -153,12 +92,17 @@ window.watchOverviewI18n = {
 {#- The form and the list are one column: as wide as the list wants to be, and the form over it is that wide too #}
 <div id="watchlist-column">
 <div class="box" id="add-watch-ui">
-    <form class="pure-form" action="{{ url_for('ui.ui_views.form_quick_watch_add', tag=active_tag_uuid) }}" method="POST" id="new-watch-form">
+    <form class="pure-form" action="{{ url_for('ui.ui_views.form_quick_watch_add', tag=active_tag_uuid) }}" method="POST" id="new-watch-form"{% if form_shown_again %} data-shown-again{% endif %}>
         <div id="add-watch-url-row">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="url">{{ _('Web page') }}</label>
-            {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, class="pure-input-1", span_wrap=false) }}
-            <button type="submit"  id="add-watch-go" class="pure-button pure-button-primary">{{ _('Add') }}</button>
+            {{ render_nolabel_field(form.url, placeholder="www.website.com/page.html", required=true, data_processor_for_url=url_for('ui.ui_views.processor_for_url'), class="pure-input-1", span_wrap=false) }}
+            {#- "Watch" is first, so Enter in the address field is "Watch". "Edit first" adds it paused and opens its settings,
+                its words are the short ones where the screen is not wide. #}
+            <span id="add-watch-actions">
+                <button type="submit" id="add-watch-go" name="watch_submit_button" value="1" class="pure-button pure-button-primary">{{ pgettext('button', 'Watch') }} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></button>
+                <button type="submit" id="add-watch-edit-first" name="edit_and_watch_submit_button" value="1" class="pure-button button-secondary" title="{{ _('Edit first, then watch') }}" aria-label="{{ _('Edit first, then watch') }}"><span class="label-long">{{ _('Edit first, then watch') }}</span><span class="label-short">{{ _('Edit > Watch') }}</span></button>
+            </span>
         </div>
         {% if llm_configured %}
         <div class="add-watch-option-group" id="quick-watch-llm-intent">
@@ -167,14 +111,14 @@ window.watchOverviewI18n = {
                       id="quick_watch_llm_intent"
                       rows="4"
                       class="pure-input-1"
-                      placeholder="{{ _('e.g. Notify me when products go in/out of stock, lead times change by more than a week, or new product variants appear. Skip review additions.') }}"></textarea>
+                      placeholder="{{ _('e.g. Notify me when products go in/out of stock, lead times change by more than a week, or new product variants appear. Skip review additions.') }}">{{ request.form.get('llm_intent', '') }}</textarea>
         </div>
         {% endif %}
         {#- The groups for the new watch, the same field as a watch's "Group tag" (chips, existing groups suggested).
             Adding from inside a group starts with that group in it. #}
         <div class="add-watch-option-group" id="quick-watch-group">
             <label for="{{ form.tags.id }}">{{ _('Group') }}</label>
-            {{ form.tags(value=active_tag_titles, placeholder=_("Watch group / tag")) }}
+            {{ form.tags(value=new_watch_groups, placeholder=_("Watch group / tag")) }}
         </div>
         <div class="add-watch-option-group" id="quick-watch-processor-type">
             {{ render_simple_field(form.processor) }}
@@ -212,7 +156,7 @@ window.watchOverviewI18n = {
     {% endif %}
 
     <div id="stats_row">
-        <div class="left">{%- if watches|length >= pagination.per_page -%}{{ pagination.info }}{%- endif -%}
+        <div class="left">{%- if pagination.total >= pagination.per_page -%}{{ pagination.info }}{%- endif -%}
             {# Live count of selected rows; %(count)s is filled (locale-formatted) by watch-overview.js #}
             <div id="records-selected" class="records-selected" data-template="{{ _('%(count)s records selected') }}" style="display: none;"></div>
         </div>
@@ -393,7 +337,7 @@ window.watchOverviewI18n = {
              data-clear-action="{{ _('Clear selection') }}">
         </div>
         {%- set table_classes = [
-            'favicon-enabled' if 'favicons_enabled' not in ui_settings or ui_settings['favicons_enabled'] else 'favicon-not-enabled',
+            'favicon-enabled' if favicons_enabled() else 'favicon-not-enabled',
         ] -%}
         <div class="cdio-table-clip">
         <table class="pure-table cdio-table watch-table {{ table_classes | reject('equalto', '') | join(' ') }}">
@@ -401,30 +345,30 @@ window.watchOverviewI18n = {
             <tr>
                 {%- set link_order = "desc" if sort_order  == 'asc' else "asc" -%}
                 {%- set arrow_span = "" -%}
-                <th class="checkbox-uuid" style="white-space: nowrap;"><input type="checkbox" id="check-all" > <a class="{{ 'active '+link_order if sort_attribute == 'date_created' else 'inactive' }}"  href="{{url_for('watchlist.index', sort='date_created', order=link_order, **active_filters)}}"># <span class='arrow {{link_order}}'></span></a></th>
-                <th id="mute-pause">
+                <th scope="col" class="checkbox-uuid" style="white-space: nowrap;"><input type="checkbox" id="check-all" aria-label="{{ _('All') }}"> <a class="{{ 'active '+link_order if sort_attribute == 'date_created' else 'inactive' }}"  href="{{url_for('watchlist.index', sort='date_created', order=link_order, **active_filters)}}"># <span class='arrow {{link_order}}'></span></a></th>
+                <th scope="col" id="mute-pause">
                     <div>
-                        <a class="{{ 'active '+link_order if sort_attribute == 'paused' else 'inactive' }}" href="{{url_for('watchlist.index', sort='paused', order=link_order, **active_filters)}}"><i data-feather="pause" style="width: 16px; height: 16px;"></i><span class='arrow {{link_order}}'></span></a>
-                        <a class="{{ 'active '+link_order if sort_attribute == 'notification_muted' else 'inactive' }}" href="{{url_for('watchlist.index', sort='notification_muted', order=link_order, **active_filters)}}"><i data-feather="volume-2" style="width: 16px; height: 16px;"></i><span class='arrow {{link_order}}'></span></a>
+                        <a class="{{ 'active '+link_order if sort_attribute == 'paused' else 'inactive' }}" href="{{url_for('watchlist.index', sort='paused', order=link_order, **active_filters)}}" aria-label="{{ _('Paused') }}"><i data-feather="pause" style="width: 16px; height: 16px;"></i><span class='arrow {{link_order}}'></span></a>
+                        <a class="{{ 'active '+link_order if sort_attribute == 'notification_muted' else 'inactive' }}" href="{{url_for('watchlist.index', sort='notification_muted', order=link_order, **active_filters)}}" aria-label="{{ _('Muted') }}"><i data-feather="volume-2" style="width: 16px; height: 16px;"></i><span class='arrow {{link_order}}'></span></a>
                     </div>
                 </th>
-                <th><!-- processor/mode --></th>
-                <th id="th-webpage"><a class="{{ 'active '+link_order if sort_attribute == 'label' else 'inactive' }}" href="{{url_for('watchlist.index', sort='label', order=link_order, **active_filters)}}">{{ _('Web page') }} <span class='arrow {{link_order}}'></span></a></th>
+                <th scope="col"><!-- processor/mode --></th>
+                <th scope="col" id="th-webpage"><a class="{{ 'active '+link_order if sort_attribute == 'label' else 'inactive' }}" href="{{url_for('watchlist.index', sort='label', order=link_order, **active_filters)}}">{{ _('Web page') }} <span class='arrow {{link_order}}'></span></a></th>
              {%- if any_has_restock_price_processor -%}
-                <th class="col-restock-price">{{ _('Restock & Price') }}</th>
+                <th scope="col" class="col-restock-price">{{ _('Restock & Price') }}</th>
              {%- endif -%}
              {%- if watchlist_status_column() -%}
-                <th class="col-watch-state">{{ _('Status') }}</th>
+                <th scope="col" class="col-watch-state">{{ _('Status') }}</th>
              {%- endif -%}
                 {# TRANSLATORS: 'Checked' labels the last-checked time column in the watch overview list, not a checkbox state #}
-                <th id="h-lastchecked"><a class="{{ 'active '+link_order if sort_attribute == 'last_checked' else 'inactive' }}" href="{{url_for('watchlist.index', sort='last_checked', order=link_order, **active_filters)}}"><span class="hide-on-mobile">{{ pgettext('timestamp', 'Checked') }}</span><span class="hide-on-desktop">{{ pgettext('timestamp', 'Checked') }}</span> <span class='arrow {{link_order}}'></span></a></th>
+                <th scope="col" id="h-lastchecked"><a class="{{ 'active '+link_order if sort_attribute == 'last_checked' else 'inactive' }}" href="{{url_for('watchlist.index', sort='last_checked', order=link_order, **active_filters)}}"><span class="hide-on-mobile">{{ pgettext('timestamp', 'Checked') }}</span><span class="hide-on-desktop">{{ pgettext('timestamp', 'Checked') }}</span> <span class='arrow {{link_order}}'></span></a></th>
                 {# TRANSLATORS: 'Changed' labels the last-changed time column in the watch overview list, not a status badge #}
-                <th id="h-lastchanged"><a class="{{ 'active '+link_order if sort_attribute == 'last_changed' else 'inactive' }}" href="{{url_for('watchlist.index', sort='last_changed', order=link_order, **active_filters)}}"><span class="hide-on-mobile">{{ pgettext('timestamp', 'Changed') }}</span><span class="hide-on-desktop">{{ pgettext('timestamp', 'Changed') }}</span> <span class='arrow {{link_order}}'></span></a></th>
-                <th class="empty-cell"></th>
+                <th scope="col" id="h-lastchanged"><a class="{{ 'active '+link_order if sort_attribute == 'last_changed' else 'inactive' }}" href="{{url_for('watchlist.index', sort='last_changed', order=link_order, **active_filters)}}"><span class="hide-on-mobile">{{ pgettext('timestamp', 'Changed') }}</span><span class="hide-on-desktop">{{ pgettext('timestamp', 'Changed') }}</span> <span class='arrow {{link_order}}'></span></a></th>
+                <th scope="col" class="empty-cell"></th>
             </tr>
             </thead>
             <tbody>
-            {%- if not watches|length -%}
+            {%- if not pagination.total -%}
             <tr>
                 {# TRANSLATORS: FIXME: fragment msgids (#4074) #}
                 <td colspan="{{ cols_required }}" style="text-wrap: wrap;">{{ _('No web page change detection watches configured, please add a URL in the box above, or') }} <a href="{{ url_for('imports.import_page')}}" >{{ _('import a list') }}</a>.</td>
@@ -432,14 +376,11 @@ window.watchOverviewI18n = {
             {%- endif -%}
 
             {%- set ns = namespace(any_in_page_had_restock=false) -%}
-            {#- "Deals" comes in order already (the biggest discount first), see index() #}
-            {%- set watches_in_order = watches if sorted_by_discount else watches|sort(attribute='list_label' if sort_attribute == 'label' else sort_attribute, reverse=sort_order == 'asc') -%}
-            {#- The pinned ones first (Watch.is_pinned), each part still in the order the list is sorted by #}
-            {%- set watches_in_order = (watches_in_order|selectattr('is_pinned')|list) + (watches_in_order|rejectattr('is_pinned')|list) -%}
-            {%- for watch in watches_in_order|pagination_slice(skip=pagination.skip) -%}
+            {#- The rows of this page, sorted and with the pinned ones first: see index() and filters.watches_of_page() #}
+            {%- for watch in watches -%}
                 {%- include "watch-overview-single-row.html" -%}
 
-                {%- if watch['processor'] == 'restock_diff' -%}
+                {%- if watch.processor_in_use == 'restock_diff' -%}
                     {%- set ns.any_in_page_had_restock = true -%}
                 {%- endif -%}
             {%- endfor -%}

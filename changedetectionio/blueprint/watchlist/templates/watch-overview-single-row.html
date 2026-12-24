@@ -12,6 +12,7 @@
       system_default_fetcher, ui_settings, favicons_enabled, fetcher_status_icons,
       processor_descriptions, get_all_tags_for_watch(), any_has_restock_price_processor
 #}
+                {%- from '_favicon.html' import watch_favicon -%}
                 {%- set checking_now = is_checking_now(watch) -%}
                 {%- set history_n = watch.history_n -%}
                 {%- set favicon = watch.get_favicon_filename() -%}
@@ -24,7 +25,7 @@
                 {#  Class settings mirrored in changedetectionio/static/js/realtime.js for the frontend #}
 {#                    loop.cycle('pure-table-odd', 'pure-table-even'),#}
                 {%- set row_classes = [
-                    'processor-' ~ watch['processor'],
+                    'processor-' ~ watch.processor_in_use,
                     'has-error' if error_texts|length > 2 else '',
                     'paused' if watch.paused is defined and watch.paused != False else '',
                     'unviewed' if watch.has_unviewed else '',
@@ -42,7 +43,7 @@
                     'use-html-title' if watch.shows_page_title_in_list else 'no-html-title',
                 ] -%}
             <tr id="{{ watch.uuid }}" data-watch-uuid="{{ watch.uuid }}" class="{{ row_classes | reject('equalto', '') | join(' ') }}">
-                <td class="inline checkbox-uuid" ><div><input name="uuids"  type="checkbox" value="{{ watch.uuid}} " >{# <span class="counter-i">{{ loop.index+pagination.skip }}</span>#}</div></td>
+                <td class="inline checkbox-uuid" ><div><input name="uuids"  type="checkbox" value="{{ watch.uuid}} " aria-label="{{ watch.list_label }}">{# <span class="counter-i">{{ loop.index+pagination.skip }}</span>#}</div></td>
                 <td class="inline watch-controls">
                     <div>
                         {%- set pause_action = url_for('watchlist.toggle', op='pause', uuid=watch.uuid, tag=active_tag_uuid) -%}
@@ -57,29 +58,17 @@
                     </div>
                 </td>
                 <td class="watch-processor">
-                    {%- if watch['processor'] and watch['processor'] in processor_badge_texts -%}
-                        <a href="{{ url_for('watchlist.index', tag=active_tag_uuid, processor=watch['processor']) }}"  class="processor-badge processor-badge-{{ watch['processor'] }}{{ ' active' if active_processor == watch['processor'] else '' }}"
-                           title="{{ processor_descriptions.get(watch['processor'], watch['processor']) }}">{{ processor_badge_texts[watch['processor']] }}</a>
+                    {%- if watch.processor_in_use and watch.processor_in_use in processor_badge_texts -%}
+                        <a href="{{ url_for('watchlist.index', tag=active_tag_uuid, processor=watch.processor_in_use) }}"  class="processor-badge processor-badge-{{ watch.processor_in_use }}{{ ' active' if active_processor == watch.processor_in_use else '' }}"
+                           title="{{ processor_descriptions.get(watch.processor_in_use, watch.processor_in_use) }}">{{ processor_badge_texts[watch.processor_in_use] }}</a>
                     {%- endif -%}
                 </td>
                 <td class="title-col inline">
                     <div class="grid-wrapper">
-                    {% if 'favicons_enabled' not in ui_settings or ui_settings['favicons_enabled'] %}
+                    {% if favicons_enabled() %}
                         <div class="favicon">
                             <a target="_blank" rel="noopener" href="{{ open_link }}">
-                                {# Intersection Observer lazy loading: store real URL in data-src, load only when visible in viewport #}
-                                <img
-                                     class="favicon lazy-favicon"
-                                     width="36" height="36"
-                                     loading="lazy"
-                                     decoding="async"
-                                     title="{{ _('Goto web page') }}"
-                                     alt="{{ _('Goto web page') }}"
-                                     fetchpriority="low"
-                                     {% if favicon %}
-                                     data-src="{{url_for('static_content', group='favicon', filename=watch.uuid)}}"
-                                     {% endif %}
-                                     src='data:image/svg+xml;utf8,%3Csvg xmlns="http://www.w3.org/2000/svg" width="7.087" height="7.087" viewBox="0 0 7.087 7.087"%3E%3Ccircle cx="3.543" cy="3.543" r="3.279" stroke="%23e1e1e1" stroke-width="0.45" fill="none" opacity="0.74"/%3E%3C/svg%3E'>
+                                {{ watch_favicon(watch, has_favicon=favicon, label=_('Goto web page')) }}
                             </a>
                         </div>
                     {%  endif %}
@@ -105,7 +94,7 @@
                             {%- for note in watch_list_extra_text(watch) %}
                             <div class="extra-watch-text">{{ note }}</div>
                             {%- endfor %}
-                            {%- if watch['processor'] == 'text_json_diff'  -%}
+                            {%- if watch.processor_in_use == 'text_json_diff'  -%}
                                 {%- if watch['has_ldjson_price_data'] and not watch['track_ldjson_price_data']  -%}
                                 <div class="ldjson-price-track-offer">{{ _('Switch to Restock & Price watch mode?') }} <button type="submit" formmethod="post" formaction="{{url_for('price_data_follower.accept', uuid=watch.uuid)}}" class="pure-button button-xsmall">{{ _('Yes') }}</button> <button type="submit" formmethod="post" formaction="{{url_for('price_data_follower.reject', uuid=watch.uuid)}}" class="bare-btn bare-btn--link">{{ _('No') }}</button></div>
                                 {%- endif -%}
@@ -128,7 +117,7 @@
 
 {%- if any_has_restock_price_processor -%}
                 <td class="restock-and-price col-restock-price">
-{%- if watch['processor'] == 'restock_diff'  -%}
+{%- if watch.processor_in_use == 'restock_diff'  -%}
                     {% include 'restock_diff/watch_list_cell.html' %}
 {%- endif -%}
                 </td>

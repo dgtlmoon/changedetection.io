@@ -19,7 +19,7 @@ LEGACY_CONDITIONS_NAMESPACE = "changedetectionio_conditions"
 
 hookspec = pluggy.HookspecMarker(PLUGIN_NAMESPACE)
 # The marker lives in plugin_api (the public plugin module), see the comment there
-from changedetectionio.plugin_api import hookimpl
+from changedetectionio.plugin_api import hookimpl  # noqa: F401
 
 # A plugin that raises is logged and counted, and the hook carries on with the other plugins.
 # After this many failures in a row the plugin is reported as "errored" (it is still called).
@@ -45,6 +45,53 @@ class ChangeDetectionSpec:
 
         Returns:
             str: HTML content to be inserted in the stats tab
+        """
+        pass
+
+    @hookspec
+    def processor_for_url(url, datastore):
+        """Which processor suits a URL that is being added, when the address says enough. Plugin API 0.10.0+.
+
+        For new watches only, and never against somebody's choice: in the forms it is selected while the URL is typed, where it can
+        be changed back. Where no processor is given (API, command line, or an import left on the default) it is used.
+
+        This runs while somebody types: look at the address only, no network. It can be incomplete or no URL at all.
+
+        Args:
+            url: As typed
+            datastore: The application datastore
+
+        Returns:
+            str or None: the name of a processor, or None for no opinion
+        """
+        pass
+
+    @hookspec
+    def watch_history_tabs(watch, datastore, page):
+        """Add tabs to the History (difference) and Preview page of a watch, next to its screenshot. Plugin API 0.10.0+.
+
+        For example a processor that keeps more than its snapshots show, and has charts or tables of that.
+        On the pages of text watches and of processors without a difference.py / preview.py of their own.
+
+        This runs each time one of these pages is opened, also when nobody looks at your tab, so be quick: no network
+        and nothing that takes longer for a large watch. Check that the watch is one of yours: watch.processor_in_use
+        (Plugin API 0.12.0+), a group can decide it and watch['processor'] is only the watch's own choice.
+
+        These pages can be open to everybody, see the "share access when password is enabled" setting.
+
+        Args:
+            watch: The Watch model instance
+            datastore: The application datastore
+            page: 'difference' or 'preview'
+
+        Returns:
+            dict, a list of dicts, or None:
+                {
+                    'id': 'my-plugin-stats',    # Of the tab and the #anchor of its address: a-z, 0-9 and -
+                    'label': 'Statistics',
+                    'template': 'my_plugin/stats.html',  # In the templates/ directory of your package
+                    'context': {'total': 12},   # Optional, variables for the template. watch, uuid and page are always there
+                }
         """
         pass
 
@@ -181,6 +228,31 @@ class ChangeDetectionSpec:
                                            # is your form's data and stored what is saved now. For example keep
                                            # a stored password when its field was left empty. Default: data
                 }
+        """
+        pass
+
+    @hookspec
+    def watch_validate(watch, datastore, values):
+        """Refuse to save a watch, with a message that says why. Plugin API 0.12.0+.
+
+        Asked before one watch is saved: its edit page, the "Add" form, and create and update by the API and MCP.
+        Not asked for bulk actions (a list of watches put in a group, imports) or for what core stores itself
+        (pause, the result of a check), so a check must still cope with a watch you would have refused.
+
+        Only refuse what this save brings about: compare with `watch`, or somebody can't even pause a watch that
+        already had the problem. It holds up the save, so no network or other slow work, and not `async def`.
+        An exception is logged and the watch is saved.
+
+        Core's own implementation refuses groups that decide the same setting differently.
+
+        Args:
+            watch: The watch as it is stored now, None for a new one
+            datastore: The application datastore
+            values: dict, everything the watch would have after the save. Only for reading, changes to it are not
+                    saved. 'tags' has the uuids of its groups, without groups that this save would create.
+
+        Returns:
+            None when it can be saved, else the message for the user or a list of them (plain text)
         """
         pass
 
@@ -526,6 +598,44 @@ class ChangeDetectionSpec:
 
         Returns:
             str, a list of str, or None. Escaped when rendered, so HTML shows as text.
+        """
+        pass
+
+    @hookspec
+    def watch_list_error_actions(watch, datastore, last_error):
+        """Links offered next to the error of a watch in the watch list, for example to switch a watch that a site
+        blocked to another fetcher. Plugin API 0.11.0+.
+
+        Shown after the error text, before the built-in "Try other proxies/location" link of a 403.
+
+        This runs for every watch that has an error on every watch list render, so stay in memory: no disk,
+        network or other slow work. Look at last_error (and the watch) to decide if you have something to offer.
+
+        Args:
+            watch: The Watch model instance
+            datastore: The application datastore
+            last_error: The error of the watch, as stored (plain text)
+
+        Returns:
+            None, a dict, or a list of dicts:
+                {
+                    'label': str,            # the link's text, already translated. Escaped when rendered
+                    'endpoint': str,         # Flask endpoint for url_for(), or give 'url' instead
+                    'endpoint_args': dict,   # optional, arguments for url_for(), e.g. {'uuid': watch.get('uuid')}
+                                             # To send somebody to a setting of the watch, link to its edit page with
+                                             # the tab as '_anchor' and the field to point out as 'attention':
+                                             # 'endpoint': 'ui.ui_edit.edit_page', 'endpoint_args': {'uuid': ...,
+                                             # '_anchor': 'request', 'attention': 'fetch_backend',
+                                             # 'attention_value': 'html_myfetcher'}. The field then pulses a few
+                                             # times, and with 'attention_value' that one choice of it stands out.
+                    'url': str,              # used when there's no 'endpoint'
+                    'title': str,            # optional tooltip
+                    'icon': {                # optional, a small image before the link
+                        'filename': 'my-icon.svg',
+                        'group': 'plugin',   # 'plugin' = your plugin_static_path() directory
+                        'alt': 'Alt text',
+                    },
+                }
         """
         pass
 
@@ -918,7 +1028,7 @@ def register_builtin_api_plugins():
     # The restock MCP tools (register_mcp_tools). Light to import: what they need is imported when they run
     if not plugin_manager.is_registered(mcp_tools):
         plugin_manager.register(mcp_tools, 'builtin_restock_mcp_tools')
-    # A group's browser and proxy for its watches (fetch_route_alter)
+    # A group's browser and proxy for its watches (fetch_route_alter), and which groups go together (watch_validate)
     from changedetectionio.model import group_settings
     if not plugin_manager.is_registered(group_settings):
         plugin_manager.register(group_settings, 'builtin_group_fetch_route')
@@ -1039,6 +1149,72 @@ def collect_watch_list_extra_text(watch):
     except Exception as e:
         logger.error(f"watch_list_extra_text failed: {e}")
     return notes
+
+
+def collect_watch_list_error_actions(watch, datastore, last_error):
+    """All plugins' links for this watch's error (watch_list_error_actions), as HTML that is safe to put in the page:
+    '<img ...> <a href="...">Label</a>, <a ...>Other</a>' or '' when there are none. Needs a request context."""
+    from flask import url_for
+    from markupsafe import Markup, escape
+
+    links = []
+    try:
+        results = plugin_manager.hook.watch_list_error_actions(watch=watch, datastore=datastore, last_error=last_error)
+    except Exception as e:
+        logger.error(f"watch_list_error_actions failed: {e}")
+        return Markup('')
+    for result in reversed(results):
+        for entry in (result if isinstance(result, (list, tuple)) else [result]):
+            if not isinstance(entry, dict) or not entry.get('label'):
+                continue
+            try:
+                url = url_for(entry['endpoint'], **(entry.get('endpoint_args') or {})) if entry.get('endpoint') else entry.get('url')
+                icon = entry.get('icon') or {}
+                icon_url = url_for('static_content', group=icon.get('group') or 'plugin', filename=icon['filename']) if icon.get('filename') else None
+            except Exception as e:
+                logger.error(f"watch_list_error_actions: no URL for '{entry.get('label')}': {e}")
+                continue
+            if not url:
+                continue
+            image = Markup('<img class="watch-error-action-icon" src="{}" alt="{}" style="height: 1em; vertical-align: text-bottom;"> ').format(
+                icon_url, icon.get('alt') or '') if icon_url else Markup('')
+            links.append(image + Markup('<a class="watch-error-action" href="{}" title="{}">{}</a>').format(
+                url, entry.get('title') or entry['label'], escape(entry['label'])))
+    return Markup(', ').join(links)
+
+
+_HISTORY_TAB_ID_RE = re.compile(r'[a-z][a-z0-9-]*')
+# What the two pages have themselves
+_HISTORY_TAB_IDS_IN_USE = {'text', 'screenshot', 'extract', 'error-text', 'error-screenshot', 'difference', 'diff-ui'}
+
+
+def collect_watch_history_tabs(watch, datastore, page):
+    """The tabs of plugins for the difference or preview page, rendered: [{'id', 'label', 'content'}]"""
+    from flask import render_template
+    from markupsafe import Markup
+
+    tabs = []
+    taken = set(_HISTORY_TAB_IDS_IN_USE)
+    for result in reversed(plugin_manager.hook.watch_history_tabs(watch=watch, datastore=datastore, page=page) or []):
+        for tab in result if isinstance(result, list) else [result]:
+            if not tab:
+                continue
+            if not (isinstance(tab, dict) and tab.get('label') and tab.get('template')
+                    and isinstance(tab.get('id'), str) and _HISTORY_TAB_ID_RE.fullmatch(tab['id'])):
+                logger.warning(f"Invalid watch_history_tabs tab, needs id (a-z, 0-9, -), label and template: {tab!r}")
+                continue
+            if tab['id'] in taken:
+                logger.warning(f"watch_history_tabs id '{tab['id']}' is already in use, skipped")
+                continue
+            taken.add(tab['id'])
+            try:
+                content = render_template(tab['template'], **{**(tab.get('context') or {}), 'watch': watch, 'uuid': watch.get('uuid'), 'page': page})
+            except Exception as e:
+                # The page itself still works
+                logger.error(f"watch_history_tabs tab '{tab['id']}' of watch {watch.get('uuid')} could not be rendered: {e}")
+                continue
+            tabs.append({'id': tab['id'], 'label': str(tab['label']), 'content': Markup(content)})
+    return tabs
 
 
 # Helper function to collect UI stats extras from all plugins
@@ -1357,6 +1533,20 @@ def collect_watch_settings_files(watch):
     return files
 
 
+def validate_watch(datastore, changes, uuid=None):
+    """The reasons not to save a watch with these changes (watch_validate hook), an empty list when it can be saved.
+    uuid None for a new watch. Nothing is changed or created."""
+    watch = datastore.data['watching'].get(uuid) if uuid else None
+    # A new watch has the defaults for what was not given
+    values = {**(watch if watch is not None else datastore.generic_definition), **changes}
+    if watch is None:
+        values.pop('uuid', None)
+    messages = []
+    for result in plugin_manager.hook.watch_validate(watch=watch, datastore=datastore, values=values) or []:
+        messages += [result] if isinstance(result, str) else result
+    return [str(message) for message in messages if message]
+
+
 async def apply_fetch_request_alter(watch, datastore, request):
     """Run the fetch_request_alter hooks, sync or async, one after the other. Their exceptions fail the check."""
     from changedetectionio.plugin_api import await_me_maybe
@@ -1448,6 +1638,15 @@ async def select_fetch_backends(watch, datastore, backend_name, failed_fetch=Non
     return names
 
 
+def _fetch_route_can_change(datastore):
+    """False when core's own fetch_route_alter (the watch's groups) is the only one and no group is switched on
+    to decide a fetch method or a proxy."""
+    from changedetectionio.model import group_settings
+    if any(impl.plugin is not group_settings for impl in plugin_manager.hook.fetch_route_alter.get_hookimpls()):
+        return True
+    return group_settings.groups_decide_fetch_route(datastore)
+
+
 def resolve_fetch_route(watch, datastore):
     """Which fetcher and proxy this watch uses before the system defaults are applied: the watch's own choice,
     then whatever the fetch_route_alter hook changed (core's own implementation there is the watch's groups, see
@@ -1465,6 +1664,12 @@ def resolve_fetch_route(watch, datastore):
     own_fetch_backend = watch.get('fetch_backend') or 'system'
     own_proxy = watch.get('proxy') if is_proxy_set(watch.get('proxy'), proxy_list) else None
     route = {'fetch_backend': own_fetch_backend, 'proxy': own_proxy, 'changed_by': {}}
+
+    # The watch list asks this for every watch it has. With nothing there that could change a route (the usual
+    # case) the answer is the watch's own settings, without going through the hook for each of them.
+    from changedetectionio.listing_scope import once_per_listing
+    if not once_per_listing(('fetch_route_can_change', id(datastore)), lambda: _fetch_route_can_change(datastore)):
+        return route
 
     plugin_manager.hook.fetch_route_alter(watch=watch, datastore=datastore, route=route)
 
@@ -1498,6 +1703,27 @@ def apply_recheck_seconds_override(watch, datastore, seconds):
         logger.warning(f"recheck_seconds_override returned {override!r}, expected seconds")
         return seconds
     return override if override > 0 else seconds
+
+
+def processor_for_url(url, datastore):
+    """The processor that a plugin wants for this new URL (processor_for_url hook), or None. Only one that can be chosen."""
+    hook = plugin_manager.hook.processor_for_url
+    url = (url or '').strip()
+    if not url or not hook.get_hookimpls():
+        return None
+    from changedetectionio.processors import available_processors
+    try:
+        answers = hook(url=url, datastore=datastore)
+    except Exception as e:
+        # The URL can still be added
+        logger.error(f"processor_for_url hook failed: {e}")
+        return None
+    available = {name for name, _ in available_processors()}
+    for name in answers:
+        if name in available:
+            return name
+        logger.warning(f"processor_for_url returned {name!r}, which is not an available processor")
+    return None
 
 
 def apply_update_handler_alter(update_handler, watch, datastore):
