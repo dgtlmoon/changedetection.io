@@ -1,7 +1,7 @@
 {# Shared left-rail / drawer navigation items #}
 {# Used by base.html (desktop left sidebar) and mobile hamburger drawer #}
 
-{%- set ep = request.endpoint or '' -%}
+{%- set ep = g.shown_endpoint or request.endpoint or '' -%}
 
 <ul class="action-sidebar-list action-sidebar-list--top">
     <li class="action-sidebar-li" id="action-sidebar-logo{{ id_suffix|default('') }}">
