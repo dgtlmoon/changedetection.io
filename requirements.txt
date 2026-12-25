@@ -194,6 +194,7 @@ pyyaml>=6.0,<7.0
 changedetection.io-skin-bookstyle>=0.1.2
 # The Catppuccin skins, the same way
 changedetection.io-skin-catppuccin>=0.1.4
+changedetection.io-firecrawl-fetcher>=0.0.8
 
 # QR code for the "install on your phone" PWA hand-off in Settings > General.
 # BSD-3-Clause and dependency-free. Chosen over `qrcode`, which ships both a BSD and an
