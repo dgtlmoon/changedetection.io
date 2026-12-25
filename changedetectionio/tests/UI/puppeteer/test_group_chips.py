@@ -1016,3 +1016,62 @@ def test_url_patterns_of_a_group_as_chips(client, live_server, measure_memory_us
         assert await _chips(page) == ['*/article,1*', 'plain'] and await stored(page) == '*/article,1*, plain'
 
     run_in_browser(steps, name='url_patterns_of_a_group')
+
+
+def test_several_url_patterns_are_one_on_each_line(client, live_server, measure_memory_usage, datastore_path, running_app):
+    """With more than one pattern the field is as a textarea, each chip on its own line. A list with line breaks can be
+    pasted, a text input would make one long pattern of it."""
+    async def field(page):
+        return await page.evaluate(f"""() => {{
+            const field = document.querySelector('{FIELD}');
+            const chips = [...field.querySelectorAll('.tag-chip')].map((chip) => chip.getBoundingClientRect());
+            const box = document.querySelector('{BOX}').getBoundingClientRect(), outer = field.getBoundingClientRect();
+            return {{multiline: field.classList.contains('tag-chips-multiline'), height: outer.height,
+                    chipsBelowEachOther: chips.every((c, i) => !i || c.top >= chips[i - 1].bottom),
+                    chipsInside: chips.every((c) => c.right <= outer.right),
+                    boxUnderChips: chips.every((c) => box.top >= c.bottom), boxInView: box.bottom <= outer.bottom + 1,
+                    pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth}};
+        }}""")
+
+    async def paste(page, text):
+        await page.evaluate("""(selector, text) => {
+            const data = new DataTransfer();
+            data.setData('text', text);
+            document.querySelector(selector).dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+        }""", BOX, text)
+
+    async def steps(page):
+        await _add_groups(page, ['Patterns on lines'])
+        group_url = await _group_edit_url(page, 'Patterns on lines')
+        await _open_edit_page(page, group_url)
+        await page.type(BOX, '*first.org*,')
+        one = await field(page)
+        assert not one['multiline'], "One pattern is a single line"
+
+        await page.type(BOX, '*second.org*,')
+        two = await field(page)
+        assert two['multiline'] and two['chipsBelowEachOther'] and two['boxUnderChips'] and two['height'] > one['height']
+        assert await page.evaluate(f"() => document.activeElement === document.querySelector('{BOX}')"), "Typing goes on"
+
+        long_pattern = '*third.org/' + 'a-long-part/' * 12 + '*'
+        await paste(page, f'\n*/article,123*\r\n{long_pattern}\n\n*fourth.org*, *fifth.org*\n')
+        expected = ['*first.org*', '*second.org*', '*/article,123*', long_pattern, '*fourth.org*', '*fifth.org*']
+        assert await _chips(page) == expected
+        await screenshot(page, 'group-url-patterns-lines', '.pure-control-group:has(.url-pattern-help)')
+
+        await _save(page)
+        await _open_edit_page(page, group_url)
+        assert await _chips(page) == expected
+        state = await field(page)
+        assert state['multiline'] and state['chipsBelowEachOther'] and state['chipsInside'] and not state['pageScrollsSideways']
+
+        # Many: it scrolls, with the box in view after adding
+        await paste(page, '\n'.join(f'*shop-{i}.org*' for i in range(20)))
+        many = await field(page)
+        assert len(await _chips(page)) == 26 and many['height'] < 400 and many['boxInView']
+
+        # Down to one again
+        await page.evaluate(f"() => {{ for (let i = 0; i < 25; i++) document.querySelector('{FIELD} .tag-chip-remove').click(); }}")
+        assert await _chips(page) == ['*shop-19.org*'] and not (await field(page))['multiline']
+
+    run_in_browser(steps, name='url_patterns_on_lines')
