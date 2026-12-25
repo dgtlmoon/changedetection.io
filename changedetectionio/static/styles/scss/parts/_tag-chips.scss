@@ -49,6 +49,33 @@
     background: transparent !important;
   }
 
+  // The URL patterns of a group when there are several: as a textarea, one on each line and the box to type in under them
+  &.tag-chips-multiline {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    width: min(40em, 100%);
+    max-height: 18em;
+    overflow-y: auto;
+
+    .tag-chip {
+      flex: none;
+    }
+
+    // All of a long pattern can be read
+    .tag-chip-text {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    input[type=text].tag-chips,
+    input[type=text].tag-chips:focus {
+      flex: none;
+      width: 100%;
+    }
+  }
+
   // On the coloured panel of the "Add a watch" page: takes the room that is left in its row
   &.tag-chips-transparent {
     display: flex;
