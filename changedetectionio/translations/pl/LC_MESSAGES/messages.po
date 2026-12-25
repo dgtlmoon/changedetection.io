@@ -2775,6 +2775,34 @@ msgstr ""
 "Automatycznie dodaje ten tag do każdego serwisu z pasującym adresem URL. Obsługuje symbole wieloznaczne: "
 "<code>*example.com*</code> lub zwykły podciąg: <code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Kilka wartości oddziel przecinkami"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Dodatkowa pomoc"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Przecinek rozpoczyna nowy wzorzec, tag jest stosowany, gdy pasuje dowolny z nich."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Zapisane wzorce rozdziela tylko przecinek, po którym jest spacja, więc na przykład <code>*/article,123*</code> "
+"pozostaje jednym wzorcem."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> pasuje do dowolnego jednego znaku: <code>example.com/info.php?one=1</code> działa bez zmian, a "
+"<code>*/article?123*</code> to sposób na przecinek wewnątrz wzorca."
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Aktualnie pasujące obserwacje"
@@ -4496,7 +4524,8 @@ msgstr ""
 "W przypadku niekorzystania z ustawień globalnych należy określić co najmniej jedną jednostkę czasu (tygodnie, dni, "
 "godziny, minuty lub sekundy)."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Usuń"
 
@@ -5886,10 +5915,6 @@ msgstr ""
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Brak pasującej usługi"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Kilka wartości oddziel przecinkami"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

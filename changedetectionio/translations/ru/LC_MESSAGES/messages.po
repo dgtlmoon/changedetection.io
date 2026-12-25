@@ -2745,6 +2745,34 @@ msgstr ""
 "Автоматически применяет этот тег ко всем мониторам, URL-адрес которых совпадает. Поддерживаются подстановочные знаки:"
 " <code>*example.com*</code> или простая подстрока: <code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Несколько значений — через запятую"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Дополнительная справка"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Запятая начинает новый шаблон, тег применяется при совпадении любого из них."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Сохранённые шаблоны разделяет только запятая с пробелом после неё, поэтому, например, <code>*/article,123*</code> "
+"остаётся одним шаблоном."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> соответствует любому одному символу: <code>example.com/info.php?one=1</code> работает как есть, а "
+"<code>*/article?123*</code> позволяет указать запятую внутри шаблона."
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Подходящие мониторы"
@@ -4459,7 +4487,8 @@ msgstr ""
 "Если не используются глобальные настройки, необходимо указать хотя бы один временной интервал (недели, дни, часы, "
 "минуты или секунды)."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Удалять"
 
@@ -5847,10 +5876,6 @@ msgstr ""
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Нет подходящих служб"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Несколько значений — через запятую"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

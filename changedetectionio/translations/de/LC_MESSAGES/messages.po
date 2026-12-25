@@ -2778,6 +2778,34 @@ msgstr ""
 "Wendet dieses Tag automatisch auf jede Überwachung an, deren URL passt. Unterstützt Platzhalter: "
 "<code>*example.com*</code> oder einfache Teilzeichenfolge: <code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Mehrere mit Kommas trennen"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Weitere Hilfe"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Ein Komma beginnt ein neues Muster, das Tag wird angewendet, wenn eines davon passt."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Gespeicherte Muster werden nur durch ein Komma mit folgendem Leerzeichen getrennt, daher bleibt etwa "
+"<code>*/article,123*</code> ein einziges Muster."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> steht für ein beliebiges einzelnes Zeichen: <code>example.com/info.php?one=1</code> funktioniert "
+"unverändert, und mit <code>*/article?123*</code> lässt sich ein Komma innerhalb eines Musters angeben."
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "Derzeit passende Überwachungen"
@@ -4503,7 +4531,8 @@ msgstr ""
 "Wenn keine globalen Einstellungen verwendet werden, muss mindestens ein Zeitintervall (Wochen, Tage, Stunden, Minuten"
 " oder Sekunden) angegeben werden."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -5899,10 +5928,6 @@ msgstr "Kein Proxy"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Kein passender Dienst"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Mehrere mit Kommas trennen"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

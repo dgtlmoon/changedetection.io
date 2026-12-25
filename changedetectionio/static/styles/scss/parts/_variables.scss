@@ -219,6 +219,9 @@
   --color-border-watch-table-cell: #eee;
 
   --color-text-watch-tag-list: rgba(231, 0, 105, 0.4);
+  // A chip with no colours of its own, like the URL patterns of a group
+  --color-background-tag-chip: #1d4e89;
+  --color-text-tag-chip: #fff;
   --color-background-new-watch-form: rgba(0, 0, 0, 0.05);
   --color-background-new-watch-input: var(--color-white);
   --color-background-new-watch-input-transparent: rgba(255, 255, 255, 0.1);
@@ -311,6 +314,8 @@
   --color-text-input-description: var(--color-grey-600);
   --color-text-input-placeholder: var(--color-grey-600);
   --color-text-watch-tag-list: rgba(250, 62, 146, 0.4);
+  --color-background-tag-chip: #d6ebff;
+  --color-text-tag-chip: #0b2a4a;
   --color-background-code: var(--color-grey-200);
 
   --color-background-tab: rgba(0, 0, 0, 0.2);

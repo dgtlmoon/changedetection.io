@@ -2614,6 +2614,30 @@ msgid ""
 "plain substring: <code>github.com/myorg</code>"
 msgstr "自动将此标签应用于 URL 匹配的任何监控项。支持通配符：<code>*example.com*</code> 或普通子串：<code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "多个值用逗号分隔"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "更多帮助"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "逗号会开始一个新的模式，任意一个匹配时即应用该标签。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "已保存的模式仅以后跟空格的逗号分隔，因此像 <code>*/article,123*</code> 这样的模式仍是一个模式。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr "<code>?</code> 匹配任意一个字符：<code>example.com/info.php?one=1</code> 可直接使用，而 <code>*/article?123*</code> 是在模式内包含逗号的写法。"
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "当前匹配的监控项"
@@ -4282,7 +4306,8 @@ msgstr "必须指定至少一个时间间隔（周、天、小时、分钟或秒
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "未使用全局设置时，必须指定至少一个时间间隔（周、天、小时、分钟或秒）。"
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "移除"
 
@@ -5670,10 +5695,6 @@ msgstr "不使用代理"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "没有匹配的服务"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "多个值用逗号分隔"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

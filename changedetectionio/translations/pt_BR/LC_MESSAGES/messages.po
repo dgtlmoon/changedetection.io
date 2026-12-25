@@ -2685,6 +2685,34 @@ msgid ""
 "plain substring: <code>github.com/myorg</code>"
 msgstr ""
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Separe vários com vírgulas"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Mais ajuda"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Uma vírgula inicia um novo padrão; a tag é aplicada quando qualquer um deles corresponde."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Os padrões salvos são separados apenas por uma vírgula seguida de espaço, então um como <code>*/article,123*</code> "
+"continua sendo um único padrão."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> corresponde a qualquer caractere único: <code>example.com/info.php?one=1</code> funciona como está, e "
+"<code>*/article?123*</code> é como ter uma vírgula dentro de um padrão."
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr ""
@@ -4388,7 +4416,8 @@ msgstr "Pelo menos um intervalo de tempo (semanas, dias, horas, minutos ou segun
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "Pelo menos um intervalo de tempo deve ser especificado ao não usar as configurações globais."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr ""
 
@@ -5776,10 +5805,6 @@ msgstr ""
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Nenhum serviço correspondente"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Separe vários com vírgulas"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

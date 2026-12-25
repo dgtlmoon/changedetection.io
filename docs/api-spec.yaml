@@ -949,6 +949,8 @@ components:
                 Automatically apply this tag to any watch whose URL matches this pattern.
                 Supports fnmatch wildcards (* and ?): e.g. *://example.com/* or github.com/myorg.
                 Plain strings are matched as case-insensitive substrings.
+                Several patterns are separated by a comma and a space, any of them can match: *example.com*, github.com/myorg
+                (a comma without a space after it is part of the pattern).
                 Leave empty to disable auto-matching.
             notification_group_mode:
               type: string

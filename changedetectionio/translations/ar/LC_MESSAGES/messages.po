@@ -2703,6 +2703,32 @@ msgstr ""
 "يطبّق هذا الوسم تلقائيًا على أي مراقبة يطابق رابطها. يدعم أحرف البدل: <code>*example.com*</code> أو جزءًا نصيًا "
 "عاديًا: <code>github.com/myorg</code>"
 
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "افصل بين عدة عناصر بفواصل"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "مساعدة إضافية"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "تبدأ الفاصلة نمطًا جديدًا، ويُطبَّق الوسم عند تطابق أي منها."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "لا يُفصل بين الأنماط المحفوظة إلا بفاصلة تليها مسافة، لذا يبقى نمط مثل <code>*/article,123*</code> نمطًا واحدًا."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"يطابق <code>?</code> أي حرف واحد: يعمل <code>example.com/info.php?one=1</code> كما هو، و<code>*/article?123*</code> "
+"هي طريقة وضع فاصلة داخل النمط."
+
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
 msgstr "المراقبات المطابقة حاليًا"
@@ -4435,7 +4461,8 @@ msgstr "يجب تحديد فاصل زمني واحد على الأقل (أساب
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "يجب تحديد فاصل زمني واحد على الأقل (أسابيع، أيام، ساعات، دقائق، أو ثوانٍ) عند عدم استخدام الإعدادات العامة."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "إزالة"
 
@@ -5827,10 +5854,6 @@ msgstr "بدون وكيل"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "لا توجد خدمة مطابقة"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "افصل بين عدة عناصر بفواصل"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"

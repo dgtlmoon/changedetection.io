@@ -62,7 +62,7 @@
 }
 
 // A group's name in its own colours (the ones of its label in the watch list, light and dark), or the
-// default label colour for a name that is not a group yet
+// default chip colour where there are none (the URL patterns of a group)
 .tag-chip {
   display: inline-flex;
   align-items: stretch;
@@ -71,12 +71,12 @@
   overflow: hidden;
   font-size: 0.9em;
   line-height: 1.2;
-  background: var(--tag-chip-bg, var(--color-text-watch-tag-list));
-  color: var(--tag-chip-color, var(--color-white));
+  background: var(--tag-chip-bg, var(--color-background-tag-chip));
+  color: var(--tag-chip-color, var(--color-text-tag-chip));
 
   @include dark-mode {
-    background: var(--tag-chip-dark-bg, var(--color-text-watch-tag-list));
-    color: var(--tag-chip-dark-color, var(--color-white));
+    background: var(--tag-chip-dark-bg, var(--color-background-tag-chip));
+    color: var(--tag-chip-dark-color, var(--color-text-tag-chip));
   }
 
   .tag-chip-text {
@@ -174,4 +174,9 @@
       filter: brightness(0.95);
     }
   }
+}
+
+// Group edit page: the fold-out help under the URL patterns, as readable in dark mode as the text above it
+.url-pattern-help ul {
+  color: var(--color-text-input-description);
 }

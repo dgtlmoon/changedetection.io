@@ -14,6 +14,9 @@
  * (the field is taken off the datalist): the browser's cannot show the groups in their colours.
  *
  * Without this script it is the plain text field, with the browser's suggestions from the datalist.
+ *
+ * With data-url-patterns it is the URL patterns of a group instead ("Auto-apply to watches with URLs matching"):
+ * the same chips, in one colour and with nothing to suggest.
  */
 (function ($) {
     // The names in a comma separated text. A group made before names with a comma were refused ("Sales, EU") is
@@ -30,6 +33,12 @@
             }
         });
         return parts.filter((name) => name !== '');
+    }
+
+    // The stored URL patterns of a group, like model/Tag.py split_url_patterns() on the server: a comma with no space
+    // after it is part of the pattern ("*/article,123*")
+    function splitUrlPatterns(text) {
+        return String(text || '').trim().split(/,(?:\s+|$)/).map((pattern) => pattern.trim()).filter((pattern) => pattern !== '');
     }
 
     // For finding a group by what is typed: no capitals, and no accents ("uber" finds "Über", "eclair" "Éclair")
@@ -104,6 +113,7 @@
             return;
         }
         $input.data('tag-chips-ready', true);
+        const isUrlPatterns = input.hasAttribute('data-url-patterns');
 
         // Every group there is: {title, colours}
         const groups = $(datalist).find('option').map(function () {
@@ -122,6 +132,9 @@
 
         // A group's own colours, or for a name that is not a group yet the ones it will get
         function coloursFor(name) {
+            if (isUrlPatterns) {
+                return null;
+            }
             const group = groupByName[name.toLowerCase()];
             return (group && group.colours) || generatedColours(name);
         }
@@ -330,7 +343,7 @@
             }
         });
 
-        splitNames(input.value, groups.map((group) => group.title)).forEach(add);
+        (isUrlPatterns ? splitUrlPatterns(input.value) : splitNames(input.value, groups.map((group) => group.title))).forEach(add);
         input.value = '';
         render();
     }
