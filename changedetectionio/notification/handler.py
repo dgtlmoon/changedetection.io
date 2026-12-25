@@ -603,6 +603,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         return prepared
 
     used_urls = []
+    # What the senders themselves said was not sent. A WARNING in their log is not that: Matrix warns about
+    # encrypted-room devices without a key while the message is delivered (#4989).
+    not_delivered = []
     with (apprise.LogCapture(level=apprise.logging.DEBUG) as logs):
         for url in n_object['notification_urls']:
 
@@ -661,7 +664,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                     # ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true allows them for notifications only.
                     with (RestrictedAddressScope() if notification_private_destinations_allowed()
                           else refuse_restricted_addresses()) as address_guard:
-                        url_apobj.notify(
+                        delivered = url_apobj.notify(
                             title=n_title,
                             body=notify_body,
                             # `body_format` Tell apprise what format the INPUT is in, specify a wrong/bad type and it will force skip conversion in apprise
@@ -676,6 +679,8 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                         logger.warning(f"Notification to '{notification_url_for_logs(url)}' refused: "
                                        f"{', '.join(sorted({str(r.address) + ' is ' + r.why for r in address_guard.refused}))}")
                         raise IANARestrictedHardFail()
+                    if not delivered:
+                        not_delivered.append(notification_url_for_logs(url))
 
         # Returns empty string if nothing found, multi-line string otherwise
         # Without the passwords and tokens of the notification URLs: the sender hides them where it names the URL,
@@ -683,9 +688,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         # attempt's "Full log".
         log_value = strip_notification_secrets(logs.getvalue(), used_urls)
 
-        if log_value and ('WARNING' in log_value or 'ERROR' in log_value):
+        if not_delivered or (log_value and 'ERROR' in log_value):
             logger.critical(log_value)
-            raise Exception(log_value)
+            raise Exception(log_value or f"Not sent to {', '.join(not_delivered)}")
 
         # What the sender said while it worked, kept with the attempt (the notification activity's "Full log")
         for sent in sent_objs:
