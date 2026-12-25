@@ -130,7 +130,7 @@ def _handle_operations(op, uuids, datastore, worker_pool, update_q, queuedWatchM
         # extra_data = the chosen fetch backend key (e.g. 'html_requests', 'html_webdriver')
         from changedetectionio import content_fetchers
         # 'system' = inherit the global default fetch method (resolved at fetch time), same as the edit page
-        valid = [f[0] for f in content_fetchers.available_fetchers()] + ['system']
+        valid = [f[0] for f in content_fetchers.available_fetchers()] + [key for key, _label in datastore.extra_browsers] + ['system']
         if extra_data in valid:
             for uuid in uuids:
                 if datastore.data['watching'].get(uuid):
