@@ -6,6 +6,7 @@ from loguru import logger
 from changedetectionio.blueprint.tags.colour import safe_css_colour, tag_display_colours
 from changedetectionio.store import ChangeDetectionStore
 from changedetectionio.flask_app import login_optionally_required
+from changedetectionio.listing_scope import one_listing
 from changedetectionio.llm.evaluator import get_llm_config as _get_llm_config, is_llm_features_disabled
 
 
@@ -30,7 +31,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
         from collections import Counter
 
-        tag_count = Counter(tag for watch in datastore.data['watching'].values() if watch.get('tags') for tag in watch['tags'])
+        # Also the watches a group applies to by its URL patterns, as in the watch list
+        with one_listing():
+            tag_count = Counter(tag for watch_uuid in list(datastore.data['watching'])
+                                for tag in datastore.get_all_tags_for_watch(watch_uuid))
 
         from changedetectionio import processors
         output = render_template("groups-overview.html",
