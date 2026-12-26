@@ -78,6 +78,24 @@ def test_restock_tools(client, live_server, measure_memory_usage, datastore_path
         "no snapshots yet, no history"
     assert _call(client, 'restock_status', search='nothing like it')['structuredContent']['total'] == 0
 
+    # One price is nothing to compare with, it's not a bargain
+    toaster = _product(datastore, 'Toaster', True, 50.0)
+    datastore.data['watching'][toaster].save_history_blob("In Stock: True - Price: 50.0", t0, 'toaster')
+    result = _call(client, 'restock_status', search='toaster')
+    history = result['structuredContent']['monitors'][0]['price_history']
+    assert (history['status'], history['all_time_low'], history['snapshots']) == ('not_enough_history', None, 1)
+    assert 'not enough price history to compare' in result['content'][0]['text']
+    assert 'low' not in result['content'][0]['text']
+
+    # The last check's price has no snapshot (see test_restock_price_summary.py for when): it's still the price now
+    datastore.data['watching'][toaster]['restock'] = {'in_stock': False, 'price': 95.0, 'currency': 'AUD'}
+    result = _call(client, 'restock_status', search='toaster')
+    history = result['structuredContent']['monitors'][0]['price_history']
+    assert (history['status'], history['all_time_low'], history['max'], history['snapshots']) == ('high', False, 95.0, 1)
+    assert history['since'] is None, "not known when it changed"
+    assert history['last_change'] == {'from': 50.0, 'to': 95.0, 'date': None}
+    assert 'was 50.0, date of the change not recorded' in result['content'][0]['text']
+
     # "Tell me if it goes under $450": only the rules given change, the others are kept
     result = _call(client, 'restock_set_rules', watch='Sony', in_stock_processing='in_stock_only')
     assert result['isError'] is False, result
