@@ -64,12 +64,34 @@ def _build_series(watch):
     return series
 
 
+def _unrecorded_price(watch, series):
+    """The last check's price when it isn't the newest one in the history, otherwise None.
+
+    A check only saves a snapshot when it counts as a change. A price outside the watch's limits, under its %
+    threshold, or that came back after the page had none for a while is only kept in watch['restock']."""
+    recorded = [p['price'] for p in series if p.get('price') is not None]
+    try:
+        price = float((watch.get('restock') or {}).get('price'))
+    except (TypeError, ValueError):
+        return None
+    return price if recorded and price != recorded[-1] else None
+
+
+def watch_price_summary(watch, series):
+    """compute_price_summary() of a watch's series, where "now" is the last check's price even if it has no snapshot."""
+    price = _unrecorded_price(watch, series)
+    return compute_price_summary(series if price is None else series + [{'price': price}])
+
+
 def compute_price_summary(series):
     """Compact price stats for the graph overlays + (future) watchlist deal-score badge.
 
     This is the single source of truth for "is the current price low/typical/high". It works
     off an already-built series (cheap, no extra I/O) so the same function can be reused at
     check time to cache the result on the watch and avoid scanning history at render time.
+
+    'status' is low/typical/high, or 'not_enough_history' (and 'all_time_low' None) with a single price, there is
+    nothing to compare it with. A price that never changed is typical, not the lowest.
 
     Returns None when there are no prices.
     """
@@ -98,7 +120,11 @@ def compute_price_summary(series):
     cheaper_than_pct = round(100.0 * sum(1 for x in prices if x > current) / count)
     pricier_than_pct = round(100.0 * sum(1 for x in prices if x < current) / count)
 
-    if current <= p25:
+    if count < 2:
+        status = 'not_enough_history'
+    elif mn == mx:
+        status = 'typical'
+    elif current <= p25:
         status = 'low'
     elif current >= p75:
         status = 'high'
@@ -114,7 +140,7 @@ def compute_price_summary(series):
         'cheaper_than_pct': cheaper_than_pct,
         'pricier_than_pct': pricier_than_pct,
         'status': status,
-        'all_time_low': current <= mn,
+        'all_time_low': (current <= mn and mn < mx) if count >= 2 else None,
     }
 
 
@@ -168,7 +194,7 @@ def get_data(watch, datastore, request):
     return {
         'series': series,
         'currency': _currency(watch),
-        'summary': compute_price_summary(series),
+        'summary': watch_price_summary(watch, series),
     }
 
 
@@ -191,7 +217,7 @@ def get_chart(watch, datastore, request):
         return None
     series = _build_series(watch)
     html = getattr(plugin_manager.hook, hook_name)(
-        series=series, currency=_currency(watch), summary=compute_price_summary(series), watch=watch)
+        series=series, currency=_currency(watch), summary=watch_price_summary(watch, series), watch=watch)
     # The watch list roll-down stands in for the history page, so opening it counts as viewing the
     # watch (the history page itself does that in render())
     if context == 'watchlist' and html is not None:

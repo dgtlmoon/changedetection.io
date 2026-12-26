@@ -42,20 +42,26 @@ def _state(watch):
 
 def _price_history(watch):
     """Lowest/highest/median price, low/typical/high now, the last price change and since when it's at this price,
-    from the snapshots (difference.py's series and summary, the same numbers as the price graph). None without prices."""
+    from the snapshots (difference.py's series and summary, the same numbers as the price graph). None without prices.
+    'since' and the change's date are None when the price now has no snapshot, it isn't known when it changed."""
     from changedetectionio.blueprint.mcp.tools import _iso
-    from changedetectionio.processors.restock_diff.difference import _build_series, compute_price_summary
+    from changedetectionio.processors.restock_diff.difference import _build_series, _unrecorded_price, watch_price_summary
     series = [p for p in _build_series(watch) if p['price'] is not None]
-    summary = compute_price_summary(series)
+    summary = watch_price_summary(watch, series)
     if not summary:
         return None
+    history = {k: summary[k] for k in ('min', 'max', 'median', 'status', 'all_time_low')}
+    history['snapshots'] = len(series)
+    unrecorded = _unrecorded_price(watch, series)
+    if unrecorded is not None:
+        history['since'] = None
+        history['last_change'] = {'from': series[-1]['price'], 'to': unrecorded, 'date': None}
+        return history
     current = series[-1]['price']
     # Walk back over the run at the current price, the snapshot before it is the last change
     i = len(series) - 1
     while i > 0 and series[i - 1]['price'] == current:
         i -= 1
-    history = {k: summary[k] for k in ('min', 'max', 'median', 'status', 'all_time_low')}
-    history['snapshots'] = summary['count']
     history['since'] = _iso(series[i]['timestamp'])
     if i > 0:
         history['last_change'] = {'from': series[i - 1]['price'], 'to': current, 'date': _iso(series[i]['timestamp'])}
@@ -65,10 +71,13 @@ def _price_history(watch):
 def _describe_history(h):
     if not h:
         return ''
-    text = f" | {h['status']} for it (low {h['min']}, median {h['median']}, high {h['max']})"
+    if h['status'] == 'not_enough_history':
+        text = " | not enough price history to compare"
+    else:
+        text = f" | {h['status']} for it (low {h['min']}, median {h['median']}, high {h['max']})"
     if h.get('last_change'):
         c = h['last_change']
-        text += f" | was {c['from']} until {c['date'][:10]}"
+        text += f" | was {c['from']}" + (f" until {c['date'][:10]}" if c['date'] else ", date of the change not recorded")
     else:
         text += f" | unchanged since {h['since'][:10]}"
     return text
@@ -156,9 +165,9 @@ def register_mcp_tools():
     return [
         {'name': 'restock_status', 'title': 'Stock and prices', 'kind': 'read',
          'description': "Which product monitors are in stock and at what price, with their price history (lowest, "
-                        "median, highest, whether now is low/typical/high, the last price change and since when) and "
-                        "restock alert rules. Use it for 'what on my wishlist is back in stock?' or 'is anything "
-                        "cheap now?'. No arguments for all product monitors, or narrow it to one tag, a name search "
+                        "median, highest, whether now is low/typical/high or not_enough_history to say, the last price "
+                        "change and since when) and restock alert rules. Use it for 'what on my wishlist is back in "
+                        "stock?' or 'is anything cheap now?'. No arguments for all product monitors, or narrow it to one tag, a name search "
                         "or one monitor, and in_stock=true/false. Sorted by name. Only product (restock) monitors; "
                         "for other monitors' settings or latest change, use get_watch.",
          'input_schema': {'tag': {'type': 'string', 'description': 'Only monitors in this tag/group (name or uuid)'},
