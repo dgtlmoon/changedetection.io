@@ -211,3 +211,37 @@ def test_tag_url_pattern_watch_appears_under_tag_tab_filter(client, live_server,
         "Watch auto-tagged via url_match_pattern must appear when filtering by that tag's tab"
     assert non_matching_watch_uuid not in html, \
         "Non-matching watch must not appear when filtering by the tag's tab"
+
+
+def test_groups_list_counts_watches_matched_by_url(client, live_server, measure_memory_usage, datastore_path):
+    """"# Watches" in the list of groups counts what is in the group by hand and by URL pattern, each watch once."""
+    import re
+    datastore = live_server.app.config['DATASTORE']
+    tags = datastore.data['settings']['application']['tags']
+    several = datastore.add_tag('Several patterns')
+    tags[several]['url_match_pattern'] = '*/shop-a/*, *item*, */shop-b/*'
+    by_hand = datastore.add_tag('By hand')
+    empty = datastore.add_tag('Empty')
+    tags[empty]['url_match_pattern'] = '*/nothing-has-this/*'
+
+    def add(path, *in_groups):
+        datastore.add_watch(url=url_for('test_endpoint', _external=True) + path,
+                            extras={'paused': True, 'tags': list(in_groups)})
+
+    add('/shop-a/item')                  # two of the patterns match, still one watch
+    add('/shop-b/other')
+    add('/shop-a/other', several)        # by hand and by its URL
+    add('/plain', several, by_hand)      # only by hand
+    add('/unrelated')
+
+    html = client.get(url_for("tags.tags_overview_page")).get_data(as_text=True)
+
+    def count(uuid):
+        return re.search(rf'<tr id="{uuid}".*?<td class="watch-count">([\d,]+)</td>', html, re.DOTALL).group(1)
+
+    assert count(several) == '4'
+    assert count(by_hand) == '1'
+    assert count(empty) == '0'
+
+    # The same watches the group's own watch list shows
+    assert len(re.findall(r'<tr id="[0-9a-f-]{36}"', client.get(url_for("watchlist.index", tag=several)).get_data(as_text=True))) == 4
