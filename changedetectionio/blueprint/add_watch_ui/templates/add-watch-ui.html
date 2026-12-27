@@ -3,10 +3,10 @@
 {%- from '_helpers.html' import render_simple_field, render_field, render_nolabel_field -%}
 
 <div class="box" id="add-watch-ui">
-    <form class="pure-form" action="{{ url_for('ui.ui_views.form_quick_watch_add') }}" method="POST" id="new-watch-form">
+    <form class="pure-form" action="{{ url_for('ui.ui_views.form_quick_watch_add') }}" method="POST" id="new-watch-form"{% if form_shown_again %} data-shown-again{% endif %}>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <!-- Filled in by the visual selector when "Select by element" is used -->
-        <input type="hidden" name="include_filters" id="include_filters" value="">
+        <input type="hidden" name="include_filters" id="include_filters" value="{{ request.form.get('include_filters', '') }}">
         <!-- UUID of the parked live snapshot, so submit can promote it without re-fetching -->
         <input type="hidden" name="temporary_uuid" id="temporary_uuid" value="">
 
@@ -82,7 +82,7 @@
                                   id="quick_watch_llm_intent"
                                   rows="4"
                                   class="pure-input-1"
-                                  placeholder="{{ _('e.g. Notify me when products go in/out of stock, lead times change by more than a week, or new product variants appear. Skip review additions.') }}"></textarea>
+                                  placeholder="{{ _('e.g. Notify me when products go in/out of stock, lead times change by more than a week, or new product variants appear. Skip review additions.') }}">{{ request.form.get('llm_intent', '') }}</textarea>
                     </div>
                     {% endif %}
 

@@ -21,6 +21,8 @@ import functools
 SYSTEM_MANAGED_NON_SPEC_FIELDS = frozenset({
     'last_check_status',           # Set by processors
     'last_filter_config_hash',     # text_json_diff internal skip-cache
+    'last_checked_processor',      # See Watch.start_check_with_processor()
+    'previous_md5_by_processor',
     'restock',                     # Set by restock processor - @IMPORTANT-TODO: core shouldn't know processor keys, see store update_watch()
     '_llm_result',                 # LLM runtime — populated by evaluator
     '_llm_intent',

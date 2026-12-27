@@ -74,7 +74,8 @@ class ChangeDetectionSpec:
         On the pages of text watches and of processors without a difference.py / preview.py of their own.
 
         This runs each time one of these pages is opened, also when nobody looks at your tab, so be quick: no network
-        and nothing that takes longer for a large watch. Check that the watch is one of yours (watch['processor']).
+        and nothing that takes longer for a large watch. Check that the watch is one of yours: watch.processor_in_use
+        (Plugin API 0.12.0+), a group can decide it and watch['processor'] is only the watch's own choice.
 
         These pages can be open to everybody, see the "share access when password is enabled" setting.
 
@@ -227,6 +228,31 @@ class ChangeDetectionSpec:
                                            # is your form's data and stored what is saved now. For example keep
                                            # a stored password when its field was left empty. Default: data
                 }
+        """
+        pass
+
+    @hookspec
+    def watch_validate(watch, datastore, values):
+        """Refuse to save a watch, with a message that says why. Plugin API 0.12.0+.
+
+        Asked before one watch is saved: its edit page, the "Add" form, and create and update by the API and MCP.
+        Not asked for bulk actions (a list of watches put in a group, imports) or for what core stores itself
+        (pause, the result of a check), so a check must still cope with a watch you would have refused.
+
+        Only refuse what this save brings about: compare with `watch`, or somebody can't even pause a watch that
+        already had the problem. It holds up the save, so no network or other slow work, and not `async def`.
+        An exception is logged and the watch is saved.
+
+        Core's own implementation refuses groups that decide the same setting differently.
+
+        Args:
+            watch: The watch as it is stored now, None for a new one
+            datastore: The application datastore
+            values: dict, everything the watch would have after the save. Only for reading, changes to it are not
+                    saved. 'tags' has the uuids of its groups, without groups that this save would create.
+
+        Returns:
+            None when it can be saved, else the message for the user or a list of them (plain text)
         """
         pass
 
@@ -1002,7 +1028,7 @@ def register_builtin_api_plugins():
     # The restock MCP tools (register_mcp_tools). Light to import: what they need is imported when they run
     if not plugin_manager.is_registered(mcp_tools):
         plugin_manager.register(mcp_tools, 'builtin_restock_mcp_tools')
-    # A group's browser and proxy for its watches (fetch_route_alter)
+    # A group's browser and proxy for its watches (fetch_route_alter), and which groups go together (watch_validate)
     from changedetectionio.model import group_settings
     if not plugin_manager.is_registered(group_settings):
         plugin_manager.register(group_settings, 'builtin_group_fetch_route')
@@ -1505,6 +1531,20 @@ def collect_watch_settings_files(watch):
             if isinstance(name, str) and name and name == os.path.basename(name):
                 files.add(name)
     return files
+
+
+def validate_watch(datastore, changes, uuid=None):
+    """The reasons not to save a watch with these changes (watch_validate hook), an empty list when it can be saved.
+    uuid None for a new watch. Nothing is changed or created."""
+    watch = datastore.data['watching'].get(uuid) if uuid else None
+    # A new watch has the defaults for what was not given
+    values = {**(watch if watch is not None else datastore.generic_definition), **changes}
+    if watch is None:
+        values.pop('uuid', None)
+    messages = []
+    for result in plugin_manager.hook.watch_validate(watch=watch, datastore=datastore, values=values) or []:
+        messages += [result] if isinstance(result, str) else result
+    return [str(message) for message in messages if message]
 
 
 async def apply_fetch_request_alter(watch, datastore, request):

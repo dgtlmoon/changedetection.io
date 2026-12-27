@@ -133,6 +133,11 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
             # in wait_for_all_checks() which checks qsize() and running_uuids separately
             uuid = queued_item_data.item.get('uuid')
             job_id = queued_item_data.item.get('job_id')
+            if uuid not in datastore.data['watching']:
+                # Deleted while it was in the queue. Not claimed: that would say a deleted watch is being checked
+                logger.debug(f"Worker {worker_id} skipping {uuid}, it was deleted while it was queued")
+                worker_pool.job_is_over(job_id)
+                continue
             if not worker_pool.claim_uuid_for_processing(uuid, worker_id):
                 # Already being processed - re-queue and continue
                 logger.trace(f"Worker {worker_id} detected UUID {uuid} already processing during claim - deferring")
@@ -220,7 +225,12 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     watch_check_update.send(watch_uuid=uuid)
 
                     # Processor is what we are using for detecting the "Change"
-                    processor = watch.get('processor', 'text_json_diff')
+                    # A group can decide it, but not two of them differently: asked first, the processor has its own history
+                    from changedetectionio.processors.base import refuse_conflicting_groups
+                    refuse_conflicting_groups(watch, datastore)
+                    watch = datastore.recast_watch_for_processor_in_use(uuid) or watch
+                    processor = watch.processor_in_use
+                    watch.start_check_with_processor(processor)
 
                     # Init a new 'difference_detection_processor'
                     # Use get_processor_module() to support both built-in and plugin processors
@@ -507,6 +517,11 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     continue
 
                 logger.debug(f"Processing watch UUID: {uuid} - xpath_data length returned {len(update_handler.xpath_data) if update_handler and update_handler.xpath_data else 'empty.'}")
+                if update_handler and process_changedetection_results and datastore.data['watching'][uuid].processor_in_use != processor:
+                    # Its result does not go in the history of the other one, the next check starts over
+                    logger.info(f"Watch {uuid} got another processor while it was checked with '{processor}', leaving out this result")
+                    process_changedetection_results = False
+
                 if update_handler and process_changedetection_results:
                     try:
                         # Reset the edited flag BEFORE update_watch (which calls watch.update() and would set it again)
@@ -516,6 +531,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                         update_obj['_llm_result'] = None
                         update_obj['_llm_intent'] = ''
                         update_obj['_llm_change_summary'] = ''
+                        change_suppressed = False
                         # skip_check: when budget exceeded, don't run LLM or the check.
                         # Also gated on llm_enabled — a disabled LLM can't be spending tokens,
                         # so the budget enforcement shouldn't suppress changes when the user
@@ -528,6 +544,10 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                             from changedetectionio.llm.evaluator import is_global_token_budget_exceeded
                             if is_global_token_budget_exceeded(datastore):
                                 logger.info(f"LLM monthly budget exceeded — skipping check for {uuid} (budget_action=skip_check)")
+                                if changed_detected and watch.history_n:
+                                    change_suppressed = True
+                                    # Nothing looked at this change yet, so an unchanged page must not be skipped next time
+                                    update_handler.clear_last_raw_content_checksum()
                                 changed_detected = False
 
                         # Only run AI intent/summary when there's a PREVIOUS snapshot to diff
@@ -586,6 +606,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
 
                                         if _llm_result and not _llm_result.get('important', True):
                                             changed_detected = False
+                                            change_suppressed = True
                                             logger.info(
                                                 f"LLM filtered out change for {uuid} "
                                                 f"(intent from {_llm_intent_source}): "
@@ -614,6 +635,11 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                             except Exception as e:
                                 logger.warning(f"LLM evaluation error for {uuid}: {e}")
 
+                        if change_suppressed:
+                            # No snapshot is saved, so keep comparing against the last saved one. Otherwise the change
+                            # could not be found again after the AI is switched off or its intent is edited (#5088)
+                            update_obj.pop('previous_md5', None)
+
                         datastore.update_watch(uuid=uuid, update_obj=update_obj)
 
                         if changed_detected or not watch.history_n:
@@ -639,6 +665,10 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
 
                             watch.save_history_blob(contents=contents,
                                                     timestamp=int(fetch_start_time))
+                            # Saving the watch or a group during the check can have made it another object, with its own idea of the history
+                            current_watch = datastore.data['watching'].get(uuid)
+                            if current_watch is not None and current_watch is not watch:
+                                bump = current_watch.history
 
                             # Save AI summary file now that the new snapshot is committed —
                             # watch.history.keys()[-1] now reflects the just-saved version,

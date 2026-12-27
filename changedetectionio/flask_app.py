@@ -653,7 +653,8 @@ def get_blueprint_class():
     """Body class for the currently-executing blueprint, e.g. 'blueprint-watchlist'
     or 'blueprint-ui-ui_queue' (dots → dashes), so CSS can target a section. Empty
     when there's no blueprint (e.g. an error page)."""
-    bp = request.blueprint or ''
+    # A view can show the page of another one (a form that could not be saved), the styles are for that page
+    bp = g.get('shown_endpoint', request.endpoint or '').rpartition('.')[0]
     return ('blueprint-' + bp.replace('.', '-')) if bp else ''
 
 

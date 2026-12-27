@@ -14,6 +14,10 @@
  * (the field is taken off the datalist): the browser's cannot show the groups in their colours.
  *
  * Without this script it is the plain text field, with the browser's suggestions from the datalist.
+ *
+ * With data-url-patterns it is the URL patterns of a group instead ("Auto-apply to watches with URLs matching"):
+ * the same chips, in one colour and with nothing to suggest. With more than one it is as a textarea, a pattern on each
+ * line, and a list that is pasted into it can have line breaks.
  */
 (function ($) {
     // The names in a comma separated text. A group made before names with a comma were refused ("Sales, EU") is
@@ -30,6 +34,12 @@
             }
         });
         return parts.filter((name) => name !== '');
+    }
+
+    // The stored URL patterns of a group, like model/Tag.py split_url_patterns() on the server: a comma with no space
+    // after it is part of the pattern ("*/article,123*")
+    function splitUrlPatterns(text) {
+        return String(text || '').trim().split(/,(?:\s+|$)/).map((pattern) => pattern.trim()).filter((pattern) => pattern !== '');
     }
 
     // For finding a group by what is typed: no capitals, and no accents ("uber" finds "Über", "eclair" "Éclair")
@@ -87,6 +97,10 @@
         };
     }
 
+    let pointerIsDown = false;
+    document.addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
+    ['pointerup', 'pointercancel'].forEach((name) => document.addEventListener(name, () => { pointerIsDown = false; }, true));
+
     function setColours(element, colours) {
         if (!colours) {
             return;
@@ -104,6 +118,7 @@
             return;
         }
         $input.data('tag-chips-ready', true);
+        const isUrlPatterns = input.hasAttribute('data-url-patterns');
 
         // Every group there is: {title, colours}
         const groups = $(datalist).find('option').map(function () {
@@ -122,6 +137,9 @@
 
         // A group's own colours, or for a name that is not a group yet the ones it will get
         function coloursFor(name) {
+            if (isUrlPatterns) {
+                return null;
+            }
             const group = groupByName[name.toLowerCase()];
             return (group && group.colours) || generatedColours(name);
         }
@@ -163,6 +181,7 @@
                 setColours($chip[0], coloursFor(name));
                 $chips.append($chip);
             });
+            $field.toggleClass('tag-chips-multiline', isUrlPatterns && names.length > 1);
             $hidden.val(names.join(', '));
             input.placeholder = names.length ? '' : placeholder;
         }
@@ -184,6 +203,12 @@
             splitNames(input.value, groups.map((group) => group.title)).forEach(add);
             input.value = '';
             render();
+            showBox();
+        }
+
+        // With many lines the field scrolls: what was added last and the box to type in stay in view
+        function showBox() {
+            $field[0].scrollTop = $field[0].scrollHeight;
         }
 
         function renderSuggestions() {
@@ -271,6 +296,22 @@
             suggest();
         });
 
+        // A pattern on each line: a text input drops the line breaks, all of it would become one pattern
+        if (isUrlPatterns) {
+            $input.on('paste', (e) => {
+                const text = e.originalEvent.clipboardData ? e.originalEvent.clipboardData.getData('text') : '';
+                if (!/[\r\n]/.test(text.trim())) {
+                    return;
+                }
+                e.preventDefault();
+                const all = input.value.slice(0, input.selectionStart) + text + input.value.slice(input.selectionEnd);
+                all.split(/[\r\n]+/).forEach((line) => splitUrlPatterns(line).forEach(add));
+                input.value = '';
+                render();
+                showBox();
+            });
+        }
+
         // A click in the box offers the groups there are. Not the focus by itself: a dialog that opens with the
         // cursor in this field (the watch list's "Group" action) would open with the list over what is under
         // the field, and a click meant for that would pick a group.
@@ -315,11 +356,20 @@
             }
         });
 
-        // Leaving the box with something typed: that is a name too
+        // Leaving the box with something typed: that is a name too. When it is left by pressing the mouse on something
+        // (Save), only once the button is up: the new chip can make the field higher, what was pressed would move
+        // away from under the mouse and the click would miss it.
         $input.on('blur', () => {
             closeSuggestions();
-            if (input.value.trim() !== '') {
-                commit();
+            const commitTyped = () => {
+                if (input.value.trim() !== '' && document.activeElement !== input) {
+                    commit();
+                }
+            };
+            if (pointerIsDown) {
+                $(document).one('pointerup pointercancel', () => setTimeout(commitTyped));
+            } else {
+                commitTyped();
             }
         });
 
@@ -330,7 +380,7 @@
             }
         });
 
-        splitNames(input.value, groups.map((group) => group.title)).forEach(add);
+        (isUrlPatterns ? splitUrlPatterns(input.value) : splitNames(input.value, groups.map((group) => group.title))).forEach(add);
         input.value = '';
         render();
     }

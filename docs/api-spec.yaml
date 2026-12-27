@@ -949,6 +949,8 @@ components:
                 Automatically apply this tag to any watch whose URL matches this pattern.
                 Supports fnmatch wildcards (* and ?): e.g. *://example.com/* or github.com/myorg.
                 Plain strings are matched as case-insensitive substrings.
+                Several patterns are separated by a comma and a space, any of them can match: *example.com*, github.com/myorg
+                (a comma without a space after it is part of the pattern).
                 Leave empty to disable auto-matching.
             notification_group_mode:
               type: string
@@ -963,6 +965,19 @@ components:
                 - add: Sent as a separate notification, as well as the watch's own
                 - replace: Sent as a separate notification, instead of the watch's own
                 With add and replace the group's notification uses the group's own title, body and format.
+            processor_group_mode:
+              type: string
+              enum: ['off', fallback, replace]
+              default: 'off'
+              description: |
+                How this group's `processor` relates to the one its watches chose.
+                - off: Not used, the group's `processor` has no effect (default)
+                - fallback: Used only when the watch is left on the default (`text_json_diff`)
+                - replace: Used instead of the watch's own
+
+                The `processor` of the watch itself keeps its own value. Each processor has its own history, so the
+                watch has the one of the processor that is used, and its other history back when it is switched off.
+                A request that would have a watch in several groups that set different processors is answered with 400.
             fetch_backend_group_mode:
               type: string
               enum: ['off', fallback, replace]

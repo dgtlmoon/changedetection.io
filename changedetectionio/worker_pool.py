@@ -335,6 +335,13 @@ def claim_uuid_for_processing(uuid, worker_id):
         return True
 
 
+def job_is_over(job_id):
+    """A queue item that was taken off the queue and needs no check, for whoever waits for it (is_job_finished)"""
+    if job_id:
+        with _uuid_processing_lock:
+            _finished_job_ids.append(job_id)
+
+
 def release_uuid_from_processing(uuid, worker_id, job_id=None):
     """
     Release a UUID from processing (thread-safe).

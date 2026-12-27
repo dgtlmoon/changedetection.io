@@ -3,7 +3,7 @@ feedparser~=6.0  # For parsing RSS/Atom feeds
 flask-compress
 flask-login>=0.6.3
 flask-paginate
-flask-socketio>=5.7.2,<6 # Re #3910
+flask-socketio>=5.7.3,<6 # Re #3910
 flask>=3.1,<4
 flask_cors # For the Chrome extension to operate
 flask_restful
@@ -14,7 +14,7 @@ inscriptis>=2.7.7,<2.7.8
 python-engineio>=4.15.1,<5
 python-socketio>=5.20.0,<6
 pytz
-regex>=2026.12.10 # regex_replace Jinja2 filter, thread-safe timeout= for ReDoS protection
+regex>=2026.12.19 # regex_replace Jinja2 filter, thread-safe timeout= for ReDoS protection
 timeago~=1.0
 validators~=0.36
 werkzeug==3.1.9
@@ -78,7 +78,7 @@ elementpath==5.1.4
 # - Pixelmatch is used as fallback when OpenCV is unavailable
 # - To install manually: pip install opencv-python-headless>=4.8.0.76
 
-selenium~=4.54.0
+selenium~=4.55.0
 
 # Templating, so far just in the URLs but in the future can be for the notifications also
 jinja2~=3.1
@@ -171,7 +171,7 @@ pydantic>=2.14.4,<3.0
 # (starlette/uvicorn). ~15MB once loaded, so only imported on the first authenticated /mcp request.
 mcp-types>=2.3.0,<3.0
 # For MCP LLM server
-authlib>=1.9.10,<2.0
+authlib>=1.10.0,<2.0
 # BM25 relevance trimming for large snapshots (pure Python, no ML)
 rank-bm25>=0.2.2
 
@@ -194,6 +194,7 @@ pyyaml>=6.0,<7.0
 changedetection.io-skin-bookstyle>=0.1.2
 # The Catppuccin skins, the same way
 changedetection.io-skin-catppuccin>=0.1.4
+changedetection.io-firecrawl-fetcher>=0.0.8
 
 # QR code for the "install on your phone" PWA hand-off in Settings > General.
 # BSD-3-Clause and dependency-free. Chosen over `qrcode`, which ships both a BSD and an

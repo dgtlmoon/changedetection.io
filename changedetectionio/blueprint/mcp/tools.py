@@ -201,7 +201,7 @@ def _summary(ctx, watch):
         'title': watch.label,
         'url': watch.get('url'),
         'tags': _tag_names(ctx, watch),
-        'processor': watch.get('processor'),
+        'processor': watch.processor_in_use,
         'paused': bool(watch.get('paused')),
         'notification_muted': bool(watch.get('notification_muted')),
         'last_checked': _iso(watch['last_checked']) if watch.get('last_checked') else None,
@@ -1990,7 +1990,8 @@ _TAG_SETTINGS = {
                                                           "instead of its monitors' own"},
     'url_match_pattern': {'type': 'string', 'maxLength': 500,
                           'description': "Also apply the group to every monitor whose URL matches, e.g. "
-                                         "'*.amazon.com/*' (* and ? wildcards, else a case insensitive substring); "
+                                         "'*.amazon.com/*' (* and ? wildcards, else a case insensitive substring), "
+                                         "several are separated by a comma and a space; "
                                          "'' turns it off"},
     **_NOTIFICATION_TEMPLATES,
 }
@@ -2268,7 +2269,7 @@ def _wrap_plugin_handler(name, spec):
         watch = None
         if args.get('watch') not in (None, ''):
             watch = _resolve_watch(ctx, args['watch'])
-            uses = watch.get('processor') or 'text_json_diff'
+            uses = watch.processor_in_use
             if processor and uses != processor:
                 raise ToolError(f"'{name}' only works on {processor} monitors, '{watch.label}' uses {uses}")
         text, structured = spec['handler'](ctx, args, watch)

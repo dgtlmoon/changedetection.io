@@ -5,7 +5,8 @@ import os
 
 import pytest
 from mcp_types.version import LATEST_HANDSHAKE_VERSION
-from changedetectionio.blueprint.mcp.tools import UNTRUSTED_NOTE
+from changedetectionio.blueprint.mcp.tools import TOOLS, UNTRUSTED_NOTE
+from changedetectionio.processors.restock_diff.plugins.mcp_tools import register_mcp_tools as restock_mcp_tools
 from .util import delete_all_watches, new_mcp_token, wait_for_all_checks
 
 T0 = 1700000000  # 2023-11-14T22:13:20Z
@@ -93,15 +94,18 @@ def test_mcp_protocol(client, live_server, measure_memory_usage, datastore_path)
     destructive = {'delete_watch', 'clear_history', 'delete_tag', 'remove_notification', 'update_watch', 'update_tag'}
     assert read_only | destructive <= set(tools)
     assert all(t['inputSchema']['type'] == 'object' for t in tools.values())
-    assert {n for n, t in tools.items() if t['annotations']['readOnlyHint']} == read_only
-    assert {n for n, t in tools.items() if t['annotations']['destructiveHint']} == destructive
+    # Installed plugins can add tools of their own, the exact lists are only for the ones that ship with core
+    built_in = set(TOOLS) | {t['name'] for t in restock_mcp_tools()}
+    all_read_only = {n for n, t in tools.items() if t['annotations']['readOnlyHint']}
+    assert all_read_only & built_in == read_only
+    assert {n for n, t in tools.items() if t['annotations']['destructiveHint']} & built_in == destructive
     assert tools['get_changes']['inputSchema']['required'] == ['from']
 
     # ?readonly=1 offers only the read-only tools, and refuses the others even when called by name, as a tool error
     # the assistant can read and pass on
     res = client.post('/mcp/v1?readonly=1', data=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}),
                       content_type='application/json', headers={'x-api-key': api_key})
-    assert {t['name'] for t in res.json['result']['tools']} == read_only
+    assert {t['name'] for t in res.json['result']['tools']} == all_read_only
     # Tools that make the server fetch outside pages say so
     assert all(tools[n]['annotations']['openWorldHint'] for n in ('create_watch', 'import_watches', 'recheck_watches'))
     assert all(t['annotations'].get('title') for t in tools.values())

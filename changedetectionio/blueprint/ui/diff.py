@@ -122,7 +122,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('watchlist.index'))
 
         # Get the processor type for this watch
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # Try to get the processor's difference module (works for both built-in and plugin processors)
         from changedetectionio.processors import get_processor_submodule
@@ -551,7 +551,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         except KeyError:
             return jsonify({'error': 'Watch not found'}), 404
 
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
         from changedetectionio.processors import get_processor_submodule
         processor_module = get_processor_submodule(processor_name, 'difference')
 
@@ -578,7 +578,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         except KeyError:
             abort(404, description='Watch not found')
 
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
         from changedetectionio.processors import get_processor_submodule
         processor_module = get_processor_submodule(processor_name, 'difference')
 
@@ -610,7 +610,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             flash(gettext("No history found for the specified link, bad link?"), "error")
             return redirect(url_for('watchlist.index'))
 
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
         from changedetectionio.processors import get_processor_submodule
         processor_module = get_processor_submodule(processor_name, 'difference')
 
@@ -647,7 +647,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('watchlist.index'))
 
         # Get the processor type for this watch
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # Try to get the processor's extract module (works for both built-in and plugin processors)
         from changedetectionio.processors import get_processor_submodule
@@ -701,7 +701,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('watchlist.index'))
 
         # Get the processor type for this watch
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # Try to get the processor's extract module (works for both built-in and plugin processors)
         from changedetectionio.processors import get_processor_submodule
@@ -823,7 +823,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('watchlist.index'))
 
         # Get the processor type for this watch
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # Try to get the processor's difference module (works for both built-in and plugin processors)
         from changedetectionio.processors import get_processor_submodule

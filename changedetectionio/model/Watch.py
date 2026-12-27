@@ -310,6 +310,8 @@ class model(EntityPersistenceMixin, watch_base):
     """
     __newest_history_key = None
     __history_n = 0
+    # The history index the two above are of, another processor has another one
+    __history_index_read = None
     # (url, _url_rules(), link) of the last URL without a template in it that _resolve_link() was asked for, see there
     __plain_link = None
     # {url: (until, _url_rules(), link)} of URLs with a template that is rendered in a process of its own, see _resolve_link()
@@ -472,9 +474,35 @@ class model(EntityPersistenceMixin, watch_base):
         return domain
 
     @property
+    def processor_in_use(self):
+        """What this watch is checked with: its own processor, or the one a group of it decides (see
+        model/group_settings.py). self['processor'] is only what was chosen for the watch itself."""
+        from changedetectionio.model.group_settings import DEFAULT_PROCESSOR, processor_group_choice
+        choice = processor_group_choice(self, self._datastore)
+        return choice.value if choice else self.get('processor') or DEFAULT_PROCESSOR
+
+    def start_check_with_processor(self, processor):
+        """Before each check. What the last check left behind belongs to the processor that made it: when it is another
+        one now (a group decides it, or it was changed), 'previous_md5' is put away until that one is used again.
+        Without this the first check after going back is a "change" that nobody made, and an unchanged page is
+        skipped before the new processor has seen it."""
+        last = self.get('last_checked_processor') or self.get('processor') or processor
+        if last != processor:
+            logger.info(f"Watch {self.get('uuid')} was checked with '{last}', now with '{processor}'")
+            by_processor = dict(self.get('previous_md5_by_processor') or {})
+            by_processor[last] = self.get('previous_md5')
+            self['previous_md5'] = by_processor.pop(processor, False)
+            self['previous_md5_by_processor'] = by_processor
+            self['last_filter_config_hash'] = False
+            if self.data_dir:
+                Path(self.data_dir, 'last-checksum.txt').unlink(missing_ok=True)
+        if self.get('last_checked_processor') != processor:
+            self['last_checked_processor'] = processor
+
+    @property
     def history_index_filename(self):
         # So that you dont try to view different histories in different 'diff' setups, can confuse cdio.
-        processor = self.get('processor')
+        processor = self.processor_in_use
         if not processor or processor == 'text_json_diff':
             return 'history.txt'
 
@@ -529,6 +557,9 @@ class model(EntityPersistenceMixin, watch_base):
             'remote_server_reply': None,
             'track_ldjson_price_data': None
         })
+        # The history of every processor is gone, so are their checksums
+        self.pop('previous_md5_by_processor', None)
+
         watch_check_update = signal('watch_check_update')
         if watch_check_update:
             watch_check_update.send(watch_uuid=self.get('uuid'))
@@ -651,6 +682,7 @@ class model(EntityPersistenceMixin, watch_base):
 
     @property
     def last_changed(self):
+        self.__read_history_of_processor_in_use()
         # last_changed will be the newest snapshot, but when we have just one snapshot, it should be 0
         if self.__history_n <= 1:
             return 0
@@ -660,6 +692,7 @@ class model(EntityPersistenceMixin, watch_base):
 
     @property
     def history_n(self):
+        self.__read_history_of_processor_in_use()
         return self.__history_n
 
     @property
@@ -681,7 +714,8 @@ class model(EntityPersistenceMixin, watch_base):
             return []
 
         # Read the history file as a dict
-        fname = os.path.join(self.data_dir, self.history_index_filename)
+        self.__history_index_read = self.history_index_filename
+        fname = os.path.join(self.data_dir, self.__history_index_read)
         if os.path.isfile(fname):
             logger.debug(f"Reading watch history index for {self.get('uuid')}")
 
@@ -733,6 +767,11 @@ class model(EntityPersistenceMixin, watch_base):
 
         return tmp_history
 
+    def __read_history_of_processor_in_use(self):
+        """What is remembered of the history is of another index when a group changed the processor since"""
+        if self.data_dir and self.__history_index_read != self.history_index_filename:
+            bump = self.history
+
     @property
     def has_history(self):
         fname = os.path.join(self.data_dir, self.history_index_filename)
@@ -748,6 +787,11 @@ class model(EntityPersistenceMixin, watch_base):
 
     @property
     def has_restock_info(self):
+        # What the restock processor found stays on the watch when a group switches it back to text, that is not a "deal" anymore
+        from changedetectionio.model.group_settings import DEFAULT_PROCESSOR
+        if self.processor_in_use == DEFAULT_PROCESSOR:
+            return False
+
         if self.get('restock') and self['restock'].get('in_stock') != None:
                 return True
 
@@ -756,6 +800,7 @@ class model(EntityPersistenceMixin, watch_base):
     # Returns the newest key, but if theres only 1 record, then it's counted as not being new, so return 0.
     @property
     def newest_history_key(self):
+        self.__read_history_of_processor_in_use()
         if self.__newest_history_key is not None:
             return self.__newest_history_key
 
@@ -932,6 +977,7 @@ class model(EntityPersistenceMixin, watch_base):
 
         snapshot_id is not used anymore, it is still accepted because plugins can pass it.
         """
+        self.__read_history_of_processor_in_use()
         logger.trace(f"{self.get('uuid')} - Updating {self.history_index_filename} with timestamp {timestamp}")
 
         self.ensure_data_dir_exists()

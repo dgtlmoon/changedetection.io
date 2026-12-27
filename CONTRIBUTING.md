@@ -3,6 +3,10 @@
 These requests cost a _lot_ of human brain time to compile and understand, please accept that this is _not_ a sustainable situation. 
 Your badly written low quality PR that took you 2 minutes still takes a human 10-240 minutes to think about and make sure that your PR fits the architecture.
 
+If I merge your PR - Then you disappear - that leaves me "holding the baby" for a PR that was not necessarily even a priority. 
+
+_The whole LLM AI Pull Request and LLM "Bug hunt" report situation is unsustainable and I must protect the focus and velocity of the project at all costs._
+
 **I have noticed that nearly all AI PR requests simply do not fit the architecture and could have been written better with less code or solved a much wider architectural problem rather than dozens of annoying small "fixes"**.
 
 

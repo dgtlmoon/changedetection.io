@@ -2741,6 +2741,10 @@ msgid "Instead of the watch's own"
 msgstr "I stället för bevakningens egna"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "Använd den här gruppens processor"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "Använd den här gruppens hämtningsmetod"
 
@@ -2775,6 +2779,34 @@ msgid ""
 msgstr ""
 "Tillämpar den här taggen automatiskt på varje bevakning vars URL matchar. Stöder jokertecken: "
 "<code>*example.com*</code> eller en enkel delsträng: <code>github.com/myorg</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Separera flera med kommatecken"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Mer hjälp"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Ett kommatecken börjar ett nytt mönster, taggen används när något av dem matchar."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Sparade mönster skiljs bara åt av ett kommatecken följt av mellanslag, så ett som <code>*/article,123*</code> förblir"
+" ett enda mönster."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> matchar ett valfritt tecken: <code>example.com/info.php?one=1</code> fungerar som det är, och "
+"<code>*/article?123*</code> är sättet att ha ett kommatecken inuti ett mönster."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
@@ -4485,7 +4517,8 @@ msgstr ""
 "Minst ett tidsintervall (veckor, dagar, timmar, minuter eller sekunder) måste anges när globala inställningar inte "
 "används."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Ta bort"
 
@@ -5881,10 +5914,6 @@ msgstr "Ingen proxy"
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "No matching service"
 msgstr "Ingen matchande tjänst"
-
-#: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Separera flera med kommatecken"
 
 #: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"
