@@ -8,11 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.5\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-<<<<<<< HEAD
-"POT-Creation-Date: 2026-12-24 18:32+0530\n"
-=======
 "POT-Creation-Date: 2026-12-24 16:11+0100\n"
->>>>>>> origin/master
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
