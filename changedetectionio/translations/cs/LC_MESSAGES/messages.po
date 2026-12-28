@@ -337,6 +337,11 @@ msgstr "Dalších sitemap, které nelze načíst: {count}"
 
 #: changedetectionio/blueprint/imports/importer.py
 #, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "Žádná stránka v sitemapě (celkem {count}) nemá v URL: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
 msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
 msgstr "{count} importováno ze sitemapy za {duration}s, {skipped_count} přeskočeno."
 
@@ -347,6 +352,10 @@ msgstr "není to sitemap XML"
 #: changedetectionio/blueprint/imports/sitemap.py
 msgid "the file is too large"
 msgstr "soubor je příliš velký"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "není v něm uvedena žádná sitemapa"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
@@ -389,6 +398,10 @@ msgid ""
 msgstr ""
 "Z každé stránky v sitemapě se stane sledování, včetně stránek ze sitemap v ní uvedených. Stránky, které už sledujete,"
 " se přeskočí a ponechají si své skupiny."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "Nebo URL souboru robots.txt, pro všechny sitemapy v něm uvedené."
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4417,6 +4430,7 @@ msgstr ""
 "Je třeba zadat alespoň jeden časový interval (týdny, dny, hodiny, minuty nebo sekundy) pokud nejsou použita globální "
 "nastavení."
 
+#: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
@@ -4629,6 +4643,10 @@ msgstr "URL"
 #: changedetectionio/forms.py
 msgid "Sitemap XML URL"
 msgstr "URL Sitemap XML"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "Pouze URL obsahující"
 
 #: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
 msgid "Sitemap XML"

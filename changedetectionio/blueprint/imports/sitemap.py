@@ -1,5 +1,5 @@
 """Reads sitemaps for the "Sitemap XML" import: every page address in them, also of the sitemaps that a sitemap index
-lists, however deep. https://www.sitemaps.org/protocol.html
+lists, however deep. Or of those in the robots.txt of a site. https://www.sitemaps.org/protocol.html
 
 The files are written by somebody else's site: no DTD, no entities, a limit on the size after decompression, never the
 same sitemap twice, and an end to the time it may take.
@@ -8,7 +8,7 @@ import io
 import time
 import zlib
 from collections import deque
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from flask_babel import gettext
 
@@ -80,6 +80,33 @@ def parse_sitemap(content, encoding=None):
     return is_index, found
 
 
+def is_robots_txt(url):
+    try:
+        return 'robots.txt' in urlsplit(url).path.lower()
+    except ValueError:
+        return False
+
+
+def sitemaps_in_robots_txt(content, robots_url):
+    """The addresses after "Sitemap:" (in any case, on any line of the file)
+
+    Not with urllib.robotparser: it decodes the %20 and such in them, that can be another address"""
+    found = []
+    for line in content.decode('utf-8-sig', errors='replace').splitlines():
+        name, _, value = line.partition(':')
+        address = value.split()
+        if name.strip().lower() == 'sitemap' and address and not address[0].startswith('#'):
+            try:
+                # It should be a whole address, but some write only /sitemap.xml
+                found.append(urljoin(robots_url, address[0]))
+            except ValueError:
+                # Not a URL, that is said when it is fetched
+                found.append(address[0])
+    if not found:
+        raise SitemapError(gettext("no sitemap is listed in it"))
+    return found
+
+
 def is_page_url(url):
     """An address that a sitemap may add as a watch"""
     try:
@@ -106,7 +133,7 @@ class SitemapReader:
 
     def urls(self, sitemap_url='', xml=''):
         """The address of a sitemap, the XML of one, or both. Each can be a list of pages or an index of other
-        sitemaps, that is seen from the file. Yields each page address once."""
+        sitemaps, that is seen from the file. The address can also be of a robots.txt that lists them. Yields each page address once."""
         deadline = time.monotonic() + self.max_seconds
         waiting = deque()  # (address of a sitemap, the address that led to it)
         sitemaps_seen = set()
@@ -144,7 +171,11 @@ class SitemapReader:
                 self.out_of_time = True
                 return
             try:
-                yield from pages_in(self.fetch(url, site_url, seconds_left), site_url)
+                content = self.fetch(url, site_url, seconds_left)
+                if is_robots_txt(url):
+                    waiting.extend((listed, site_url) for listed in sitemaps_in_robots_txt(content, url))
+                else:
+                    yield from pages_in(content, site_url)
             except SitemapError as e:
                 self.errors.append((url, str(e)))
 

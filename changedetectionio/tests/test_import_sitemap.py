@@ -63,7 +63,7 @@ def watched(client):
 def test_tab_is_there(client, live_server, measure_memory_usage, datastore_path):
     client.application.config['DATASTORE'].add_tag('Existing group')
     res = client.get(url_for('imports.import_page'))
-    for expected in (b'#sitemap-xml', b'name="sitemap_url"', b'name="sitemap_xml"', b'name="sitemap_groups"', b'Existing group'):
+    for expected in (b'#sitemap-xml', b'name="sitemap_url"', b'name="sitemap_xml"', b'name="sitemap_groups"', b'name="sitemap_only_urls"', b'Existing group'):
         assert expected in res.data
 
 
@@ -116,6 +116,74 @@ def test_pasted_xml_of_pages(client, live_server, measure_memory_usage, datastor
         assert watched(client) == [f'{site.url}/página']
         delete_all_watches(client)
     assert not site.requested
+
+
+def test_only_urls_containing(client, live_server, measure_memory_usage, datastore_path, site, monkeypatch):
+    from changedetectionio.blueprint.imports.importer import import_sitemap_xml
+    pages = [f'{site.url}/{path}' for path in ('Products/1', 'products/2', 'blog/3', 'about', 'news/4.html', 'news/5.pdf')]
+    # The sitemaps of an index are read whatever their own address is
+    site.files = {'/i.xml': index(f'{site.url}/a.xml'), '/a.xml': urlset(*pages)}
+    # and what is left out does not count for the limit
+    monkeypatch.setattr(import_sitemap_xml, 'MAX_WATCHES', 2)
+
+    # No matter the case, one of several is enough, wildcards are for the whole URL. As in the URL patterns of a group
+    for only, expected in ((' /products/ ', pages[:2]), ('/blog/, about', pages[2:4]), ('*/news/*.html', pages[4:5])):
+        res = do_import(client, sitemap_url=f'{site.url}/i.xml', sitemap_only_urls=only)
+        assert f'{len(expected)} Imported from sitemap'.encode() in res.data
+        assert f'{len(pages) - len(expected)} Skipped'.encode() in res.data
+        assert b'import it again for the rest' not in res.data
+        assert watched(client) == sorted(expected)
+        delete_all_watches(client)
+
+
+def test_only_urls_containing_matches_nothing(client, live_server, measure_memory_usage, datastore_path, site):
+    script = '"><script>alert(1)</script>'
+    for only in ('/prodcuts/', script):
+        res = do_import(client, sitemap_xml=urlset(f'{site.url}/products/1', f'{site.url}/products/2'), sitemap_only_urls=only)
+        assert b'None of the 2 pages in the sitemap' in res.data and b'0 Imported' not in res.data
+        assert script.encode() not in res.data
+        assert not watched(client)
+    # Still there to correct
+    res = do_import(client, sitemap_xml=urlset(f'{site.url}/products/1'), sitemap_only_urls='/prodcuts/')
+    assert b'value="/prodcuts/"' in res.data and f'{site.url}/products/1'.encode() in res.data
+
+
+def test_url_of_a_robots_txt(client, live_server, measure_memory_usage, datastore_path, site):
+    site.files = {
+        '/Robots.txt': '\ufeffsitemap: ' + f"""{site.url}/a.xml\r
+User-agent: *\r
+Disallow: /private  # not a Sitemap: {site.url}/no.xml\r
+# Sitemap: {site.url}/no.xml\r
+Sitemap:\r
+  SITEMAP :{site.url}/i%20ndex.xml # the index\r
+Sitemap: /relative.xml""",
+        '/a.xml': urlset(f'{site.url}/page-1'),
+        '/i%20ndex.xml': index(f'{site.url}/b.xml'),
+        '/b.xml': urlset(f'{site.url}/page-2'),
+        '/relative.xml': urlset(f'{site.url}/page-3'),
+    }
+    res = do_import(client, sitemap_url=f'{site.url}/Robots.txt')
+    assert b'3 Imported from sitemap' in res.data
+    assert watched(client) == [f'{site.url}/page-{n}' for n in (1, 2, 3)]
+    assert sorted(site.requested) == ['/Robots.txt', '/a.xml', '/b.xml', '/i%20ndex.xml', '/relative.xml']
+    delete_all_watches(client)
+
+    for content in ('User-agent: *\nDisallow:', ''):
+        site.files['/robots.txt'] = content
+        assert b'no sitemap is listed in it' in do_import(client, sitemap_url=f'{site.url}/robots.txt').data
+
+
+def test_robots_txt_can_not_lead_to_a_private_address(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    from changedetectionio.blueprint.imports.sitemap import SitemapReader, fetcher_for_import
+
+    monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false')
+    with client.application.test_request_context():
+        real_fetch = fetcher_for_import(client.application.config['DATASTORE'])
+        # Only the robots.txt itself is from a public site
+        reader = SitemapReader(fetch=lambda url, *args: b'Sitemap: http://169.254.169.254/latest'
+                               if url == 'http://public.test/robots.txt' else real_fetch(url, *args))
+        assert not list(reader.urls(sitemap_url='http://public.test/robots.txt'))
+    assert [url for url, _ in reader.errors] == ['http://169.254.169.254/latest']
 
 
 def test_url_and_xml_together(client, live_server, measure_memory_usage, datastore_path, site):
