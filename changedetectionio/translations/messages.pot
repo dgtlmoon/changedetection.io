@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.5\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 16:11+0100\n"
+"POT-Creation-Date: 2026-12-28 13:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -312,6 +312,37 @@ msgstr ""
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr ""
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr ""
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr ""
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr ""
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr ""
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr ""
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr ""
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr ""
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr ""
@@ -344,6 +375,21 @@ msgstr ""
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
+msgstr ""
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr ""
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr ""
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
 msgstr ""
 
 #: changedetectionio/blueprint/imports/templates/import.html
@@ -3869,10 +3915,6 @@ msgid "Group"
 msgstr ""
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr ""
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr ""
@@ -4508,6 +4550,14 @@ msgstr ""
 
 #: changedetectionio/forms.py
 msgid "URLs"
+msgstr ""
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr ""
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
 msgstr ""
 
 #: changedetectionio/forms.py

@@ -313,6 +313,37 @@ msgstr "从 Wachete .xlsx 导入 {count} 条，用时 {duration} 秒"
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "从自定义 .xlsx 导入 {count} 条，用时 {duration} 秒"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "正在导入站点地图中的前 5,000 个 URL，其余的请再次导入。"
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "耗时过长，未能读取所有站点地图。请用各自的 URL 导入缺少的部分。"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "无法读取 {url}：{error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "另有 {count} 个站点地图无法读取"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "从站点地图导入 {count} 条，用时 {duration} 秒，跳过 {skipped_count} 条。"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "不是站点地图 XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "文件过大"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "URL 列表"
@@ -346,6 +377,21 @@ msgstr "示例"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "未通过验证的 URL 会保留在文本框中。"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr "站点地图中的每个页面都会成为监控项，包括其中所列站点地图的页面。已监控的页面会跳过，并保留其原有分组。"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "分组名称"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "或粘贴 XML，例如网站只允许浏览器打开时："
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -3881,10 +3927,6 @@ msgid "Group"
 msgstr "分组"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "分组名称"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "已选择 %(count)s 条记录"
@@ -4514,6 +4556,14 @@ msgstr "保存"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL 列表"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "站点地图 XML URL"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "站点地图 XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"

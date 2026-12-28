@@ -11,6 +11,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
     @login_optionally_required
     def import_page():
         remaining_urls = []
+        sitemap_failed = False
         from changedetectionio import forms
 #
         if request.method == 'POST':
@@ -38,6 +39,18 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                     return redirect(url_for('watchlist.index'))
                 else:
                     remaining_urls = importer_handler.remaining_data
+
+            # Sitemap XML import
+            sitemap_url = request.values.get('sitemap_url', '').strip()
+            sitemap_xml = request.values.get('sitemap_xml', '').strip()
+            if sitemap_url or sitemap_xml:
+                from changedetectionio.blueprint.imports.importer import import_sitemap_xml
+                s_importer = import_sitemap_xml()
+                s_importer.run(data=sitemap_xml, sitemap_url=sitemap_url, flash=flash, datastore=datastore, tag=request.values.get('sitemap_groups', ''))
+                if s_importer.new_uuids or not s_importer.failed:
+                    return redirect(url_for('watchlist.index'))
+                # Back to its tab, with what was entered
+                sitemap_failed = True
 
             # Distill.io import
             if request.values.get('distill-io') and len(request.values.get('distill-io').strip()):
@@ -82,7 +95,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                                 section_title=gettext('Import page watches'),
                                 form=form,
                                 import_url_list_remaining="\n".join(remaining_urls),
-                                original_distill_json=''
+                                original_distill_json='',
+                                sitemap_failed=sitemap_failed
                                 )
         return output
 

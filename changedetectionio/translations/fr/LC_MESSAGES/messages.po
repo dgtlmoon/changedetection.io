@@ -325,6 +325,37 @@ msgstr "{count} importées de Wachete .xlsx en {duration}s"
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "{count} importées de .xlsx personnalisé en {duration}s"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "Import des 5 000 premières URL du sitemap, importez-le à nouveau pour le reste."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "Tous les sitemaps n'ont pas été lus, cela prenait trop de temps. Importez les manquants avec leur propre URL."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "Impossible de lire {url} : {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "{count} autres sitemaps n'ont pas pu être lus"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "{count} importées du sitemap en {duration}s, {skipped_count} ignorées."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "pas un sitemap XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "le fichier est trop volumineux"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "Liste d'URL"
@@ -358,6 +389,23 @@ msgstr "Exemple"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "Les URL qui ne passent pas la validation resteront dans la zone de texte."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr ""
+"Chaque page du sitemap devient une surveillance, y compris celles des sitemaps qu'il liste. Les pages déjà "
+"surveillées sont ignorées et gardent leurs groupes."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "Nom du groupe"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "Ou collez le XML, par exemple si le site ne l'ouvre que dans votre navigateur :"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -4086,10 +4134,6 @@ msgid "Group"
 msgstr "Groupe"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "Nom du groupe"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "%(count)s sélectionnés"
@@ -4734,6 +4778,14 @@ msgstr "Sauvegarder"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "URL du sitemap XML"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "Sitemap XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"

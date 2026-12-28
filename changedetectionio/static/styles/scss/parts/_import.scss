@@ -1,0 +1,17 @@
+// "Sitemap XML" tab of the import page: the labels in a column of their own, so the fields start at the same edge
+.import-sitemap-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 1rem;
+
+  input[type="text"][name="sitemap_url"] {
+    width: 100%;
+    max-width: 40em;
+  }
+
+  @media only screen and (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+}

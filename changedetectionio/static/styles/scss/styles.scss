@@ -44,6 +44,7 @@
 @use "parts/tabs";
 @use "parts/sub_tabs";
 @use "parts/tag-chips";
+@use "parts/import";
 @use "parts/rtl";
 
 // Smooth transitions for theme switching
@@ -754,6 +755,7 @@ footer {
 // addresses to import. In the font of addresses, so a typo in one is easier to see
 input[type="text"][name="url"],
 input[type="url"][name="url"],
+input[type="text"][name="sitemap_url"],
 .monospaced-textarea textarea[name="urls"] {
   font-family: var(--font-family-url);
   letter-spacing: var(--letter-spacing-url);
