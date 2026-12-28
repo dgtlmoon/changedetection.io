@@ -35,6 +35,22 @@ def split_url_patterns(text) -> list:
     return [pattern.strip() for pattern in re.split(r',(?:\s+|$)', (text or '').strip()) if pattern.strip()]
 
 
+def url_matcher_for(text):
+    """A function that says whether a (lower-cased) URL matches any of the patterns in this text, None if there are
+    none in it.
+
+    A pattern matches where it is in the URL as it is written (no matter the case), and one with wildcards
+    (*,?,[ ) when fnmatch says the whole URL fits it. The first also for one with wildcards: the "?" of
+    "example.com/info.php?one=1" is just a part of that URL.
+    """
+    import fnmatch
+    patterns = split_url_patterns((text or '').lower())
+    if not patterns:
+        return None
+    wildcards = [re.compile(fnmatch.translate(p)).match for p in patterns if any(c in p for c in '*?[')]
+    return lambda url: any(p in url for p in patterns) or any(match(url) for match in wildcards)
+
+
 class model(EntityPersistenceMixin, watch_base):
     """
     Tag domain model - groups watches and can override their settings.
@@ -78,18 +94,9 @@ class model(EntityPersistenceMixin, watch_base):
 
     def url_matcher(self):
         """A function that says whether a (lower-cased) URL matches any of this tag's patterns, None if no pattern
-        is configured. For asking about many URLs: the patterns are prepared once.
-
-        A pattern matches where it is in the URL as it is written (no matter the case), and one with wildcards
-        (*,?,[ ) when fnmatch says the whole URL fits it. The first also for one with wildcards: the "?" of
-        "example.com/info.php?one=1" is just a part of that URL.
+        is configured. For asking about many URLs: the patterns are prepared once. See url_matcher_for().
         """
-        import fnmatch
-        patterns = split_url_patterns((self.get('url_match_pattern') or '').lower())
-        if not patterns:
-            return None
-        wildcards = [re.compile(fnmatch.translate(p)).match for p in patterns if any(c in p for c in '*?[')]
-        return lambda url: any(p in url for p in patterns) or any(match(url) for match in wildcards)
+        return url_matcher_for(self.get('url_match_pattern'))
 
     def matches_url(self, url: str) -> bool:
         """Return True if this tag should be auto-applied to the given watch URL, see url_matcher().

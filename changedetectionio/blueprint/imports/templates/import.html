@@ -51,14 +51,17 @@
                 {#- (tabs.js opens the tab that has an .error in it) #}
                 <div class="import-sitemap-fields">
                     {{ form.sitemap_url.label }}
-                    <div{% if sitemap_failed and form.sitemap_url.data %} class="error"{% endif %}>{{ form.sitemap_url(placeholder="https://example.com/sitemap.xml") }}</div>
+                    <div{% if sitemap_failed and form.sitemap_url.data and not sitemap_nothing_matched %} class="error"{% endif %}>{{ form.sitemap_url(placeholder="https://example.com/sitemap.xml") }}
+                        <span class="pure-form-message-inline">{{ _('Or the URL of a robots.txt, for all the sitemaps listed in it.') }}</span></div>
+                    {{ form.sitemap_only_urls.label }}
+                    <div{% if sitemap_nothing_matched %} class="error"{% endif %}>{{ form.sitemap_only_urls(class="tag-chips", autocomplete="off", placeholder="/products/, /blog/", **{'data-url-patterns': 'true', 'data-remove-label': _('Remove')}) }}</div>
                     {{ form.sitemap_groups.label }}
                     <div>{{ form.sitemap_groups(placeholder=_('Group name')) }}</div>
                 </div>
                 <p>
                     <label for="sitemap_xml">{{ _('Or paste the XML, for example when the site only lets your browser open it:') }}</label>
                 </p>
-                <div class="pure-control-group{% if sitemap_failed and not form.sitemap_url.data %} error{% endif %}">
+                <div class="pure-control-group{% if sitemap_failed and not form.sitemap_url.data and not sitemap_nothing_matched %} error{% endif %}">
                 {{ form.sitemap_xml(rows=18, spellcheck="false", placeholder='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://example.com/page</loc>

@@ -341,6 +341,11 @@ msgstr "تعذرت قراءة {count} من خرائط المواقع الأخر�
 
 #: changedetectionio/blueprint/imports/importer.py
 #, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "لا يحتوي رابط أي من صفحات خريطة الموقع ({count}) على: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
 msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
 msgstr "تم استيراد {count} من خريطة الموقع في {duration} ثانية، وتم تخطي {skipped_count}."
 
@@ -351,6 +356,10 @@ msgstr "ليس ملف Sitemap XML"
 #: changedetectionio/blueprint/imports/sitemap.py
 msgid "the file is too large"
 msgstr "الملف كبير جدًا"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "لا توجد خريطة موقع مدرجة فيه"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
@@ -393,6 +402,10 @@ msgid ""
 msgstr ""
 "تصبح كل صفحة في خريطة الموقع مراقبة، بما في ذلك صفحات خرائط المواقع المدرجة فيها. يتم تخطي الصفحات التي تراقبها "
 "بالفعل وتحتفظ بمجموعاتها."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "أو رابط ملف robots.txt، لجميع خرائط المواقع المدرجة فيه."
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4505,6 +4518,7 @@ msgstr "يجب تحديد فاصل زمني واحد على الأقل (أساب
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "يجب تحديد فاصل زمني واحد على الأقل (أسابيع، أيام، ساعات، دقائق، أو ثوانٍ) عند عدم استخدام الإعدادات العامة."
 
+#: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
@@ -4717,6 +4731,10 @@ msgstr "عناوين URL"
 #: changedetectionio/forms.py
 msgid "Sitemap XML URL"
 msgstr "رابط Sitemap XML"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "فقط الروابط التي تحتوي على"
 
 #: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
 msgid "Sitemap XML"

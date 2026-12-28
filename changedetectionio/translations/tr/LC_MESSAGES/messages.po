@@ -340,6 +340,11 @@ msgstr "{count} site haritası daha okunamadı"
 
 #: changedetectionio/blueprint/imports/importer.py
 #, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "Site haritasındaki {count} sayfanın hiçbirinin URL'sinde bu yok: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
 msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
 msgstr "{count} kayıt site haritasından {duration} saniyede içe aktarıldı, {skipped_count} atlandı."
 
@@ -350,6 +355,10 @@ msgstr "Sitemap XML değil"
 #: changedetectionio/blueprint/imports/sitemap.py
 msgid "the file is too large"
 msgstr "dosya çok büyük"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "içinde listelenen site haritası yok"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
@@ -394,6 +403,10 @@ msgid ""
 msgstr ""
 "Site haritasındaki her sayfa, içinde listelenen site haritalarının sayfaları dahil, bir izleyici olur. Zaten "
 "izlediğiniz sayfalar atlanır ve gruplarını korur."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "Veya içinde listelenen tüm site haritaları için bir robots.txt URL'si."
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4452,6 +4465,7 @@ msgstr "En az bir zaman aralığı (hafta, gün, saat, dakika veya saniye) belir
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "Genel ayarlar kullanılmadığında en az bir zaman aralığı (hafta, gün, saat, dakika veya saniye) belirtilmelidir."
 
+#: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
@@ -4664,6 +4678,10 @@ msgstr "URL'ler"
 #: changedetectionio/forms.py
 msgid "Sitemap XML URL"
 msgstr "Sitemap XML URL'si"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "Yalnızca şunu içeren URL'ler"
 
 #: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
 msgid "Sitemap XML"

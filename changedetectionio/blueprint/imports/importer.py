@@ -365,25 +365,34 @@ class import_sitemap_xml(Importer):
     """Every page of a sitemap, given by its address or its XML (data), and of all the sitemaps listed in it"""
     MAX_WATCHES = 5000  # As for the list of URLs, so we dont flood the server
     failed = False
+    nothing_matched = False
 
     def run(self,
             data,
             flash,
             datastore,
             sitemap_url='',
-            tag=''
+            tag='',
+            only_urls=''
             ):
+        """only_urls: import only the pages with one of these in their URL, written as the URL patterns of a group"""
         from changedetectionio.blueprint.imports.sitemap import SitemapReader, fetcher_for_import, is_page_url
+        from changedetectionio.model.Tag import url_matcher_for
         from changedetectionio.proxy_url import redact_proxy_url
         from changedetectionio.validate_url import is_safe_valid_url
 
         now = time.time()
         skipped = 0
+        is_wanted = url_matcher_for(only_urls)
+        not_wanted = 0
         # So that the same sitemap can be imported again: for the rest of a large one, or later for its new pages
         already_watched = {watch.get('url') for watch in list(datastore.data['watching'].values())}
 
         reader = SitemapReader(fetch=fetcher_for_import(datastore))
         for url in reader.urls(sitemap_url=sitemap_url, xml=data):
+            if is_wanted and not is_wanted(url.lower()):
+                not_wanted += 1
+                continue
             if url in already_watched or not is_page_url(url) or not is_safe_valid_url(url):
                 skipped += 1
                 continue
@@ -405,8 +414,12 @@ class import_sitemap_xml(Importer):
         if len(reader.errors) > 3:
             flash(gettext("{count} more sitemaps could not be read").format(count=len(reader.errors) - 3), 'error')
 
-        self.failed = bool(reader.errors or reader.out_of_time)
+        self.nothing_matched = bool(not_wanted and not skipped and not self.new_uuids)
+        if self.nothing_matched:
+            flash(gettext("None of the {count} pages in the sitemap has this in its URL: {text}").format(count=not_wanted, text=only_urls), 'error')
+
+        self.failed = bool(reader.errors or reader.out_of_time or self.nothing_matched)
         if self.failed and not self.new_uuids and not skipped:
             # The error says it all, "0 Imported" would be shown on top of it
             return
-        flash(gettext("{count} Imported from sitemap in {duration}s, {skipped_count} Skipped.").format(count=len(self.new_uuids), duration=f"{time.time() - now:.2f}", skipped_count=skipped))
+        flash(gettext("{count} Imported from sitemap in {duration}s, {skipped_count} Skipped.").format(count=len(self.new_uuids), duration=f"{time.time() - now:.2f}", skipped_count=skipped + not_wanted))

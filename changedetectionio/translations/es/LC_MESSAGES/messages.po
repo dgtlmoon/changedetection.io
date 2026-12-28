@@ -339,6 +339,11 @@ msgstr "No se pudieron leer otros {count} sitemaps"
 
 #: changedetectionio/blueprint/imports/importer.py
 #, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "Ninguna de las {count} páginas del sitemap tiene esto en su URL: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
 msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
 msgstr "{count} importado del sitemap en {duration}s, {skipped_count} omitido."
 
@@ -349,6 +354,10 @@ msgstr "no es un sitemap XML"
 #: changedetectionio/blueprint/imports/sitemap.py
 msgid "the file is too large"
 msgstr "el archivo es demasiado grande"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "no contiene ningún sitemap"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
@@ -393,6 +402,10 @@ msgid ""
 msgstr ""
 "Cada página del sitemap se convierte en un monitor, incluidas las de los sitemaps que contiene. Las páginas que ya "
 "monitorea se omiten y conservan sus grupos."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "O la URL de un robots.txt, para todos los sitemaps que contiene."
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4503,6 +4516,7 @@ msgstr ""
 "Se debe especificar al menos un intervalo de tiempo (semanas, días, horas, minutos o segundos) cuando no se utilice "
 "la configuración global."
 
+#: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
@@ -4715,6 +4729,10 @@ msgstr "URL"
 #: changedetectionio/forms.py
 msgid "Sitemap XML URL"
 msgstr "URL del sitemap XML"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "Solo URL que contengan"
 
 #: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
 msgid "Sitemap XML"

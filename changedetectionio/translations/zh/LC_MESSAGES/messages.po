@@ -333,6 +333,11 @@ msgstr "另有 {count} 个站点地图无法读取"
 
 #: changedetectionio/blueprint/imports/importer.py
 #, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "站点地图的 {count} 个页面中，没有 URL 包含：{text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
 msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
 msgstr "从站点地图导入 {count} 条，用时 {duration} 秒，跳过 {skipped_count} 条。"
 
@@ -343,6 +348,10 @@ msgstr "不是站点地图 XML"
 #: changedetectionio/blueprint/imports/sitemap.py
 msgid "the file is too large"
 msgstr "文件过大"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "其中未列出站点地图"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
@@ -383,6 +392,10 @@ msgid ""
 "Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
 "are skipped and keep their own groups."
 msgstr "站点地图中的每个页面都会成为监控项，包括其中所列站点地图的页面。已监控的页面会跳过，并保留其原有分组。"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "也可以填写 robots.txt 的 URL，将读取其中列出的所有站点地图。"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4348,6 +4361,7 @@ msgstr "必须指定至少一个时间间隔（周、天、小时、分钟或秒
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "未使用全局设置时，必须指定至少一个时间间隔（周、天、小时、分钟或秒）。"
 
+#: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
@@ -4560,6 +4574,10 @@ msgstr "URL 列表"
 #: changedetectionio/forms.py
 msgid "Sitemap XML URL"
 msgstr "站点地图 XML URL"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "仅限包含以下内容的 URL"
 
 #: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
 msgid "Sitemap XML"

@@ -2,7 +2,7 @@
 .import-sitemap-fields {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
+  align-items: baseline;
   gap: 0.75rem 1rem;
 
   input[type="text"][name="sitemap_url"] {

@@ -344,6 +344,11 @@ msgstr "{count} webbplatskartor till kunde inte läsas"
 
 #: changedetectionio/blueprint/imports/importer.py
 #, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "Ingen av de {count} sidorna i webbplatskartan har detta i sin URL: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
 msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
 msgstr "{count} importerades från webbplatskartan på {duration} s, {skipped_count} hoppades över."
 
@@ -354,6 +359,10 @@ msgstr "inte en Sitemap XML"
 #: changedetectionio/blueprint/imports/sitemap.py
 msgid "the file is too large"
 msgstr "filen är för stor"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "ingen webbplatskarta är listad i den"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
@@ -398,6 +407,10 @@ msgid ""
 msgstr ""
 "Varje sida i webbplatskartan blir en bevakning, även sidorna i de webbplatskartor den listar. Sidor du redan bevakar "
 "hoppas över och behåller sina grupper."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "Eller URL:en till en robots.txt, för alla webbplatskartor som listas i den."
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
@@ -4553,6 +4566,7 @@ msgstr ""
 "Minst ett tidsintervall (veckor, dagar, timmar, minuter eller sekunder) måste anges när globala inställningar inte "
 "används."
 
+#: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
 #: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
@@ -4765,6 +4779,10 @@ msgstr "URL:er"
 #: changedetectionio/forms.py
 msgid "Sitemap XML URL"
 msgstr "URL till Sitemap XML"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "Endast URL:er som innehåller"
 
 #: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
 msgid "Sitemap XML"
