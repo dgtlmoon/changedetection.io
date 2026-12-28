@@ -498,7 +498,7 @@ async def async_update_worker(worker_id, q, notification_q, app, datastore, exec
                     else:
                         logger.error(f"Worker {worker_id} exception processing watch UUID: {uuid}")
                         logger.exception(f"Worker {worker_id} full exception details:")
-                        datastore.update_watch(uuid=uuid, update_obj={'last_error': "Exception: " + str(e)})
+                        datastore.update_watch(uuid=uuid, update_obj={'last_error': "Exception: " + (str(e) or type(e).__name__)})
                     process_changedetection_results = False
 
                 else:
