@@ -321,6 +321,37 @@ msgstr "تم استيراد {count} من ملف .xlsx الخاص بـ Wachete ف
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "تم استيراد {count} من ملف .xlsx مخصص في {duration} ثانية"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "يتم استيراد أول 5,000 رابط من خريطة الموقع، استوردها مرة أخرى للحصول على الباقي."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "لم تتم قراءة كل خرائط المواقع لأن ذلك استغرق وقتًا طويلًا. استورد الناقصة منها بروابطها."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "تعذرت قراءة {url}: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "تعذرت قراءة {count} من خرائط المواقع الأخرى"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "تم استيراد {count} من خريطة الموقع في {duration} ثانية، وتم تخطي {skipped_count}."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "ليس ملف Sitemap XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "الملف كبير جدًا"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "قائمة عناوين URL"
@@ -354,6 +385,23 @@ msgstr "مثال"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "ستبقى عناوين URL التي لا تجتاز التحقق في مربع النص."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped."
+msgstr ""
+"تصبح كل صفحة في خريطة الموقع مراقبة، بما في ذلك صفحات خرائط المواقع المدرجة فيها. يتم تخطي الصفحات التي تراقبها "
+"بالفعل."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "اسم المجموعة"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "أو الصق XML، مثلًا عندما لا يسمح الموقع إلا لمتصفحك بفتحه:"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -4001,10 +4049,6 @@ msgid "Group"
 msgstr "المجموعة"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "اسم المجموعة"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "تم تحديد %(count)s سجل"
@@ -4669,6 +4713,14 @@ msgstr "حفظ"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "عناوين URL"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "رابط Sitemap XML"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "Sitemap XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"

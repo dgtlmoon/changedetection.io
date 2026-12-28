@@ -1042,6 +1042,9 @@ class globalSettingsAppriseNotificationForm(commonNotificationSettingsForm):
 class importForm(Form):
     processor = RadioField(_l('Processor'), choices=lambda: processors.available_processors(), default=processors.get_default_processor)
     urls = TextAreaField(_l('URLs'))
+    sitemap_groups = StringTagUUIDAutocompleteChip(_l('Group tag'), [validators.Optional()], default='')
+    sitemap_url = StringField(_l('Sitemap XML URL'), filters=[lambda x: x.strip() if x else x])
+    sitemap_xml = TextAreaField(_l('Sitemap XML'))
     xlsx_file = FileField(_l('Upload .xlsx file'), validators=[FileAllowed(['xlsx'], _l('Must be .xlsx file!'))])
     file_mapping = SelectField(_l('File mapping'), [validators.DataRequired()], choices={('wachete', 'Wachete mapping'), ('custom','Custom mapping')})
 

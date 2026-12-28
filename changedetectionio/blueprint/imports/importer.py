@@ -359,3 +359,54 @@ class import_xlsx_custom(Importer):
                 flash(gettext("Error processing row number {}, check all cell data types are correct, row was skipped.").format(row_i), 'error')
 
         flash(gettext("{count} imported from custom .xlsx in {duration}s").format(count=len(self.new_uuids), duration=f"{time.time() - now:.2f}"))
+
+
+class import_sitemap_xml(Importer):
+    """Every page of a sitemap, given by its address or its XML (data), and of all the sitemaps listed in it"""
+    MAX_WATCHES = 5000  # As for the list of URLs, so we dont flood the server
+    failed = False
+
+    def run(self,
+            data,
+            flash,
+            datastore,
+            sitemap_url='',
+            tag=''
+            ):
+        from changedetectionio.blueprint.imports.sitemap import SitemapReader, fetcher_for_import, is_page_url
+        from changedetectionio.proxy_url import redact_proxy_url
+        from changedetectionio.validate_url import is_safe_valid_url
+
+        now = time.time()
+        skipped = 0
+        # So that the same sitemap can be imported again: for the rest of a large one, or later for its new pages
+        already_watched = {watch.get('url') for watch in list(datastore.data['watching'].values())}
+
+        reader = SitemapReader(fetch=fetcher_for_import(datastore))
+        for url in reader.urls(sitemap_url=sitemap_url, xml=data):
+            if url in already_watched or not is_page_url(url) or not is_safe_valid_url(url):
+                skipped += 1
+                continue
+            if len(self.new_uuids) >= self.MAX_WATCHES:
+                flash(gettext("Importing 5,000 of the first URLs from the sitemap, import it again for the rest."))
+                break
+            if self.watch_limit_hit(datastore, flash):
+                break
+            new_uuid = datastore.add_watch(url=url, tag=tag, save_immediately=False)
+            if new_uuid:
+                self.new_uuids.append(new_uuid)
+
+        if reader.out_of_time:
+            flash(gettext("Not all sitemaps were read, it took too long. Import the missing ones by their own URL."), 'error')
+
+        # Not one message for each, there can be hundreds
+        for url, error in reader.errors[:3]:
+            flash(gettext("Could not read {url}: {error}").format(url=redact_proxy_url(url) or 'XML', error=error), 'error')
+        if len(reader.errors) > 3:
+            flash(gettext("{count} more sitemaps could not be read").format(count=len(reader.errors) - 3), 'error')
+
+        self.failed = bool(reader.errors or reader.out_of_time)
+        if self.failed and not self.new_uuids and not skipped:
+            # The error says it all, "0 Imported" would be shown on top of it
+            return
+        flash(gettext("{count} Imported from sitemap in {duration}s, {skipped_count} Skipped.").format(count=len(self.new_uuids), duration=f"{time.time() - now:.2f}", skipped_count=skipped))

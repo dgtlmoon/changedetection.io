@@ -13,6 +13,36 @@ from loguru import logger
 SCREENSHOT_FORMAT_JPEG = 'JPEG'
 SCREENSHOT_FORMAT_PNG = 'PNG'
 
+def request_headers_for(datastore, backend_name, watch=None):
+    """The headers to send: the fetcher's default User-Agent, then the watch's, the groups' and the headers files.
+    Without a watch only what every watch gets."""
+    from requests.structures import CaseInsensitiveDict
+    from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
+    request_headers = CaseInsensitiveDict()
+
+    ua = datastore.data['settings']['requests'].get('default_ua')
+    if ua and ua.get(backend_name):
+        request_headers.update({'User-Agent': ua.get(backend_name)})
+
+    request_headers.update(watch.get('headers', {}) if watch else {})
+    request_headers.update(datastore.get_all_base_headers())
+    request_headers.update(datastore.get_all_headers_in_textfile_for_watch(uuid=watch.get('uuid') if watch else None))
+
+    # https://github.com/psf/requests/issues/4525
+    # Requests doesnt yet support brotli encoding, so don't put 'br' here, be totally sure that the user cannot
+    # do this by accident.
+    if 'Accept-Encoding' in request_headers and "br" in request_headers['Accept-Encoding']:
+        request_headers['Accept-Encoding'] = request_headers['Accept-Encoding'].replace(', br', '')
+
+    # Only render values that really contain Jinja2, so a literal like {%22 (URL-encoded JSON) is sent as-is,
+    # the same rule the edit form validates with
+    for header_name in request_headers:
+        value = request_headers.get(header_name)
+        if isinstance(value, str) and JINJA2_MARKER_PATTERN.search(value):
+            request_headers.update({header_name: jinja_render(template_str=value)})
+    return request_headers
+
+
 def refuse_conflicting_groups(watch, datastore):
     """Several groups that decide this watch's processor, fetch method, proxy or recheck time differently: say so on
     the watch before anything is fetched, never pick one of them by the order they happen to be in"""
@@ -237,32 +267,7 @@ class difference_detection_processor():
         refuse_conflicting_groups(self.watch, self.datastore)
 
     def _request_headers(self, backend_name):
-        """The headers to send: the fetcher's default User-Agent, then the watch's, the groups' and the headers files"""
-        from requests.structures import CaseInsensitiveDict
-        from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
-        request_headers = CaseInsensitiveDict()
-
-        ua = self.datastore.data['settings']['requests'].get('default_ua')
-        if ua and ua.get(backend_name):
-            request_headers.update({'User-Agent': ua.get(backend_name)})
-
-        request_headers.update(self.watch.get('headers', {}))
-        request_headers.update(self.datastore.get_all_base_headers())
-        request_headers.update(self.datastore.get_all_headers_in_textfile_for_watch(uuid=self.watch.get('uuid')))
-
-        # https://github.com/psf/requests/issues/4525
-        # Requests doesnt yet support brotli encoding, so don't put 'br' here, be totally sure that the user cannot
-        # do this by accident.
-        if 'Accept-Encoding' in request_headers and "br" in request_headers['Accept-Encoding']:
-            request_headers['Accept-Encoding'] = request_headers['Accept-Encoding'].replace(', br', '')
-
-        # Only render values that really contain Jinja2, so a literal like {%22 (URL-encoded JSON) is sent as-is,
-        # the same rule the edit form validates with
-        for header_name in request_headers:
-            value = request_headers.get(header_name)
-            if isinstance(value, str) and JINJA2_MARKER_PATTERN.search(value):
-                request_headers.update({header_name: jinja_render(template_str=value)})
-        return request_headers
+        return request_headers_for(self.datastore, backend_name, watch=self.watch)
 
     async def fetch_url(self, url, timeout=None, max_bytes=50 * 1024 * 1024, read_body=True, with_watch_fetcher=False):
         """Fetch one URL during a check, for a processor that decides itself what to fetch: a call_browser() of its own

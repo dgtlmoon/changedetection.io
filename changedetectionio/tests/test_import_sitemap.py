@@ -1,0 +1,211 @@
+"""The "Sitemap XML" import: by URL or with the XML pasted, a list of pages or an index of other sitemaps"""
+import gzip
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+from flask import url_for
+
+from .util import delete_all_watches
+
+NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+
+
+def index(*urls):
+    return f'<sitemapindex {NS}>' + ''.join(
+        f'<sitemap><loc>\n {u} </loc><lastmod>2026-12-27T14:00:02+00:00</lastmod></sitemap>' for u in urls) + '</sitemapindex>'
+
+
+def urlset(*urls):
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset {NS} xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+            + ''.join(f'<url><loc>{u}</loc><priority>1.0</priority><image:image><image:loc>{u}/image.png</image:loc></image:image></url>'
+                      for u in urls) + '</urlset>')
+
+
+@pytest.fixture
+def site():
+    """A site of its own: .files is {path: content}, .requested the paths that were asked for"""
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.server.requested.append(self.path)
+            self.server.sent_headers[self.path] = dict(self.headers)
+            content = self.server.files.get(self.path)
+            self.send_response(403 if content is None else 200)
+            self.end_headers()
+            self.wfile.write(content if isinstance(content, bytes) else (content or 'Go away').encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.files, server.requested, server.sent_headers = {}, [], {}
+    server.url = f'http://localhost:{server.server_port}'
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture(autouse=True)
+def nothing_is_checked(client):
+    """Only what is imported matters here"""
+    client.application.config['DATASTORE'].data['settings']['application']['all_paused'] = True
+
+
+def do_import(client, **data):
+    return client.post(url_for('imports.import_page'), data=data, follow_redirects=True)
+
+
+def watched(client):
+    return sorted(w['url'] for w in client.application.config['DATASTORE'].data['watching'].values())
+
+
+def test_tab_is_there(client, live_server, measure_memory_usage, datastore_path):
+    client.application.config['DATASTORE'].add_tag('Existing group')
+    res = client.get(url_for('imports.import_page'))
+    for expected in (b'#sitemap-xml', b'name="sitemap_url"', b'name="sitemap_xml"', b'name="sitemap_groups"', b'Existing group'):
+        assert expected in res.data
+
+
+def test_url_of_an_index_is_followed_all_the_way_down(client, live_server, measure_memory_usage, datastore_path, site):
+    site.files = {
+        # Also itself, and one that is there twice
+        '/sitemap_index.xml': index(f'{site.url}/sub_index.xml', f'{site.url}/a.xml', f'{site.url}/sitemap_index.xml', f'{site.url}/a.xml'),
+        '/sub_index.xml': index(f'{site.url}/b.xml.gz', f'{site.url}/sitemap_index.xml'),
+        '/a.xml': urlset(f'{site.url}/page-1', f'{site.url}/page-2?a=1&amp;b=2'),
+        '/b.xml.gz': gzip.compress(urlset(f'{site.url}/page-1', f'{site.url}/page-3').encode()),
+    }
+    res = do_import(client, sitemap_url=f' {site.url}/sitemap_index.xml ', sitemap_groups='Shop, new group')
+    assert b'3 Imported from sitemap' in res.data
+    assert watched(client) == [f'{site.url}/page-1', f'{site.url}/page-2?a=1&b=2', f'{site.url}/page-3']
+    # Each sitemap once
+    assert sorted(site.requested) == ['/a.xml', '/b.xml.gz', '/sitemap_index.xml', '/sub_index.xml']
+
+    datastore = client.application.config['DATASTORE']
+    for uuid in datastore.data['watching']:
+        assert {t['title'] for t in datastore.get_all_tags_for_watch(uuid).values()} == {'Shop', 'new group'}
+
+    # Again: only what is new
+    site.files['/a.xml'] = urlset(f'{site.url}/page-1', f'{site.url}/page-4')
+    res = do_import(client, sitemap_url=f'{site.url}/sitemap_index.xml')
+    assert b'1 Imported from sitemap' in res.data and b'2 Skipped' in res.data
+    assert len(watched(client)) == 4
+    delete_all_watches(client)
+
+
+def test_pasted_xml_of_an_index(client, live_server, measure_memory_usage, datastore_path, site):
+    site.files = {'/sitemap_0.xml': urlset(f'{site.url}/page-1')}
+    # As it is copied from a browser
+    text = 'This XML file does not appear to have any style information associated with it.\n' + index(f'{site.url}/sitemap_0.xml')
+    res = do_import(client, sitemap_xml=text)
+    assert b'1 Imported from sitemap' in res.data
+    assert watched(client) == [f'{site.url}/page-1']
+    delete_all_watches(client)
+
+
+def test_pasted_xml_of_pages(client, live_server, measure_memory_usage, datastore_path, site):
+    # No declaration, no namespace, another encoding than it really is
+    for text in (urlset(f'{site.url}/página'), f'<urlset><url><loc>{site.url}/página</loc></url></urlset>',
+                 urlset(f'{site.url}/página').replace('UTF-8', 'ISO-8859-1')):
+        res = do_import(client, sitemap_xml=text)
+        assert b'1 Imported from sitemap' in res.data
+        assert watched(client) == [f'{site.url}/página']
+        delete_all_watches(client)
+    assert not site.requested
+
+
+def test_url_and_xml_together(client, live_server, measure_memory_usage, datastore_path, site):
+    site.files = {'/sitemap.xml': urlset(f'{site.url}/from-url')}
+    do_import(client, sitemap_url=f'{site.url}/sitemap.xml', sitemap_xml=urlset(f'{site.url}/pasted'))
+    assert watched(client) == [f'{site.url}/from-url', f'{site.url}/pasted']
+    delete_all_watches(client)
+
+
+@pytest.mark.parametrize('content,expected', [
+    (None, b'HTTP 403'),
+    ('<html><body>Hello</body></html>', b'not a sitemap XML'),
+    ('<urlset><url><loc>http://localhost/cut-off</loc>', b'not a sitemap XML'),
+    ('', b'not a sitemap XML'),
+    (gzip.compress(b'<urlset></urlset>')[:-12], b'not a sitemap XML'),
+])
+def test_what_can_not_be_read(client, live_server, measure_memory_usage, datastore_path, site, content, expected):
+    site.files = {} if content is None else {'/sitemap.xml': content}
+    res = do_import(client, sitemap_url=f'{site.url}/sitemap.xml', sitemap_groups='Kept')
+    assert b'Could not read' in res.data and expected in res.data
+    # (it would cover the error)
+    assert b'0 Imported' not in res.data
+    # Still there to correct
+    assert f'value="{site.url}/sitemap.xml"'.encode() in res.data and b'value="Kept"' in res.data
+    assert not watched(client)
+
+
+def test_one_sitemap_of_the_index_fails(client, live_server, measure_memory_usage, datastore_path, site):
+    site.files = {'/i.xml': index(*[f'{site.url}/gone-{n}.xml' for n in range(5)], f'{site.url}/a.xml'),
+                  '/a.xml': urlset(f'{site.url}/page')}
+    res = do_import(client, sitemap_url=f'{site.url}/i.xml')
+    assert b'1 Imported from sitemap' in res.data
+    assert res.data.count(b'Could not read') == 3 and b'2 more sitemaps' in res.data
+    delete_all_watches(client)
+
+
+def test_content_of_the_sitemap_is_not_trusted(client, live_server, measure_memory_usage, datastore_path, site):
+    res = do_import(client, sitemap_xml=urlset(
+        'file:///etc/passwd', 'javascript:alert(1)', 'source:https://localhost/', '/relative', 'https://changedetection.io/share/abc',
+        f'{site.url}/{{{{ 7*7 }}}}'.replace(' ', ''), f'{site.url}/ok'))
+    assert b'5 Skipped' in res.data
+    assert watched(client) == [f'{site.url}/%7B%7B7*7%7D%7D', f'{site.url}/ok']
+    delete_all_watches(client)
+
+    # Entities are never filled in
+    do_import(client, sitemap_xml=f'<!DOCTYPE urlset [<!ENTITY x SYSTEM "file:///etc/passwd">]><urlset><url><loc>{site.url}/&x;</loc></url></urlset>')
+    assert not [url for url in watched(client) if 'root' in url]
+    delete_all_watches(client)
+
+
+def test_private_addresses_are_refused(client, live_server, measure_memory_usage, datastore_path, site, monkeypatch):
+    monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false')
+    site.files = {'/sitemap.xml': urlset(f'{site.url}/page')}
+    do_import(client, sitemap_url=f'{site.url}/sitemap.xml')
+    do_import(client, sitemap_xml=index(f'{site.url}/sitemap.xml'))
+    assert not site.requested and not watched(client)
+
+
+def test_headers_of_the_settings_are_sent(client, live_server, measure_memory_usage, datastore_path, site):
+    datastore = client.application.config['DATASTORE']
+    datastore.data['settings']['requests']['default_ua'] = {'html_requests': 'Some browser'}
+    datastore.data['settings']['headers'] = {'X-From-Settings': 'yes'}
+    do_import(client, sitemap_url=f'{site.url}/sitemap.xml')
+    assert site.sent_headers['/sitemap.xml']['User-Agent'] == 'Some browser'
+    assert site.sent_headers['/sitemap.xml']['X-From-Settings'] == 'yes'
+
+
+def test_limits(client, live_server, measure_memory_usage, datastore_path, site, monkeypatch):
+    from changedetectionio.blueprint.imports.importer import import_sitemap_xml
+    monkeypatch.setattr(import_sitemap_xml, 'MAX_WATCHES', 2)
+    xml = urlset(*[f'{site.url}/{n}' for n in range(5)])
+    assert b'import it again for the rest' in do_import(client, sitemap_xml=xml).data
+    assert len(watched(client)) == 2
+    do_import(client, sitemap_xml=xml)
+    assert b'import it again for the rest' not in do_import(client, sitemap_xml=xml).data
+    assert len(watched(client)) == 5
+
+    monkeypatch.setenv('PAGE_WATCH_LIMIT', '6')
+    res = do_import(client, sitemap_xml=urlset(f'{site.url}/a', f'{site.url}/b'))
+    assert res.data.count(b'Watch limit reached') == 1 and len(watched(client)) == 6
+    delete_all_watches(client)
+
+
+def test_time_limit():
+    from changedetectionio.blueprint.imports.sitemap import SitemapReader
+
+    reader = SitemapReader(fetch=lambda *args: pytest.fail("Out of time"), max_seconds=0)
+    assert list(reader.urls(sitemap_url='http://localhost/sitemap.xml')) == [] and reader.out_of_time
+
+
+def test_unpacked_size_is_limited(monkeypatch):
+    from changedetectionio.blueprint.imports import sitemap
+
+    monkeypatch.setattr(sitemap, 'MAX_BYTES', 1000)
+    monkeypatch.setattr(sitemap, 'gettext', str)
+    with pytest.raises(sitemap.SitemapError, match='too large'):
+        sitemap.gunzip(gzip.compress(b'<urlset>' + b' ' * 100_000))

@@ -7,6 +7,7 @@
     <div class="tabs collapsable">
         <ul>
             <li class="tab" id=""><a href="#url-list">{{ _('URL List') }}</a></li>
+            <li class="tab"><a href="#sitemap-xml">{{ _('Sitemap XML') }}</a></li>
             <li class="tab"><a href="#distill-io">Distill.io</a></li>
             <li class="tab"><a href="#xlsx">{{ _('.XLSX & Wachete') }}</a></li>
             <li class="tab"><a href="{{url_for('backups.restore.restore')}}">{{ _('Backup Restore') }}</a></li>
@@ -41,6 +42,29 @@
                  </div>
                  <div id="quick-watch-processor-type"></div>
 
+            </div>
+
+            <div class="tab-pane-inner" id="sitemap-xml">
+                <p>
+                    {{ _('Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch are skipped.') }}
+                </p>
+                {#- (tabs.js opens the tab that has an .error in it) #}
+                <div class="import-sitemap-fields">
+                    {{ form.sitemap_url.label }}
+                    <div{% if sitemap_failed and form.sitemap_url.data %} class="error"{% endif %}>{{ form.sitemap_url(placeholder="https://example.com/sitemap.xml") }}</div>
+                    {{ form.sitemap_groups.label }}
+                    <div>{{ form.sitemap_groups(placeholder=_('Group name')) }}</div>
+                </div>
+                <p>
+                    <label for="sitemap_xml">{{ _('Or paste the XML, for example when the site only lets your browser open it:') }}</label>
+                </p>
+                <div class="pure-control-group{% if sitemap_failed and not form.sitemap_url.data %} error{% endif %}">
+                {{ form.sitemap_xml(rows=18, spellcheck="false", placeholder='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://example.com/page</loc>
+  </url>
+</urlset>') }}
+                </div>
             </div>
 
             <div class="tab-pane-inner" id="distill-io">

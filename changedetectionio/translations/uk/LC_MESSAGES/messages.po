@@ -314,6 +314,37 @@ msgstr "{count} імпортовано з Wachete .xlsx за {duration}с"
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "{count} імпортовано з власного .xlsx за {duration}с"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "Імпортуються перші 5000 URL з карти сайту, для решти імпортуйте її ще раз."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "Прочитано не всі карти сайту, це тривало надто довго. Імпортуйте решту за їхніми URL."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "Не вдалося прочитати {url}: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "Не вдалося прочитати ще карт сайту: {count}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "{count} Імпортовано з карти сайту за {duration}с, {skipped_count} Пропущено."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "це не Sitemap XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "файл завеликий"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "Список URL"
@@ -347,6 +378,23 @@ msgstr "Приклад"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "URL, що не пройшли перевірку, залишаться у текстовому полі."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped."
+msgstr ""
+"Кожна сторінка карти сайту стає завданням відстеження, включно зі сторінками вкладених карт. Сторінки, які вже "
+"відстежуються, пропускаються."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "Назва групи"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "Або вставте XML, наприклад якщо сайт відкриває його лише у браузері:"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -3964,10 +4012,6 @@ msgid "Group"
 msgstr "Група"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "Назва групи"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr ""
@@ -4611,6 +4655,14 @@ msgstr "Зберегти"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL-адреси"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "URL Sitemap XML"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "Sitemap XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"

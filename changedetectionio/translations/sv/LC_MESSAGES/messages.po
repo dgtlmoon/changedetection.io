@@ -324,6 +324,37 @@ msgstr "{count} importerades från Wachete (.xlsx) på {duration} s"
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "{count} importerades från anpassad .xlsx på {duration} s"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "Importerar de första 5 000 URL:erna från webbplatskartan, importera den igen för resten."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "Alla webbplatskartor lästes inte, det tog för lång tid. Importera de som saknas via deras egen URL."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "Kunde inte läsa {url}: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "{count} webbplatskartor till kunde inte läsas"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "{count} importerades från webbplatskartan på {duration} s, {skipped_count} hoppades över."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "inte en Sitemap XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "filen är för stor"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "URL-lista"
@@ -359,6 +390,23 @@ msgstr "Exempel"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "URL:er som inte klarar valideringen ligger kvar i textfältet."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped."
+msgstr ""
+"Varje sida i webbplatskartan blir en bevakning, även sidorna i de webbplatskartor den listar. Sidor du redan bevakar "
+"hoppas över."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "Gruppnamn"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "Eller klistra in XML, till exempel om webbplatsen bara öppnar den i din webbläsare:"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -4069,10 +4117,6 @@ msgid "Group"
 msgstr "Grupp"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "Gruppnamn"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "Markerade: %(count)s"
@@ -4717,6 +4761,14 @@ msgstr "Spara"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL:er"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "URL till Sitemap XML"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "Sitemap XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"

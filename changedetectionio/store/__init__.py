@@ -1101,22 +1101,21 @@ class ChangeDetectionStore(DatastoreUpdatesMixin, FileSavingDataStore):
         if chosen_proxy == "no-proxy":
             return None
 
-        if chosen_proxy:
-            return chosen_proxy
-
         # not valid (including None), try the system one
-        else:
-            system_proxy_id = self.data['settings']['requests'].get('proxy')
-            # Is not None and exists
-            if self.proxy_list.get(system_proxy_id):
-                return system_proxy_id
+        return chosen_proxy or self.get_system_proxy()
+
+    def get_system_proxy(self):
+        """ID key of the proxy for everything that has not chosen one, None when there are no proxies"""
+        if not self.proxy_list:
+            return None
+
+        system_proxy_id = self.data['settings']['requests'].get('proxy')
+        # Is not None and exists
+        if self.proxy_list.get(system_proxy_id):
+            return system_proxy_id
 
         # Fallback - Did not resolve anything, or doesnt exist, use the first available
-        if system_proxy_id is None or not self.proxy_list.get(system_proxy_id):
-            first_default = list(self.proxy_list)[0]
-            return first_default
-
-        return None
+        return list(self.proxy_list)[0]
 
     @property
     def has_extra_headers_file(self):

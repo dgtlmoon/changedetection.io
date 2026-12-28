@@ -313,6 +313,37 @@ msgstr "Wachete .xlsx에서 {count}개를 {duration}초 만에 가져왔습니�
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "사용자 지정 .xlsx에서 {count}개를 {duration}초 만에 가져왔습니다."
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "사이트맵의 처음 5,000개 URL을 가져옵니다. 나머지는 다시 가져오세요."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "시간이 너무 오래 걸려 일부 사이트맵을 읽지 못했습니다. 빠진 사이트맵은 해당 URL로 가져오세요."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "{url}을(를) 읽을 수 없습니다: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "사이트맵 {count}개를 더 읽을 수 없습니다"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "사이트맵에서 {count}개를 {duration}초 만에 가져왔습니다. {skipped_count}개는 건너뛰었습니다."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "사이트맵 XML이 아닙니다"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "파일이 너무 큽니다"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "URL 목록"
@@ -346,6 +377,21 @@ msgstr "예시"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "유효성 검사를 통과하지 못한 URL은 텍스트 영역에 유지됩니다."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped."
+msgstr "사이트맵의 모든 페이지가 모니터링으로 추가되며, 그 안에 나열된 사이트맵의 페이지도 포함됩니다. 이미 모니터링 중인 페이지는 건너뜁니다."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "그룹 이름"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "또는 XML을 붙여넣으세요(예: 사이트가 브라우저에서만 열리는 경우):"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -3899,10 +3945,6 @@ msgid "Group"
 msgstr "그룹"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "그룹 이름"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
 msgid "%(count)s records selected"
 msgstr "%(count)s개 선택됨"
@@ -4532,6 +4574,14 @@ msgstr "저장"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "사이트맵 XML URL"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "사이트맵 XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"
