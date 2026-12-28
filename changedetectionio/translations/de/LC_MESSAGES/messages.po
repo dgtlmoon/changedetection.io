@@ -393,10 +393,10 @@ msgstr "URLs, die die Validierung nicht bestehen, bleiben im Textbereich."
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid ""
 "Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
-"are skipped."
+"are skipped and keep their own groups."
 msgstr ""
 "Jede Seite der Sitemap wird eine Überwachung, auch die Seiten der darin aufgeführten Sitemaps. Bereits überwachte "
-"Seiten werden übersprungen."
+"Seiten werden übersprungen und behalten ihre Gruppen."
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html

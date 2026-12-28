@@ -388,10 +388,10 @@ msgstr "URL yang tidak lolos validasi akan tetap berada di area teks."
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid ""
 "Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
-"are skipped."
+"are skipped and keep their own groups."
 msgstr ""
 "Setiap halaman di sitemap menjadi monitor, termasuk halaman dari sitemap yang tercantum di dalamnya. Halaman yang "
-"sudah dipantau dilewati."
+"sudah dipantau dilewati dan grupnya tetap."
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html

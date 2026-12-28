@@ -87,9 +87,13 @@ def test_url_of_an_index_is_followed_all_the_way_down(client, live_server, measu
 
     # Again: only what is new
     site.files['/a.xml'] = urlset(f'{site.url}/page-1', f'{site.url}/page-4')
-    res = do_import(client, sitemap_url=f'{site.url}/sitemap_index.xml')
+    res = do_import(client, sitemap_url=f'{site.url}/sitemap_index.xml', sitemap_groups='Later')
     assert b'1 Imported from sitemap' in res.data and b'2 Skipped' in res.data
     assert len(watched(client)) == 4
+    # and the ones that were there keep their own groups, a group can bring settings along
+    for watch in datastore.data['watching'].values():
+        expected = {'Later'} if watch['url'].endswith('/page-4') else {'Shop', 'new group'}
+        assert {t['title'] for t in datastore.get_all_tags_for_watch(watch['uuid']).values()} == expected
     delete_all_watches(client)
 
 
@@ -162,12 +166,62 @@ def test_content_of_the_sitemap_is_not_trusted(client, live_server, measure_memo
     delete_all_watches(client)
 
 
+def test_nothing_of_the_sitemap_runs_in_the_page(client, live_server, measure_memory_usage, datastore_path, site):
+    script = '<script>alert(1)</script>'
+    attribute = '" onfocus="alert(1)" x="'
+    escaped = script.replace('<', '&lt;').replace('>', '&gt;')
+
+    # In the error, and in the fields that are shown again
+    for data in ({'sitemap_url': f'{site.url}/{script}{attribute}', 'sitemap_groups': f'{script}{attribute}'},
+                 {'sitemap_xml': f'</textarea>{script}'},
+                 # An address in an index, which is in the error when it can't be read
+                 {'sitemap_xml': index(f'{site.url}/{escaped}')}):
+        page = do_import(client, **data).data.decode()
+        assert 'Could not read' in page
+        assert script not in page and attribute not in page
+
+    # As the address of a page
+    do_import(client, sitemap_xml=urlset(f'{site.url}/{escaped}', 'javascript:alert(1)', f'{site.url}/&quot; onfocus=&quot;alert(1)',
+                                         f'{site.url}/?a=&quot;onfocus=alert(1)'))
+    page = client.get(url_for('watchlist.index')).data.decode()
+    assert script not in page and 'javascript:alert' not in page and '"onfocus=' not in page and '" onfocus=' not in page
+    delete_all_watches(client)
+
+
 def test_private_addresses_are_refused(client, live_server, measure_memory_usage, datastore_path, site, monkeypatch):
     monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false')
     site.files = {'/sitemap.xml': urlset(f'{site.url}/page')}
     do_import(client, sitemap_url=f'{site.url}/sitemap.xml')
     do_import(client, sitemap_xml=index(f'{site.url}/sitemap.xml'))
+    for address in ('127.0.0.1', '[::1]', '2130706433', '10.0.0.1', '169.254.169.254'):
+        res = do_import(client, sitemap_xml=index(f'http://{address}:{site.server_port}/sitemap.xml'))
+        assert b'Could not read' in res.data
     assert not site.requested and not watched(client)
+
+
+def test_redirect_to_a_private_address_is_refused(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    """A public site can't send the import to the inside"""
+    import requests
+    from changedetectionio.blueprint.imports.sitemap import SitemapReader, fetcher_for_import
+    from changedetectionio.content_fetchers import requests as fetcher_module
+
+    monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'false')
+    # The first address counts as public, without asking any DNS
+    monkeypatch.setattr(fetcher_module, 'is_fetch_url_allowed', lambda url: (True, ''))
+    asked = []
+
+    def answer(self, method, url, **kwargs):
+        asked.append(url)
+        r = requests.Response()
+        r.status_code, r.url, r.headers['Location'] = 302, url, 'http://169.254.169.254/sitemap.xml'
+        return r
+
+    monkeypatch.setattr(requests.Session, 'request', answer)
+    with client.application.test_request_context():
+        reader = SitemapReader(fetch=fetcher_for_import(client.application.config['DATASTORE']))
+        assert not list(reader.urls(sitemap_url='http://public.test/sitemap.xml'))
+    assert asked == ['http://public.test/sitemap.xml']
+    assert 'Redirect blocked' in reader.errors[0][1]
 
 
 def test_headers_of_the_settings_are_sent(client, live_server, measure_memory_usage, datastore_path, site):

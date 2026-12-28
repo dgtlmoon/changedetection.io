@@ -394,10 +394,10 @@ msgstr "URL:er som inte klarar valideringen ligger kvar i textfältet."
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid ""
 "Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
-"are skipped."
+"are skipped and keep their own groups."
 msgstr ""
 "Varje sida i webbplatskartan blir en bevakning, även sidorna i de webbplatskartor den listar. Sidor du redan bevakar "
-"hoppas över."
+"hoppas över och behåller sina grupper."
 
 #: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
