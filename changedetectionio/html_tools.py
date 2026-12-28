@@ -88,6 +88,35 @@ def lxml_html_parser():
     from lxml import etree
     return etree.HTMLParser()
 
+
+def move_trailing_elements_into_body(tree):
+    """Elements after </html> are parsed as siblings of the root, where elementpath only accepts comments and
+    processing instructions (AssertionError without a message). Put them at the end of <body>, like browsers do."""
+    if tree.getparent() is not None:
+        return
+    trailing = [sibling for sibling in tree.itersiblings() if isinstance(sibling.tag, str)]
+    if not trailing:
+        return
+
+    body = tree.find('body')
+    if body is None:
+        body = tree
+    for element in trailing:
+        if element.tag != 'html':
+            body.append(element)
+            continue
+        # A wrapper that the parser made up, only what is in it belongs to the page
+        if element.text:
+            if len(body):
+                body[-1].tail = (body[-1].tail or '') + element.text
+            else:
+                body.text = (body.text or '') + element.text
+        body.extend(list(element))
+        # A sibling of the root can't be removed where it is, only as a child
+        body.append(element)
+        body.remove(element)
+
+
 # ---------------------------------------------------------------------------------------
 
 # HTML added to be sure each result matching a filter (.example) gets converted to a new line by Inscriptis
@@ -414,6 +443,7 @@ def xpath_filter(xpath_filter, html_content, append_pretty_line_formatting=False
             tree = etree.fromstring(html_content.encode('utf-8') if isinstance(html_content, str) else html_content, parser=parser)
         else:
             tree = html.fromstring(html_content, parser=parser)
+            move_trailing_elements_into_body(tree)
         html_block = ""
 
         # Build namespace map for XPath queries
