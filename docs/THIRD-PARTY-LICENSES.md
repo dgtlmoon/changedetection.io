@@ -1,10 +1,10 @@
 # Third-party licences
 
-Generated 2026-12-22 from the built container.
+Generated 2026-12-28 from the built container.
 **Do not edit by hand** - run `.github/scripts/generate-third-party-licenses.sh`.
 
 Every third-party Python package bundled in the distributed image
-(181 packages). This exists to satisfy attribution requirements and to
+(182 packages). This exists to satisfy attribution requirements and to
 answer procurement and due-diligence questions without a manual audit.
 
 For copyright ownership and our licence elections, see `NOTICE`.
@@ -16,7 +16,7 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [aiohttp](https://github.com/aio-libs/aiohttp) | 3.14.5 | Apache-2.0 AND MIT |
 | [aiosignal](https://github.com/aio-libs/aiosignal) | 1.4.0 | Apache 2.0; Apache Software License |
 | [aniso8601](https://codeberg.org/nielsenb-jf/aniso8601) | 10.0.1 | BSD License |
-| [annotated-types](https://github.com/annotated-types/annotated-types) | 0.8.0 | MIT |
+| [annotated-types](https://github.com/annotated-types/annotated-types) | 0.9.0 | MIT |
 | [anyio](https://anyio.readthedocs.io/en/stable/versionhistory.html) | 4.16.0 | MIT |
 | [appdirs](http://github.com/ActiveState/appdirs) | 1.4.4 | MIT; MIT License |
 | [apprise](https://appriseit.com) | 2.4.0 | BSD-2-Clause |
@@ -28,16 +28,17 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [beautifulsoup4](https://www.crummy.com/software/BeautifulSoup/bs4/) | 4.15.0 | MIT License |
 | [bidict](https://github.com/jab/bidict) | 0.24.1 | MPL-2.0 |
 | [blinker](https://github.com/pallets-eco/blinker/) | 1.9.0 | MIT License |
-| [boto3](https://github.com/boto/boto3) | 1.45.6 | Apache-2.0 |
-| [botocore](https://github.com/boto/botocore) | 1.45.6 | Apache-2.0 |
+| [boto3](https://github.com/boto/boto3) | 1.45.8 | Apache-2.0 |
+| [botocore](https://github.com/boto/botocore) | 1.45.8 | Apache-2.0 |
 | [brotli](https://github.com/google/brotli) | 1.2.1 | MIT |
 | [cachetools](https://github.com/tkem/cachetools/) | 7.3.6 | MIT |
 | [certifi](https://github.com/certifi/python-certifi) | 2026.11.20 | MPL-2.0; Mozilla Public License 2.0 (MPL 2.0) |
 | [cffi](https://cffi.readthedocs.io/en/latest/whatsnew.html) | 2.1.1 | MIT-0 |
 | changedetection.io | 0.71.5 | UNKNOWN |
+| [changedetection.io-firecrawl-fetcher](https://changedetection.io/plugins/firecrawl) | 0.0.8 | Apache-2.0 |
 | [changedetection.io-skin-bookstyle](https://changedetection.io) | 0.1.2 | Apache-2.0 AND OFL-1.1 |
 | [changedetection.io-skin-catppuccin](https://changedetection.io) | 0.1.4 | MIT |
-| [chardet](https://github.com/chardet/chardet) | 7.7.0 | 0BSD |
+| [chardet](https://github.com/chardet/chardet) | 7.8.0 | 0BSD |
 | [charset-normalizer](https://github.com/jawah/charset_normalizer/blob/master/CHANGELOG.md) | 3.5.3 | MIT |
 | [click](https://github.com/pallets/click/) | 8.5.1 | BSD-3-Clause |
 | [cryptography](https://github.com/pyca/cryptography) | 51.0.1 | Apache-2.0 OR BSD-3-Clause |
@@ -73,9 +74,9 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [html-text](https://github.com/zytedata/html-text) | 0.7.1 | MIT |
 | [html5lib](https://github.com/html5lib/html5lib-python) | 1.1 | MIT License |
 | [httpcore](https://www.encode.io/httpcore/) | 1.0.9 | BSD-3-Clause |
-| [httpcore2](https://github.com/pydantic/httpx2) | 2.18.1 | BSD-3-Clause |
+| [httpcore2](https://github.com/pydantic/httpx2) | 2.18.2 | BSD-3-Clause |
 | [httpx](https://github.com/encode/httpx) | 0.29.0 | BSD-3-Clause |
-| [httpx2](https://github.com/pydantic/httpx2) | 2.18.1 | BSD-3-Clause |
+| [httpx2](https://github.com/pydantic/httpx2) | 2.18.2 | BSD-3-Clause |
 | [huggingface_hub](https://github.com/huggingface/huggingface_hub) | 2.8.0 | Apache Software License; Apache-2.0 |
 | [hyperframe](https://github.com/python-hyper/hyperframe/) | 6.2.1 | MIT |
 | [idna](https://github.com/kjd/idna) | 3.22 | BSD-3-Clause |
@@ -96,13 +97,13 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [jstyleson](https://github.com/linjackson78/jstyleson) | 0.0.2 | MIT; MIT License |
 | [lazy-object-proxy](https://python-lazy-object-proxy.readthedocs.io/en/latest/changelog.html) | 1.13.1 | BSD-2-Clause |
 | [linkify-it-py](https://github.com/tsutsu3/linkify-it-py) | 2.2.3 | MIT; MIT License |
-| [litellm](https://litellm.ai) | 1.114.2 | MIT |
+| [litellm](https://litellm.ai) | 1.115.1 | MIT |
 | [loguru](https://github.com/Delgan/loguru) | 0.8.0 | MIT License |
 | [lxml](https://lxml.de/) | 6.1.3 | BSD-3-Clause |
-| [lxml_html_clean](https://github.com/fedora-python/lxml_html_clean/) | 0.4.8 | BSD-3-Clause |
-| [Markdown](https://Python-Markdown.github.io/) | 3.11.4 | BSD-3-Clause |
+| [lxml_html_clean](https://github.com/fedora-python/lxml_html_clean/) | 0.4.9 | BSD-3-Clause |
+| [Markdown](https://Python-Markdown.github.io/) | 3.11.5 | BSD-3-Clause |
 | [MarkupSafe](https://github.com/pallets/markupsafe/) | 3.0.4 | BSD-3-Clause |
-| [mcp-types](https://modelcontextprotocol.io) | 2.4.0 | MIT; MIT License |
+| [mcp-types](https://modelcontextprotocol.io) | 2.4.1 | MIT; MIT License |
 | [meteorjson](https://github.com/trailofbits/meteorjson) | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) |
 | mf2py | 2.0.2 | MIT; MIT License |
 | [more-itertools](https://github.com/more-itertools/more-itertools) | 11.2.1 | MIT |
@@ -110,7 +111,7 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [mypy_extensions](https://github.com/python/mypy_extensions) | 1.2.0 | MIT |
 | [numpy](https://numpy.org) | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | [oauthlib](https://github.com/oauthlib/oauthlib) | 4.0.1 | BSD-3-Clause |
-| [openai](https://github.com/openai/openai-python) | 3.74.1 | Apache-2.0 |
+| [openai](https://github.com/openai/openai-python) | 3.76.1 | Apache-2.0 |
 | [openapi-core](https://github.com/python-openapi/openapi-core) | 0.23.1 | BSD License; BSD-3-Clause |
 | [openapi-schema-validator](https://github.com/python-openapi/openapi-schema-validator) | 0.8.1 | BSD License; BSD-3-Clause |
 | [openapi-spec-validator](https://github.com/python-openapi/openapi-spec-validator) | 0.8.5 | Apache-2.0 |
@@ -145,8 +146,8 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [pytest-mock](https://github.com/pytest-dev/pytest-mock/) | 3.17.0 | MIT; MIT License |
 | [pytest-xdist](https://github.com/pytest-dev/pytest-xdist) | 3.9.0 | MIT |
 | [python-dateutil](https://github.com/dateutil/dateutil) | 4.0.0 | BSD-3-Clause |
-| [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2.4 | BSD-3-Clause |
-| [python-engineio](https://code.miguelgrinberg.com/miguelgrinberg/python-engineio) | 4.15.3 | MIT |
+| [python-dotenv](https://github.com/theskumar/python-dotenv) | 1.2.5 | BSD-3-Clause |
+| [python-engineio](https://code.miguelgrinberg.com/miguelgrinberg/python-engineio) | 4.16.1 | MIT |
 | [python-socketio](https://code.miguelgrinberg.com/miguelgrinberg/python-socketio) | 5.20.0 | MIT |
 | [pytz](http://pythonhosted.org/pytz) | 2026.6 | MIT; MIT License |
 | [PyYAML](https://pyyaml.org/) | 6.0.5 | MIT; MIT License |
@@ -154,16 +155,16 @@ For copyright ownership and our licence elections, see `NOTICE`.
 | [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | 4.0.1 | MIT |
 | [rdflib](https://github.com/RDFLib/rdflib) | 7.6.0 | BSD License; BSD-3-Clause |
 | [referencing](https://github.com/python-jsonschema/referencing) | 0.37.0 | MIT |
-| [regex](https://github.com/mrabarnett/mrab-regex) | 2026.12.19 | Apache-2.0 AND CNRI-Python |
+| [regex](https://github.com/mrabarnett/mrab-regex) | 2026.12.31 | Apache-2.0 AND CNRI-Python |
 | [requests](https://github.com/psf/requests) | 2.34.2 | Apache Software License; Apache-2.0 |
 | [requests-file](https://codeberg.org/dashea/requests-file) | 3.0.1 | Apache 2.0; Apache Software License |
 | [requests-oauthlib](https://github.com/requests/requests-oauthlib) | 2.0.0 | BSD License; ISC |
 | [rfc3339-validator](https://github.com/naimetti/rfc3339-validator) | 0.1.4 | MIT License; MIT license |
-| [rpds-py](https://github.com/crate-py/rpds) | 2026.9.1 | MIT |
+| [rpds-py](https://github.com/crate-py/rpds) | 2026.12.2 | MIT |
 | [s3transfer](https://github.com/boto/s3transfer) | 0.19.5 | Apache License 2.0; Apache Software License |
 | [segno](https://github.com/heuer/segno/) | 1.6.6 | BSD License |
-| [selenium](https://www.selenium.dev) | 4.54.0 | Apache-2.0 |
-| [simple-websocket](https://code.miguelgrinberg.com/miguelgrinberg/simple-websocket) | 1.2.1 | MIT |
+| [selenium](https://www.selenium.dev) | 4.55.0 | Apache-2.0 |
+| [simple-websocket](https://code.miguelgrinberg.com/miguelgrinberg/simple-websocket) | 1.3.1 | MIT |
 | [six](https://github.com/benjaminp/six) | 1.17.0 | MIT; MIT License |
 | [sniffio](https://github.com/python-trio/sniffio) | 1.3.1 | Apache Software License; MIT License; MIT OR Apache-2.0 |
 | [sortedcontainers](http://www.grantjenks.com/docs/sortedcontainers/) | 2.4.0 | Apache 2.0; Apache Software License |
