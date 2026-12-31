@@ -267,11 +267,13 @@ function createFooter(selectedLines, totalLines) {
             line-height: 1.5;
             border-top: 1px solid #ccc;
         ">
-            Watched URL: <strong>${url}</strong><br>
+            Watched URL: <strong class="watched-url"></strong><br>
             ${versionInfo}${lineInfo}<br>
             Monitored via automated content change detection on public webpages. Data reflects observed text updates, not editorial verification.
         </div>
     `;
+    // Set as text, so the URL is never markup
+    footer.querySelector('.watched-url').textContent = url;
 
     return footer.firstElementChild;
 }

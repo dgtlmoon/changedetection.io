@@ -1,3 +1,4 @@
+import asyncio
 import os
 from abc import abstractmethod
 from loguru import logger
@@ -129,6 +130,7 @@ class Fetcher():
     supports_screenshots = False        # Can capture page screenshots
     supports_xpath_element_data = False # Can extract xpath element positions/data for visual selector
     supports_pdf = False                # Can supply the original PDF bytes as raw_content
+    supports_status_code = True         # status_code is what the server answered, not a guess
 
     # Screenshot element locking - prevents layout shifts during screenshot capture
     # Only needed for visual comparison (image_ssim_diff processor)
@@ -166,6 +168,24 @@ class Fetcher():
                 Or None if no icon
         """
         return None
+
+    # Set by fetch_url(). navigation_wanted: note where the browser ended and how long the server took. navigation_only:
+    # and that is all, no content, screenshot..
+    navigation_wanted = False
+    navigation_only = False
+    final_url = None
+    response_time = None
+
+    async def note_navigation(self, response):
+        """response: what the browser (playwright, puppeteer) got for the page that it shows now"""
+        self.final_url = response.url
+        try:
+            # Milliseconds until the server began to answer, as the browser measured it: without our waiting and its rendering
+            self.response_time = await asyncio.wait_for(self.page.evaluate(
+                "() => { const n = performance.getEntriesByType('navigation')[0];"
+                " return n && n.responseStart ? Math.round(n.responseStart) : null }"), timeout=5)
+        except Exception as e:
+            logger.debug(f"The browser did not say how long the server took: {e}")
 
     def clear_content(self):
         """

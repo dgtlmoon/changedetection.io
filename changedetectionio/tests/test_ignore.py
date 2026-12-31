@@ -2,7 +2,7 @@
 
 import time
 from flask import url_for
-from .util import live_server_setup, wait_for_all_checks
+from .util import live_server_setup, wait_for_all_checks, delete_all_watches, get_UUID_for_tag_name
 from changedetectionio import html_tools
 from . util import  extract_UUID_from_client
 import os
@@ -87,3 +87,42 @@ def test_strip_ignore_lines(client, live_server, measure_memory_usage, datastore
     res = client.get(url_for("ui.ui_preview.preview_page", uuid=uuid))
     assert b'<div class="ignored">' not in res.data
     assert b'Which is across multiple' not in res.data
+
+
+def test_strip_ignore_lines_from_group(client, live_server, measure_memory_usage, datastore_path):
+    """A watch left on "Main settings" follows its group's "Strip ignored lines", as it follows the group's ignore text"""
+    from changedetectionio.processors.text_json_diff.processor import FilterConfig
+    set_original_ignore_response(datastore_path)
+    datastore = client.application.config.get('DATASTORE')
+
+    res = client.post(url_for("tags.form_tag_add"), data={"name": "strip-group"}, follow_redirects=True)
+    assert b"Tag added" in res.data
+    tag_uuid = get_UUID_for_tag_name(client, name="strip-group")
+    res = client.post(
+        url_for("tags.form_tag_edit_submit", uuid=tag_uuid),
+        data={"name": "strip-group",
+              "ignore_text": "Which is across multiple",
+              "strip_ignored_lines": "true"},
+        follow_redirects=True
+    )
+    assert b"Updated" in res.data
+    assert datastore.data['settings']['application']['tags'][tag_uuid].get('strip_ignored_lines') is True
+
+    test_url = url_for('test_endpoint', _external=True)
+    uuid = datastore.add_watch(url=test_url, tag_uuids=[tag_uuid])
+    assert datastore.data['watching'][uuid].get('strip_ignored_lines') is None
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+
+    res = client.get(url_for("ui.ui_preview.preview_page", uuid=uuid))
+    assert b'oh yeah 456' in res.data
+    assert b'Which is across multiple' not in res.data
+
+    # The watch's own setting still wins over its group's
+    watch = datastore.data['watching'][uuid]
+    group_hash = FilterConfig(watch, datastore).get_filter_config_hash()
+    watch['strip_ignored_lines'] = False
+    assert FilterConfig(watch, datastore).strip_ignored_lines is False
+    # A different effective setting must not reuse the "nothing changed" shortcut
+    assert FilterConfig(watch, datastore).get_filter_config_hash() != group_hash
+    delete_all_watches(client)

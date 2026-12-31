@@ -26,7 +26,6 @@ What an assistant may do is its token's own None / Read / Write grid (see tools.
 notifications, browser steps & JavaScript (to see them as well as to change them) and system info. Use
 http://localhost:5000/mcp/v1?readonly=1 for a connector that may only look, never change anything.
 """
-import hmac
 import os
 from urllib.parse import urlsplit
 

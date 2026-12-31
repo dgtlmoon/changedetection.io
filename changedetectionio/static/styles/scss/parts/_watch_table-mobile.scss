@@ -112,11 +112,22 @@ $watch-table-mobile-max: 767px;
     border: none;
   // Row hover highlight (the app's tables don't zebra-stripe).
 
-    // The column headings are only what sorts the list here, on one line: the cells under them are stacked, a
-    // heading for a column that cannot be sorted by would label nothing
+    // A column of cards as wide as the list, not a table: a table is as wide as the longest line in it (the
+    // headings side by side, a group with a long name, the buttons in some languages), and what was past the
+    // edge of the list was cut off, Edit first
+    &,
+    tbody {
+      display: block;
+    }
+
+    // The column headings are only what sorts the list here: the cells under them are stacked, a heading for a
+    // column that cannot be sorted by would label nothing. On one line while there is room for them, then the
+    // last ones go to a second line, at the right like on the first
     thead {
       tr {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         align-items: center;
         gap: 0.9rem;
         padding: 0.5rem $card-pad;
@@ -141,6 +152,14 @@ $watch-table-mobile-max: 767px;
       #th-webpage {
         flex: 1;
         text-align: left;
+
+        // Counted narrower than it is, by the row's padding at the end: the headings go to a second line when
+        // the last one would be cut off, not as soon as it needs that padding. A box of its own, because WebKit
+        // does not take the margin of an inline link off the width its heading asks for
+        a {
+          display: inline-block;
+          margin-right: -$card-pad;
+        }
       }
     }
 
@@ -349,10 +368,23 @@ $watch-table-mobile-max: 767px;
 
         > td.buttons {
           order: 13;
-          flex: 1;
+          // From the width of its buttons in a row, so it goes under pause and mute when that does not fit beside
+          // them, and stays in one row there
+          flex: 1 1 auto;
           display: flex;
           align-items: center;
           justify-content: flex-end;
+
+          // One row while the buttons are no more than the card's padding wider than their line, and they
+          // reach into the gutter then: the card used to grow by as much before any of them was cut off. Wider
+          // than that (in some languages) they wrap
+          > div {
+            flex-shrink: 0;
+            max-width: calc(100% + #{$card-pad});
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            row-gap: 4px;
+          }
         }
       }
     }
@@ -370,6 +402,32 @@ $watch-table-mobile-max: 767px;
     td.last-checked, td.last-changed {
       .innertext {
         white-space: nowrap;
+      }
+    }
+    // The title breaks between words, and keeps room for a few of them: the table gives the columns that cannot
+    // shrink (dates, buttons) their full width first, and a cell that can break anywhere gets what is left,
+    // down to one letter per line (#4978)
+    td.title-col {
+      word-break: normal;
+      overflow-wrap: anywhere;
+      min-width: 12rem;
+    }
+  }
+}
+
+// Not wide enough for every column on one line: the dates and the row buttons wrap, so the title is not squeezed
+@media (min-width: $watch-table-mobile-max + 1px) and (max-width: 1199px) {
+  .watch-table {
+    tbody tr td.inline.title-col {
+      width: auto;
+    }
+    td.buttons > div {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+    td.last-checked, td.last-changed {
+      .innertext {
+        white-space: normal;
       }
     }
   }

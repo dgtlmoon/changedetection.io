@@ -217,6 +217,64 @@ def test_failed_is_tried_again_then_kept_as_failed(client, live_server, measure_
     assert b'is not tried again' in res.data, "No delays set: said so"
 
 
+def test_error_on_the_watch_is_cleared_when_delivered(client, live_server, measure_memory_usage, datastore_path, handler, monkeypatch):
+    """The watch said "Notification error detected" until its next check, also when another attempt had delivered it"""
+    monkeypatch.setenv('NOTIFICATION_RETRY_DELAYS', '0')
+    datastore = live_server.app.config['DATASTORE']
+    watch_uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    watch = datastore.data['watching'][watch_uuid]
+
+    def attempt(error=None):
+        item = handler.notification_q.get()
+        assert handler.load(item)
+        notification_delivery.record_result(handler, datastore, item, watch_uuid, error=error)
+
+    def shown():
+        return b'Notification error detected' in client.get(url_for('watchlist.index')).data
+
+    # Two URLs: the first one fails, that the second one is sent doesn't change that
+    handler.put(_n_object(watch_uuid, ['json://down.example/', 'json://up.example/']))
+    attempt(error=Exception('Connection refused'))
+    assert shown()
+    attempt()
+    assert shown(), "The first one is still not delivered"
+    # Its second attempt delivers it
+    handler.requeue_due()
+    attempt()
+    assert not watch.get('last_notification_error')
+    assert not shown()
+
+    # Given up on: stays, whatever else is sent, until it is sent again from the failed list
+    handler.put(_n_object(watch_uuid, ['json://down.example/']))
+    attempt(error=notification_delivery.NotificationHardFail('Not allowed'))
+    handler.put(_n_object(watch_uuid, ['json://up.example/']))
+    attempt()
+    assert shown()
+    assert handler.retry(handler.list_failed()[0]['id'])
+    attempt()
+    assert not shown()
+
+    # One that was given up on before the last check is not what a new error is about
+    handler.put(_n_object(watch_uuid, ['json://down.example/']))
+    attempt(error=notification_delivery.NotificationHardFail('Not allowed'))
+    datastore.update_watch(uuid=watch_uuid, update_obj={'last_checked': int(time.time()) + 10, 'last_notification_error': False})
+    handler.put(_n_object(watch_uuid, ['json://flaky.example/']))
+    attempt(error=Exception('Connection refused'))
+    assert shown()
+    handler.requeue_due()
+    attempt()
+    assert not shown()
+
+    # The plain queue keeps no lists, it can't know whether something else failed
+    plain = notification_delivery.create_handler(datastore, _Queue(), name='minimum')
+    notification_delivery.record_result(plain, datastore, {}, watch_uuid, error=Exception('Connection refused'))
+    notification_delivery.record_result(plain, datastore, {}, watch_uuid)
+    assert shown()
+    # No watch (a test from the settings), or one that is gone
+    notification_delivery.record_result(plain, datastore, {}, None, error=Exception('Connection refused'))
+    notification_delivery.record_result(plain, datastore, {}, 'gone', error=Exception('Connection refused'))
+
+
 def test_minimum_handler_is_the_plain_queue(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
     monkeypatch.setenv('NOTIFICATION_QUEUE_HANDLER', 'minimum')
     datastore = live_server.app.config['DATASTORE']
@@ -795,7 +853,15 @@ def test_send_test_notification_goes_through_the_queue(client, live_server, meas
                       data={'notification_urls': 'json://127.0.0.1:1/nothing-listens-here', 'notification_title': 'T',
                             'notification_body': 'B', 'notification_format': 'text'})
     assert res.status_code == 400 and b'see Notifications > Activity' in res.data
-    assert any(e['type'] == 'json' and e['attempts'] >= 1 for e in handler.list_queued() + handler.list_failed())
+    # The button answers when the failed attempt is written in the notification's file, its name gets the count of
+    # attempts just after that, so give it a moment
+    deadline = time.time() + 10
+    while True:
+        listed = handler.list_queued() + handler.list_failed()
+        if any(e['type'] == 'json' and e['attempts'] >= 1 for e in listed) or time.time() > deadline:
+            break
+        time.sleep(0.1)
+    assert any(e['type'] == 'json' and e['attempts'] >= 1 for e in listed), listed
     client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
 
 
@@ -1020,8 +1086,17 @@ def test_private_address_is_refused_for_every_service_and_kept_as_failed(client,
         from changedetectionio.validate_url import is_fetch_url_allowed
         assert not is_fetch_url_allowed(f"http://127.0.0.1:{port}/")[0]
 
-        # Allowed for everything allows it too
+        # Only some hosts are allowed: this one is delivered, another private one is still refused
         monkeypatch.delenv('ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE')
+        monkeypatch.setenv('ALLOW_IANA_PRIVATE_HOSTS', 'localhost')
+        for service in ('json', 'post'):
+            assert send_as_the_runner_does(f"{service}://localhost:{port}/listed") is None
+            assert isinstance(send_as_the_runner_does(f"{service}://127.0.0.1:{port}/hook"), IANARestrictedHardFail)
+        assert [hit.split('?')[0] for hit in hits[2:]] == ['POST /listed', 'POST /listed']
+        del hits[2:]
+        monkeypatch.delenv('ALLOW_IANA_PRIVATE_HOSTS')
+
+        # Allowed for everything allows it too
         monkeypatch.setenv('ALLOW_IANA_RESTRICTED_ADDRESSES', 'true')
         assert send_as_the_runner_does(f"json://127.0.0.1:{port}/hook") is None
         assert [hit.split('?')[0] for hit in hits] == ['POST /hook'] * 3

@@ -60,7 +60,8 @@ def connection_url_prefix(page_says=None):
     if isinstance(page_says, str):
         prefix = page_says
     else:
-        prefix = request.script_root or request.headers.get('X-Forwarded-Prefix', '')
+        from changedetectionio.forwarded_headers import forwarded_prefix
+        prefix = request.script_root or forwarded_prefix()
     prefix = prefix.rstrip('/')
     # A path and nothing else
     if not prefix or len(prefix) > 200 or not re.fullmatch(r'(/[A-Za-z0-9._~-]+)+', prefix):
@@ -528,7 +529,7 @@ def init_socketio(app, datastore):
     if socketio_mode == 'gevent':
         # Use gevent mode (higher concurrency but platform limitations)
         try:
-            import gevent
+            import gevent  # noqa: F401
             async_mode = 'gevent'
             logger.info(f"SOCKETIO_MODE=gevent: Using {async_mode} mode for Socket.IO")
         except ImportError:

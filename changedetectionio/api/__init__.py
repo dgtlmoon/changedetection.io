@@ -165,7 +165,7 @@ def get_watch_schema_properties():
     return _resolve_schema_properties('WatchBase')
 
 # Import readonly field utilities from shared module (avoids circular dependencies with model layer)
-from changedetectionio.model.schema_utils import get_readonly_watch_fields, get_readonly_tag_fields
+from changedetectionio.model.schema_utils import get_readonly_watch_fields, get_readonly_tag_fields  # noqa: F401
 
 @functools.cache
 def get_tag_schema_properties():
@@ -231,7 +231,7 @@ def get_processor_api_fields(watch, datastore, context):
     Returns:
         dict: Fields to merge into the response
     """
-    processor_name = watch.get('processor') or 'text_json_diff'
+    processor_name = watch.processor_in_use
     fields = {}
 
     if context == 'get':
@@ -280,7 +280,7 @@ def validate_openapi_request(operation_id, validate_get=False):
             try:
                 if validate_get or request.method.upper() != 'GET':
                     # Lazy import - only loaded when actually validating a request
-                    from openapi_core.templating.paths.exceptions import ServerNotFound, PathNotFound, PathError
+                    from openapi_core.templating.paths.exceptions import PathError
                     from openapi_core.validation.request.exceptions import ParameterValidationError
 
                     spec = get_openapi_spec()
@@ -327,10 +327,10 @@ def validate_openapi_request(operation_id, validate_get=False):
     return decorator
 
 # Import all API resources
-from .Watch import Watch, WatchHistory, WatchSingleHistory, WatchHistoryDiff, CreateWatch, WatchFavicon
-from .Tags import Tags, Tag
-from .Import import Import
-from .SystemInfo import SystemInfo
-from .Spec import Spec
-from .Notifications import Notifications
+from .Watch import Watch, WatchHistory, WatchSingleHistory, WatchHistoryDiff, CreateWatch, WatchFavicon  # noqa: F401
+from .Tags import Tags, Tag  # noqa: F401
+from .Import import Import  # noqa: F401
+from .SystemInfo import SystemInfo  # noqa: F401
+from .Spec import Spec  # noqa: F401
+from .Notifications import Notifications  # noqa: F401
 

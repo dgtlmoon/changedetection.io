@@ -3,7 +3,6 @@ from wtforms import (
     RadioField,
     SelectField,
     StringField,
-    SubmitField,
     TextAreaField,
     validators,
 )
@@ -32,7 +31,7 @@ from changedetectionio.model.group_settings import (
     GROUP_SETTING_MODE_REPLACE,
 )
 
-# How a group's fetch method / proxy / recheck time relates to the one its watches chose, see model/group_settings.py.
+# How a group's processor / fetch method / proxy / recheck time relates to the one its watches chose, see model/group_settings.py.
 # Worded apart from the notification choices on purpose: those are translated as "...the watch's own notifications".
 GROUP_SETTING_MODE_CHOICES = [
     (GROUP_SETTING_MODE_OFF, _l("Don't use")),
@@ -97,8 +96,13 @@ class group_restock_settings_form(restock_settings_form):
         default=GROUP_NOTIFICATION_MODE_OFF,
     )
 
-    # fetch_backend and proxy themselves are the same fields a watch has. Off by default, so a group
+    # processor, fetch_backend and proxy themselves are the same fields a watch has. Off by default, so a group
     # changes nothing for its watches until one of these is switched on.
+    processor_group_mode = SelectField(
+        _l("Use this group's processor"),
+        choices=GROUP_SETTING_MODE_CHOICES,
+        default=GROUP_SETTING_MODE_OFF,
+    )
     fetch_backend_group_mode = SelectField(
         _l("Use this group's fetch method"),
         choices=GROUP_SETTING_MODE_CHOICES,
@@ -119,4 +123,3 @@ class group_restock_settings_form(restock_settings_form):
 class SingleTag(Form):
 
     name = StringField(_l('Tag name'), [validators.InputRequired()], render_kw={"placeholder": _l("Name")})
-    save_button = SubmitField(_l('Save'), render_kw={"class": "pure-button pure-button-primary"})

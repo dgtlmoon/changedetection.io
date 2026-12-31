@@ -79,6 +79,35 @@ def test_svg_favicon_is_served_sandboxed(client, live_server, measure_memory_usa
     delete_all_watches(client)
 
 
+def test_svg_favicon_with_xml_declaration_is_served_as_svg(client, live_server, measure_memory_usage, datastore_path):
+    """An SVG opening with <?xml was served as application/xml when it was longer than the part of the file that
+    was looked at, and a browser doesn't draw that in an <img>. Other XML is still not called an image."""
+    import base64
+    datastore = client.application.config.get('DATASTORE')
+    padding = b'<!-- ' + b'x' * 5000 + b' -->'
+    declaration = b'<?xml version="1.0" encoding="UTF-8"?>\n'
+
+    for body, expected in (
+            (declaration + b'<svg xmlns="http://www.w3.org/2000/svg">' + padding + b'</svg>\n', 'image/svg+xml'),
+            (declaration + b'<rss>' + padding + b'</rss>\n', 'application/xml'),
+    ):
+        uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+        datastore.data['watching'][uuid].bump_favicon(url="favicon.svg", favicon_base_64=base64.b64encode(body).decode(),
+                                                      mime_type='image/svg+xml')
+        res = client.get(url_for('static_content', group='favicon', filename=uuid))
+        assert res.status_code == 200
+        assert res.headers['Content-Type'].startswith(expected)
+
+        # The type is in the ETag: a copy held under another type is replaced, the same one is a 304
+        etag = res.headers['ETag']
+        assert expected in etag
+        url = url_for('static_content', group='favicon', filename=uuid)
+        assert client.get(url, headers={'If-None-Match': etag}).status_code == 304
+        assert client.get(url, headers={'If-None-Match': etag.replace(expected, 'image/other')}).status_code == 200
+
+    delete_all_watches(client)
+
+
 def test_favicon_inline_data_uri(client, live_server, measure_memory_usage, datastore_path):
     """
     bump_favicon() must handle a data URI as the url parameter.
@@ -358,6 +387,34 @@ def test_ghsa_xjq7_46h5_gcv2_invalid_url_flash_is_escaped(client, live_server, m
     assert f'<a href="{url_for("ui.ui_edit.edit_page", uuid=uuid)}#general">'.encode() in flashed
     assert b'&lt;img src=x onerror=alert(document.domain) alt=flash-test&gt;' in flashed
     assert b'<img' not in flashed
+
+    delete_all_watches(client)
+
+
+def test_ghsa_qw99_q5rc_hmvf_edit_dialogs_show_url_as_text(client, live_server, measure_memory_usage, datastore_path):
+    """The Delete and Clear History questions on the edit page must show the watch's URL as text, never as markup."""
+    import html
+    datastore = client.application.config.get('DATASTORE')
+
+    # The markup sits in a string literal that renders to a number, so the check of the rendered URL never sees it
+    url = url_for('test_endpoint', _external=True) + "?q={{'<img src=x onerror=alert(document.domain)>'|length}}"
+    # Paused, nothing is fetched
+    uuid = datastore.add_watch(url=url, extras={'paused': True})
+    assert uuid, "The URL should get through validation"
+    # "Clear History" is only there when there is some
+    datastore.data['watching'][uuid].save_history_blob(contents="some text", timestamp=str(int(time.time())), snapshot_id='test')
+
+    page = client.get(url_for("ui.ui_edit.edit_page", uuid=uuid)).get_data(as_text=True)
+
+    for title in ('Delete Watch?', 'Clear History?'):
+        m = re.search(r'data-confirm-title="%s"\s+data-confirm-message="([^"]*)"' % re.escape(title), page)
+        assert m, f"'{title}' should be on the page"
+        # What the browser reads out of the attribute, which modal.js then uses as HTML
+        question = html.unescape(m.group(1))
+        assert question.startswith('<p>Are you sure you want to'), "The question's own markup still works"
+        assert '<img' not in question
+        shown = re.search(r'<strong>(.*?)</strong>', question).group(1)
+        assert '<' not in shown and html.unescape(shown) == url, "It is shown as the text it is"
 
     delete_all_watches(client)
 

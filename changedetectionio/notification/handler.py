@@ -385,9 +385,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
     from apprise import NotifyFormat
     from .apprise_plugin.assets import apprise_asset
     from changedetectionio.jinja2_custom import render as jinja_render
-    from . import USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH, default_notification_format, valid_notification_formats
+    from . import USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH, default_notification_format
     # be sure its registered
-    from .apprise_plugin.custom_handlers import apprise_http_custom_handler
+    from .apprise_plugin.custom_handlers import apprise_http_custom_handler  # noqa: F401
     # Register custom Discord plugin
     from .apprise_plugin.discord import NotifyDiscordCustom
 
@@ -436,7 +436,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
 
     word_diff = requested_output_format_original != 'text'
     watch = datastore.data['watching'].get(n_object['uuid'])
-    processor_name = watch.get('processor') if watch else None
+    processor_name = watch.processor_in_use if watch else None
     if processor_name:
         from changedetectionio.processors import get_processor_module
         processor_module = get_processor_module(processor_name)

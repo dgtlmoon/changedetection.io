@@ -15,7 +15,9 @@ instock_props = [
     '<script id="product-jsonld" type="application/ld+json">{"@context":"https://schema.org","@type":"Product","brand":{"@type":"Brand","name":"Ubiquiti"},"name":"UniFi Express","sku":"UX","description":"Impressively compact UniFi Cloud Gateway and WiFi 6 access point that runs UniFi Network. Powers an entire network or simply meshes as an access point.","url":"https://store.ui.com/us/en/products/ux","image":{"@type":"ImageObject","url":"https://cdn.ecomm.ui.com/products/4ed25b4c-db92-4b98-bbf3-b0989f007c0e/123417a2-895e-49c7-ba04-b6cd8f6acc03.png","width":"1500","height":"1500"},"offers":{"@type":"Offer","availability":"https://schema.org/InStock","priceSpecification":{"@type":"PriceSpecification","price":$$PRICE$$,"priceCurrency":"USD","valueAddedTaxIncluded":false}}}</script>',
     '<script id="product-schema" type="application/ld+json">{"@context": "https://schema.org","@type": "Product","itemCondition": "https://schema.org/NewCondition","image": "//1.com/hmgo","name": "Polo MuscleFit","color": "Beige","description": "Polo","sku": "0957102010","brand": {"@type": "Brand","name": "H&M"},"category": {"@type": "Thing","name": "Polo"},"offers": [{"@type": "Offer","url": "https:/www2.xxxxxx.com/fr_fr/productpage.0957102010.html","priceCurrency": "EUR","price": $$PRICE$$,"availability": "http://schema.org/InStock","seller": {  "@type": "Organization", "name": "H&amp;M"}}]}</script>'
     # Microdata
-    '<div itemscope itemtype="https://schema.org/Product"><h1 itemprop="name">Example Product</h1><p itemprop="description">This is a sample product description.</p><div itemprop="offers" itemscope itemtype="https://schema.org/Offer"><p>Price: <span itemprop="price">$$$PRICE$$</span></p><link itemprop="availability" href="https://schema.org/InStock" /></div></div>'
+    '<div itemscope itemtype="https://schema.org/Product"><h1 itemprop="name">Example Product</h1><p itemprop="description">This is a sample product description.</p><div itemprop="offers" itemscope itemtype="https://schema.org/Offer"><p>Price: <span itemprop="price">$$$PRICE$$</span></p><link itemprop="availability" href="https://schema.org/InStock" /></div></div>',
+    # Microdata, availability as text
+    '<div itemscope itemtype="https://schema.org/Offer"><p>Price: <span itemprop="price">$$PRICE$$</span></p><span itemprop="availability">In stock</span></div>'
 ]
 
 out_of_stock_props = [
@@ -127,6 +129,19 @@ def test_restock_badge_uses_price_when_availability_detection_is_off(
         uuid = next(iter(datastore.data['watching']))
         pushed = BeautifulSoup(render_watch_list_row(datastore.data['watching'][uuid], datastore), 'html.parser')
         assert pushed.select_one('td.watch-processor .processor-badge-restock_diff').get_text(strip=True) == 'Price'
+
+        # A group that overrides the restock settings decides the badge too, in both directions
+        def badge_with_group_setting(in_stock_processing):
+            datastore.data['settings']['application']['tags'][tag_uuid]['processor_config_restock_diff'] = {
+                'in_stock_processing': in_stock_processing, 'follow_price_changes': True}
+            page = BeautifulSoup(client.get(url_for("watchlist.index")).data, 'html.parser')
+            return page.select_one('td.watch-processor .processor-badge-restock_diff').get_text(strip=True)
+
+        tag_uuid = datastore.add_tag('Restock settings')
+        datastore.data['settings']['application']['tags'][tag_uuid]['overrides_watch'] = True
+        datastore.data['watching'][uuid]['tags'] = [tag_uuid]
+        assert badge_with_group_setting('in_stock_only') == 'Restock'
+        assert badge_with_group_setting('off') == 'Price'
     finally:
         delete_all_watches(client)
 

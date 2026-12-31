@@ -16,7 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
@@ -119,7 +119,8 @@ msgid "Watch this URL!"
 msgstr "Diese URL überwachen!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Bearbeiten > Überwachen"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -322,6 +323,46 @@ msgstr "{count} aus Wachete .xlsx importiert in {duration}s"
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "{count} aus benutzerdefinierter .xlsx importiert in {duration}s"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "Die ersten 5.000 URLs der Sitemap werden importiert, für den Rest erneut importieren."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "Nicht alle Sitemaps wurden gelesen, es dauerte zu lange. Importieren Sie die fehlenden über ihre eigene URL."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "{url} konnte nicht gelesen werden: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "{count} weitere Sitemaps konnten nicht gelesen werden"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "Keine der {count} Seiten in der Sitemap hat dies in der URL: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "{count} aus Sitemap importiert in {duration}s, {skipped_count} übersprungen."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "keine Sitemap-XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "die Datei ist zu groß"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "darin ist keine Sitemap aufgeführt"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "URL-Liste"
@@ -357,6 +398,27 @@ msgstr "Beispiel"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "URLs, die die Validierung nicht bestehen, bleiben im Textbereich."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr ""
+"Jede Seite der Sitemap wird eine Überwachung, auch die Seiten der darin aufgeführten Sitemaps. Bereits überwachte "
+"Seiten werden übersprungen und behalten ihre Gruppen."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "Oder die URL einer robots.txt, für alle darin aufgeführten Sitemaps."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "Gruppenname"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "Oder das XML einfügen, zum Beispiel wenn die Website es nur Ihrem Browser öffnet:"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -2627,6 +2689,10 @@ msgid "Tag added"
 msgstr "Tag hinzugefügt"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "Tag nicht gefunden"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2656,14 +2722,14 @@ msgstr "Alle Tags gelöscht, werden im Hintergrund von Überwachungen entfernt"
 msgid "Not set - Use system settings default"
 msgstr "Nicht gesetzt – Systemstandard"
 
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "Tag nicht gefunden"
-
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "Gruppe: %(name)s"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "Feld ist erforderlich."
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
@@ -2734,6 +2800,10 @@ msgid "Instead of the watch's own"
 msgstr "Anstelle derer der Überwachung"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "Prozessor dieser Gruppe verwenden"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "Fetch Methode dieser Gruppe verwenden"
 
@@ -2768,6 +2838,34 @@ msgid ""
 msgstr ""
 "Wendet dieses Tag automatisch auf jede Überwachung an, deren URL passt. Unterstützt Platzhalter: "
 "<code>*example.com*</code> oder einfache Teilzeichenfolge: <code>github.com/myorg</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Mehrere mit Kommas trennen"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Weitere Hilfe"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Ein Komma beginnt ein neues Muster, das Tag wird angewendet, wenn eines davon passt."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Gespeicherte Muster werden nur durch ein Komma mit folgendem Leerzeichen getrennt, daher bleibt etwa "
+"<code>*/article,123*</code> ein einziges Muster."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> steht für ein beliebiges einzelnes Zeichen: <code>example.com/info.php?one=1</code> funktioniert "
+"unverändert, und mit <code>*/article?123*</code> lässt sich ein Komma innerhalb eines Musters angeben."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
@@ -2852,6 +2950,14 @@ msgstr "Verwenden Sie Systemstandards"
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Add a new organisational tag / group name."
 msgstr "Neues Label / Gruppenname hinzufügen."
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
+msgstr "Hinzufügen & bearbeiten"
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Groups allows you to manage filters and notifications for multiple watches under a single organisational tag."
@@ -3464,6 +3570,11 @@ msgstr ""
 "ändert sich nicht."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "Intervall: %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "Leer = Systemstandard"
 
@@ -3777,10 +3888,6 @@ msgid "Download watch data package"
 msgstr "Datenpaket herunterladen"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "Überwachung löschen?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "Sind Sie sicher, dass Sie die Überwachung löschen möchten für:"
 
@@ -3789,16 +3896,20 @@ msgid "This action cannot be undone."
 msgstr "Diese Aktion kann nicht rückgängig gemacht werden."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "Verlauf löschen?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "Sind Sie sicher, dass Sie den gesamten Verlauf löschen möchten für:"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "Dadurch werden alle Snapshots und früheren Versionen entfernt. Diese Aktion kann nicht rückgängig gemacht werden."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "Überwachung löschen?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "Verlauf löschen?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
@@ -4037,16 +4148,8 @@ msgid "Web page"
 msgstr "Webseite"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "Hinzufügen"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Gruppe"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "Gruppenname"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
@@ -4333,10 +4436,6 @@ msgid "Operator is required."
 msgstr "Operator ist erforderlich."
 
 #: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "Feld ist erforderlich."
-
-#: changedetectionio/conditions/form.py
 msgid "Value is required."
 msgstr "Wert ist erforderlich."
 
@@ -4489,7 +4588,9 @@ msgstr ""
 "Wenn keine globalen Einstellungen verwendet werden, muss mindestens ein Zeitintervall (Wochen, Tage, Stunden, Minuten"
 " oder Sekunden) angegeben werden."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -4627,7 +4728,7 @@ msgstr "Leerer Wert nicht zulässig."
 msgid "Invalid value."
 msgstr "Ungültiger Wert."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Überwachen"
@@ -4640,7 +4741,7 @@ msgstr "Prozessor"
 msgid "Browser"
 msgstr "Browser"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Bearbeiten"
 
@@ -4689,15 +4790,25 @@ msgid "Not set"
 msgstr "Nicht gesetzt"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Save"
 msgstr "Speichern"
 
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "Sitemap-XML-URL"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "Nur URLs mit"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "Sitemap XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"
@@ -4748,8 +4859,8 @@ msgid "Time Between Check"
 msgstr "Prüfintervall"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "Verwenden Sie globale Einstellungen für die Zeit zwischen Prüfung und Planer."
+msgid "Use the system default instead"
+msgstr "Stattdessen Systemstandard verwenden"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -5889,10 +6000,6 @@ msgid "No matching service"
 msgstr "Kein passender Dienst"
 
 #: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Mehrere mit Kommas trennen"
-
-#: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"
 msgstr "Sichere Verbindung (TLS)"
 
@@ -6033,6 +6140,13 @@ msgstr "Alle Diff-Varianten akzeptieren"
 #: changedetectionio/templates/_common_fields.html
 msgid "args, e.g."
 msgstr "Argumente, z. B."
+
+#: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
@@ -6299,12 +6413,8 @@ msgid "Reset"
 msgstr "Zurücksetzen"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "Achtung, einer oder mehrere Ihrer „Tage“ haben eine Dauer, die sich bis in den nächsten Tag erstreckt."
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "Dies könnte unbeabsichtigte Folgen haben."
+msgid "Runs into the next day"
+msgstr "Läuft bis in den nächsten Tag"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"
@@ -6499,6 +6609,10 @@ msgstr "Schritt nach unten"
 #: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "Hauptnavigation"
+
+#: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "changedetection.io unterstützen"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

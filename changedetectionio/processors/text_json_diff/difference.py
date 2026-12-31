@@ -12,11 +12,7 @@ from loguru import logger
 
 from changedetectionio import diff, strtobool
 from changedetectionio.diff import (
-    REMOVED_STYLE, ADDED_STYLE, REMOVED_INNER_STYLE, ADDED_INNER_STYLE,
-    REMOVED_PLACEMARKER_OPEN, REMOVED_PLACEMARKER_CLOSED,
-    ADDED_PLACEMARKER_OPEN, ADDED_PLACEMARKER_CLOSED,
-    CHANGED_PLACEMARKER_OPEN, CHANGED_PLACEMARKER_CLOSED,
-    CHANGED_INTO_PLACEMARKER_OPEN, CHANGED_INTO_PLACEMARKER_CLOSED
+    REMOVED_PLACEMARKER_OPEN, ADDED_PLACEMARKER_OPEN, CHANGED_PLACEMARKER_OPEN, CHANGED_INTO_PLACEMARKER_OPEN
 )
 from changedetectionio.notification.handler import apply_html_color_to_body
 
@@ -213,6 +209,7 @@ def render(watch, datastore, request, url_for, render_template, flash, redirect,
         except Exception as e:
             logger.warning(f"Could not load llm-diff-summary for {uuid}: {e}")
 
+    from changedetectionio.pluggy_interface import collect_watch_history_tabs
     output = render_template("diff.html",
                              #initial_scroll_line_number=100,
                              bottom_horizontal_offscreen_contents=offscreen_content,
@@ -223,6 +220,7 @@ def render(watch, datastore, request, url_for, render_template, flash, redirect,
                              diff_prefs=diff_prefs,
                              extra_classes=' '.join(filter(None, ['difference-page', 'llm-configured' if llm_configured else ''])),
                              extra_stylesheets=extra_stylesheets,
+                             extra_tabs=collect_watch_history_tabs(watch, datastore, page='difference'),
                              extra_title=f" - {watch.label} - {gettext('History')}",
                              extract_form=extract_form,
                              from_version=str(from_version),
@@ -239,6 +237,7 @@ def render(watch, datastore, request, url_for, render_template, flash, redirect,
                              to_version=str(to_version),
                              uuid=uuid,
                              versions=dates,  # All except current/last
+                             watch=watch,
                              watch_a=watch,
                              llm_configured=llm_configured,
                              llm_diff_summary=llm_diff_summary,

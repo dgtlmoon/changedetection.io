@@ -20,8 +20,36 @@ See: Watch.py model docstring for full Pydantic architecture explanation
 See: processors/restock_diff/processor.py:184-192 for current manual implementation
 """
 
+import re
+
 from changedetectionio.model import watch_base
 from changedetectionio.model.persistence import EntityPersistenceMixin
+
+
+def split_url_patterns(text) -> list:
+    """The patterns in a group's url_match_pattern, "*example.com*, github.com/myorg" is two.
+
+    A comma only separates when a space (or nothing) follows it: a URL can have a comma in it but not a space, so
+    a pattern like "*/article,123*" stays the one pattern it is. static/js/tag-chips.js splits the same way.
+    """
+    return [pattern.strip() for pattern in re.split(r',(?:\s+|$)', (text or '').strip()) if pattern.strip()]
+
+
+def url_matcher_for(text):
+    """A function that says whether a (lower-cased) URL matches any of the patterns in this text, None if there are
+    none in it.
+
+    A pattern matches where it is in the URL as it is written (no matter the case), and one with wildcards
+    (*,?,[ ) when fnmatch says the whole URL fits it. The first also for one with wildcards: the "?" of
+    "example.com/info.php?one=1" is just a part of that URL.
+    """
+    import fnmatch
+    patterns = split_url_patterns((text or '').lower())
+    if not patterns:
+        return None
+    wildcards = [re.compile(fnmatch.translate(p)).match for p in patterns if any(c in p for c in '*?[')]
+    return lambda url: any(p in url for p in patterns) or any(match(url) for match in wildcards)
+
 
 class model(EntityPersistenceMixin, watch_base):
     """
@@ -54,7 +82,8 @@ class model(EntityPersistenceMixin, watch_base):
         # 'off' so a new group's notification settings do nothing until switched on. Groups from before 'off'
         # existed got their mode from update_36, see notification.group_notification_mode_for_older_data()
         self['notification_group_mode'] = kw.get('default', {}).get('notification_group_mode', 'off')
-        # 'off' so a group's fetch method / proxy / recheck time does nothing until it is switched on, see model/group_settings.py
+        # 'off' so a group's processor / fetch method / proxy / recheck time does nothing until it is switched on, see model/group_settings.py
+        self['processor_group_mode'] = kw.get('default', {}).get('processor_group_mode', 'off')
         self['fetch_backend_group_mode'] = kw.get('default', {}).get('fetch_backend_group_mode', 'off')
         self['proxy_group_mode'] = kw.get('default', {}).get('proxy_group_mode', 'off')
         self['time_between_check_group_mode'] = kw.get('default', {}).get('time_between_check_group_mode', 'off')
@@ -64,19 +93,10 @@ class model(EntityPersistenceMixin, watch_base):
             del kw['default']
 
     def url_matcher(self):
-        """A function that says whether a (lower-cased) URL matches this tag's pattern, None if no pattern is
-        configured. For asking about many URLs: the pattern is prepared once.
-
-        Wildcard patterns (*,?,[ ) use fnmatch; anything else is a case-insensitive substring match.
+        """A function that says whether a (lower-cased) URL matches any of this tag's patterns, None if no pattern
+        is configured. For asking about many URLs: the patterns are prepared once. See url_matcher_for().
         """
-        import fnmatch
-        import re
-        pattern = self.get('url_match_pattern', '').strip().lower()
-        if not pattern:
-            return None
-        if any(c in pattern for c in ('*', '?', '[')):
-            return re.compile(fnmatch.translate(pattern)).match
-        return lambda url: pattern in url
+        return url_matcher_for(self.get('url_match_pattern'))
 
     def matches_url(self, url: str) -> bool:
         """Return True if this tag should be auto-applied to the given watch URL, see url_matcher().

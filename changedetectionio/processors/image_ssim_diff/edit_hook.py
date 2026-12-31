@@ -7,7 +7,6 @@ should be enabled for tracking content movement.
 Template matching is controlled via ENABLE_TEMPLATE_TRACKING env var (default: False).
 """
 
-import io
 import os
 from loguru import logger
 from changedetectionio import strtobool

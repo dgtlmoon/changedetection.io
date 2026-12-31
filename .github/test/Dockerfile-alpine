@@ -42,9 +42,15 @@ RUN \
       apk add --update --no-cache py3-opencv || echo "WARN: py3-opencv install failed, using pixelmatch fallback" \
       ;; \
   esac && \
-  echo "**** pip3 install test of changedetection.io ****" && \
-  python3 -m venv /lsiopy  && \
-  pip install -U pip wheel setuptools && \
-  pip install -U --no-cache-dir --find-links https://wheel-index.linuxserver.io/alpine-3.22/ -r /requirements.txt && \
+  echo "**** uv install test of changedetection.io ****" && \
+  python3 -m venv /lsiopy && \
+  /lsiopy/bin/pip install --no-cache-dir 'uv~=0.9' && \
+  echo 'changedetection.io' > /tmp/uv-excludes.txt && \
+  /lsiopy/bin/uv pip install \
+    --no-cache \
+    --python /lsiopy/bin/python \
+    --find-links https://wheel-index.linuxserver.io/alpine-3.22/ \
+    --excludes /tmp/uv-excludes.txt \
+    -r /requirements.txt && \
   apk del --purge \
     build-dependencies

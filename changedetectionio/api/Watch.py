@@ -1,17 +1,15 @@
-import os
 import re
 import threading
 
-from changedetectionio.favicon_utils import get_favicon_mime_type, harden_favicon_response
+from changedetectionio.favicon_utils import favicon_response
 
 from . import auth
 from changedetectionio import queuedWatchMetaData, strtobool
 from changedetectionio import worker_pool
 from changedetectionio.listing_scope import one_listing
-from flask import request, make_response, send_from_directory
+from flask import request, make_response
 from flask_restful import abort, Resource
 from loguru import logger
-import copy
 
 from . import validate_openapi_request, strip_internal_api_fields, get_processor_api_fields
 from ..notification import valid_notification_formats
@@ -312,7 +310,7 @@ class WatchHistoryDiff(Resource):
         no_markup = strtobool(request.args.get('no_markup', 'false'))
 
         # Retrieve snapshot contents
-        from_version_file_contents = watch.get_history_snapshot(from_timestamp)
+        from_version_file_contents = watch.snapshot_to_diff_from(watch.get_history_snapshot(from_timestamp))
         to_version_file_contents = watch.get_history_snapshot(to_timestamp)
 
         # Get diff preferences from query parameters (matching UI preferences in DIFF_PREFERENCES_CONFIG)
@@ -395,17 +393,10 @@ class WatchFavicon(Resource):
 
         favicon_filename = watch.get_favicon_filename()
         if favicon_filename:
-            # Use cached MIME type detection
-            filepath = os.path.join(watch.data_dir, favicon_filename)
-            mime = get_favicon_mime_type(filepath)
-            if 'text' in mime:
-                logger.debug(f"Aborting favicon request for {filepath} because mimetype might be text (bad mimetype) '{mime}'")
-                abort(404)
-
-            response = make_response(send_from_directory(watch.data_dir, favicon_filename))
-            response.headers['Content-type'] = mime
-            response.headers['Cache-Control'] = 'max-age=300, must-revalidate'  # Cache for 5 minutes, then revalidate
-            return harden_favicon_response(response)
+            response = favicon_response(watch.data_dir, favicon_filename)
+            if response:
+                return response
+            logger.debug(f"Aborting favicon request for {uuid} because {favicon_filename} might be text (bad mimetype)")
 
         abort(404, message=f'No Favicon available for {uuid}')
 

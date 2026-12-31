@@ -132,3 +132,32 @@ def test_favicon_falls_back_to_the_browsers_own_copy(client, live_server, measur
     assert res.data.startswith(b'\x89PNG')
 
     client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
+
+
+def test_fetch_url_in_the_browser(client, live_server, measure_memory_usage, datastore_path):
+    """What a processor plugin gets for another URL than the watch's: the status, where it ended, how long it took"""
+    import asyncio
+    from changedetectionio.processors.base import difference_detection_processor
+    from ..util import delete_all_watches
+
+    here = url_for('test_endpoint', _external=True)
+    uuid = client.application.config['DATASTORE'].add_watch(url=here, extras={'paused': True, 'fetch_backend': 'html_webdriver'})
+
+    def fetch(url, **kwargs):
+        handler = difference_detection_processor(datastore=client.application.config['DATASTORE'], watch_uuid=uuid)
+        return asyncio.run(handler.fetch_url(url, with_watch_fetcher=True, **kwargs))
+
+    missing = url_for('test_endpoint', status_code=404, content='nothing here', _external=True)
+    answer = fetch(missing)
+    assert answer.status_code == 404 and b'nothing here' in answer.content
+    assert answer.url == missing
+    assert 0 <= answer.response_time < 5000, "the server's time, not with our waiting for the page to be ready"
+
+    answer = fetch(missing, read_body=False)
+    assert (answer.status_code, answer.content) == (404, b'') and answer.response_time is not None
+
+    if os.getenv("PLAYWRIGHT_DRIVER_URL"):
+        # Selenium doesn't know the status code, then it is the plain client and that has no Javascript
+        answer = fetch(url_for('test_onload_redirect', _external=True), read_body=False)
+        assert answer.url == url_for('test_onload_redirect_landing', _external=True)
+    delete_all_watches(client)

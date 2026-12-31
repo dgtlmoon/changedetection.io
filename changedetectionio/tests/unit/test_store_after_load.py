@@ -7,6 +7,7 @@ an existing datastore never reached them."""
 import json
 import os
 
+from changedetectionio.model import Watch
 from changedetectionio.store import ChangeDetectionStore
 
 
@@ -57,3 +58,32 @@ def test_removepassword_lockfile_removes_password(tmp_path):
     ds = _store(tmp_path)
     assert not ds.data['settings']['application'].get('password')
     assert not os.path.exists(lockfile), "used once, then removed"
+
+
+def test_each_watch_is_made_into_a_watch_once(tmp_path, monkeypatch):
+    """A watch from its own watch.json is already a Watch when it is loaded, making one of it again read its
+    history index a second time. A watch that is still in the settings file (the old format) is a dict until then."""
+    ds = _store(tmp_path)
+    uuids = [ds.add_watch(url=f'https://example.com/{n}') for n in range(3)]
+
+    old_format_uuid = '11111111-2222-3333-4444-555555555555'
+    settings_file = os.path.join(tmp_path, 'changedetection.json')
+    with open(settings_file) as f:
+        saved = json.load(f)
+    saved['watching'] = {old_format_uuid: {'url': 'https://example.com/old-format'}}
+    with open(settings_file, 'w') as f:
+        json.dump(saved, f)
+
+    rehydrated = []
+    rehydrate_entity = ChangeDetectionStore.rehydrate_entity
+
+    def counted_rehydrate_entity(self, uuid, entity, **kwargs):
+        rehydrated.append(uuid)
+        return rehydrate_entity(self, uuid, entity, **kwargs)
+
+    monkeypatch.setattr(ChangeDetectionStore, 'rehydrate_entity', counted_rehydrate_entity)
+    ds = _store(tmp_path)
+
+    assert sorted(rehydrated) == sorted(uuids + [old_format_uuid])
+    assert all(isinstance(watch, Watch.model) for watch in ds.data['watching'].values())
+    assert ds.data['watching'][old_format_uuid]['url'] == 'https://example.com/old-format'

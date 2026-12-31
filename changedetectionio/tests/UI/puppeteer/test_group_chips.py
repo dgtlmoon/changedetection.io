@@ -31,11 +31,12 @@ async def _add_watch(page, marker):
     """Through the form above the watch list. Returns the address of the new watch's edit page."""
     # "All": the list otherwise comes back to the groups it was last filtered by, and the new watch is in none
     await page.goto(site_url('watchlist.index', tag=''))
-    # Never fetched, every watch of the application under test is paused
     await page.type('#new-watch-form input[name="url"]', f'https://example.com/?{marker}')
     await click_and_wait_for_new_page(page, '#add-watch-go')
+    # By its link to the page, not by the text shown: a new watch is checked straight away, and the row then shows the
+    # page's title in place of the address
     edit_url = await page.evaluate('''(marker) => {
-        const row = [...document.querySelectorAll('tr')].find((tr) => tr.innerText.includes(marker) && tr.querySelector('a[href*="/edit/"]'));
+        const row = [...document.querySelectorAll('tr')].find((tr) => tr.querySelector(`a[href*="${marker}"]`) && tr.querySelector('a[href*="/edit/"]'));
         return row ? row.querySelector('a[href*="/edit/"]').href : null;
     }''', marker)
     assert edit_url, "The new watch is in the list with a link to edit it"
@@ -964,3 +965,113 @@ def test_what_a_screen_reader_is_told(client, live_server, measure_memory_usage,
         assert page.url.split('#')[0] == edit_url, "Enter on the x does not save the form"
 
     run_in_browser(steps, name='what_a_screen_reader_is_told')
+
+
+def test_url_patterns_of_a_group_as_chips(client, live_server, measure_memory_usage, datastore_path, running_app):
+    """"Auto-apply to watches with URLs matching" takes several patterns, each is a chip and any of them can match.
+    The watch that is matched shows that the group decides its processor."""
+    async def stored(page):
+        return await page.evaluate("""() => document.querySelector('input[type="hidden"][name="url_match_pattern"]').value""")
+
+    async def steps(page):
+        await _add_groups(page, ['Several patterns'])
+        group_url = await _group_edit_url(page, 'Several patterns')
+        await _open_edit_page(page, group_url)
+        await page.type(BOX, '*nothing-like-it.org*,')
+        assert await _chips(page) == ['*nothing-like-it.org*'], "A typed comma ends a pattern"
+        await page.type(BOX, '*several-patterns*')
+        await page.evaluate("""() => {
+            document.querySelector('select[name="processor_group_mode"]').value = 'replace';
+            document.querySelector('input[name="processor"][value="restock_diff"]').checked = true;
+        }""")
+        await _save(page)
+
+        await _open_edit_page(page, group_url)
+        assert await _chips(page) == ['*nothing-like-it.org*', '*several-patterns*'], "What was still in the box is saved too"
+        # The help on commas is folded away until it is asked for
+        help_text = '.url-pattern-help ul'
+        assert await page.evaluate("(selector) => !document.querySelector(selector).checkVisibility()", help_text)
+        await page.click('.url-pattern-help summary')
+        assert '*/article?123*' in await page.evaluate("(selector) => document.querySelector(selector).innerText", help_text)
+        light = (await _chip_colours(page))['*several-patterns*']
+        await screenshot(page, 'group-url-patterns', '.pure-control-group:has(.url-pattern-help)')
+        await page.evaluate("() => document.documentElement.setAttribute('data-darkmode', 'true')")
+        assert (await _chip_colours(page))['*several-patterns*'] != light, "A colour that reads on the dark field too"
+        await screenshot(page, 'group-url-patterns-dark', '.pure-control-group:has(.url-pattern-help)')
+
+        edit_url = await _add_watch(page, 'several-patterns')
+        await _open_edit_page(page, edit_url)
+        greyed = await page.evaluate("""() => {
+            const field = document.querySelector('input[name="processor"]').closest('.pure-control-group');
+            return {greyed: field.classList.contains('decided-elsewhere'), note: field.previousElementSibling.textContent};
+        }""")
+        assert greyed['greyed'] and 'Several patterns' in greyed['note']
+        await screenshot(page, 'processor-decided-by-group', '.decided-elsewhere', room_below=110)
+
+        # A comma with no space after it, from before there could be several patterns, is part of the pattern
+        await _open_edit_page(page, group_url)
+        await page.evaluate("""() => { document.querySelector('input[type="hidden"][name="url_match_pattern"]').value = '*/article,1*, plain'; }""")
+        await _save(page)
+        await _open_edit_page(page, group_url)
+        assert await _chips(page) == ['*/article,1*', 'plain'] and await stored(page) == '*/article,1*, plain'
+
+    run_in_browser(steps, name='url_patterns_of_a_group')
+
+
+def test_several_url_patterns_are_one_on_each_line(client, live_server, measure_memory_usage, datastore_path, running_app):
+    """With more than one pattern the field is as a textarea, each chip on its own line. A list with line breaks can be
+    pasted, a text input would make one long pattern of it."""
+    async def field(page):
+        return await page.evaluate(f"""() => {{
+            const field = document.querySelector('{FIELD}');
+            const chips = [...field.querySelectorAll('.tag-chip')].map((chip) => chip.getBoundingClientRect());
+            const box = document.querySelector('{BOX}').getBoundingClientRect(), outer = field.getBoundingClientRect();
+            return {{multiline: field.classList.contains('tag-chips-multiline'), height: outer.height,
+                    chipsBelowEachOther: chips.every((c, i) => !i || c.top >= chips[i - 1].bottom),
+                    chipsInside: chips.every((c) => c.right <= outer.right),
+                    boxUnderChips: chips.every((c) => box.top >= c.bottom), boxInView: box.bottom <= outer.bottom + 1,
+                    pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth}};
+        }}""")
+
+    async def paste(page, text):
+        await page.evaluate("""(selector, text) => {
+            const data = new DataTransfer();
+            data.setData('text', text);
+            document.querySelector(selector).dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+        }""", BOX, text)
+
+    async def steps(page):
+        await _add_groups(page, ['Patterns on lines'])
+        group_url = await _group_edit_url(page, 'Patterns on lines')
+        await _open_edit_page(page, group_url)
+        await page.type(BOX, '*first.org*,')
+        one = await field(page)
+        assert not one['multiline'], "One pattern is a single line"
+
+        await page.type(BOX, '*second.org*,')
+        two = await field(page)
+        assert two['multiline'] and two['chipsBelowEachOther'] and two['boxUnderChips'] and two['height'] > one['height']
+        assert await page.evaluate(f"() => document.activeElement === document.querySelector('{BOX}')"), "Typing goes on"
+
+        long_pattern = '*third.org/' + 'a-long-part/' * 12 + '*'
+        await paste(page, f'\n*/article,123*\r\n{long_pattern}\n\n*fourth.org*, *fifth.org*\n')
+        expected = ['*first.org*', '*second.org*', '*/article,123*', long_pattern, '*fourth.org*', '*fifth.org*']
+        assert await _chips(page) == expected
+        await screenshot(page, 'group-url-patterns-lines', '.pure-control-group:has(.url-pattern-help)')
+
+        await _save(page)
+        await _open_edit_page(page, group_url)
+        assert await _chips(page) == expected
+        state = await field(page)
+        assert state['multiline'] and state['chipsBelowEachOther'] and state['chipsInside'] and not state['pageScrollsSideways']
+
+        # Many: it scrolls, with the box in view after adding
+        await paste(page, '\n'.join(f'*shop-{i}.org*' for i in range(20)))
+        many = await field(page)
+        assert len(await _chips(page)) == 26 and many['height'] < 400 and many['boxInView']
+
+        # Down to one again
+        await page.evaluate(f"() => {{ for (let i = 0; i < 25; i++) document.querySelector('{FIELD} .tag-chip-remove').click(); }}")
+        assert await _chips(page) == ['*shop-19.org*'] and not (await field(page))['multiline']
+
+    run_in_browser(steps, name='url_patterns_on_lines')

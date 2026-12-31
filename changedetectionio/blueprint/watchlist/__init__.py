@@ -14,7 +14,7 @@ from changedetectionio.auth_decorator import login_optionally_required
 # bulk actions so a filtered view and the actions taken on it always agree.
 from changedetectionio.blueprint.watchlist import filters as wl_filters
 from changedetectionio.listing_scope import one_listing
-from changedetectionio.blueprint.watchlist.row_context import watch_row_context, processor_badge_texts_for_watches
+from changedetectionio.blueprint.watchlist.row_context import watch_row_context
 # The manifest points share_target at this page, so an Android share lands in index()
 from changedetectionio.blueprint.pwa.service import is_share, pwa_preset_url
 
@@ -47,7 +47,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
     @watchlist_blueprint.route("/", methods=['GET'])
     @login_optionally_required
     @one_listing()
-    def index():
+    def index(form=None):
+        # form: a quickWatchForm that could not be saved, to show again (form_quick_watch_add)
         # Redirect for the old rss path which used the /?rss=true, by the group in its own address only
         if request.args.get('rss'):
             return redirect(url_for('rss.feed', tag=wl_filters.resolve_active_tag_uuid(datastore, request.args.get('tag', '').lower().strip())))
@@ -82,7 +83,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 continue
             if not wl_filters.watch_passes_search(watch, list_filters):
                 continue
-            proc = watch.get('processor')
+            proc = watch.processor_in_use
             if proc:
                 processor_counts[proc] = processor_counts.get(proc, 0) + 1
 
@@ -113,7 +114,9 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
         if sorted_by_discount:
             sorted_watches.sort(key=lambda w: wl_filters.watch_price_change_percent(w) or 0)
 
-        form = forms.quickWatchForm(request.form)
+        form_shown_again = form is not None
+        if not form_shown_again:
+            form = forms.quickWatchForm(request.form)
 
         # A share from the Android share sheet lands here (see pwa_preset_url). Prefill only -
         # the operator still picks a mode and presses Watch.
@@ -165,13 +168,10 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
 
         # Everything the row markup itself needs comes from here, shared with the Socket.IO
         # row push so a live-updated row can't drift from the server-rendered one.
-        processor_badge_texts = processors.get_processor_badge_texts()
         row_ctx = watch_row_context(datastore,
                                     active_tag_uuid=active_tag_uuid,
                                     active_processor=active_processor,
-                                    queued_uuids=update_q.get_queued_uuids(),
-                                    processor_badge_texts_by_watch=processor_badge_texts_for_watches(
-                                        datastore, sorted_watches, processor_badge_texts))
+                                    queued_uuids=update_q.get_queued_uuids())
 
         output = render_template(
             "watch-overview.html",
@@ -181,7 +181,8 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
             active_tag=active_tag,
             active_tag_uuids=active_tag_uuids,
             # A new watch starts in the groups that are open
-            active_tag_titles=', '.join(t.get('title', '') for t in active_tags),
+            form_shown_again=form_shown_again,
+            new_watch_groups=form.tags.data if form_shown_again else ', '.join(t.get('title', '') for t in active_tags),
             tag_match_all=tag_match_all,
             no_group=wl_filters.NO_GROUP,
             checking_now_size=len(worker_pool.get_running_uuids()),

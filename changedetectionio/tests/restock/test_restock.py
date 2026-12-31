@@ -178,6 +178,45 @@ def test_restock_price_change_direction(client, live_server, measure_memory_usag
     assert b'+9.8%' in res.data
 
 
+def test_restock_zero_price_in_watch_list(client, live_server, measure_memory_usage, datastore_path):
+    """A price of 0 is shown in the watch list like any other price, with the change to it."""
+
+    def get_restock(client):
+        datastore = client.application.config.get('DATASTORE')
+        uuid = next(iter(datastore.data['watching']))
+        return datastore.data['watching'][uuid]['restock']
+
+    set_price_response(datastore_path=datastore_path, price="10.00")
+    test_url = url_for('test_endpoint', _external=True)
+    client.post(
+        url_for("ui.ui_views.form_quick_watch_add"),
+        data={"url": test_url, "tags": '', 'processor': 'restock_diff', 'fetch_backend': 'html_requests'},
+        follow_redirects=True
+    )
+    wait_for_all_checks(client)
+    res = client.get(url_for("watchlist.index"))
+    assert b'restock-label price' in res.data
+
+    # 10.00 -> 0.00, the price is still there and it went down by all of it
+    set_price_response(datastore_path=datastore_path, price="0.00")
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+    assert get_restock(client).get('price') == 0
+    res = client.get(url_for("watchlist.index"))
+    assert b'restock-label price' in res.data, "A price of 0 should be shown in the watch list"
+    assert b'price-change down' in res.data
+    assert b'-100%' in res.data
+
+    # 0.00 -> 10.00, there is no percentage of a change from zero
+    set_price_response(datastore_path=datastore_path, price="10.00")
+    client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+    wait_for_all_checks(client)
+    assert float(get_restock(client).get('last_price')) == 0
+    res = client.get(url_for("watchlist.index"))
+    assert b'restock-label price' in res.data
+    assert b'price-change' not in res.data
+
+
 # Add a site in paused mode, add an invalid filter, we should still have visual selector data ready
 def test_restock_detection(client, live_server, measure_memory_usage, datastore_path):
 

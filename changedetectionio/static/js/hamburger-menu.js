@@ -20,6 +20,7 @@
     function openMenu() {
       hamburgerToggle.setAttribute('aria-expanded', 'true');
       hamburgerToggle.classList.add('active');
+      mobileMenuDrawer.inert = false;
       mobileMenuDrawer.classList.add('active');
       mobileMenuOverlay.classList.add('active');
       document.body.style.overflow = 'hidden';
@@ -28,6 +29,10 @@
     function closeMenu() {
       hamburgerToggle.setAttribute('aria-expanded', 'false');
       hamburgerToggle.classList.remove('active');
+      if (mobileMenuDrawer.contains(document.activeElement)) {
+        hamburgerToggle.focus();
+      }
+      mobileMenuDrawer.inert = true;
       mobileMenuDrawer.classList.remove('active');
       mobileMenuOverlay.classList.remove('active');
       document.body.style.overflow = '';

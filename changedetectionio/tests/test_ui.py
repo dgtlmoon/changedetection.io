@@ -473,3 +473,23 @@ def test_watch_list_accessibility_basics(client, live_server, measure_memory_usa
         assert name, f"Sort link has a name: {html.tostring(link)}"
 
     delete_all_watches(client)
+
+
+def test_bulk_clear_errors_clears_the_notification_error_too(client, live_server, measure_memory_usage, datastore_path):
+    """"Clear errors" left "Notification error detected" on the watch"""
+    datastore = live_server.app.config['DATASTORE']
+    uuids = [datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True}) for _ in range(2)]
+    for uuid in uuids:
+        datastore.update_watch(uuid=uuid, update_obj={'last_error': 'Something went wrong',
+                                                      'last_notification_error': 'Notification error detected'})
+
+    res = client.post(url_for("ui.form_watch_list_checkbox_operations"),
+                      data={"op": "clear-errors", "uuids": uuids[0]}, follow_redirects=True)
+    assert b'1 watches errors cleared' in res.data
+    cleared, other = (datastore.data['watching'][uuid] for uuid in uuids)
+    assert not cleared.get('last_error') and not cleared.get('last_notification_error')
+    # Only the ones that were ticked
+    assert other.get('last_error') and other.get('last_notification_error')
+    assert res.data.count(b'Notification error detected') == 1
+
+    delete_all_watches(client)

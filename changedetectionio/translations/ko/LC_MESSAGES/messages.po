@@ -16,7 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
+"Generated-By: Babel 2.19.0\n"
 
 #: changedetectionio/blueprint/add_watch_ui/__init__.py
 msgid "Adding a watch with a browser needs an interactive browser (screenshots + element data) - none is configured."
@@ -113,7 +113,8 @@ msgid "Watch this URL!"
 msgstr "이 URL 모니터링 추가"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "편집 후 모니터링 추가"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -312,6 +313,46 @@ msgstr "Wachete .xlsx에서 {count}개를 {duration}초 만에 가져왔습니�
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "사용자 지정 .xlsx에서 {count}개를 {duration}초 만에 가져왔습니다."
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "사이트맵의 처음 5,000개 URL을 가져옵니다. 나머지는 다시 가져오세요."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "시간이 너무 오래 걸려 일부 사이트맵을 읽지 못했습니다. 빠진 사이트맵은 해당 URL로 가져오세요."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "{url}을(를) 읽을 수 없습니다: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "사이트맵 {count}개를 더 읽을 수 없습니다"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "사이트맵의 {count}개 페이지 중 URL에 다음이 포함된 것이 없습니다: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "사이트맵에서 {count}개를 {duration}초 만에 가져왔습니다. {skipped_count}개는 건너뛰었습니다."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "사이트맵 XML이 아닙니다"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "파일이 너무 큽니다"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "나열된 사이트맵이 없습니다"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "URL 목록"
@@ -345,6 +386,25 @@ msgstr "예시"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "유효성 검사를 통과하지 못한 URL은 텍스트 영역에 유지됩니다."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr "사이트맵의 모든 페이지가 모니터링으로 추가되며, 그 안에 나열된 사이트맵의 페이지도 포함됩니다. 이미 모니터링 중인 페이지는 건너뛰며 기존 그룹이 유지됩니다."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "또는 robots.txt의 URL을 입력하면 그 안에 나열된 모든 사이트맵을 읽습니다."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "그룹 이름"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "또는 XML을 붙여넣으세요(예: 사이트가 브라우저에서만 열리는 경우):"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -2480,6 +2540,10 @@ msgid "Tag added"
 msgstr "태그가 추가되었습니다."
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "태그를 찾을 수 없습니다."
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2507,14 +2571,14 @@ msgstr "모든 태그가 삭제되었습니다. 백그라운드에서 모니터�
 msgid "Not set - Use system settings default"
 msgstr "미설정 - 시스템 설정 기본값 사용"
 
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "태그를 찾을 수 없습니다."
-
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "그룹: %(name)s"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "필드는 필수입니다."
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
@@ -2585,6 +2649,10 @@ msgid "Instead of the watch's own"
 msgstr "모니터링 자체 알림 대신"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "이 그룹의 프로세서 사용"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "이 그룹의 가져오기 방식 사용"
 
@@ -2617,6 +2685,32 @@ msgid ""
 "Automatically applies this tag to any watch whose URL matches. Supports wildcards: <code>*example.com*</code> or "
 "plain substring: <code>github.com/myorg</code>"
 msgstr "이 태그는 URL이 일치하는 모든 모니터링에 자동 적용됩니다. 와일드카드 <code>*example.com*</code> 또는 일반 부분 문자열 <code>github.com/myorg</code>를 지원합니다."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "여러 개는 쉼표로 구분"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "추가 도움말"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "쉼표를 입력하면 새 패턴이 시작되며, 그중 하나라도 일치하면 태그가 적용됩니다."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "저장된 패턴은 뒤에 공백이 있는 쉼표로만 구분되므로 <code>*/article,123*</code> 같은 패턴은 하나의 패턴으로 유지됩니다."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code>는 임의의 문자 하나와 일치합니다. <code>example.com/info.php?one=1</code>는 그대로 사용할 수 있고, 패턴 안에 쉼표를 넣으려면 "
+"<code>*/article?123*</code>처럼 쓰세요."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
@@ -2698,6 +2792,14 @@ msgstr "시스템 기본값 사용"
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Add a new organisational tag / group name."
 msgstr "새 태그 / 그룹 이름 추가."
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr "추가"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
+msgstr "추가 및 편집"
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Groups allows you to manage filters and notifications for multiple watches under a single organisational tag."
@@ -3292,6 +3394,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr "선택 사항 - 목록, 기록, 알림의 링크가 대신 이 URL을 엽니다. 확인하는 URL은 바뀌지 않습니다."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "%(time)s마다"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "비워 두면 시스템 설정 기본값을 사용합니다."
 
@@ -3587,10 +3694,6 @@ msgid "Download watch data package"
 msgstr "모니터링 데이터 패키지 다운로드"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Delete Watch?"
-msgstr "모니터링을 삭제하시겠습니까?"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to delete the watch for:"
 msgstr "다음 모니터링을 삭제하시겠습니까?"
 
@@ -3599,16 +3702,20 @@ msgid "This action cannot be undone."
 msgstr "이 작업은 취소할 수 없습니다."
 
 #: changedetectionio/blueprint/ui/templates/edit.html
-msgid "Clear History?"
-msgstr "기록 지우기"
-
-#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Are you sure you want to clear all history for:"
 msgstr "정말로 다음의 기록을 모두 지우시겠습니까?"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "This will remove all snapshots and previous versions. This action cannot be undone."
 msgstr "이 작업은 모든 스냅샷과 이전 버전을 삭제합니다. 되돌릴 수 없습니다."
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Delete Watch?"
+msgstr "모니터링을 삭제하시겠습니까?"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
+msgid "Clear History?"
+msgstr "기록 지우기"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Clear History"
@@ -3847,16 +3954,8 @@ msgid "Web page"
 msgstr "웹페이지"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "추가"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "그룹"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "그룹 이름"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
@@ -4139,10 +4238,6 @@ msgid "Operator is required."
 msgstr "연산자는 필수입니다."
 
 #: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "필드는 필수입니다."
-
-#: changedetectionio/conditions/form.py
 msgid "Value is required."
 msgstr "값은 필수입니다."
 
@@ -4284,7 +4379,9 @@ msgstr "최소 하나 이상의 시간 간격(주, 일, 시, 분 또는 초)을 
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "전역 설정을 사용하지 않을 때는 최소 하나 이상의 시간 간격(주, 일, 시, 분 또는 초)을 지정해야 합니다."
 
-#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html changedetectionio/forms.py
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/forms.py
 msgid "Remove"
 msgstr "제거"
 
@@ -4422,7 +4519,7 @@ msgstr "빈 값은 허용되지 않습니다."
 msgid "Invalid value."
 msgstr "값이 잘못되었습니다."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "모니터링"
@@ -4435,7 +4532,7 @@ msgstr "프로세서"
 msgid "Browser"
 msgstr "브라우저"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "편집 > 모니터링"
 
@@ -4484,15 +4581,25 @@ msgid "Not set"
 msgstr "설정되지 않음"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
-#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html changedetectionio/forms.py
 msgid "Save"
 msgstr "저장"
 
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "사이트맵 XML URL"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "다음을 포함하는 URL만"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "사이트맵 XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"
@@ -4543,8 +4650,8 @@ msgid "Time Between Check"
 msgstr "확인 간격"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "확인 간격 및 예약 실행에 전역 설정 사용"
+msgid "Use the system default instead"
+msgstr "대신 시스템 기본값 사용"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -5678,10 +5785,6 @@ msgid "No matching service"
 msgstr "일치하는 서비스 없음"
 
 #: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "여러 개는 쉼표로 구분"
-
-#: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"
 msgstr "보안 연결 (TLS)"
 
@@ -5820,6 +5923,13 @@ msgstr "모든 diff 변형은"
 #: changedetectionio/templates/_common_fields.html
 msgid "args, e.g."
 msgstr "인자를 지원합니다. 예:"
+
+#: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
@@ -6082,12 +6192,8 @@ msgid "Reset"
 msgstr "재설정"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "경고: 설정한 '요일' 중 하나 이상이 다음 날까지 이어지는 시간대로 설정되어 있습니다."
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "의도하지 않은 결과가 생길 수 있습니다."
+msgid "Runs into the next day"
+msgstr "다음 날까지 이어짐"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"
@@ -6280,6 +6386,10 @@ msgstr "이 단계를 아래로 이동"
 #: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "주 내비게이션"
+
+#: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "changedetection.io 후원"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

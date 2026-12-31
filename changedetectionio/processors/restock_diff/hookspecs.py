@@ -8,7 +8,8 @@ Both get the same arguments, take only the ones you need:
     series:   [{'timestamp': <epoch sec>, 'price': <float or None>, 'in_stock': <bool or None>}, ...]
               oldest -> newest, one per history snapshot
     currency: e.g. 'USD', or '' when not known
-    summary:  price statistics (see difference.compute_price_summary), or None with too little history
+    summary:  price statistics (see difference.compute_price_summary), or None without prices.
+              Its 'status' is low, typical, high or not_enough_history (only one price)
     watch:    the Watch model instance
 
 Return the chart as an HTML string (or None to leave it to the next plugin / the built-in chart).

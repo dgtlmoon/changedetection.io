@@ -21,6 +21,12 @@ $(document).ready(() => {
     const selectionAlwaysOn = $byElement.length === 0;
     const selectionEnabled = () => selectionAlwaysOn || $byElement.is(':checked');
 
+    // The form came back because it could not be saved: everything entered is in it, the preview is fetched again below
+    const shownAgain = $('#new-watch-form').is('[data-shown-again]');
+    if (shownAgain && $includeFilters.val()) {
+        $byElement.prop('checked', true);
+    }
+
     const vs = window.initVisualSelector({
         $canvas: $('#selector-canvas'),
         $includeFilters: $includeFilters,
@@ -29,7 +35,7 @@ $(document).ready(() => {
         $fetchingNotice: $('#add-watch-spinner .fetching-update-notice'),
         $wrapper: $wrapper,
         $clearButton: $clear,
-        enableSelection: selectionAlwaysOn, // otherwise off until the user opts into "Select by element"
+        enableSelection: selectionEnabled(), // otherwise off until the user opts into "Select by element"
         processorIsImage: false,
         // The snapshot comes from the live browser-steps capture, so scale X by the page
         // CSS width (browser_width) like browser-steps.js - handles device-scale-factor != 1.
@@ -111,4 +117,7 @@ $(document).ready(() => {
     });
 
     showState('empty');
+    if (shownAgain && $url.val()) {
+        fetchSnapshot();
+    }
 });
