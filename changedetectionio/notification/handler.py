@@ -603,6 +603,7 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         return prepared
 
     used_urls = []
+    all_sent = True
     with (apprise.LogCapture(level=apprise.logging.DEBUG) as logs):
         for url in n_object['notification_urls']:
 
@@ -651,17 +652,19 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                 # One Apprise instance per URL. A single notify() after the loop sent
                 # only the last URL's body and format to every service (#4619).
                 url_apobj = apprise.Apprise(debug=True, asset=apprise_asset)
-                # add() already logs an ERROR for a URL it cannot load (picked up by LogCapture below),
+                # add() already logs why it cannot load a URL (kept by LogCapture below),
                 # calling notify() on the empty instance would only add a misleading
                 # "There are no service(s) to notify" warning.
-                if url_apobj.add(url):
+                if not url_apobj.add(url):
+                    all_sent = False
+                else:
                     # Whatever the service, and whatever it connects to on the way (a redirect, a hostname whose DNS
                     # changed since it was looked at): a private or reserved address is refused where the connection
                     # is made. The sender only logs that it could not connect, the scope knows why.
                     # ALLOW_NOTIFICATION_DESTINATION_IANA_PRIVATE=true allows them for notifications only.
                     with (RestrictedAddressScope() if notification_private_destinations_allowed()
                           else refuse_restricted_addresses()) as address_guard:
-                        url_apobj.notify(
+                        result = url_apobj.notify(
                             title=n_title,
                             body=notify_body,
                             # `body_format` Tell apprise what format the INPUT is in, specify a wrong/bad type and it will force skip conversion in apprise
@@ -676,6 +679,9 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
                         logger.warning(f"Notification to '{notification_url_for_logs(url)}' refused: "
                                        f"{', '.join(sorted({str(r.address) + ' is ' + r.why for r in address_guard.refused}))}")
                         raise IANARestrictedHardFail()
+                    # Only true when the service took the message
+                    if not result:
+                        all_sent = False
 
         # Returns empty string if nothing found, multi-line string otherwise
         # Without the passwords and tokens of the notification URLs: the sender hides them where it names the URL,
@@ -683,7 +689,10 @@ def process_notification(n_object: NotificationContextData, datastore, render_on
         # attempt's "Full log".
         log_value = strip_notification_secrets(logs.getvalue(), used_urls)
 
-        if log_value and ('WARNING' in log_value or 'ERROR' in log_value):
+        # Never decided by what is in the log: a sender can warn about something and still deliver, and the log has
+        # the message itself in it (a page that says "ERROR"). Failing those sends them again and again (#4989).
+        if not all_sent:
+            log_value = log_value or "The notification was not sent, the service gave no reason"
             logger.critical(log_value)
             raise Exception(log_value)
 
