@@ -184,7 +184,7 @@ pytest-xdist
 
 
 # For skin files
-pyyaml>=6.0,<7.0
+pyyaml>=6.0.5,<7.0
 
 # The Bookstyle skin, part of the app (Settings > UI Options > Skin). It is a package of its own, and
 # as every skin it names the oldest changedetection.io it works with: a release can change what a
