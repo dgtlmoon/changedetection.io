@@ -1,14 +1,14 @@
 # Translations template for changedetection.io.
-# Copyright (C) 2026 ORGANIZATION
+# Copyright (C) 2027 ORGANIZATION
 # This file is distributed under the same license as the changedetection.io project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: changedetection.io 0.71.5\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 14:56+0100\n"
+"POT-Creation-Date: 2027-01-01 22:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
