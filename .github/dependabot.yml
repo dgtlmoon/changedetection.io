@@ -13,10 +13,13 @@ updates:
     schedule:
       interval: "weekly"
     groups:
-      # One PR (and one test run) a week for all of them. litellm often breaks something, so it gets its own PR
-      # and does not hold up the rest
+      # One PR (and one test run) a week for all of them. Except these, which get a PR of their own and do not hold up
+      # the rest: litellm often breaks something, inscriptis and Flask-Babel are held back (see requirements.txt)
       all:
         patterns:
         - "*"
         exclude-patterns:
         - "litellm"
+        - "inscriptis"
+        - "flask-babel"
+        - "Flask-Babel"
