@@ -298,6 +298,38 @@ def test_watch_list_row_discards_an_older_event_arriving_late(client, live_serve
     delete_all_watches(client)
 
 
+def test_watch_list_row_that_was_slow_to_render_is_the_older_one(client, live_server, measure_memory_usage, datastore_path, monkeypatch):
+    """A row made while the watch was queued, but rendered slower than the one made after, is sent last. Its timestamp
+    is from when its state was read, so the page does not take it for the newest."""
+    from changedetectionio.flask_app import app
+    from changedetectionio.realtime import socket_server
+    datastore = client.application.config.get('DATASTORE')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'paused': True})
+    page = _list_page(app, client, [uuid])
+    watch = datastore.data['watching'][uuid]
+    socketio = app.extensions['socketio']
+
+    real_render = socket_server.render_watch_list_row
+    newer_sent = []
+
+    def render(*args, **kwargs):
+        html = real_render(*args, **kwargs)
+        if not newer_sent:
+            # While this one renders, the watch leaves the queue and that row is made and sent
+            newer_sent.append(True)
+            socket_server.handle_watch_update(socketio, watch=watch, datastore=datastore, queued_uuids=[], running_uuids=[])
+        return html
+
+    monkeypatch.setattr(socket_server, 'render_watch_list_row', render)
+    socket_server.handle_watch_update(socketio, watch=watch, datastore=datastore, queued_uuids=[uuid], running_uuids=[])
+
+    row = _latest_row(page, uuid, seconds=1)
+    assert newer_sent and 'queued' not in re.search(r'<tr[^>]* class="([^"]*)"', row)[1].split()
+
+    page.disconnect()
+    delete_all_watches(client)
+
+
 def test_watch_list_row_is_sent_with_groups_and_title(client, live_server, measure_memory_usage, datastore_path):
     """A group given to a watch after the page was loaded (the "Group" action, its edit page in another tab) was
     not shown until a reload."""

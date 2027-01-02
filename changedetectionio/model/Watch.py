@@ -1499,14 +1499,7 @@ class model(EntityPersistenceMixin, watch_base):
         """
         import copy
 
-        # Get base snapshot with lock
-        lock = self._datastore.lock if self._datastore and hasattr(self._datastore, 'lock') else None
-
-        if lock:
-            with lock:
-                snapshot = dict(self)
-        else:
-            snapshot = dict(self)
+        snapshot = dict(self)
 
         # Exclude processor config keys (stored separately) and __-prefixed transient keys
         watch_dict = {

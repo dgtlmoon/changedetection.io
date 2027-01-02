@@ -6,6 +6,21 @@
 # merge request welcome :)
 
 
+# The tests are in groups that don't depend on each other, in CI each one is a job of its own:
+#   ./run_basic_tests.sh parallel   Restart check, then all of tests/test_*.py
+#   ./run_basic_tests.sh settings   Some of them again with BASE_URL, HIDE_REFERER, another timezone, brotli
+#   ./run_basic_tests.sh stress     Queue, custom notification handlers, many workers, file://
+#   ./run_basic_tests.sh            All of the above, one after the other
+GROUP="${1:-all}"
+case "$GROUP" in
+  all|parallel|settings|stress) ;;
+  *) echo "Unknown test group '$GROUP', use parallel, settings, stress or nothing for all" >&2; exit 2 ;;
+esac
+
+in_group() {
+  [ "$GROUP" = "all" ] || [ "$GROUP" = "$1" ]
+}
+
 # exit when any command fails
 set -e
 
@@ -66,6 +81,8 @@ data_sanity_test () {
   # datastore looks alright, continue
 }
 
+if in_group parallel; then
+
 data_sanity_test
 
 echo "-------------------- Running rest of tests in parallel -------------------------------"
@@ -85,10 +102,16 @@ pytest tests/test_*.py \
 
 echo "---------------------------- DONE parallel test ---------------------------------------"
 
+fi
+
+if in_group stress; then
+
 FETCH_WORKERS=20 pytest --durations=25 -vvv -s tests/test_queue_handler.py
 
 # Custom notification handlers (post://, get:// etc)
 pytest --durations=25 -vv -s tests/apprise/
+
+fi
 
 echo "RUNNING WITH BASE_URL SET"
 
@@ -98,6 +121,9 @@ export BASE_URL="https://really-unique-domain.io"
 
 # Re-run with HIDE_REFERER set - could affect login
 export HIDE_REFERER=True
+
+if in_group settings; then
+
 REMOVE_REQUESTS_OLD_SCREENSHOTS=false pytest --durations=25 -vv -s --maxfail=1 tests/test_notification.py tests/test_access_control.py
 
 
@@ -109,6 +135,10 @@ TZ=Europe/Athens pytest --durations=25 -vv -s --maxfail=1 tests/test_rss.py
 # And again with brotli+screenshot attachment
 SNAPSHOT_BROTLI_COMPRESSION_THRESHOLD=5 REMOVE_REQUESTS_OLD_SCREENSHOTS=false pytest --durations=25 -vv -s --maxfail=1 --dist=load tests/test_backend.py tests/test_rss.py tests/test_unique_lines.py tests/test_notification.py  tests/test_access_control.py
 
+fi
+
+if in_group stress; then
+
 # Try high concurrency with aggressive worker restarts
 FETCH_WORKERS=50 WORKER_MAX_RUNTIME=2 WORKER_MAX_JOBS=1 pytest --durations=25 tests/test_history_consistency.py -vv -l -s
 
@@ -119,3 +149,5 @@ ALLOW_FILE_URI=yes pytest --durations=25 -vv -s  tests/test_security.py
 
 # Run it again so that brotli kicks in
 TEST_WITH_BROTLI=1 SNAPSHOT_BROTLI_COMPRESSION_THRESHOLD=100 FETCH_WORKERS=20 pytest tests/test_history_consistency.py -vv -l -s --durations=25
+
+fi

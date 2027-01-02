@@ -24,7 +24,8 @@ def markup_text_links_to_html(body):
     from linkify_it import LinkifyIt
     from markupsafe import Markup, escape
 
-    linkify = LinkifyIt()
+    # Links without http:// too, linkify-it-py 3 does not look for them by default
+    linkify = LinkifyIt(options={'fuzzy_link': True})
 
     # Match URLs in the ORIGINAL text (before escaping)
     matches = linkify.match(body)

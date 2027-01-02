@@ -151,7 +151,13 @@ jobs:
   basic-tests:
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 45
+    strategy:
+      # A failing group does not hide the result of the others
+      fail-fast: false
+      matrix:
+        # The groups of run_basic_tests.sh, one after the other they took over 20 minutes
+        group: [parallel, settings, stress]
+    timeout-minutes: 30
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
     steps:
@@ -172,9 +178,10 @@ jobs:
       - name: Test built container with Pytest
         run: |
           docker network inspect changedet-network >/dev/null 2>&1 || docker network create changedet-network
-          docker run --name test-cdio-basic-tests --network changedet-network test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh'
+          docker run --name test-cdio-basic-tests --network changedet-network test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh ${{ matrix.group }}'
 
       - name: Test CLI options
+        if: matrix.group == 'stress'
         run: |
           docker network inspect changedet-network >/dev/null 2>&1 || docker network create changedet-network
           docker run --name test-cdio-cli-opts --network changedet-network test-changedetectionio bash -c 'changedetectionio/test_cli_opts.sh' &> cli-opts-output.txt
@@ -182,6 +189,7 @@ jobs:
           cat cli-opts-output.txt
 
       - name: CLI Memory Test
+        if: matrix.group == 'stress'
         run: |
           echo "=== Checking CLI batch mode memory usage ==="
           # Extract RSS memory value from output
@@ -211,11 +219,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-cdio-basic-tests-output-py${{ env.PYTHON_VERSION }}
+          name: test-cdio-basic-tests-${{ matrix.group }}-output-py${{ env.PYTHON_VERSION }}
           path: output-logs
 
       - name: Store CLI test output
-        if: always()
+        if: always() && matrix.group == 'stress'
         uses: actions/upload-artifact@v7
         with:
           name: test-cdio-cli-opts-output-py${{ env.PYTHON_VERSION }}
@@ -226,7 +234,13 @@ jobs:
   basic-tests-guard:
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 35
+    strategy:
+      # A failing group does not hide the result of the others
+      fail-fast: false
+      matrix:
+        # The groups of run_basic_tests.sh, one after the other they took over 20 minutes
+        group: [parallel, settings, stress]
+    timeout-minutes: 30
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
     steps:
@@ -251,7 +265,7 @@ jobs:
         # past the sign-in budget of 30 per 5 minutes, so that gets a margin too (the default stays 30)
         run: |
           docker network inspect changedet-network >/dev/null 2>&1 || docker network create changedet-network
-          docker run --name test-cdio-basic-tests-guard --network changedet-network -e EXTRA_PACKAGES=flaskapi-guard==4.4.0 -e FLASKAPI_GUARD_ENABLED=true -e FLASKAPI_GUARD_RATE_LIMIT=600 -e FLASKAPI_GUARD_MCP_RATE_LIMIT=600 -e FLASKAPI_GUARD_LOGIN_RATE_LIMIT=100 -e FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1 test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh'
+          docker run --name test-cdio-basic-tests-guard --network changedet-network -e EXTRA_PACKAGES=flaskapi-guard==4.4.0 -e FLASKAPI_GUARD_ENABLED=true -e FLASKAPI_GUARD_RATE_LIMIT=600 -e FLASKAPI_GUARD_MCP_RATE_LIMIT=600 -e FLASKAPI_GUARD_LOGIN_RATE_LIMIT=100 -e FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1 test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh ${{ matrix.group }}'
 
       - name: Extract memory report and logs
         if: always()
@@ -264,7 +278,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-cdio-basic-tests-guard-output-py${{ env.PYTHON_VERSION }}
+          name: test-cdio-basic-tests-guard-${{ matrix.group }}-output-py${{ env.PYTHON_VERSION }}
           path: output-logs
 
   playwright-tests:
