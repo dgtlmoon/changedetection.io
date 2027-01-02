@@ -79,6 +79,35 @@ def test_svg_favicon_is_served_sandboxed(client, live_server, measure_memory_usa
     delete_all_watches(client)
 
 
+def test_svg_favicon_with_xml_declaration_is_served_as_svg(client, live_server, measure_memory_usage, datastore_path):
+    """An SVG opening with <?xml was served as application/xml when it was longer than the part of the file that
+    was looked at, and a browser doesn't draw that in an <img>. Other XML is still not called an image."""
+    import base64
+    datastore = client.application.config.get('DATASTORE')
+    padding = b'<!-- ' + b'x' * 5000 + b' -->'
+    declaration = b'<?xml version="1.0" encoding="UTF-8"?>\n'
+
+    for body, expected in (
+            (declaration + b'<svg xmlns="http://www.w3.org/2000/svg">' + padding + b'</svg>\n', 'image/svg+xml'),
+            (declaration + b'<rss>' + padding + b'</rss>\n', 'application/xml'),
+    ):
+        uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+        datastore.data['watching'][uuid].bump_favicon(url="favicon.svg", favicon_base_64=base64.b64encode(body).decode(),
+                                                      mime_type='image/svg+xml')
+        res = client.get(url_for('static_content', group='favicon', filename=uuid))
+        assert res.status_code == 200
+        assert res.headers['Content-Type'].startswith(expected)
+
+        # The type is in the ETag: a copy held under another type is replaced, the same one is a 304
+        etag = res.headers['ETag']
+        assert expected in etag
+        url = url_for('static_content', group='favicon', filename=uuid)
+        assert client.get(url, headers={'If-None-Match': etag}).status_code == 304
+        assert client.get(url, headers={'If-None-Match': etag.replace(expected, 'image/other')}).status_code == 200
+
+    delete_all_watches(client)
+
+
 def test_favicon_inline_data_uri(client, live_server, measure_memory_usage, datastore_path):
     """
     bump_favicon() must handle a data URI as the url parameter.

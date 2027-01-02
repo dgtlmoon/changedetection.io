@@ -201,7 +201,7 @@ def test_proxies_page_warns_about_saved_private_proxy(client, live_server, measu
 
     proxy_warning = ('The proxy "old-internal" (added in Settings) is at a private or reserved address, which is not allowed. '
                      'Set ALLOW_PROXIES_IANA_PRIVATE=true to allow it (or ALLOW_IANA_RESTRICTED_ADDRESSES=true, which '
-                     'allows it for everything) and restart. Until then, checks that use it are refused.')
+                     'allows it for everything), or add its hostname or address to ALLOW_IANA_PRIVATE_HOSTS, and restart. Until then, checks that use it are refused.')
 
     def assert_no_secrets(text):
         for secret in ('s3cr3t-pw', 's3cr3t-token', 'someuser', '127.0.0.1'):

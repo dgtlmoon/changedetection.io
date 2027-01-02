@@ -31,9 +31,19 @@ async def screenshot(page, name, selector=None, room_below=0):
     os.makedirs(directory, exist_ok=True)
     options = {'path': os.path.join(directory, re.sub(r'[^\w.-]', '_', name) + '.png')}
     if selector:
-        box = await (await page.querySelector(selector)).boundingBox()
-        options['clip'] = {'x': max(box['x'] - 20, 0), 'y': max(box['y'] - 20, 0),
-                           'width': box['width'] + 40, 'height': box['height'] + 40 + room_below}
+        # A row of the watch list is replaced as a whole when news of it arrives: the element that was just found
+        # can be gone from the page before it is measured, and has no box then. Found again, it is the new one.
+        box = None
+        for _attempt in range(5):
+            element = await page.querySelector(selector)
+            box = await element.boundingBox() if element else None
+            if box:
+                break
+            await asyncio.sleep(0.2)
+        if box:
+            options['clip'] = {'x': max(box['x'] - 20, 0), 'y': max(box['y'] - 20, 0),
+                               'width': box['width'] + 40, 'height': box['height'] + 40 + room_below}
+        # Still none: the whole page then. A picture for somebody to look at is never what fails a test.
     await page.screenshot(**options)
 
 

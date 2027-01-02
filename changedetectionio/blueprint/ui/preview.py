@@ -1,6 +1,5 @@
 from flask import Blueprint, request, url_for, flash, render_template, redirect
 from flask_babel import gettext
-import time
 from loguru import logger
 
 from changedetectionio.store import ChangeDetectionStore
@@ -37,7 +36,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('watchlist.index'))
 
         # Get the processor type for this watch
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # Try to get the processor's preview module (works for both built-in and plugin processors)
         from changedetectionio.processors import get_processor_submodule
@@ -102,7 +101,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             except Exception as e:
                 content.append({'line': f"File doesnt exist or unable to read timestamp {timestamp}", 'classes': ''})
 
-        from changedetectionio.pluggy_interface import get_fetcher_capabilities
+        from changedetectionio.pluggy_interface import collect_watch_history_tabs, get_fetcher_capabilities
         capabilities = get_fetcher_capabilities(watch, datastore)
 
         output = render_template("preview.html",
@@ -112,6 +111,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                                  current_diff_url=watch.open_link,
                                  current_version=timestamp,
                                  extra_stylesheets=extra_stylesheets,
+                                 extra_tabs=collect_watch_history_tabs(watch, datastore, page='preview'),
                                  extra_title=f" - {watch.label} - {gettext('Preview')} @ {timestamp}",
                                  highlight_ignored_line_numbers=ignored_line_numbers,
                                  highlight_triggered_line_numbers=triggered_line_numbers,
@@ -159,7 +159,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             return redirect(url_for('watchlist.index'))
 
         # Get the processor type for this watch
-        processor_name = watch.get('processor', 'text_json_diff')
+        processor_name = watch.processor_in_use
 
         # Try to get the processor's preview module (works for both built-in and plugin processors)
         from changedetectionio.processors import get_processor_submodule

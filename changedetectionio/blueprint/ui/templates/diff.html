@@ -122,6 +122,7 @@
         {% if last_error_screenshot %}<li class="tab" id="error-screenshot-tab"><a href="#error-screenshot">{{ _('Error Screenshot') }}</a></li> {% endif %}
         <li class="tab" id="text-tab"><a href="#text">{{ _('Text') }}</a></li>
         <li class="tab" id="screenshot-tab"><a href="#screenshot">{{ _('Screenshot') }}</a></li>
+        {% for tab in extra_tabs %}<li class="tab" id="{{ tab.id }}-tab"><a href="#{{ tab.id }}">{{ tab.label }}</a></li>{% endfor %}
         <li class="tab" id="extract-tab"><a href="{{ url_for('ui.ui_diff.diff_history_page_extract_GET', uuid=uuid)}}">{{ _('Extract Data') }}</a></li>
     </ul>
 </div>
@@ -197,6 +198,10 @@
            <strong>{{ _('Screenshot requires Playwright/WebDriver enabled') }}</strong>
          {% endif %}
      </div>
+
+    {% for tab in extra_tabs %}
+    <div class="tab-pane-inner" id="{{ tab.id }}">{{ tab.content }}</div>
+    {% endfor %}
 
 </div>
 

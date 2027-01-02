@@ -113,7 +113,8 @@ msgid "Watch this URL!"
 msgstr "監測此 URL！"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "先編輯後監測"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -312,6 +313,46 @@ msgstr "{count} 已從 Wachete .xlsx 匯入，耗時 {duration} 秒"
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "{count} 已從自訂 .xlsx 匯入，耗時 {duration} 秒"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "正在匯入網站地圖中的前 5,000 個 URL，其餘的請再次匯入。"
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "耗時過長，未能讀取所有網站地圖。請用各自的 URL 匯入缺少的部分。"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "無法讀取 {url}：{error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "另有 {count} 個網站地圖無法讀取"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "網站地圖的 {count} 個頁面中，沒有 URL 包含：{text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "{count} 已從網站地圖匯入，耗時 {duration} 秒，跳過 {skipped_count} 筆。"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "不是網站地圖 XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "檔案過大"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "其中未列出網站地圖"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "URL 列表"
@@ -345,6 +386,25 @@ msgstr "範例"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "未通過驗證的 URL 將保留在文字區塊中。"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr "網站地圖中的每個頁面都會成為監測任務，包括其中所列網站地圖的頁面。已監測的頁面會跳過，並保留其原有群組。"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "也可以填寫 robots.txt 的 URL，將讀取其中列出的所有網站地圖。"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "群組名稱"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "或貼上 XML，例如網站只允許瀏覽器開啟時："
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -2489,6 +2549,10 @@ msgid "Tag added"
 msgstr "標籤已新增"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "找不到標籤"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2516,14 +2580,14 @@ msgstr "所有標籤已刪除，正在背景從監測任務中清除"
 msgid "Not set - Use system settings default"
 msgstr "未設定 - 使用系統設定預設值"
 
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "找不到標籤"
-
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "群組：%(name)s"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "必須填寫欄位。"
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
@@ -2594,6 +2658,10 @@ msgid "Instead of the watch's own"
 msgstr "取代監測任務自己的通知"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "使用此群組的處理器"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "使用此群組的抓取方式"
 
@@ -2626,6 +2694,30 @@ msgid ""
 "Automatically applies this tag to any watch whose URL matches. Supports wildcards: <code>*example.com*</code> or "
 "plain substring: <code>github.com/myorg</code>"
 msgstr "自動將此標籤套用至任何 URL 符合條件的監測任務。支援萬用字元：<code>*example.com*</code> 或純字串：<code>github.com/myorg</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "多個值以逗號分隔"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "更多說明"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "逗號會開始一個新的模式，任一個符合時即套用該標籤。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr "已儲存的模式僅以後接空格的逗號分隔，因此像 <code>*/article,123*</code> 這樣的模式仍是一個模式。"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr "<code>?</code> 符合任一個字元：<code>example.com/info.php?one=1</code> 可直接使用，而 <code>*/article?123*</code> 是在模式內包含逗號的寫法。"
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
@@ -2707,6 +2799,14 @@ msgstr "使用系統預設值"
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Add a new organisational tag / group name."
 msgstr "新增標籤 / 群組名稱。"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr "新增"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
+msgstr "新增並編輯"
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Groups allows you to manage filters and notifications for multiple watches under a single organisational tag."
@@ -3645,6 +3745,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr "選填 - 列表、歷史記錄與通知中的連結將改為開啟此 URL。這不會變更正在檢查的 URL。"
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "每 %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "留空以使用系統設定預設值"
 
@@ -4208,16 +4313,8 @@ msgid "Web page"
 msgstr "網頁"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "新增"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "群組"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "群組名稱"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
@@ -4500,10 +4597,6 @@ msgid "Operator is required."
 msgstr "必須填寫運算子。"
 
 #: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "必須填寫欄位。"
-
-#: changedetectionio/conditions/form.py
 msgid "Value is required."
 msgstr "必須填寫數值。"
 
@@ -4673,8 +4766,10 @@ msgstr "必須指定至少一個時間間隔（週、天、小時、分鐘或秒
 msgid "At least one time interval (weeks, days, hours, minutes, or seconds) must be specified when not using global settings."
 msgstr "當不使用全域設定時，必須指定至少一個時間間隔（週、天、小時、分鐘或秒）。"
 
+#: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
-#: changedetectionio/blueprint/ui/templates/browsers-overview.html changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/browsers-overview.html
+#: changedetectionio/forms.py
 msgid "Remove"
 msgstr "移除"
 
@@ -4812,7 +4907,7 @@ msgstr "不允許空值。"
 msgid "Invalid value."
 msgstr "數值無效。"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "監測"
@@ -4827,7 +4922,7 @@ msgstr "處理器"
 msgid "Browser"
 msgstr "瀏覽器"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "編輯 > 監測任務"
 
@@ -4877,7 +4972,6 @@ msgstr "未設定"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
 #: changedetectionio/blueprint/ui/form_browseroptions.py changedetectionio/forms.py
 msgid "Save"
 msgstr "儲存"
@@ -4885,6 +4979,18 @@ msgstr "儲存"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL 列表"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "網站地圖 XML URL"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "僅限包含以下內容的 URL"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "網站地圖 XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"
@@ -4935,8 +5041,8 @@ msgid "Time Between Check"
 msgstr "檢查間隔"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "檢查與排程時間使用全域設定。"
+msgid "Use the system default instead"
+msgstr "改用系統預設值"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -6068,10 +6174,6 @@ msgid "No matching service"
 msgstr "沒有符合的服務"
 
 #: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "多個值以逗號分隔"
-
-#: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"
 msgstr "安全連線 (TLS)"
 
@@ -6210,6 +6312,13 @@ msgstr "所有差異變體皆接受"
 #: changedetectionio/templates/_common_fields.html
 msgid "args, e.g."
 msgstr "參數，例如"
+
+#: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
@@ -6472,12 +6581,8 @@ msgid "Reset"
 msgstr "重設"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "警告，您設定的一個或多個「天」持續時間將延伸至隔天。"
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "這可能會產生非預期的後果。"
+msgid "Runs into the next day"
+msgstr "延續至隔天"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"
@@ -6670,6 +6775,10 @@ msgstr "下移此步驟"
 #: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "主導覽列"
+
+#: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "支持 changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

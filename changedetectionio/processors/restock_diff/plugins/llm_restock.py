@@ -345,17 +345,14 @@ def parse_restock_reply(raw: str, url: str = None) -> dict | None:
 
     Returns None when the reply isn't JSON or carries neither a price nor an availability.
     """
-    # Strip optional markdown fences the model might add
-    raw = (raw or '').strip()
-    if raw.startswith('```'):
-        raw = re.sub(r'^```[a-z]*\n?', '', raw)
-        raw = raw.rstrip('`').strip()
+    from changedetectionio.llm.response_parser import _extract_json
 
+    raw = (raw or '').strip()
     logger.debug(f"LLM restock fallback raw response: {raw!r}")
 
     try:
-        result = json.loads(raw)
-    except json.JSONDecodeError as e:
+        result = json.loads(_extract_json(raw))
+    except (json.JSONDecodeError, ValueError) as e:
         logger.warning(f"LLM restock fallback: JSON parse failed ({e}) - raw response was: {raw!r}")
         return None
     if not isinstance(result, dict):

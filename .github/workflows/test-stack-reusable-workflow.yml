@@ -179,7 +179,13 @@ jobs:
   basic-tests:
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 45
+    strategy:
+      # A failing group does not hide the result of the others
+      fail-fast: false
+      matrix:
+        # The groups of run_basic_tests.sh, one after the other they took over 20 minutes
+        group: [parallel, settings, stress]
+    timeout-minutes: 30
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
     steps:
@@ -200,9 +206,10 @@ jobs:
       - name: Test built container with Pytest
         run: |
           docker network inspect changedet-network >/dev/null 2>&1 || docker network create changedet-network
-          docker run --name test-cdio-basic-tests --network changedet-network test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh'
+          docker run --name test-cdio-basic-tests --network changedet-network test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh ${{ matrix.group }}'
 
       - name: Test CLI options
+        if: matrix.group == 'stress'
         run: |
           docker network inspect changedet-network >/dev/null 2>&1 || docker network create changedet-network
           docker run --name test-cdio-cli-opts --network changedet-network test-changedetectionio bash -c 'changedetectionio/test_cli_opts.sh' &> cli-opts-output.txt
@@ -210,6 +217,7 @@ jobs:
           cat cli-opts-output.txt
 
       - name: CLI Memory Test
+        if: matrix.group == 'stress'
         run: |
           echo "=== Checking CLI batch mode memory usage ==="
           # Extract RSS memory value from output
@@ -239,11 +247,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-cdio-basic-tests-output-py${{ env.PYTHON_VERSION }}
+          name: test-cdio-basic-tests-${{ matrix.group }}-output-py${{ env.PYTHON_VERSION }}
           path: output-logs
 
       - name: Store CLI test output
-        if: always()
+        if: always() && matrix.group == 'stress'
         uses: actions/upload-artifact@v7
         with:
           name: test-cdio-cli-opts-output-py${{ env.PYTHON_VERSION }}
@@ -254,7 +262,13 @@ jobs:
   basic-tests-guard:
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 35
+    strategy:
+      # A failing group does not hide the result of the others
+      fail-fast: false
+      matrix:
+        # The groups of run_basic_tests.sh, one after the other they took over 20 minutes
+        group: [parallel, settings, stress]
+    timeout-minutes: 30
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
     steps:
@@ -279,7 +293,7 @@ jobs:
         # past the sign-in budget of 30 per 5 minutes, so that gets a margin too (the default stays 30)
         run: |
           docker network inspect changedet-network >/dev/null 2>&1 || docker network create changedet-network
-          docker run --name test-cdio-basic-tests-guard --network changedet-network -e EXTRA_PACKAGES=flaskapi-guard==4.4.0 -e FLASKAPI_GUARD_ENABLED=true -e FLASKAPI_GUARD_RATE_LIMIT=600 -e FLASKAPI_GUARD_MCP_RATE_LIMIT=600 -e FLASKAPI_GUARD_LOGIN_RATE_LIMIT=100 -e FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1 test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh'
+          docker run --name test-cdio-basic-tests-guard --network changedet-network -e EXTRA_PACKAGES=flaskapi-guard==4.4.0 -e FLASKAPI_GUARD_ENABLED=true -e FLASKAPI_GUARD_RATE_LIMIT=600 -e FLASKAPI_GUARD_MCP_RATE_LIMIT=600 -e FLASKAPI_GUARD_LOGIN_RATE_LIMIT=100 -e FLASKAPI_GUARD_TRUSTED_PROXIES=127.0.0.1,::1 test-changedetectionio bash -c 'cd changedetectionio && ./run_basic_tests.sh ${{ matrix.group }}'
 
       - name: Extract memory report and logs
         if: always()
@@ -292,13 +306,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-cdio-basic-tests-guard-output-py${{ env.PYTHON_VERSION }}
+          name: test-cdio-basic-tests-guard-${{ matrix.group }}-output-py${{ env.PYTHON_VERSION }}
           path: output-logs
 
   playwright-tests:
     runs-on: ubuntu-latest
     needs: build
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       PYTHON_VERSION: ${{ inputs.python-version }}
       # For the test containers: where a failed test leaves the screenshots and error text of its watches
@@ -782,6 +796,47 @@ jobs:
             echo "✓ ${PREFIX}/oauth/register"
           done
           echo "✓ MCP OAuth discovery works at root and through the subpath"
+
+      - name: Test auth cookie path and sign-in through reverse proxy, at root and subpath
+        run: |
+          echo "=== Auth cookies when the same app is reached at / and at /changedet-sub/ ==="
+          # Needs the password ('test') that the MCP step above put in the datastore
+          fail() { echo "ERROR: $1"; exit 1; }
+          session_cookie_path() {
+            curl -s -o /dev/null -D - "$1" | tr -d '\r' | grep -i '^Set-Cookie: session=' | grep -o -i 'Path=[^;]*'
+          }
+
+          # The sub-path first: its prefix must not be kept for the request to the root that follows, and the other way round
+          for PREFIX in "/changedet-sub" "" "/changedet-sub" ""; do
+            GOT=$(session_cookie_path "http://localhost:8080${PREFIX}/login")
+            [ "$GOT" = "Path=${PREFIX:-/}" ] || fail "session cookie of '${PREFIX}/login' has '${GOT}', expected 'Path=${PREFIX:-/}'"
+            echo "✓ ${PREFIX}/login sets its session cookie with ${GOT}"
+          done
+
+          # A real sign-in at each address, each with its own cookie jar (curl honours a cookie's Path as a browser does),
+          # always straight after a request to the other address
+          for PREFIX in "" "/changedet-sub"; do
+            BASE="http://localhost:8080${PREFIX}"
+            [ -z "$PREFIX" ] && OTHER="http://localhost:8080/changedet-sub" || OTHER="http://localhost:8080"
+            JAR=$(mktemp)
+
+            curl -s -o /dev/null "${OTHER}/login"
+            TOKEN=$(curl -s -c "$JAR" -b "$JAR" "${BASE}/login" | grep -o 'name="csrf_token" value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//')
+            [ -n "$TOKEN" ] || fail "no csrf_token in ${PREFIX}/login"
+
+            curl -s -o /dev/null "${OTHER}/login"
+            STATUS=$(curl -s -c "$JAR" -b "$JAR" -o /tmp/login-post.html -D /tmp/login-post.txt -w '%{http_code}' \
+              --data-urlencode "csrf_token=${TOKEN}" --data-urlencode "password=test" "${BASE}/login")
+            [ "$STATUS" = 302 ] || fail "sign-in at ${PREFIX}/login gave ${STATUS}: $(head -c 300 /tmp/login-post.html)"
+            LOCATION=$(tr -d '\r' < /tmp/login-post.txt | grep -i '^Location:' | sed 's/^[^:]*: *//; s#^https\?://[^/]*##')
+            [ "$LOCATION" = "${PREFIX}/" ] || fail "sign-in at ${PREFIX}/login was sent to '${LOCATION}', expected '${PREFIX}/'"
+
+            curl -s -o /dev/null "${OTHER}/login"
+            curl -s -c "$JAR" -b "$JAR" "${BASE}/" | grep -q 'checkbox-uuid' \
+              || fail "signed in at ${PREFIX}/login but ${PREFIX}/ isn't the watch list"
+            echo "✓ signed in at ${PREFIX}/login and stayed signed in at ${PREFIX}/"
+          done
+          echo "✓ Auth cookies follow the address of each request"
 
       - name: Cleanup nginx test
         if: always()

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Price element test page</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 14px; color: rgb(15, 17, 17); margin: 20px; }
+    .case { margin: 12px 0; }
+    /* A split price as shops build it, the copy for screen readers is there but not shown */
+    .offscreen { position: absolute !important; left: 0 !important; bottom: -1px !important; z-index: -1 !important; opacity: 0; }
+    .split-price { color: rgb(15, 17, 17); font-size: 13px; }
+    .split-price .price-symbol, .split-price .price-fraction { position: relative; top: -0.75em; font-size: 13px; }
+    .split-price .price-whole { font-size: 28px; }
+    /* The usual "screen readers only" rule */
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .big { font-size: 28px; font-weight: 700; }
+    .small { font-size: 12px; vertical-align: super; }
+    .drawn-line { position: relative; }
+    .drawn-line::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #666; }
+    .drawn-box { position: relative; }
+    .drawn-box::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-bottom: 2px solid #666; }
+    #no-digit { color: rgb(200, 0, 0); }
+    #below-fold { position: absolute; top: 3000px; left: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Gaming Desktop 5070 12GB</h1>
+
+  <!-- The whole price in one element -->
+  <div class="case"><span id="plain-price" class="big">$1,649.00</span></div>
+
+  <!-- Split over elements, with a copy for screen readers that is not shown -->
+  <div class="case"><span id="split-price" class="split-price"><span class="offscreen">$39.99</span><span aria-hidden="true"><span class="price-symbol">$</span><span class="price-whole">39<span class="price-decimal">.</span></span><span class="price-fraction">99</span></span></span></div>
+
+  <!-- The same, the copy for screen readers hidden the other common way -->
+  <div class="case"><span id="clipped-copy"><span class="sr-only">current price $24.50</span><span class="big">$24</span><span class="small">.50</span></span></div>
+
+  <!-- Cents in their own small element, no separator -->
+  <div class="case"><div id="cents-no-separator"><span class="small">$</span><span class="big">1,769</span><span class="small">95</span></div></div>
+
+  <!-- Pieces in tags that are not scanned themselves -->
+  <div class="case"><div id="unscanned-tags"><b class="big">$39</b><sup>99</sup></div></div>
+
+  <!-- The currency in its own element, inside a <bdi> -->
+  <div class="case"><span id="currency-in-bdi" class="amount"><bdi><span class="currency-symbol">&euro;</span>24,90</bdi></span></div>
+
+  <!-- Currency after the amount -->
+  <div class="case"><p id="currency-after"><span class="big">1.299</span><span>,00</span> <span>&euro;</span></p></div>
+
+  <!-- A currency code, not a symbol -->
+  <div class="case"><span id="currency-code">CZK63.69</span></div>
+
+  <!-- A word before the price, smaller cents with no separator, then the currency. The word is not part of the price -->
+  <div class="case"><div id="label-before" class="big"><span><span>Price</span></span> &nbsp;<span>1199</span><span class="small">00</span><span>DKK</span></div></div>
+
+  <!-- A full width currency sign as text of the container, the whole part in an element, the cents as text after it -->
+  <div class="case"><div id="fullwidth-currency" class="small">&#xFFE1;<span class="big">54</span>90</div></div>
+
+  <!-- Digits grouped in twos after the first three (lakh), the sign in its own element -->
+  <div class="case"><div id="grouped-in-twos"><span class="small">&#x20B9;</span><span class="big">1,29,999</span></div></div>
+
+  <!-- The currency as a word after the amount, and the amount split -->
+  <!-- No currency at all, the smaller cents are what make it a price. Two numbers of one size are not a price. -->
+  <div class="case"><div id="small-cents-no-currency"><span class="big">22</span><span class="small">59</span></div></div>
+  <div class="case"><div id="small-cents-own-separator"><span class="big">41</span><div style="display:inline"> , </div><sup class="small">99</sup></div></div>
+  <!-- A price and words, or the old price, next to it in tags that are not scanned themselves -->
+  <div class="case"><span id="price-with-a-note" class="big">$202.40<br><em style="font-size:12px">including tax for local customers only</em></span></div>
+  <div class="case"><div id="price-and-old-price"><sale-price class="big">$483.65</sale-price><compare-at-price><s>$665.00</s></compare-at-price></div></div>
+  <div class="case"><div id="two-live-prices"><b>$11.00</b><i>$13.00</i></div></div>
+  <div class="case"><div id="two-numbers-one-size"><span class="small">36</span><span class="small">48</span></div></div>
+  <div class="case"><div id="currency-word-after"><span class="big">2399</span><span class="small">.00</span><span class="small">&#x5143;</span></div></div>
+
+  <!-- The price it was, with a line through it from the tag around it, next to the price it is now -->
+  <div class="case"><s><span id="struck-old">$59.00</span></s> <span id="struck-now">$45.00</span></div>
+
+  <!-- A line through a price that is split over elements, from a style two levels up -->
+  <div class="case"><div style="text-decoration: line-through"><div id="struck-split"><span>$</span><span class="big">79</span><span class="small">00</span></div></div></div>
+
+  <!-- The tag of a price that was, where a stylesheet took its line away -->
+  <div class="case"><del style="text-decoration: none"><span id="struck-tag-no-line">$61.00</span></del></div>
+
+  <!-- No text-decoration at all: a thin bar drawn over the price -->
+  <div class="case"><span id="struck-drawn" class="drawn-line">$62.00</span> <span id="struck-drawn-now">$47.00</span></div>
+
+  <!-- A box with a border under it is not a line through it -->
+  <div class="case"><span id="underlined-box" class="drawn-box">$63.00</span></div>
+
+  <!-- A label and one price in one piece: nothing to join -->
+  <div class="case"><div id="label-whole-price"><span>Price</span> <span>$17.00</span></div></div>
+
+  <!-- Not prices: these must not be grouped -->
+  <div class="case"><div id="rating"><span>4</span><span>.</span><span>4</span> <span>out of 5 stars</span></div></div>
+  <div class="case"><div id="two-prices"><span>$10.00</span> <span>$12.00</span></div></div>
+  <div class="case"><div id="was-now"><span>Was</span> <span>$49.99</span></div></div>
+
+  <div class="case"><span id="no-digit">Add to cart</span></div>
+
+  <span id="below-fold">$5.00</span>
+</body>
+</html>

@@ -120,7 +120,8 @@ msgid "Watch this URL!"
 msgstr "Pantau URL ini!"
 
 #: changedetectionio/blueprint/add_watch_ui/templates/add-watch-ui.html
-msgid "Edit first then Watch"
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Edit first, then watch"
 msgstr "Edit dahulu lalu pantau"
 
 #: changedetectionio/blueprint/backups/__init__.py
@@ -319,6 +320,46 @@ msgstr "{count} diimpor dari Wachete .xlsx dalam {duration}dtk"
 msgid "{count} imported from custom .xlsx in {duration}s"
 msgstr "{count} diimpor dari .xlsx kustom dalam {duration}dtk"
 
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Importing 5,000 of the first URLs from the sitemap, import it again for the rest."
+msgstr "Mengimpor 5.000 URL pertama dari sitemap, impor lagi untuk sisanya."
+
+#: changedetectionio/blueprint/imports/importer.py
+msgid "Not all sitemaps were read, it took too long. Import the missing ones by their own URL."
+msgstr "Tidak semua sitemap terbaca, terlalu lama. Impor yang kurang dengan URL masing-masing."
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "Could not read {url}: {error}"
+msgstr "Tidak dapat membaca {url}: {error}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} more sitemaps could not be read"
+msgstr "{count} sitemap lain tidak dapat dibaca"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "None of the {count} pages in the sitemap has this in its URL: {text}"
+msgstr "Tidak satu pun dari {count} halaman di sitemap memiliki ini di URL-nya: {text}"
+
+#: changedetectionio/blueprint/imports/importer.py
+#, python-brace-format
+msgid "{count} Imported from sitemap in {duration}s, {skipped_count} Skipped."
+msgstr "{count} diimpor dari sitemap dalam {duration}dtk, {skipped_count} dilewati."
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "not a sitemap XML"
+msgstr "bukan sitemap XML"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "the file is too large"
+msgstr "file terlalu besar"
+
+#: changedetectionio/blueprint/imports/sitemap.py
+msgid "no sitemap is listed in it"
+msgstr "tidak ada sitemap yang tercantum di dalamnya"
+
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URL List"
 msgstr "Daftar URL"
@@ -352,6 +393,27 @@ msgstr "Contoh"
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "URLs which do not pass validation will stay in the textarea."
 msgstr "URL yang tidak lolos validasi akan tetap berada di area teks."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid ""
+"Every page in the sitemap becomes a watch, including the pages of sitemaps listed inside it. Pages you already watch "
+"are skipped and keep their own groups."
+msgstr ""
+"Setiap halaman di sitemap menjadi monitor, termasuk halaman dari sitemap yang tercantum di dalamnya. Halaman yang "
+"sudah dipantau dilewati dan grupnya tetap."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or the URL of a robots.txt, for all the sitemaps listed in it."
+msgstr "Atau URL robots.txt, untuk semua sitemap yang tercantum di dalamnya."
+
+#: changedetectionio/blueprint/imports/templates/import.html
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
+msgid "Group name"
+msgstr "Nama grup"
+
+#: changedetectionio/blueprint/imports/templates/import.html
+msgid "Or paste the XML, for example when the site only lets your browser open it:"
+msgstr "Atau tempel XML-nya, misalnya jika situs hanya bisa dibuka di browser Anda:"
 
 #: changedetectionio/blueprint/imports/templates/import.html
 msgid "Copy and Paste your Distill.io watch 'export' file, this should be a JSON file."
@@ -2613,6 +2675,10 @@ msgid "Tag added"
 msgstr "Tag ditambahkan"
 
 #: changedetectionio/blueprint/tags/__init__.py
+msgid "Tag not found"
+msgstr "Tag tidak ditemukan"
+
+#: changedetectionio/blueprint/tags/__init__.py
 #, python-format
 msgid ""
 "Group '%(title)s' is muted: its own notification settings are not used. Its watches still send with their own or the "
@@ -2642,14 +2708,14 @@ msgstr "Semua tag dihapus, sedang dibersihkan dari monitor di latar belakang"
 msgid "Not set - Use system settings default"
 msgstr ""
 
-#: changedetectionio/blueprint/tags/__init__.py
-msgid "Tag not found"
-msgstr "Tag tidak ditemukan"
-
 #: changedetectionio/blueprint/tags/__init__.py changedetectionio/blueprint/watchlist/__init__.py
 #, python-format
 msgid "Group: %(name)s"
 msgstr "Grup: %(name)s"
+
+#: changedetectionio/blueprint/tags/__init__.py changedetectionio/conditions/form.py
+msgid "Field is required."
+msgstr "Bidang wajib diisi."
 
 #: changedetectionio/blueprint/tags/__init__.py
 msgid "Updated"
@@ -2720,6 +2786,10 @@ msgid "Instead of the watch's own"
 msgstr "Sebagai ganti milik monitor"
 
 #: changedetectionio/blueprint/tags/form.py
+msgid "Use this group's processor"
+msgstr "Gunakan prosesor grup ini"
+
+#: changedetectionio/blueprint/tags/form.py
 msgid "Use this group's fetch method"
 msgstr "Gunakan metode pengambilan grup ini"
 
@@ -2754,6 +2824,34 @@ msgid ""
 msgstr ""
 "Secara otomatis menerapkan tag ini ke setiap monitor yang URL-nya cocok. Mendukung wildcard: "
 "<code>*example.com*</code> atau substring biasa: <code>github.com/myorg</code>"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/templates/_common_fields-notification.html
+msgid "Separate several with commas"
+msgstr "Pisahkan beberapa dengan koma"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "Extra help"
+msgstr "Bantuan tambahan"
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid "A comma starts a new pattern, the tag is applied when any of them match."
+msgstr "Koma memulai pola baru, tag diterapkan jika salah satunya cocok."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"Saved patterns are only separated by a comma with a space after it, so one like <code>*/article,123*</code> stays one"
+" pattern."
+msgstr ""
+"Pola yang disimpan hanya dipisahkan oleh koma yang diikuti spasi, jadi pola seperti <code>*/article,123*</code> tetap"
+" satu pola."
+
+#: changedetectionio/blueprint/tags/templates/edit-tag.html
+msgid ""
+"<code>?</code> matches any one character: <code>example.com/info.php?one=1</code> works as it is, and "
+"<code>*/article?123*</code> is how to have a comma inside a pattern."
+msgstr ""
+"<code>?</code> cocok dengan satu karakter apa pun: <code>example.com/info.php?one=1</code> berfungsi apa adanya, dan "
+"<code>*/article?123*</code> adalah cara menulis koma di dalam pola."
 
 #: changedetectionio/blueprint/tags/templates/edit-tag.html
 msgid "Currently matching watches"
@@ -2839,6 +2937,14 @@ msgstr "Gunakan default sistem"
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Add a new organisational tag / group name."
 msgstr "Tambahkan tag / nama grup baru."
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add"
+msgstr "Tambah"
+
+#: changedetectionio/blueprint/tags/templates/groups-overview.html
+msgid "Add & Edit"
+msgstr "Tambah & Edit"
 
 #: changedetectionio/blueprint/tags/templates/groups-overview.html
 msgid "Groups allows you to manage filters and notifications for multiple watches under a single organisational tag."
@@ -3779,6 +3885,11 @@ msgid "Optional - links in the list, history and notifications open this URL ins
 msgstr ""
 
 #: changedetectionio/blueprint/ui/templates/edit.html
+#, python-format
+msgid "every %(time)s"
+msgstr "setiap %(time)s"
+
+#: changedetectionio/blueprint/ui/templates/edit.html
 msgid "Set to empty to use system settings default"
 msgstr "Kosongkan untuk menggunakan default pengaturan sistem"
 
@@ -4358,16 +4469,8 @@ msgid "Web page"
 msgstr "Halaman web"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Add"
-msgstr "Tambah"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 msgid "Group"
 msgstr "Grup"
-
-#: changedetectionio/blueprint/watchlist/templates/watch-overview.html
-msgid "Group name"
-msgstr "Nama grup"
 
 #: changedetectionio/blueprint/watchlist/templates/watch-overview.html
 #, python-format
@@ -4650,10 +4753,6 @@ msgid "Operator is required."
 msgstr "Operator wajib diisi."
 
 #: changedetectionio/conditions/form.py
-msgid "Field is required."
-msgstr "Bidang wajib diisi."
-
-#: changedetectionio/conditions/form.py
 msgid "Value is required."
 msgstr "Nilai wajib diisi."
 
@@ -4827,8 +4926,10 @@ msgstr ""
 "Setidaknya satu interval waktu (minggu, hari, jam, menit, atau detik) harus ditentukan saat tidak menggunakan "
 "pengaturan global."
 
+#: changedetectionio/blueprint/imports/templates/import.html
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_llm.html
-#: changedetectionio/blueprint/ui/templates/browsers-overview.html changedetectionio/forms.py
+#: changedetectionio/blueprint/tags/templates/edit-tag.html changedetectionio/blueprint/ui/templates/browsers-overview.html
+#: changedetectionio/forms.py
 msgid "Remove"
 msgstr "Hapus"
 
@@ -4966,7 +5067,7 @@ msgstr "Nilai kosong tidak diizinkan."
 msgid "Invalid value."
 msgstr "Nilai tidak valid."
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgctxt "button"
 msgid "Watch"
 msgstr "Pantau"
@@ -4981,7 +5082,7 @@ msgstr "Prosesor"
 msgid "Browser"
 msgstr "Browser"
 
-#: changedetectionio/forms.py
+#: changedetectionio/blueprint/watchlist/templates/watch-overview.html changedetectionio/forms.py
 msgid "Edit > Watch"
 msgstr "Edit > Monitor"
 
@@ -5031,7 +5132,6 @@ msgstr "Belum diatur"
 
 #: changedetectionio/blueprint/settings/llm/templates/llm-settings_mcp.html
 #: changedetectionio/blueprint/settings/notifications/templates/notification-queue.html
-#: changedetectionio/blueprint/tags/form.py changedetectionio/blueprint/tags/templates/groups-overview.html
 #: changedetectionio/blueprint/ui/form_browseroptions.py changedetectionio/forms.py
 msgid "Save"
 msgstr "Simpan"
@@ -5039,6 +5139,18 @@ msgstr "Simpan"
 #: changedetectionio/forms.py
 msgid "URLs"
 msgstr "URL"
+
+#: changedetectionio/forms.py
+msgid "Sitemap XML URL"
+msgstr "URL Sitemap XML"
+
+#: changedetectionio/forms.py
+msgid "Only URLs containing"
+msgstr "Hanya URL yang berisi"
+
+#: changedetectionio/blueprint/imports/templates/import.html changedetectionio/forms.py
+msgid "Sitemap XML"
+msgstr "Sitemap XML"
 
 #: changedetectionio/forms.py
 msgid "Upload .xlsx file"
@@ -5089,8 +5201,8 @@ msgid "Time Between Check"
 msgstr "Waktu Antar Pemeriksaan"
 
 #: changedetectionio/forms.py
-msgid "Use global settings for time between check and scheduler."
-msgstr "Gunakan pengaturan global untuk waktu antar pemeriksaan dan penjadwal."
+msgid "Use the system default instead"
+msgstr "Gunakan bawaan sistem saja"
 
 #: changedetectionio/forms.py
 msgid "AI Change Intent - Notify me when.."
@@ -6222,10 +6334,6 @@ msgid "No matching service"
 msgstr "Tidak ada layanan yang cocok"
 
 #: changedetectionio/templates/_common_fields-notification.html
-msgid "Separate several with commas"
-msgstr "Pisahkan beberapa dengan koma"
-
-#: changedetectionio/templates/_common_fields-notification.html
 msgid "Secure connection (TLS)"
 msgstr "Koneksi aman (TLS)"
 
@@ -6364,6 +6472,13 @@ msgstr "Semua varian diff menerima"
 #: changedetectionio/templates/_common_fields.html
 msgid "args, e.g."
 msgstr "argumen, mis."
+
+#: changedetectionio/templates/_common_fields.html
+#, python-format
+msgid ""
+"Use <code>%(max_len_arg)s</code> to truncate with an ellipsis, or slice any token directly with "
+"<code>%(slice_example)s</code>."
+msgstr ""
 
 #: changedetectionio/templates/_common_fields.html
 msgid "The diff output - only changes, additions, and removals —"
@@ -6632,12 +6747,8 @@ msgid "Reset"
 msgstr "Reset"
 
 #: changedetectionio/templates/_helpers.html
-msgid "Warning, one or more of your 'days' has a duration that would extend into the next day."
-msgstr "Peringatan, satu atau beberapa 'hari' Anda memiliki durasi yang akan berlanjut ke hari berikutnya."
-
-#: changedetectionio/templates/_helpers.html
-msgid "This could have unintended consequences."
-msgstr "Hal ini dapat menimbulkan konsekuensi yang tidak diinginkan."
+msgid "Runs into the next day"
+msgstr "Berlanjut ke hari berikutnya"
 
 #: changedetectionio/templates/_helpers.html
 msgid "More help and examples about using the scheduler"
@@ -6832,6 +6943,10 @@ msgstr ""
 #: changedetectionio/templates/base.html
 msgid "Main navigation"
 msgstr "Navigasi utama"
+
+#: changedetectionio/templates/base.html
+msgid "Support changedetection.io"
+msgstr "Dukung changedetection.io"
 
 #: changedetectionio/templates/base.html
 msgid "Share this link:"

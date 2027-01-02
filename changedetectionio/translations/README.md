@@ -205,6 +205,7 @@ Never fix one language and move on.
 | `ko` | Korean (한국어) |
 | `pt_BR` | Portuguese (Brasil) |
 | `ru` | Russian (Русский) |
+| `sv` | Swedish (Svenska) |
 | `tr` | Turkish (Türkçe) |
 | `uk` | Ukrainian (Українська) |
 | `zh` | Chinese Simplified (中文简体) |

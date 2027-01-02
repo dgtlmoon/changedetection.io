@@ -50,6 +50,7 @@ def _runner_test_http_errors(client, live_server, http_code, expected_text, data
 def test_http_error_handler(client, live_server, measure_memory_usage, datastore_path):
     _runner_test_http_errors(client, live_server, 403, 'Access denied', datastore_path=datastore_path)
     _runner_test_http_errors(client, live_server, 404, 'Page not found', datastore_path=datastore_path)
+    _runner_test_http_errors(client, live_server, 410, 'Error - 410 (Page is gone) received', datastore_path=datastore_path)
     _runner_test_http_errors(client, live_server, 500, '(Internal server error) received', datastore_path=datastore_path)
     _runner_test_http_errors(client, live_server, 400, 'Error - Request returned a HTTP error code 400', datastore_path=datastore_path)
     delete_all_watches(client)

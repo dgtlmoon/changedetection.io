@@ -44,7 +44,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
 
     @add_watch_ui_blueprint.route("/", methods=['GET'])
     @login_optionally_required
-    def add_watch_ui_index():
+    def add_watch_ui_index(form=None):
+        # form: a quickWatchForm that could not be saved, to show again (form_quick_watch_add)
         from changedetectionio.llm.evaluator import get_llm_config as _get_llm_config
         from changedetectionio.llm.ui_strings import LLM_INTENT_WATCH_PLACEHOLDER
 
@@ -56,7 +57,9 @@ def construct_blueprint(datastore: ChangeDetectionStore):
                           "(screenshots + element data) - none is configured."), 'error')
             return redirect(url_for('watchlist.index'))
 
-        form = forms.quickWatchForm(None)
+        form_shown_again = form is not None
+        if not form_shown_again:
+            form = forms.quickWatchForm(None)
         # This page drives the live visual selector, so only offer processors that support it.
         # (The watch-list "add" form uses the same field unfiltered.)
         from changedetectionio import processors
@@ -65,7 +68,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         llm_configured = bool(_get_llm_config(datastore))
 
         # Start on the browser the live preview would actually use
-        form.fetch_backend.data = browser_config.default_visual_browser(datastore)
+        if not form.fetch_backend.data:
+            form.fetch_backend.data = browser_config.default_visual_browser(datastore)
 
         # Opened from inside a group on the watch list (?tag=<uuid>, or the groups remembered from it),
         # start with those groups filled in
@@ -77,7 +81,8 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             "add-watch-ui.html",
             extra_title=f" - {gettext('Add watch')}",
             browser_backend_disabled=strtobool(os.getenv('ADD_WATCH_UI_BROWSER_BACKEND_DISABLED', 'False')),
-            active_tag_title=active_tag_title,
+            active_tag_title=form.tags.data if form_shown_again else active_tag_title,
+            form_shown_again=form_shown_again,
             form=form,
             llm_configured=llm_configured,
             llm_intent_watch_placeholder=LLM_INTENT_WATCH_PLACEHOLDER,

@@ -8,7 +8,8 @@
             </span>
         {%- endif -%}
 
-        {%- if watch.get('restock') and watch['restock'].get('price') -%}
+        {#- A price of 0 is a price -#}
+        {%- if watch.get('restock') and watch['restock'].get('price') is not none -%}
             {%- set restock = watch['restock'] -%}
             {%- set price = restock.get('price') -%}
             {%- set currency = restock.get('currency') if restock.get('currency','') else '' -%}

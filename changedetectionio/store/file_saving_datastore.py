@@ -427,7 +427,6 @@ def load_tag_from_file(tag_json, uuid, rehydrate_entity_func, missing_ok=False):
 
         tag_data = orjson.loads(raw) if HAS_ORJSON else json.loads(raw.decode('utf-8'))
 
-        tag_data['processor'] = 'restock_diff'
         # Rehydrate tag (convert dict to Tag object)
         # processor_override is set inside the rehydration function
         tag_obj = rehydrate_entity_func(uuid, tag_data)

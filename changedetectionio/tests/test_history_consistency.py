@@ -3,6 +3,7 @@
 import time
 import os
 import json
+import pytest
 from flask import url_for
 from loguru import logger
 from .. import strtobool
@@ -272,3 +273,72 @@ def test_history_trim_global_override_in_watch(client, live_server, measure_memo
 
     delete_all_watches(client)
 
+
+def test_history_trim_keeps_snapshot_of_text_seen_before(client, live_server, measure_memory_usage, datastore_path):
+    # A snapshot file is named after the checksum of its text, so a page that goes back to earlier text
+    # is saved under the name of the older history item, which the trim then deleted
+    test_url = url_for('test_endpoint', _external=True)
+    limit = 2
+    res = client.post(
+        url_for("settings.settings_page"),
+        data={"application-history_snapshot_max_length": limit},
+        follow_redirects=True
+    )
+    assert b'Settings updated' in res.data
+
+    uuid = None
+    for text in ("In stock", "Sold out", "In stock"):
+        with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as f:
+            f.write(f"<html>{text}</html>")
+        if not uuid:
+            uuid = client.application.config.get('DATASTORE').add_watch(url=test_url)
+        client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+        wait_for_all_checks(client)
+
+    watch = live_server.app.config['DATASTORE'].data['watching'][uuid]
+    history = watch.history
+    assert len(history) == limit
+    assert [watch.get_history_snapshot(timestamp=k) for k in history] == ["Sold out", "In stock"]
+
+    delete_all_watches(client)
+
+
+# Small is saved as plain text, big is over the size where a snapshot is saved compressed
+@pytest.mark.parametrize("filler", ["", "More text. " * 3000], ids=["small", "big"])
+def test_history_keeps_ignored_text_of_each_snapshot(client, live_server, measure_memory_usage, datastore_path, filler):
+    # The page goes back to "In stock", only the ignored line is different from the first time.
+    # Each history item should still show the page as it was at that check
+    datastore = live_server.app.config['DATASTORE']
+    uuid = None
+    for stock, updated in (("In stock", "Monday"), ("Sold out", "Tuesday"), ("In stock", "Wednesday")):
+        with open(os.path.join(datastore_path, "endpoint-content.txt"), "w") as f:
+            f.write(f"<html><p>{stock}</p><p>Updated {updated}</p><p>{filler}</p></html>")
+        if not uuid:
+            uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), extras={'ignore_text': ['Updated']})
+        client.post(url_for("ui.form_watch_checknow"), follow_redirects=True)
+        wait_for_all_checks(client)
+
+    watch = datastore.data['watching'][uuid]
+    snapshots = [watch.get_history_snapshot(timestamp=k) for k in watch.history]
+    assert [[line for line in s.splitlines() if line.strip()][:2] for s in snapshots] == [
+        ["In stock", "Updated Monday"],
+        ["Sold out", "Updated Tuesday"],
+        ["In stock", "Updated Wednesday"],
+    ]
+
+    delete_all_watches(client)
+
+
+def test_history_same_text_is_stored_once(client, live_server, measure_memory_usage, datastore_path):
+    datastore = live_server.app.config['DATASTORE']
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True))
+    watch = datastore.data['watching'][uuid]
+    for timestamp, text in ((1700000000, "In stock"), (1700000100, "Sold out"), (1700000200, "In stock")):
+        watch.save_history_blob(contents=text, timestamp=timestamp)
+
+    files = list(watch.history.values())
+    assert len(files) == 3
+    assert files[0] == files[2]
+    assert files[0] != files[1]
+
+    delete_all_watches(client)

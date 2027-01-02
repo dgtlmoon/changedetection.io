@@ -93,7 +93,8 @@ def pwa_preset_url(args):
 
     from linkify_it import LinkifyIt
 
-    linkify = LinkifyIt()
+    # Bare hostnames too, linkify-it-py 3 does not look for them by default
+    linkify = LinkifyIt(options={'fuzzy_link': True})
     for candidate in (explicit, args.get('pwa_preset_text'), args.get('pwa_preset_title')):
         if not candidate:
             continue

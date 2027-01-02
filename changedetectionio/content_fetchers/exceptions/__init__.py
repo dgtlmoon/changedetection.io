@@ -95,3 +95,11 @@ class ReplyWithContentButNoText(Exception):
         self.html_content = html_content
         self.xpath_data = xpath_data
         return
+
+
+class UrlFetchFailed(Exception):
+    """difference_detection_processor.fetch_url() got no answer (an error status is an answer)"""
+    def __init__(self, url, message, too_large=False):
+        self.url = url
+        self.too_large = too_large
+        super().__init__(message)

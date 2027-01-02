@@ -202,6 +202,9 @@ def test_basic_markup_from_text(client, live_server, measure_memory_usage, datas
     from ..notification.handler import markup_text_links_to_html
     x = markup_text_links_to_html("hello https://google.com")
     assert 'a href' in x
+    # Without http:// too
+    x = markup_text_links_to_html("hello www.google.com")
+    assert '<a href="http://www.google.com">' in x
     delete_all_watches(client)
 
 

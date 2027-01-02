@@ -14,14 +14,14 @@ def construct_blueprint(datastore: ChangeDetectionStore):
     @notification_blueprint.route("/notification/send-test/", methods=['POST'])
     @login_optionally_required
     def ajax_callback_send_notification_test(watch_uuid=None):
-        from changedetectionio.notification_service import NotificationContextData, set_basic_notification_vars
+        from changedetectionio.notification_service import NotificationContextData, group_notification_urls, set_basic_notification_vars
         # Watch_uuid could be unset in the case it`s used in tag editor, global settings
         import apprise
         from changedetectionio.notification.handler import process_notification
         from changedetectionio.notification.apprise_plugin.assets import apprise_asset
         from changedetectionio.jinja2_custom import render as jinja_render
 
-        from changedetectionio.notification.apprise_plugin.custom_handlers import apprise_http_custom_handler
+        from changedetectionio.notification.apprise_plugin.custom_handlers import apprise_http_custom_handler  # noqa: F401
 
         apobj = apprise.Apprise(asset=apprise_asset)
 
@@ -40,13 +40,10 @@ def construct_blueprint(datastore: ChangeDetectionStore):
         watch = datastore.data['watching'].get(watch_uuid)
         notification_urls = request.form.get('notification_urls','').strip().splitlines()
 
-        if not notification_urls:
+        if watch and not notification_urls and not is_global_settings_form and not is_group_settings_form:
             logger.debug("Test notification - Trying by group/tag in the edit form if available")
             # On an edit page, we should also fire off to the tags if they have notifications
-            if request.form.get('tags') and request.form['tags'].strip():
-                for k in datastore.group_names_in(request.form['tags']):
-                    tag = datastore.tag_exists_by_name(k)
-                    notification_urls = tag.get('notifications_urls') if tag and tag.get('notifications_urls') else None
+            notification_urls = group_notification_urls(datastore, watch, datastore.existing_tag_uuids_in(request.form.get('tags', '')))
 
         if not notification_urls and not is_global_settings_form and not is_group_settings_form:
             # In the global settings, use only what is typed currently in the text box
@@ -107,7 +104,7 @@ def construct_blueprint(datastore: ChangeDetectionStore):
             current_snapshot = "Example text: example test\nExample text: change detection is fantastic\nExample text: even more examples\nExample text: a lot more examples"
 
             if len(dates) > 1:
-                prev_snapshot = watch.get_history_snapshot(timestamp=dates[-2])
+                prev_snapshot = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=dates[-2]))
                 current_snapshot = watch.get_history_snapshot(timestamp=dates[-1])
 
             n_object.update(set_basic_notification_vars(current_snapshot=current_snapshot,

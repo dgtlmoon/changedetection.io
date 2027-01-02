@@ -101,7 +101,6 @@ def llm_template_context(datastore):
 
 def mcp_template_context(datastore):
     """What the "MCP Server" part (llm-settings_mcp.html) needs."""
-    from changedetectionio import forms
     from changedetectionio.blueprint.mcp import is_mcp_disabled
 
     app_settings = datastore.data['settings']['application']

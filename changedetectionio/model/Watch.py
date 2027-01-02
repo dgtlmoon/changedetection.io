@@ -29,13 +29,15 @@ from blinker import signal
 from changedetectionio.validate_url import is_safe_valid_url
 
 from changedetectionio.strtobool import strtobool
-from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, render as jinja_render
+from changedetectionio.jinja2_custom import JINJA2_MARKER_PATTERN, needs_process, render as jinja_render
 from changedetectionio import gc_debounce
 from changedetectionio.processors import is_plain_processor_name
 from . import watch_base
 from .persistence import EntityPersistenceMixin
+import hashlib
 import os
 import re
+import time
 from pathlib import Path
 from loguru import logger
 
@@ -68,6 +70,8 @@ mtable = {'seconds': 1, 'minutes': 60, 'hours': 3600, 'days': 86400, 'weeks': 86
 
 # What is_safe_valid_url() goes by apart from the URL itself, the one tuple for every watch while it stays the same
 _url_rules_now = None
+# How long the link of a watch is kept when its URL has a template that is rendered in a process of its own
+ISOLATED_LINK_SECONDS = 60
 
 
 def _url_rules():
@@ -136,7 +140,6 @@ def _brotli_save(contents, filepath, mode=None, fallback_uncompressed=False):
         Exception: if compression fails and fallback_uncompressed is False
     """
     import brotli
-    import gc
     import ctypes
 
     # Ensure contents are bytes
@@ -307,8 +310,12 @@ class model(EntityPersistenceMixin, watch_base):
     """
     __newest_history_key = None
     __history_n = 0
+    # The history index the two above are of, another processor has another one
+    __history_index_read = None
     # (url, _url_rules(), link) of the last URL without a template in it that _resolve_link() was asked for, see there
     __plain_link = None
+    # {url: (until, _url_rules(), link)} of URLs with a template that is rendered in a process of its own, see _resolve_link()
+    __isolated_links = None
     jitter_seconds = 0
 
     def __init__(self, *arg, **kw):
@@ -367,6 +374,18 @@ class model(EntityPersistenceMixin, watch_base):
         return int(self.newest_history_key) > int(self['last_viewed']) and self.__history_n >= 2
 
     def _resolve_link(self, url, flash_on_template_error=True):
+        """_resolve_link_now(), kept for a minute when the URL has a template that needs a process (a loop, a macro..):
+        a page of the watch list asks for the link of every watch a few times, with 0.06 seconds for each render."""
+        if not isinstance(url, str) or not JINJA2_MARKER_PATTERN.search(url) or not needs_process(url):
+            return self._resolve_link_now(url, flash_on_template_error)
+        now, rules = time.monotonic(), _url_rules()
+        kept = {u: k for u, k in (self.__isolated_links or {}).items() if k[0] > now and k[1] == rules}
+        if url not in kept:
+            kept[url] = (now + ISOLATED_LINK_SECONDS, rules, self._resolve_link_now(url, flash_on_template_error))
+        self.__isolated_links = kept
+        return kept[url][2]
+
+    def _resolve_link_now(self, url, flash_on_template_error=True):
         """Validate, Jinja2-render and de-'source:' a URL so it is safe to put in an href.
 
         Returns 'DISABLED' when the URL is missing/unsafe, or '' when its Jinja2 template
@@ -455,9 +474,35 @@ class model(EntityPersistenceMixin, watch_base):
         return domain
 
     @property
+    def processor_in_use(self):
+        """What this watch is checked with: its own processor, or the one a group of it decides (see
+        model/group_settings.py). self['processor'] is only what was chosen for the watch itself."""
+        from changedetectionio.model.group_settings import DEFAULT_PROCESSOR, processor_group_choice
+        choice = processor_group_choice(self, self._datastore)
+        return choice.value if choice else self.get('processor') or DEFAULT_PROCESSOR
+
+    def start_check_with_processor(self, processor):
+        """Before each check. What the last check left behind belongs to the processor that made it: when it is another
+        one now (a group decides it, or it was changed), 'previous_md5' is put away until that one is used again.
+        Without this the first check after going back is a "change" that nobody made, and an unchanged page is
+        skipped before the new processor has seen it."""
+        last = self.get('last_checked_processor') or self.get('processor') or processor
+        if last != processor:
+            logger.info(f"Watch {self.get('uuid')} was checked with '{last}', now with '{processor}'")
+            by_processor = dict(self.get('previous_md5_by_processor') or {})
+            by_processor[last] = self.get('previous_md5')
+            self['previous_md5'] = by_processor.pop(processor, False)
+            self['previous_md5_by_processor'] = by_processor
+            self['last_filter_config_hash'] = False
+            if self.data_dir:
+                Path(self.data_dir, 'last-checksum.txt').unlink(missing_ok=True)
+        if self.get('last_checked_processor') != processor:
+            self['last_checked_processor'] = processor
+
+    @property
     def history_index_filename(self):
         # So that you dont try to view different histories in different 'diff' setups, can confuse cdio.
-        processor = self.get('processor')
+        processor = self.processor_in_use
         if not processor or processor == 'text_json_diff':
             return 'history.txt'
 
@@ -512,6 +557,9 @@ class model(EntityPersistenceMixin, watch_base):
             'remote_server_reply': None,
             'track_ldjson_price_data': None
         })
+        # The history of every processor is gone, so are their checksums
+        self.pop('previous_md5_by_processor', None)
+
         watch_check_update = signal('watch_check_update')
         if watch_check_update:
             watch_check_update.send(watch_uuid=self.get('uuid'))
@@ -669,6 +717,7 @@ class model(EntityPersistenceMixin, watch_base):
 
     @property
     def last_changed(self):
+        self.__read_history_of_processor_in_use()
         # last_changed will be the newest snapshot, but when we have just one snapshot, it should be 0
         if self.__history_n <= 1:
             return 0
@@ -678,6 +727,7 @@ class model(EntityPersistenceMixin, watch_base):
 
     @property
     def history_n(self):
+        self.__read_history_of_processor_in_use()
         return self.__history_n
 
     @property
@@ -699,7 +749,8 @@ class model(EntityPersistenceMixin, watch_base):
             return []
 
         # Read the history file as a dict
-        fname = os.path.join(self.data_dir, self.history_index_filename)
+        self.__history_index_read = self.history_index_filename
+        fname = os.path.join(self.data_dir, self.__history_index_read)
         if os.path.isfile(fname):
             logger.debug(f"Reading watch history index for {self.get('uuid')}")
 
@@ -751,6 +802,11 @@ class model(EntityPersistenceMixin, watch_base):
 
         return tmp_history
 
+    def __read_history_of_processor_in_use(self):
+        """What is remembered of the history is of another index when a group changed the processor since"""
+        if self.data_dir and self.__history_index_read != self.history_index_filename:
+            bump = self.history
+
     @property
     def has_history(self):
         fname = os.path.join(self.data_dir, self.history_index_filename)
@@ -766,6 +822,11 @@ class model(EntityPersistenceMixin, watch_base):
 
     @property
     def has_restock_info(self):
+        # What the restock processor found stays on the watch when a group switches it back to text, that is not a "deal" anymore
+        from changedetectionio.model.group_settings import DEFAULT_PROCESSOR
+        if self.processor_in_use == DEFAULT_PROCESSOR:
+            return False
+
         if self.get('restock') and self['restock'].get('in_stock') != None:
                 return True
 
@@ -774,6 +835,7 @@ class model(EntityPersistenceMixin, watch_base):
     # Returns the newest key, but if theres only 1 record, then it's counted as not being new, so return 0.
     @property
     def newest_history_key(self):
+        self.__read_history_of_processor_in_use()
         if self.__newest_history_key is not None:
             return self.__newest_history_key
 
@@ -829,6 +891,15 @@ class model(EntityPersistenceMixin, watch_base):
             return None
 
         return filepath
+
+    def snapshot_to_diff_from(self, contents):
+        """The older one of two snapshots, as it is compared with the newer one (notifications, the difference page,
+        API, RSS, AI summary..).
+
+        For the Watch class of a processor whose snapshots are a report that ends with what changed: without taking
+        that part out here, the changes of last time are in the difference as removed lines. Plugin API 0.10.0+.
+        """
+        return contents
 
     def get_history_snapshot(self, timestamp=None, filepath=None):
         """
@@ -896,7 +967,6 @@ class model(EntityPersistenceMixin, watch_base):
 
     def history_trim(self, newest_n_items):
         from pathlib import Path
-        import gc
         # Sort by timestamp (key)
         sorted_items = sorted(self.history.items(), key=lambda x: int(x[0]))
 
@@ -905,7 +975,12 @@ class model(EntityPersistenceMixin, watch_base):
         logger.info( f"[{self.get('uuid')}] Trimming history to most recent {newest_n_items} items, keeping {len(keep_part)} items deleting {len(delete_part)} items.")
 
         if delete_part:
+            # A snapshot is named after the checksum of its text, a page that went back to earlier text
+            # shares its file with the older item
+            still_used = set(keep_part.values())
             for item in delete_part.items():
+                if item[1] in still_used:
+                    continue
                 try:
                     Path(item[1]).unlink(missing_ok=True)
                 except Exception as e:
@@ -930,12 +1005,22 @@ class model(EntityPersistenceMixin, watch_base):
 
     # Save some text file to the appropriate path and bump the history
     # result_obj from fetch_site_status.run()
-    def save_history_blob(self, contents, timestamp, snapshot_id):
+    def save_history_blob(self, contents, timestamp, snapshot_id=None):
+        """
+        The file is named after the checksum of what is saved in it, so the same text is stored only once.
+        Not after 'previous_md5', that is without the ignored text, different texts can have the same one.
 
+        snapshot_id is not used anymore, it is still accepted because plugins can pass it.
+        """
+        self.__read_history_of_processor_in_use()
         logger.trace(f"{self.get('uuid')} - Updating {self.history_index_filename} with timestamp {timestamp}")
 
         self.ensure_data_dir_exists()
         skip_brotli = strtobool(os.getenv('DISABLE_BROTLI_TEXT_SNAPSHOT', 'False'))
+
+        data = contents if isinstance(contents, bytes) else contents.encode('utf-8')
+        # sha256 and not md5, an existing file with an md5 name can hold another text than its name says
+        checksum = hashlib.sha256(data).hexdigest()
 
         # Binary data - detect file type and save without compression
         if isinstance(contents, bytes):
@@ -951,9 +1036,9 @@ class model(EntityPersistenceMixin, watch_base):
                 logger.warning(f"puremagic detection failed: {e}, using 'bin' extension")
                 ext = 'bin'
 
-            snapshot_fname = f"{snapshot_id}.{ext}"
+            snapshot_fname = f"{checksum}.{ext}"
             dest = os.path.join(self.data_dir, snapshot_fname)
-            self._write_atomic(dest, contents)
+            self._write_atomic(dest, data)
             logger.trace(f"Saved binary snapshot as {snapshot_fname} ({len(contents)} bytes)")
 
         # Text data - use brotli compression if enabled and above threshold
@@ -961,25 +1046,25 @@ class model(EntityPersistenceMixin, watch_base):
             if not skip_brotli and len(contents) > BROTLI_COMPRESS_SIZE_THRESHOLD:
                 # Compressed text
                 import brotli
-                snapshot_fname = f"{snapshot_id}.txt.br"
+                snapshot_fname = f"{checksum}.txt.br"
                 dest = os.path.join(self.data_dir, snapshot_fname)
 
                 if not os.path.exists(dest):
                     try:
-                        actual_dest = _brotli_save(contents, dest, mode=brotli.MODE_TEXT, fallback_uncompressed=True)
+                        actual_dest = _brotli_save(data, dest, mode=brotli.MODE_TEXT, fallback_uncompressed=True)
                         if actual_dest != dest:
                             snapshot_fname = os.path.basename(actual_dest)
                     except Exception as e:
                         logger.error(f"{self.get('uuid')} - Brotli compression failed: {e}")
                         # Fallback to uncompressed
-                        snapshot_fname = f"{snapshot_id}.txt"
+                        snapshot_fname = f"{checksum}.txt"
                         dest = os.path.join(self.data_dir, snapshot_fname)
-                        self._write_atomic(dest, contents.encode('utf-8'))
+                        self._write_atomic(dest, data)
             else:
                 # Plain text
-                snapshot_fname = f"{snapshot_id}.txt"
+                snapshot_fname = f"{checksum}.txt"
                 dest = os.path.join(self.data_dir, snapshot_fname)
-                self._write_atomic(dest, contents.encode('utf-8'))
+                self._write_atomic(dest, data)
 
         # Append to history.txt atomically
         index_fname = os.path.join(self.data_dir, self.history_index_filename)
@@ -1449,14 +1534,7 @@ class model(EntityPersistenceMixin, watch_base):
         """
         import copy
 
-        # Get base snapshot with lock
-        lock = self._datastore.lock if self._datastore and hasattr(self._datastore, 'lock') else None
-
-        if lock:
-            with lock:
-                snapshot = dict(self)
-        else:
-            snapshot = dict(self)
+        snapshot = dict(self)
 
         # Exclude processor config keys (stored separately) and __-prefixed transient keys
         watch_dict = {
@@ -1843,12 +1921,19 @@ class model(EntityPersistenceMixin, watch_base):
         # has app+request context, we can use url_for()
         if has_app_context:
             if last_error:
+                # What plugins offer for this error, e.g. another fetcher for a watch that a site blocked
+                from changedetectionio.pluggy_interface import collect_watch_list_error_actions
+                plugin_links = collect_watch_list_error_actions(self, self._datastore, last_error)
                 last_error = safe_jinja.render_fully_escaped(last_error)
                 if '403' in last_error:
-                    if has_proxies:
-                        output.append(str(Markup(f"{last_error} - <a href=\"{url_for('settings.settings_page', uuid=self.get('uuid'))}\">Try other proxies/location</a>&nbsp;'")))
+                    proxies_text = 'Try other proxies/location' if has_proxies else 'Try adding external proxies/locations'
+                    proxies_link = f"<a href=\"{url_for('settings.settings_page', uuid=self.get('uuid'))}\">{proxies_text}</a>"
+                    if plugin_links:
+                        output.append(str(Markup(f"{last_error} - {plugin_links}, or {proxies_link}")))
                     else:
-                        output.append(str(Markup(f"{last_error} - <a href=\"{url_for('settings.settings_page', uuid=self.get('uuid'))}\">Try adding external proxies/locations</a>&nbsp;'")))
+                        output.append(str(Markup(f"{last_error} - {proxies_link}")))
+                elif plugin_links:
+                    output.append(str(Markup(f"{last_error} - {plugin_links}")))
                 else:
                     output.append(str(Markup(last_error)))
 

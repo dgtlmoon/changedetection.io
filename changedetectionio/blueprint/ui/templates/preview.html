@@ -51,6 +51,7 @@
                 <li class="tab" id="text-tab"><a href="#text">{{ _('Text') }}</a></li>
                 <li class="tab" id="screenshot-tab"><a href="#screenshot">{{ _('Current screenshot') }}</a></li>
             {% endif %}
+            {% for tab in extra_tabs %}<li class="tab" id="{{ tab.id }}-tab"><a href="#{{ tab.id }}">{{ tab.label }}</a></li>{% endfor %}
         </ul>
     </div>
 
@@ -92,5 +93,9 @@
                 <strong>{{ _('Screenshot requires a Content Fetcher ( Sockpuppetbrowser, selenium, etc ) that supports screenshots.') }}</strong>
             {% endif %}
         </div>
+
+        {% for tab in extra_tabs %}
+        <div class="tab-pane-inner" id="{{ tab.id }}">{{ tab.content }}</div>
+        {% endfor %}
     </div>
 {% endblock %}

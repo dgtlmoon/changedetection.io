@@ -33,7 +33,6 @@ from wtforms import (
     StringField,
     SubmitField,
     TextAreaField,
-    fields,
     validators,
     widgets
 )
@@ -620,27 +619,25 @@ class ValidateJinja2Template(object):
     Validates that a {token} is from a valid set
     """
     def __call__(self, form, field):
-        from changedetectionio.jinja2_custom import create_jinja_env
-        from jinja2 import BaseLoader, TemplateSyntaxError, UndefinedError
-        from jinja2.meta import find_undeclared_variables
+        from changedetectionio.jinja2_custom import safe_jinja
+        from jinja2 import TemplateSyntaxError, UndefinedError
         import jinja2.exceptions
 
         # Might be a list of text, or might be just text (like from the apprise url list)
         joined_data = ' '.join(map(str, field.data)) if isinstance(field.data, list) else f"{field.data}"
 
         try:
-            # Use the shared helper to create a properly configured environment
-            jinja2_env = create_jinja_env(loader=BaseLoader)
-
             # Add notification tokens for validation
             static_token_placeholders = NotificationContextData()
             static_token_placeholders.set_random_for_validation()
-            jinja2_env.globals.update(static_token_placeholders)
+            tokens = dict(static_token_placeholders)
             if hasattr(field, 'extra_notification_tokens'):
-                jinja2_env.globals.update(field.extra_notification_tokens)
+                tokens.update(field.extra_notification_tokens)
 
             # With the limits a render has when it is used, a template that would never finish is not saved
-            jinja2_env.render_limited(joined_data)
+            safe_jinja.render(joined_data, **tokens)
+            # Check for undeclared variables
+            undefined = ", ".join(sorted(safe_jinja.find_undeclared(joined_data, tokens)))
         except TemplateSyntaxError as e:
             raise ValidationError(f"This is not a valid Jinja2 template: {e}") from e
         except UndefinedError as e:
@@ -648,9 +645,6 @@ class ValidateJinja2Template(object):
         except jinja2.exceptions.SecurityError as e:
             raise ValidationError(f"This is not a valid Jinja2 template: {e}") from e
 
-        # Check for undeclared variables
-        ast = jinja2_env.parse(joined_data)
-        undefined = ", ".join(find_undeclared_variables(ast))
         if undefined:
             raise ValidationError(
                 f"The following tokens used in the notification are not valid: {undefined}"
@@ -896,7 +890,36 @@ def visual_browser_choices():
     return browser_config.radio_choices(datastore) if datastore else []
 
 
-class quickWatchForm(Form):
+class SavesWatchMixin:
+    """For a form that saves a watch: once its fields are valid, core and the plugins are asked whether the watch can be
+    saved like this (watch_validate hook). What they say is in form.form_errors, and the page shows the form again with
+    everything that was entered."""
+    # Set by the view. Without a datastore nothing is asked: a group's page uses a watch's form too
+    saves_watch_in = None
+    # The watch that is edited, None for a new one
+    saves_watch_uuid = None
+    # What goes in the watch from elsewhere than a field of this form
+    other_watch_values = {}
+    # Fields that are not saved in the watch
+    not_in_watch = ()
+
+    def _watch_can_be_saved(self):
+        if not self.saves_watch_in:
+            return True
+        from changedetectionio.pluggy_interface import validate_watch
+        changes = {name: field.data for name, field in self._fields.items()
+                   if name not in self.not_in_watch and not isinstance(field, SubmitField)}
+        # Names to the uuids of the groups there are. One that is new is not created for this, it decides nothing yet
+        tags = changes.get('tags') or ''
+        changes['tags'] = tags if isinstance(tags, list) else self.saves_watch_in.existing_tag_uuids_in(tags)
+        self.form_errors = validate_watch(self.saves_watch_in, {**changes, **self.other_watch_values}, uuid=self.saves_watch_uuid)
+        return not self.form_errors
+
+
+class quickWatchForm(SavesWatchMixin, Form):
+    def validate(self, **kwargs):
+        return super().validate(**kwargs) and self._watch_can_be_saved()
+
     url = StringField('URL', validators=[validateURL()])
     tags = StringTagUUIDAutocompleteChip(_l('Group tag'), validators=[validators.Optional()])
     # 'button' context: the action ("watch this page"), not the noun ("a watch") that other screens translate
@@ -993,6 +1016,10 @@ class globalSettingsAppriseNotificationForm(commonNotificationSettingsForm):
 class importForm(Form):
     processor = RadioField(_l('Processor'), choices=lambda: processors.available_processors(), default=processors.get_default_processor)
     urls = TextAreaField(_l('URLs'))
+    sitemap_groups = StringTagUUIDAutocompleteChip(_l('Group tag'), [validators.Optional()], default='')
+    sitemap_url = StringField(_l('Sitemap XML URL'), filters=[lambda x: x.strip() if x else x])
+    sitemap_only_urls = StringField(_l('Only URLs containing'), filters=[lambda x: x.strip() if x else x])
+    sitemap_xml = TextAreaField(_l('Sitemap XML'))
     xlsx_file = FileField(_l('Upload .xlsx file'), validators=[FileAllowed(['xlsx'], _l('Must be .xlsx file!'))])
     file_mapping = SelectField(_l('File mapping'), [validators.DataRequired()], choices={('wachete', 'Wachete mapping'), ('custom','Custom mapping')})
 
@@ -1007,7 +1034,7 @@ class SingleBrowserStep(Form):
 #    remove_button = SubmitField(_l('-'), render_kw={"type": "button", "class": "pure-button pure-button-primary", 'title': 'Remove'})
 #    add_button = SubmitField(_l('+'), render_kw={"type": "button", "class": "pure-button pure-button-primary", 'title': 'Add new step after'})
 
-class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettingsForm):
+class processor_text_json_diff_form(SavesWatchMixin, commonSettingsForm, commonNotificationSettingsForm):
 
     url = StringField(_l('Web Page URL'), validators=[validateURL()])
     link_to_open = StringField(_l('Open Link Override'), validators=[validators.Optional(), validateURL()], default='')
@@ -1023,7 +1050,7 @@ class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettin
 
     time_schedule_limit = FormField(ScheduleLimitForm)
 
-    time_between_check_use_default = BooleanField(_l('Use global settings for time between check and scheduler.'), default=False)
+    time_between_check_use_default = BooleanField(_l('Use the system default instead'), default=False)
 
     llm_intent = TextAreaField(_l('AI Change Intent - Notify me when..'), validators=[validators.Optional(), validators.Length(max=2000)],
                                render_kw={"rows": "5", "placeholder": LLM_INTENT_WATCH_PLACEHOLDER})
@@ -1123,7 +1150,7 @@ class processor_text_json_diff_form(commonSettingsForm, commonNotificationSettin
             getattr(self, field_name).errors.append(error)
             result = False
 
-        return result
+        return result and self._watch_can_be_saved()
 
     def __init__(
             self,

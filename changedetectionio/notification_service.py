@@ -6,6 +6,7 @@ Extracted from update_worker.py to provide standalone notification functionality
 for both sync and async workers
 """
 import datetime
+import re
 
 import pytz
 from loguru import logger
@@ -105,6 +106,31 @@ def error_notification_senders(datastore, watch):
             for sender in senders]
 
 
+def group_notification_urls(datastore, watch, tag_uuids):
+    """The notification URLs that the groups give to a watch without any of its own, for "Send test notification".
+
+    The same groups as in notification_senders(): not one that is off or muted, the first one of the
+    watch > group > system lookup, and every one that sends on its own.
+    tag_uuids: the groups chosen in the form, which may not be saved yet. Groups that have the watch by their URL
+    pattern are found here."""
+    from changedetectionio.notification import GROUP_NOTIFICATION_MODE_FALLBACK, GROUP_NOTIFICATION_MODE_OFF
+
+    by_pattern = set(datastore.get_all_tags_for_watch(uuid=watch.get('uuid'))) - set(watch.get('tags') or [])
+    wanted = set(tag_uuids) | by_pattern
+    urls = []
+    fallback_found = False
+    for tag_uuid, tag in datastore.data['settings']['application'].get('tags', {}).items():
+        mode = _group_notification_mode(tag)
+        if tag_uuid not in wanted or mode == GROUP_NOTIFICATION_MODE_OFF or tag.get('notification_muted') or not tag.get('notification_urls'):
+            continue
+        if mode == GROUP_NOTIFICATION_MODE_FALLBACK:
+            if fallback_found:
+                continue
+            fallback_found = True
+        urls += [u for u in tag['notification_urls'] if u not in urls]
+    return urls
+
+
 def notification_senders(datastore, watch):
     """Every notification a change on this watch sends, as a list of dicts holding
     notification_urls, notification_title, notification_body and notification_format.
@@ -178,7 +204,21 @@ def watch_will_send_content_changed_notification(datastore, watch):
     return bool(notification_senders(datastore, watch))
 
 
-class FormattableTimestamp(str):
+def _formattable_token(cls, text, state):
+    token = str.__new__(cls, text)
+    token.__dict__.update(state)
+    return token
+
+
+class FormattableToken(str):
+    """A token that is a text and can be called for another form of it. Pickled as it is, __new__() of the classes
+    below would make the text anew (from arguments that are gone)"""
+
+    def __reduce__(self):
+        return _formattable_token, (type(self), str(self), self.__dict__)
+
+
+class FormattableTimestamp(FormattableToken):
     """
     A str subclass representing a formatted datetime. As a plain string it renders
     with the default format, but can also be called with a custom format argument
@@ -195,8 +235,8 @@ class FormattableTimestamp(str):
 
     def __new__(cls, timestamp):
         dt = datetime.datetime.fromtimestamp(int(timestamp), tz=pytz.UTC)
-        local_tz = datetime.datetime.now().astimezone().tzinfo
-        dt_local = dt.astimezone(local_tz)
+        # The offset in force at that moment, not today's: with daylight saving they differ
+        dt_local = dt.astimezone()
         try:
             formatted = dt_local.strftime(cls._DEFAULT_FORMAT)
         except Exception:
@@ -212,7 +252,7 @@ class FormattableTimestamp(str):
             return self._dt.isoformat()
 
 
-class FormattableExtract(str):
+class FormattableExtract(FormattableToken):
     """
     A str subclass that holds only the extracted changed fragments from a diff.
     Used for {{diff_changed_from}} and {{diff_changed_to}} tokens.
@@ -241,7 +281,85 @@ class FormattableExtract(str):
         return instance
 
 
-class FormattableDiff(str):
+def _truncate_diff_max_len(text: str, max_len: int) -> str:
+    """
+    Truncate a rendered diff string to at most ``max_len`` visible characters,
+    appending ``'...'`` within the character limit only when truncation occurs.
+
+    Internal diff placemarker tokens (``@added_PLACEMARKER_OPEN``, etc.) are
+    excluded from the character count, never split mid-token, and any open
+    placemarker is closed before ``'...'`` so downstream HTML/Markdown
+    formatters receive balanced tags.
+    """
+    if max_len <= 0:
+        return ''
+    if not text:
+        return text
+
+    # Fast path: no placemarkers present (e.g. *_clean or diff_patch)
+    if '_PLACEMARKER_' not in text:
+        if len(text) <= max_len:
+            return text
+        if max_len <= 3:
+            return '.' * max_len
+        return text[:max_len - 3] + '...'
+
+    from changedetectionio import diff as diff_module
+    open_to_close = {
+        diff_module.REMOVED_PLACEMARKER_OPEN: diff_module.REMOVED_PLACEMARKER_CLOSED,
+        diff_module.ADDED_PLACEMARKER_OPEN: diff_module.ADDED_PLACEMARKER_CLOSED,
+        diff_module.CHANGED_PLACEMARKER_OPEN: diff_module.CHANGED_PLACEMARKER_CLOSED,
+        diff_module.CHANGED_INTO_PLACEMARKER_OPEN: diff_module.CHANGED_INTO_PLACEMARKER_CLOSED,
+    }
+    close_markers = set(open_to_close.values())
+    all_markers = list(open_to_close.keys()) + list(close_markers)
+
+    marker_re = re.compile('(' + '|'.join(re.escape(m) for m in all_markers) + ')')
+    parts = marker_re.split(text)
+
+    visible_len = sum(
+        len(part) for part in parts
+        if part and part not in open_to_close and part not in close_markers
+    )
+    if visible_len <= max_len:
+        return text
+    if max_len <= 3:
+        return '.' * max_len
+
+    budget = max_len - 3
+    out = []
+    open_stack = []
+
+    for part in parts:
+        if not part:
+            continue
+        if part in open_to_close:
+            if budget == 0:
+                break
+            out.append(part)
+            open_stack.append(open_to_close[part])
+        elif part in close_markers:
+            out.append(part)
+            if open_stack and open_stack[-1] == part:
+                open_stack.pop()
+        else:
+            if len(part) <= budget:
+                out.append(part)
+                budget -= len(part)
+            else:
+                if budget > 0:
+                    out.append(part[:budget])
+                    budget = 0
+                break
+
+    while open_stack:
+        out.append(open_stack.pop())
+
+    out.append('...')
+    return ''.join(out)
+
+
+class FormattableDiff(FormattableToken):
     """
     A str subclass representing a rendered diff. As a plain string it renders
     with the default options for that variant, but can be called with custom
@@ -249,12 +367,13 @@ class FormattableDiff(str):
 
         {{ diff }}                                    → default diff output
         {{ diff(lines=5) }}                           → truncate to 5 lines
+        {{ diff(max_len=1500) }}                      → truncate to 1500 chars (with '...' if truncated)
         {{ diff(added_only=true) }}                   → only show added lines
         {{ diff(removed_only=true) }}                 → only show removed lines
         {{ diff(context=3) }}                         → 3 lines of context around changes
         {{ diff(word_diff=false) }}                   → line-level diff instead of word-level
         {{ diff(lines=10, added_only=true) }}         → combine args
-        {{ diff_added(lines=5) }}                     → works on any diff_* variant too
+        {{ diff_added(lines=5, context=2, max_len=1500) }} → works on any diff_* variant too
 
     Being a str subclass means it is natively JSON serializable.
     """
@@ -278,7 +397,7 @@ class FormattableDiff(str):
         return instance
 
     def __call__(self, lines=None, added_only=False, removed_only=False, context=0,
-                 word_diff=None, case_insensitive=False, ignore_junk=False):
+                 word_diff=None, case_insensitive=False, ignore_junk=False, max_len=None):
         from changedetectionio import diff as diff_module
         kwargs = dict(self._base_kwargs)
 
@@ -299,6 +418,9 @@ class FormattableDiff(str):
 
         if lines is not None:
             result = '\n'.join(result.splitlines()[:int(lines)])
+
+        if max_len is not None:
+            result = _truncate_diff_max_len(result, int(max_len))
 
         if self._escape_output and result:
             from markupsafe import escape as html_escape
@@ -534,7 +656,7 @@ class NotificationService:
         current_snapshot = "Example text: example test\nExample text: change detection is fantastic\nExample text: even more examples\nExample text: a lot more examples"
 
         if len(dates) > 1:
-            prev_snapshot = watch.get_history_snapshot(timestamp=dates[date_index_from])
+            prev_snapshot = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=dates[date_index_from]))
             current_snapshot = watch.get_history_snapshot(timestamp=dates[date_index_to])
 
 

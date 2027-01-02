@@ -201,7 +201,7 @@ def _summary(ctx, watch):
         'title': watch.label,
         'url': watch.get('url'),
         'tags': _tag_names(ctx, watch),
-        'processor': watch.get('processor'),
+        'processor': watch.processor_in_use,
         'paused': bool(watch.get('paused')),
         'notification_muted': bool(watch.get('notification_muted')),
         'last_checked': _iso(watch['last_checked']) if watch.get('last_checked') else None,
@@ -388,7 +388,7 @@ def get_watch(ctx, args):
     # The latest change, so "what changed on X?" is one call
     latest = None
     if len(keys) >= 2:
-        lines = _unified(watch.get_history_snapshot(timestamp=str(keys[-2])) or '',
+        lines = _unified(watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=str(keys[-2])) or ''),
                          watch.get_history_snapshot(timestamp=str(keys[-1])) or '', keys[-2], keys[-1], 1)
         truncated = len(lines) > LATEST_CHANGE_MAX_LINES
         if truncated:
@@ -460,7 +460,7 @@ def get_diff(ctx, args):
     from_key = _snapshot_key(watch, args.get('from'), 'previous')
     if from_key >= to_key:
         raise ToolError("'from' must be an earlier snapshot than 'to'")
-    before = watch.get_history_snapshot(timestamp=str(from_key)) or ''
+    before = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=str(from_key)) or '')
     after = watch.get_history_snapshot(timestamp=str(to_key)) or ''
     context = _int(args, 'context', 3, 0, 20)
     lines = _word_diff(before, after, context) if args.get('word_diff') else _unified(before, after, from_key, to_key, context)
@@ -1333,7 +1333,7 @@ def _setting_notes(ctx, watch, changed):
     if watch.get('browser_steps') and {'browser_steps', 'fetch_backend'} & set(changed):
         from changedetectionio.content_fetchers import resolve_content_fetcher
         try:
-            fetcher, name, _ = resolve_content_fetcher(watch=watch, datastore=ctx.datastore)
+            fetcher, name, _, _ = resolve_content_fetcher(watch=watch, datastore=ctx.datastore)
         except Exception:
             fetcher, name = None, None
         if not getattr(fetcher, 'supports_browser_steps', False):
@@ -1801,7 +1801,7 @@ def send_test_notification(ctx, args):
     previous = "Example text: example test\nExample text: change detection is cool\n"
     current = "Example text: example test\nExample text: change detection is fantastic\n"
     if len(dates) > 1:
-        previous = watch.get_history_snapshot(timestamp=dates[-2])
+        previous = watch.snapshot_to_diff_from(watch.get_history_snapshot(timestamp=dates[-2]))
         current = watch.get_history_snapshot(timestamp=dates[-1])
     n_object = NotificationContextData({'watch_url': watch.get('url'), 'watch_open_url': watch.open_link_override or watch.get('url'),
                                         'notification_urls': urls,
@@ -2000,7 +2000,8 @@ _TAG_SETTINGS = {
                                                           "instead of its monitors' own"},
     'url_match_pattern': {'type': 'string', 'maxLength': 500,
                           'description': "Also apply the group to every monitor whose URL matches, e.g. "
-                                         "'*.amazon.com/*' (* and ? wildcards, else a case insensitive substring); "
+                                         "'*.amazon.com/*' (* and ? wildcards, else a case insensitive substring), "
+                                         "several are separated by a comma and a space; "
                                          "'' turns it off"},
     **_NOTIFICATION_TEMPLATES,
 }
@@ -2278,7 +2279,7 @@ def _wrap_plugin_handler(name, spec):
         watch = None
         if args.get('watch') not in (None, ''):
             watch = _resolve_watch(ctx, args['watch'])
-            uses = watch.get('processor') or 'text_json_diff'
+            uses = watch.processor_in_use
             if processor and uses != processor:
                 raise ToolError(f"'{name}' only works on {processor} monitors, '{watch.label}' uses {uses}")
         text, structured = spec['handler'](ctx, args, watch)

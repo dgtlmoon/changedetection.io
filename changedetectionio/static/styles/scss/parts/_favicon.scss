@@ -1,0 +1,31 @@
+// A watch's own icon (templates/_favicon.html), wherever a watch is named: its row in the watch list, the
+// heading of its edit page, the top bar of its preview and history pages.
+img.favicon {
+  vertical-align: middle;
+  // A box of its own from the first layout on: with only a height the image was 0 wide until it had
+  // decoded (it is lazy and async), then pushed the title along by its width. An icon that is not
+  // square is shown whole inside the box.
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  border-radius: var(--common-round-border);
+
+  // Beside a line of text, at that text's size: as high as its capital letters with a little over, since an
+  // icon exactly as high as a capital looks smaller than the word next to it. Set down so its middle is on
+  // the middle of the letters (half the height of a capital above the baseline), not on the middle of the
+  // line box, which has the room for descenders in it and would leave the icon looking low.
+  &.favicon-inline {
+    --favicon-inline-size: 1.05em;
+    width: var(--favicon-inline-size);
+    height: var(--favicon-inline-size);
+    vertical-align: calc(0.36em - var(--favicon-inline-size) / 2);
+    // Whole pixels where the browser can round: an icon drawn 22.68px wide, or starting part of the way into
+    // a pixel, is resampled once more and comes out soft
+    @supports (width: round(1em, 1px)) {
+      --favicon-inline-size: round(1.05em, 1px);
+      vertical-align: round(calc(0.36em - var(--favicon-inline-size) / 2), 1px);
+    }
+    margin-inline-end: 0.4em;
+    border-radius: 0.2em;
+  }
+}

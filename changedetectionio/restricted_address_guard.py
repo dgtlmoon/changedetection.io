@@ -21,7 +21,7 @@ Many clients swallow the error and only log it, so the scope also keeps what it 
 
 Only the code inside the scope is affected, and only in its own thread/task (a contextvar), so connections to
 what the operator set up (a browser, a proxy) in other threads carry on as before.
-ALLOW_IANA_RESTRICTED_ADDRESSES=true makes the scope do nothing.
+ALLOW_IANA_RESTRICTED_ADDRESSES=true makes the scope do nothing, what ALLOW_IANA_PRIVATE_HOSTS lists is let through.
 """
 import contextlib
 import contextvars
@@ -33,7 +33,7 @@ from urllib.parse import urlparse
 from loguru import logger
 
 from changedetectionio.strtobool import strtobool
-from changedetectionio.validate_url import is_special_purpose_ip, _is_unreachable_link_local
+from changedetectionio.validate_url import is_private_host_allowed, is_special_purpose_ip, _is_unreachable_link_local
 
 class RestrictedAddressScope:
     """What refuse_restricted_addresses() gives back."""
@@ -195,7 +195,7 @@ def _guarded_getaddrinfo(host, port, *args, **kwargs):
         except ValueError:
             raise refuse(sockaddr[0], 'not an address that could be checked')
         blocked, why = is_special_purpose_ip(ip)
-        if not blocked:
+        if not blocked or is_private_host_allowed(hostname, ip):
             allowed.append(answer)
         elif _is_unreachable_link_local(family, ip, sockaddr):
             dead_link_local.append(ip)

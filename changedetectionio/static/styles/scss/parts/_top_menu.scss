@@ -19,6 +19,9 @@
   }
 }
 
+// How wide an icon of the bar is drawn. The home link is one icon and nothing else
+$top-menu-link-icon-width: 24px;
+
 ul#top-right-menu {
   list-style: none;
   // Always pegged to the far end of the horizontal menu (the right, or the left on a right-to-left page): margin-inline-start:auto
@@ -37,6 +40,24 @@ ul#top-right-menu {
   // Every item says its words the same way, whether it is a pill, a link or a toggle
   font-size: var(--font-size-top-menu);
   font-weight: var(--font-weight-top-menu);
+  // Below the desktop menu the row can be too narrow for its items at that gap: the home link and the full menu
+  // end at about 361px in English and up to 392px in other languages. The page was as wide as they were then, with
+  // the menu button off the screen. The gaps give way instead. Each item but the last has its gap as a float
+  // without height: that counts in the width the item asks for and takes no room in it, so the item's column can
+  // shrink to what is in the item.
+  @media (max-width: $desktop-wide-breakpoint) {
+    gap: 0;
+    grid-auto-columns: minmax(min-content, max-content);
+    // Not before the menu button has gone into the bar's padding at the end, as it always did: the menu may be
+    // that much wider than its room, which is the bar less the home link
+    flex-shrink: 0;
+    max-width: calc(100% - #{$top-menu-link-icon-width} + #{$common-gap});
+    > li:not(:last-child)::before {
+      content: '';
+      float: left;
+      width: $common-gap*2;
+    }
+  }
   .toggle-button {
     padding: 0;
     font: inherit;
@@ -136,7 +157,7 @@ $current-diff-url-fade: 2.5em;
   // menu grows when the script has run and everything in it moves left
   i[data-feather] {
     display: inline-block;
-    width: 24px;
+    width: $top-menu-link-icon-width;
     height: $top-menu-icon-size;
     vertical-align: middle;
 

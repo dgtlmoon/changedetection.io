@@ -72,3 +72,14 @@ def restrict_proxy_fix_trust(wsgi_app, guard_on):
         f"Set {SETTING} to your reverse proxy's IP or CIDR to accept them only from it."
     )
     return wsgi_app
+
+
+def forwarded_prefix():
+    """The sub-path the current request was served under, '' when there is none: what the reverse proxy gave in
+    X-Forwarded-Prefix, and only with USE_X_SETTINGS, without it the header is anybody's to send and means nothing.
+
+    The one place that reads the header. As the proxy sent it, a caller that puts it in a page checks it first."""
+    from flask import request
+    if os.getenv('USE_X_SETTINGS'):
+        return request.headers.get('X-Forwarded-Prefix', '')
+    return ''

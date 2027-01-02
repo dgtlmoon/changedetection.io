@@ -1,7 +1,5 @@
 import os
-import time
 
-from loguru import logger
 from changedetectionio.content_fetchers.base import Fetcher
 
 
@@ -19,6 +17,7 @@ class fetcher(Fetcher):
     supports_browser_steps = False
     supports_screenshots = True
     supports_xpath_element_data = True
+    supports_status_code = False  # Always says 200
 
     @classmethod
     def get_status_icon_data(cls, browser_config=None):
@@ -31,8 +30,6 @@ class fetcher(Fetcher):
 
     def __init__(self, proxy_override=None, custom_browser_connection_url=None, **kwargs):
         super().__init__(**kwargs)
-        from urllib.parse import urlparse
-        from selenium.webdriver.common.proxy import Proxy
 
         # .strip('"') is going to save someone a lot of time when they accidently wrap the env value
         if not custom_browser_connection_url:
@@ -140,7 +137,7 @@ class fetcher(Fetcher):
                     # Selenium doesn't automatically wait for actions as good as Playwright, so wait again
                     driver.implicitly_wait(int(os.getenv("WEBDRIVER_DELAY_BEFORE_CONTENT_READY", 5)))
 
-                # @todo - how to check this? is it possible?
+                # @todo - how to check this? is it possible? (supports_status_code)
                 self.status_code = 200
                 # @todo somehow we should try to get this working for WebDriver
                 # raise EmptyReply(url=url, status_code=r.status_code)

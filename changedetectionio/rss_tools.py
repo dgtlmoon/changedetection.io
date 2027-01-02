@@ -178,8 +178,8 @@ def format_rss_items(rss_content: str, render_anchor_tag_content=False) -> str:
 
         formatted_items = []
         for entry in feed.entries:
-            # Render the entry using Jinja2 template
-            rendered = safe_jinja.render(RSS_ENTRY_TEMPLATE, entry=entry, is_atom=is_atom)
+            # Our own template, so it is not isolated as one that a user typed in
+            rendered = safe_jinja.render_here(RSS_ENTRY_TEMPLATE, {'entry': entry, 'is_atom': is_atom})
             formatted_items.append(rendered.strip())
 
         # Wrap each item in a div with classes (first, last, item-N)
