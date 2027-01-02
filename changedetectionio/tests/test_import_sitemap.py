@@ -198,7 +198,8 @@ def test_url_and_xml_together(client, live_server, measure_memory_usage, datasto
     ('<html><body>Hello</body></html>', b'not a sitemap XML'),
     ('<urlset><url><loc>http://localhost/cut-off</loc>', b'not a sitemap XML'),
     ('', b'not a sitemap XML'),
-    (gzip.compress(b'<urlset></urlset>')[:-12], b'not a sitemap XML'),
+    # mtime: the time would be in the name of the test, and has to be the same in every pytest-xdist worker
+    (gzip.compress(b'<urlset></urlset>', mtime=0)[:-12], b'not a sitemap XML'),
 ])
 def test_what_can_not_be_read(client, live_server, measure_memory_usage, datastore_path, site, content, expected):
     site.files = {} if content is None else {'/sitemap.xml': content}

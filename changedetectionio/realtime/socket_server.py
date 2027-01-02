@@ -183,10 +183,12 @@ class SignalHandler:
         # Read the queue and the running list once for all of them, the queue can be very long
         from changedetectionio.flask_app import update_q
         from changedetectionio import worker_pool
+        state_timestamp = time.time()
         queued_uuids = set(update_q.get_queued_uuids())
         running_uuids = set(worker_pool.get_running_uuids())
         for watch_uuid in shown:
-            self.send_watch_row(watch_uuid, kwargs.get('app_context'), queued_uuids=queued_uuids, running_uuids=running_uuids)
+            self.send_watch_row(watch_uuid, kwargs.get('app_context'), queued_uuids=queued_uuids, running_uuids=running_uuids,
+                                state_timestamp=state_timestamp)
 
     def handle_general_stats_update(self, *args, **kwargs):
         """Emit the global counters, without touching any individual row.
@@ -420,8 +422,13 @@ def render_watch_list_row(watch, datastore, tag_uuid='', queued_uuids=None, url_
         return render()
 
 
-def send_watch_list_row(socketio, watch, datastore, queued_uuids=None):
-    """Send the watch's rendered row to the pages that list it, once for each filter and sub-path among them."""
+def send_watch_list_row(socketio, watch, datastore, queued_uuids=None, state_timestamp=None):
+    """Send the watch's rendered row to the pages that list it, once for each filter and sub-path among them.
+
+    state_timestamp: when queued_uuids was read. The page keeps the row with the newest timestamp, so it has to be
+    the age of what the row says: stamped when it is sent, a row that was slow to render replaced a newer one."""
+    if state_timestamp is None:
+        state_timestamp = time.time()
     uuid = watch.get('uuid')
     for shown in list(_row_filters_shown.get(uuid, ())):
         tag_uuid, url_prefix, processor = shown
@@ -442,7 +449,7 @@ def send_watch_list_row(socketio, watch, datastore, queued_uuids=None):
         except Exception as e:
             logger.error(f"Socket.IO: could not render the watch list row of {uuid}: {str(e)}")
             continue
-        socketio.emit("watch_row", {'uuid': uuid, 'html': html, 'event_timestamp': time.time()}, to=room)
+        socketio.emit("watch_row", {'uuid': uuid, 'html': html, 'event_timestamp': state_timestamp}, to=room)
 
 
 def handle_watch_update(socketio, **kwargs):
@@ -458,6 +465,9 @@ def handle_watch_update(socketio, **kwargs):
         from changedetectionio.flask_app import update_q
         from changedetectionio import worker_pool
 
+        # Before the state is read, see send_watch_list_row()
+        state_timestamp = kwargs.get('state_timestamp') or time.time()
+
         # Watches that are currently running, and those in the queue. A caller sending many rows passes these in
         # so they are read once and not per row.
         running_uuids = kwargs.get('running_uuids')
@@ -470,7 +480,7 @@ def handle_watch_update(socketio, **kwargs):
 
         watch_data = {
             'checking_now': True if watch.get('uuid') in running_uuids else False,
-            'event_timestamp': time.time(),
+            'event_timestamp': state_timestamp,
             'notification_muted': True if watch.get('notification_muted') else False,
             'paused': True if watch.get('paused') else False,
             'queued': True if watch.get('uuid') in queue_list else False,
@@ -481,7 +491,8 @@ def handle_watch_update(socketio, **kwargs):
 
         # And the row itself for the watch list, which shows it as the server draws it
         if kwargs.get('datastore') is not None:
-            send_watch_list_row(socketio, watch, kwargs['datastore'], queued_uuids=queue_list)
+            send_watch_list_row(socketio, watch, kwargs['datastore'], queued_uuids=queue_list,
+                                state_timestamp=state_timestamp)
 
         # Log after successful emit - use watch_data['uuid'] to avoid variable shadowing issues
         logger.trace(f"Socket.IO: Emitted update for watch {watch_data['uuid']}, Checking now: {watch_data['checking_now']}")

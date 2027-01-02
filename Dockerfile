@@ -29,9 +29,11 @@ COPY requirements.txt /requirements.txt
 RUN pip install --no-cache-dir uv~=0.9
 # UV_LINK_MODE=copy: the cache mount is a different filesystem from /dependencies, hardlinking would fail
 # UV_COMPILE_BYTECODE=1: pip writes .pyc at install time and uv doesn't, otherwise every container pays at startup
+# UV_HTTP_RETRIES: piwheels.org drops connections now and then, the default of 3 retries was not enough
 ENV UV_CACHE_DIR=/tmp/uv-cache \
     UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
+    UV_HTTP_RETRIES=10 \
     UV_PYTHON=/usr/local/bin/python3
 # Help Rust find OpenSSL for cryptography package compilation on ARM
 ENV PKG_CONFIG_PATH="/usr/lib/pkgconfig:/usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/lib/aarch64-linux-gnu/pkgconfig"
@@ -49,6 +51,7 @@ ARG TARGETPLATFORM
 # --only-binary litellm: never compile litellm's Rust extension from the sdist. Under QEMU that takes
 # hours and then fails, this makes a platform without a wheel fail in seconds instead (see requirements.txt)
 # piwheels / ARM-software only carry ARM wheels, on amd64 they're just an extra lookup per package.
+# piwheels is 32-bit only (armv6/armv7), so arm64 doesn't ask it either.
 # --excludes: a skin in requirements.txt depends on changedetection.io itself (see there). The app is
 # copied into the image further down, not installed from PyPI: without this the last release of it
 # would be installed here as well, and its pinned requirements would have to agree with this file's.
@@ -56,6 +59,7 @@ ARG TARGETPLATFORM
 # uv's default is to stop at the first index that has the package at all.
 RUN --mount=type=cache,id=uv,sharing=locked,target=/tmp/uv-cache \
   case "$TARGETPLATFORM" in \
+    linux/arm64*) EXTRA_INDEXES="--extra-index-url https://pypi.anaconda.org/ARM-software/simple" ;; \
     linux/arm*) EXTRA_INDEXES="--extra-index-url https://www.piwheels.org/simple --extra-index-url https://pypi.anaconda.org/ARM-software/simple" ;; \
     *) EXTRA_INDEXES="" ;; \
   esac && \
