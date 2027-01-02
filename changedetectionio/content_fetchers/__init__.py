@@ -48,12 +48,14 @@ def available_fetchers():
             # In this case, make sure to edit the default one in store.py and fetch_site_status.py
             if name.startswith('html_'):
                 # Skip plugin fetchers that were already registered
-                if name not in _plugin_fetchers:
+                if name not in _plugin_fetchers and getattr(obj, 'offered_as_browser', True):
                     t = tuple([name, obj.fetcher_description])
                     p.append(t)
 
     # Get plugin fetchers from cache (already loaded at module init)
     for name, fetcher_class in _plugin_fetchers.items():
+        if not getattr(fetcher_class, 'offered_as_browser', True):
+            continue
         if hasattr(fetcher_class, 'fetcher_description'):
             t = tuple([name, fetcher_class.fetcher_description])
             p.append(t)
@@ -121,71 +123,82 @@ def get_fetcher_by_name(backend_name, watch=None):
 
 
 def fetch_backend_exists(backend_name, datastore):
-    """False for a fetch method that was removed: a fetcher whose plugin is no longer installed, a custom browser
-    endpoint (extra_browser_<name>) that was deleted. 'system' and empty are not a fetch method, so they exist."""
+    """False for a fetch method that was removed: a fetcher whose plugin is no longer installed, a saved browser
+    that was deleted. 'system' and empty are not a fetch method, so they exist."""
     if not backend_name or backend_name == 'system':
         return True
-    if backend_name.startswith('extra_browser_'):
-        name = backend_name[len('extra_browser_'):]
-        extra_browsers = datastore.data['settings']['requests'].get('extra_browsers') or []
-        return any(browser.get('browser_name') == name for browser in extra_browsers)
+    store = getattr(datastore, 'browser_config_store', None)
+    if store is not None and store.get(backend_name):
+        return True
     return get_fetcher_by_name(backend_name) is not None
 
 
-def _selenium_cannot_connect(browser_connection_url):
-    """True when the system browser is Selenium and `browser_connection_url` is a ws:// or wss:// (CDP) address."""
-    from urllib.parse import urlparse
-    selenium_is_the_browser = html_webdriver.__module__.endswith('.webdriver_selenium')
-    return selenium_is_the_browser and urlparse(browser_connection_url.strip()).scheme.lower() in ('ws', 'wss')
-
-
 def resolve_content_fetcher(watch, datastore):
-    """Single source of truth for resolving which content fetcher a watch should use.
+    """Build the concrete content-fetcher class + config for a watch.
 
-    Resolution order (room to grow):
-      1. Watch-level `fetch_backend`, or what its groups / a plugin decide for it
-         (pluggy_interface.resolve_fetch_route)
-      2. System/global default from application settings
-
-    Also collapses the special backend forms into a concrete fetcher:
-      - 'system'                    -> global application default
-      - 'extra_browser_<key>'       -> html_webdriver + custom connection URL
-                                       (playwright when it is ws:// or wss:// and html_webdriver is selenium)
-      - is_pdf watch                -> html_requests, unless the fetcher has supports_pdf
+    *Which* browser/engine is selected is owned by the Watch model (watch.get_fetch_backend:
+    what its groups / a plugin decide for it, its own choice, 'system' ->
+    global Default browser, PDF). This function takes that
+    resolved selector and turns it into a fetcher instance, collapsing the special forms:
+      - a user browser-config id    -> its base_fetcher engine + its FetcherConfig
       - html_webdriver + browser_steps -> playwright override (puppeteer steps incomplete)
+      - a deleted browser-config id -> raises BrowserConfigDoesntExist
 
     Returns:
-        tuple: (fetcher_class, backend_name, custom_browser_connection_url)
-        where `backend_name` is the fully-resolved concrete backend name the
-        caller should stamp onto the fetcher instance as `.backend_name`.
+        tuple: (fetcher_class, backend_name, custom_browser_connection_url, browser_config)
+        where `backend_name` is the fully-resolved concrete backend name the caller should
+        stamp onto the fetcher instance as `.backend_name`, and `browser_config` is the
+        resolved FetcherConfig to inject as `.browser_config`.
     """
     this_module = sys.modules[__name__]
+    from changedetectionio.model.browser_config import FetcherConfig, BrowserConfigDoesntExist
 
-    # 1. The watch's own, or what its groups / a plugin decide for it
-    from changedetectionio.pluggy_interface import resolve_fetch_route
-    prefer_fetch_backend = resolve_fetch_route(watch, datastore)['fetch_backend']
+    # Default behaviour = empty config (built-in engines / system default).
+    browser_config = FetcherConfig()
 
-    # 2. Fall back to the global/system default
-    if not prefer_fetch_backend or prefer_fetch_backend == 'system':
-        prefer_fetch_backend = datastore.data['settings']['application'].get('fetch_backend')
+    # THE single resolved selector for this watch (groups / watch / 'system' -> global
+    # default / PDF) - the Watch owns this chain so every codepath agrees. The value is a
+    # built-in engine name or the stable id of a user browser config.
+    selected = watch.get_fetch_backend
 
-    # Custom browser endpoint (extra_browser_<key>) -> webdriver with a specific connection URL
+    store = getattr(datastore, 'browser_config_store', None)
+    if store is not None:
+        entry, prefer_fetch_backend, browser_config = store.engine_and_config(selected)
+    else:
+        entry, prefer_fetch_backend = None, selected
+    if entry is None:
+        # Not a stored browser config, so the only valid value left is an engine name ('html_...').
+        # One that isn't installed (its plugin was removed) gets the plain client below. Anything else
+        # is a reference to a browser config that has been deleted - fail loudly instead of silently
+        # defaulting.
+        if selected and selected != 'system' and not selected.startswith('html_') and not hasattr(this_module, selected):
+            raise BrowserConfigDoesntExist(config_id=selected, uuid=watch.get('uuid'))
+        prefer_fetch_backend = selected
+
+    # A plugin may fetch this watch with another engine (e.g. a challenge solver after a block);
+    # that engine runs with its defaults, not the settings of the browser it replaces
+    from changedetectionio.plugin_settings import apply_fetch_engine_override
+    overridden = apply_fetch_engine_override(watch, prefer_fetch_backend)
+    if overridden != prefer_fetch_backend:
+        logger.info(f"Watch {watch.get('uuid')}: a plugin switched the engine '{prefer_fetch_backend}' -> '{overridden}'")
+        prefer_fetch_backend = overridden
+        browser_config = FetcherConfig()
+
+    # An external browser's endpoint lives on its browser config (FetcherConfig.connection_url,
+    # read at connect time by html_external_cdp), not in a per-fetcher constructor argument -
+    # which is what the old 'extra_browser_<name>' selector needed this hook for.
     custom_browser_connection_url = None
-    if prefer_fetch_backend and prefer_fetch_backend.startswith('extra_browser_'):
-        (t, key) = prefer_fetch_backend.split('extra_browser_')
-        connection = list(
-            filter(lambda s: (s['browser_name'] == key),
-                   datastore.data['settings']['requests'].get('extra_browsers', [])))
-        if connection:
-            prefer_fetch_backend = 'html_webdriver'
-            custom_browser_connection_url = connection[0].get('browser_connection_url')
 
     # Grab the right kind of 'fetcher' class (playwright, requests, plugin-provided, etc)
     # Only a fetcher class counts. A module or a function of this package answers to its name too
     # ('playwright', 'requests', 'strtobool', ...) and called as a fetcher it is a TypeError in the worker.
     fetcher_obj = get_fetcher_by_name(prefer_fetch_backend)
     if fetcher_obj is None:
-        # What it referenced doesn't exist, just use a default
+        # What it referenced doesn't exist. Falling back to the plain client keeps the check
+        # running, but it fetches with something other than what the watch asked for - so say so
+        # rather than letting a browser watch quietly become a plaintext one.
+        logger.warning(f"Fetcher '{prefer_fetch_backend}' is not available in this install - "
+                       f"falling back to html_requests for watch {watch.get('uuid')}")
         fetcher_obj = getattr(this_module, "html_requests")
     elif prefer_fetch_backend == 'html_webdriver' and getattr(watch, 'has_browser_steps', False):
         # @todo TEMPORARY HACK - SWITCH BACK TO PLAYWRIGHT FOR BROWSERSTEPS
@@ -195,16 +208,13 @@ def resolve_content_fetcher(watch, datastore):
             "because puppetteer:browser steps is incomplete.")
         from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
         fetcher_obj = playwright_fetcher
-    elif custom_browser_connection_url and _selenium_cannot_connect(custom_browser_connection_url):
-        # A ws:// or wss:// extra browser is a Chrome DevTools (CDP) endpoint (Bright Data Scraping Browser,
-        # browserless, sockpuppetbrowser...), Selenium only talks WebDriver over http(s)
-        # https://github.com/dgtlmoon/changedetection.io/issues/2538
-        logger.debug("Using the Playwright fetcher for a ws:// or wss:// extra browser, Selenium can't connect to it")
-        from changedetectionio.content_fetchers.playwright import fetcher as playwright_fetcher
-        fetcher_obj = playwright_fetcher
 
     # Browsers show a PDF in their built-in viewer, only some fetchers can get the original PDF out of it
     # @todo https://github.com/dgtlmoon/changedetection.io/issues/2019
+    #
+    # Watch.get_fetch_backend already made this call on the SELECTOR (so a PDF watch keeps a
+    # browser that can supply the PDF); this is the same question asked of the CLASS, which is the
+    # only place that sees the browser-steps playwright override applied just above.
     if getattr(watch, 'is_pdf', False) and not getattr(fetcher_obj, 'supports_pdf', False):
         logger.warning(
             f"Watch {watch.get('uuid')} is_pdf detected (content-type/url) - forcing the "
@@ -212,10 +222,15 @@ def resolve_content_fetcher(watch, datastore):
         )
         prefer_fetch_backend = "html_requests"
         fetcher_obj = getattr(this_module, "html_requests")
+        # Swap the injected profile too: the plain client's own browser config owns its request
+        # timeout / User-Agent, and carrying the browser's profile over would apply a browser
+        # viewport and navigation timeout to a plain HTTP fetch.
+        if store is not None:
+            _entry, _engine, browser_config = store.engine_and_config("html_requests")
 
     _log_fetcher_capabilities(fetcher_obj, prefer_fetch_backend, uuid=watch.get('uuid'))
 
-    return fetcher_obj, prefer_fetch_backend, custom_browser_connection_url
+    return fetcher_obj, prefer_fetch_backend, custom_browser_connection_url, browser_config
 
 
 # Decide which is the 'real' HTML webdriver, this is more a system wide config

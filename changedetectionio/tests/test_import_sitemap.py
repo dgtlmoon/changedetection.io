@@ -295,7 +295,8 @@ def test_redirect_to_a_private_address_is_refused(client, live_server, measure_m
 
 def test_headers_of_the_settings_are_sent(client, live_server, measure_memory_usage, datastore_path, site):
     datastore = client.application.config['DATASTORE']
-    datastore.data['settings']['requests']['default_ua'] = {'html_requests': 'Some browser'}
+    datastore.browser_config_store.upsert('html_requests', label='Plain HTTP', base_fetcher='html_requests',
+                                          browser_config={'user_agent': 'Some browser'})
     datastore.data['settings']['headers'] = {'X-From-Settings': 'yes'}
     do_import(client, sitemap_url=f'{site.url}/sitemap.xml')
     assert site.sent_headers['/sitemap.xml']['User-Agent'] == 'Some browser'

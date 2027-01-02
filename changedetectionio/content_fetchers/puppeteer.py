@@ -354,6 +354,7 @@ class fetcher(Fetcher):
     fetcher_description = "Puppeteer/direct {}/Javascript".format(
         os.getenv("PLAYWRIGHT_BROWSER_TYPE", 'chromium').capitalize()
     )
+    fetcher_short_description = "{} (Puppeteer)".format(os.getenv("PLAYWRIGHT_BROWSER_TYPE", 'chromium').capitalize())
     if os.getenv("PLAYWRIGHT_DRIVER_URL"):
         fetcher_description += " via '{}'".format(os.getenv("PLAYWRIGHT_DRIVER_URL"))
 
@@ -363,13 +364,17 @@ class fetcher(Fetcher):
     proxy = None
 
     # Capability flags
-    supports_browser_steps = True
+    supports_browser_steps = True  # @note Not really, it actually starts a playwright session.
     supports_screenshots = True
     supports_xpath_element_data = True
+    supports_request_blocking = True
+    supports_device_emulation = True
+    supports_page_settings = True
+    supports_cookies = True
     supports_pdf = True
 
     @classmethod
-    def get_status_icon_data(cls):
+    def get_status_icon_data(cls, browser_config=None):
         """Return Chrome browser icon data for Puppeteer fetcher."""
         return {
             'filename': 'google-chrome-icon.png',
@@ -550,6 +555,13 @@ class fetcher(Fetcher):
                     "height": int(match.group(2))
                 })
                 logger.debug(f"Puppeteer viewport size {self.page.viewport}")
+
+        # The browser profile's viewport / device emulation, after --window-size so the profile wins
+        _bc = getattr(self, 'browser_config', None)
+        _profile_viewport = _bc.puppeteer_viewport() if _bc is not None else None
+        if _profile_viewport:
+            await self.page.setViewport(_profile_viewport)
+            logger.debug(f"Puppeteer viewport from browser profile {self.page.viewport}")
         try:
             from pyppeteerstealth import inject_evasions_into_page
         except ImportError:
@@ -573,6 +585,10 @@ class fetcher(Fetcher):
             await self.page.setUserAgent(manage_user_agent(headers=request_headers, current_ua=await self.page.evaluate('navigator.userAgent')))
 
         await _configure_puppeteer_csp(self.page)
+        if self.cookies:
+            await self.page.setCookie(*self.cookies)
+            logger.debug(f"[{watch_uuid}] Added {len(self.cookies)} cookie(s) to the page: "
+                         f"{', '.join(c['name'] for c in self.cookies)}")
         if request_headers:
             await self.page.setExtraHTTPHeaders(request_headers)
 

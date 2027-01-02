@@ -195,8 +195,9 @@ def fetcher_for_import(datastore):
     if proxy.get('from_settings'):
         client.proxy_may_be_private = settings_proxies_may_be_private()
 
-    headers = request_headers_for(datastore, 'html_requests')
-    timeout = datastore.data['settings']['requests'].get('timeout') or MAX_SECONDS
+    browser_config = datastore.browser_config_store.engine_and_config('html_requests')[2]
+    headers = request_headers_for(datastore, browser_config)
+    timeout = browser_config.effective_timeout(MAX_SECONDS)
 
     def fetch(url, site_url, seconds_left):
         if refused:
