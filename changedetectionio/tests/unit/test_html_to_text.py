@@ -621,6 +621,20 @@ var also = 1;
         )
         assert 'Real content after the data attribute' in text
 
+    def test_large_table_is_not_refused(self):
+        """inscriptis refuses a table that would be over 1 million characters, which a long list with one long cell is"""
+        rows = ''.join(f'<tr><td>{i}</td><td>{"d" * 300 if i == 5 else "x"}</td></tr>' for i in range(5000))
+        html = f'<html><body><table>{rows}</table></body></html>'
+        for render_anchor_tag_content in (False, True):
+            text = html_to_text(html, render_anchor_tag_content=render_anchor_tag_content)
+            assert len(text) > 1_000_000 and '4999' in text
+
+    def test_content_in_hidden_elements_is_kept(self):
+        """React streams the content of a page in <div hidden id="S:0"> for its script to put in place, without a browser
+        that is where the text is"""
+        text = html_to_text('<html><body><p>Loading</p><div hidden id="S:0"><p>Price 10.00</p></div></body></html>')
+        assert 'Price 10.00' in text
+
 
 if __name__ == '__main__':
     # Can run this file directly for quick testing

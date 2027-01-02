@@ -860,6 +860,11 @@ def cdata_in_document_to_text(html_content: str, render_anchor_tag_content=False
 # NOTE!! ANYTHING LIBXML, HTML5LIB ETC WILL CAUSE SOME SMALL MEMORY LEAK IN THE LOCAL "LIB" IMPLEMENTATION OUTSIDE PYTHON
 
 
+# Characters one table may become, past it the check fails with TableOutputLimitError. Every row is padded to the longest
+# cell of each column, so the default of inscriptis (1 million) is reached by a table of 5000 rows with one long cell.
+MAX_TABLE_OUTPUT_SIZE = 10_000_000
+
+
 def html_to_text(html_content: str, render_anchor_tag_content=False, is_rss=False, timeout=10) -> str:
     """
     Convert HTML content to plain text using inscriptis.
@@ -879,10 +884,11 @@ def html_to_text(html_content: str, render_anchor_tag_content=False, is_rss=Fals
     if render_anchor_tag_content:
         parser_config = ParserConfig(
             annotation_rules={"a": ["hyperlink"]},
-            display_links=True
+            display_links=True,
+            max_table_output_size=MAX_TABLE_OUTPUT_SIZE
         )
     else:
-        parser_config = None
+        parser_config = ParserConfig(max_table_output_size=MAX_TABLE_OUTPUT_SIZE)
     if is_rss:
         html_content = re.sub(r'<title([\s>])', r'<h1\1', html_content)
         html_content = re.sub(r'</title>', r'</h1>', html_content)
