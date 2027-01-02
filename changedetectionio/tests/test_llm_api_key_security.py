@@ -851,3 +851,25 @@ def test_llm_keyless_server_at_a_new_address(
     res = client.post(url_for('settings.llm.llm_test'),
                       query_string={'model': 'ollama/llama3.2', 'api_base': 'http://127.0.0.1:11434'})
     assert res.status_code == 400 and len(calls) == 1
+
+
+def test_extra_headers_masked_in_settings_page_and_never_in_api_responses(
+        client, live_server, measure_memory_usage, datastore_path):
+    """Secret header values must render masked in HTML, survive blank/absent saves, and never reach /api/v1."""
+    ds = client.application.config.get('DATASTORE')
+    secret_hdr = 'canary-extra-hdr-secret-42'
+    _configure_llm(ds)
+    ds.data['settings']['application']['llm']['provider_kind'] = 'openai_compatible'
+    ds.data['settings']['application']['llm']['extra_headers'] = {'X-Proxy-Secret': secret_hdr}
+    api_token = _api_token(client)
+
+    page = client.get(url_for('settings.llm.llm_settings_page')).data.decode('utf-8', errors='replace')
+    assert 'X-Proxy-Secret: ********' in page
+    assert secret_hdr not in page
+
+    for endpoint in ('/api/v1/systeminfo', '/api/v1/watch', '/api/v1/tags', '/api/v1/notifications', '/api/v1/full-spec'):
+        res = client.get(endpoint, headers={'x-api-key': api_token})
+        assert res.status_code == 200
+        assert secret_hdr not in res.get_data(as_text=True), f"Extra header leaked in {endpoint}"
+
+    delete_all_watches(client)

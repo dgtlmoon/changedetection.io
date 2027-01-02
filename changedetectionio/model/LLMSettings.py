@@ -6,9 +6,9 @@ Storage stays a plain dict (orjson-serialized). This model is hydrated on read
 (model_validate) and dumped on write (model_dump). WTForms field names match
 the storage field names exactly — no aliases needed.
 """
-from typing import ClassVar, Tuple
+from typing import ClassVar, Dict, Tuple
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 LLM_DEFAULT_THINKING_BUDGET = 0
@@ -54,6 +54,13 @@ class LLMSettings(BaseModel):
     local_token_multiplier: int = LLM_DEFAULT_LOCAL_TOKEN_MULTIPLIER
     # Ollama / OpenAI-compatible endpoints only: ask the server to skip thinking, see evaluator._thinking_extra_body()
     local_thinking_off: bool = False
+    extra_headers: Dict[str, str] = Field(default_factory=dict)
+
+    @field_validator('extra_headers', mode='before')
+    @classmethod
+    def _validate_extra_headers(cls, value):
+        from changedetectionio.llm.headers import parse_extra_headers
+        return parse_extra_headers(value)
 
     tokens_total_cumulative: int = 0
     tokens_this_month: int = 0
@@ -63,7 +70,7 @@ class LLMSettings(BaseModel):
 
     # Provider-connection fields wiped on /llm/clear and when the model is emptied.
     CONNECTION_FIELDS: ClassVar[Tuple[str, ...]] = (
-        'model', 'api_key', 'api_base', 'provider_kind', 'local_token_multiplier', 'local_thinking_off',
+        'model', 'api_key', 'api_base', 'provider_kind', 'local_token_multiplier', 'local_thinking_off', 'extra_headers',
     )
     # Runtime-managed counters — form submissions must never overwrite these.
     PROTECTED_FIELDS: ClassVar[Tuple[str, ...]] = (
