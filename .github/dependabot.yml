@@ -12,3 +12,11 @@ updates:
     directory: /
     schedule:
       interval: "weekly"
+    groups:
+      # One PR (and one test run) a week for all of them. litellm often breaks something, so it gets its own PR
+      # and does not hold up the rest
+      all:
+        patterns:
+        - "*"
+        exclude-patterns:
+        - "litellm"

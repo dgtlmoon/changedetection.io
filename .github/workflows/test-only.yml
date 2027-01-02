@@ -159,7 +159,8 @@ jobs:
 
 
   test-application-3-14:
-    #if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # Only run on push to master (including PR merges), a PR is tested with the shipped Python only
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: [lint-code, lint-translations, lint-template-i18n]
     uses: ./.github/workflows/test-stack-reusable-workflow.yml
     with:
