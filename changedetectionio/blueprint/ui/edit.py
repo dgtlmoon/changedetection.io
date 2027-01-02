@@ -8,6 +8,7 @@ from changedetectionio.store import ChangeDetectionStore
 from changedetectionio.auth_decorator import login_optionally_required
 from changedetectionio.time_handler import default_timezone_name, is_within_schedule
 from changedetectionio.model.Watch import time_between_check_to_seconds
+from changedetectionio.notification_service import group_notification_urls
 from changedetectionio import worker_pool
 from changedetectionio.llm.evaluator import get_llm_config as _get_llm_config
 
@@ -472,6 +473,7 @@ def construct_blueprint(datastore: ChangeDetectionStore, update_q, queuedWatchMe
                 'section_title_tooltip': watch.label,
                 'form': form,
                 'has_default_notification_urls': True if len(datastore.data['settings']['application']['notification_urls']) else False,
+                'has_group_notification_urls': bool(group_notification_urls(datastore, watch, watch.get('tags') or [])),
                 'has_extra_headers_file': len(datastore.get_all_headers_in_textfile_for_watch(uuid=uuid)) > 0,
                 'has_special_tag_options': _watch_has_tag_options_set(watch=watch),
                 'jq_support': jq_support,

@@ -106,6 +106,31 @@ def error_notification_senders(datastore, watch):
             for sender in senders]
 
 
+def group_notification_urls(datastore, watch, tag_uuids):
+    """The notification URLs that the groups give to a watch without any of its own, for "Send test notification".
+
+    The same groups as in notification_senders(): not one that is off or muted, the first one of the
+    watch > group > system lookup, and every one that sends on its own.
+    tag_uuids: the groups chosen in the form, which may not be saved yet. Groups that have the watch by their URL
+    pattern are found here."""
+    from changedetectionio.notification import GROUP_NOTIFICATION_MODE_FALLBACK, GROUP_NOTIFICATION_MODE_OFF
+
+    by_pattern = set(datastore.get_all_tags_for_watch(uuid=watch.get('uuid'))) - set(watch.get('tags') or [])
+    wanted = set(tag_uuids) | by_pattern
+    urls = []
+    fallback_found = False
+    for tag_uuid, tag in datastore.data['settings']['application'].get('tags', {}).items():
+        mode = _group_notification_mode(tag)
+        if tag_uuid not in wanted or mode == GROUP_NOTIFICATION_MODE_OFF or tag.get('notification_muted') or not tag.get('notification_urls'):
+            continue
+        if mode == GROUP_NOTIFICATION_MODE_FALLBACK:
+            if fallback_found:
+                continue
+            fallback_found = True
+        urls += [u for u in tag['notification_urls'] if u not in urls]
+    return urls
+
+
 def notification_senders(datastore, watch):
     """Every notification a change on this watch sends, as a list of dicts holding
     notification_urls, notification_title, notification_body and notification_format.
