@@ -1612,8 +1612,13 @@ def add_tags(ctx, args):
         raise ToolError("Give 'watches' and 'tags'")
     # A limited token can only tag with its own groups, not create new ones (it couldn't see them afterwards)
     _scoped_tag_names(ctx, names)
+    from changedetectionio.model.Tag import group_name_has_separator
     tag_uuids = []
     for name in names:
+        # Same as create_tag: a new group can't have a comma in its name, one from before can still be used
+        if group_name_has_separator(name) and not datastore.tag_uuid_for_title(name):
+            raise ToolError(f"'{name}': a group name cannot have a comma in it, commas are what goes between "
+                            f"several groups. Give each group as its own item in 'tags'.")
         uuid = datastore.add_tag(title=name)  # returns the existing tag when the name is taken
         if not uuid:
             raise ToolError(f"'{name}' isn't a valid tag name")
