@@ -432,3 +432,36 @@ def test_group_proxy_that_was_removed_is_an_error_on_the_watch(client, live_serv
     group['proxy'] = proxy_one
     processor.queued_metadata = {}
     assert processor._proxy_for_this_check() == proxy_one
+
+
+def test_bulk_browser_dialog_offers_and_sets_extra_browsers(client, live_server, measure_memory_usage, datastore_path, setup):
+    """The watch list's 'Browser' dialog lists the Extra Browsers as the watch edit page does, and setting one
+    on the selected watches is accepted (#5021)."""
+    import re
+    datastore = setup
+    datastore.data['settings']['requests']['extra_browsers'] = [
+        {'browser_name': 'Scraper', 'browser_connection_url': 'ws://127.0.0.1:1'},
+    ]
+    try:
+        first, _ = _watch(datastore)
+        second, _ = _watch(datastore)
+
+        html = client.get(url_for("watchlist.index")).data.decode()
+        dialog = re.search(r'<template id="bulk-browser-options">.*?</template>', html, re.DOTALL).group(0)
+        assert 'value="extra_browser_Scraper"' in dialog and 'Scraper' in dialog
+
+        res = client.post(url_for("ui.form_watch_list_checkbox_operations"),
+                          data={'op': 'set-fetch-backend', 'uuids': [first, second], 'op_extradata': 'extra_browser_Scraper'},
+                          follow_redirects=True)
+        assert b'Invalid browser / fetch method selected' not in res.data
+        assert datastore.data['watching'][first]['fetch_backend'] == 'extra_browser_Scraper'
+        assert datastore.data['watching'][second]['fetch_backend'] == 'extra_browser_Scraper'
+
+        # Not a name that was never set up
+        res = client.post(url_for("ui.form_watch_list_checkbox_operations"),
+                          data={'op': 'set-fetch-backend', 'uuids': [first], 'op_extradata': 'extra_browser_Nope'},
+                          follow_redirects=True)
+        assert b'Invalid browser / fetch method selected' in res.data
+        assert datastore.data['watching'][first]['fetch_backend'] == 'extra_browser_Scraper'
+    finally:
+        datastore.data['settings']['requests']['extra_browsers'] = []
