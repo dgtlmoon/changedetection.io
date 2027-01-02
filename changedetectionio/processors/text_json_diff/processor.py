@@ -719,7 +719,15 @@ class perform_site_check(difference_detection_processor):
             include_added=watch.get('filter_text_added', True),
             include_removed=watch.get('filter_text_removed', True),
             include_replaced=watch.get('filter_text_replaced', True),
-            include_change_type_prefix=False
+            include_change_type_prefix=False,
+            # The stored snapshot is plain text, so the old and the new text of a partly
+            # changed line have no placemarkers to separate them and would be glued
+            # together ('Price: 10 USD' + 'Price: 12 USD' -> 'Price: 1012 USD').
+            # Keep the new text of a replaced line only, the same shape a whole line
+            # replacement has, so the next check diffs the old and the new value on
+            # one line ('Price: [removed 10][added 12] USD') instead of treating the
+            # glued string as brand new text.
+            replace_with_new_only=True
         )
 
         watch.save_last_text_fetched_before_filters(text_before_filter.encode('utf-8'))

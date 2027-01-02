@@ -323,6 +323,7 @@ def customSequenceMatcher(
     include_replaced: bool = True,
     include_change_type_prefix: bool = True,
     word_diff: bool = False,
+    replace_with_new_only: bool = False,
     context_lines: int = 0,
     case_insensitive: bool = False,
     ignore_junk: bool = False,
@@ -340,6 +341,9 @@ def customSequenceMatcher(
         include_replaced (bool): Include replaced parts
         include_change_type_prefix (bool): Add prefixes to indicate change types
         word_diff (bool): Use word-level diffing for replaced lines (controls inline rendering)
+        replace_with_new_only (bool): Render a replaced block as its new lines only, dropping the old
+            lines it replaces (used by the stored filtered snapshot, which has no placemarkers to
+            tell the old and the new text of a partly changed line apart)
         context_lines (int): Number of unchanged lines to show around changes (like grep -C)
         case_insensitive (bool): Perform case-insensitive comparison
         ignore_junk (bool): Ignore whitespace-only changes
@@ -408,8 +412,15 @@ def customSequenceMatcher(
             before_lines = same_slicer(before, alo, ahi)
             after_lines = same_slicer(after, blo, bhi)
 
+            if replace_with_new_only:
+                # The caller stores plain text and cannot tell where the old text of a partly
+                # changed line ends and the new text starts, so keep only the new lines.
+                if include_change_type_prefix:
+                    yield [f'{CHANGED_INTO_PLACEMARKER_OPEN}{line}{CHANGED_INTO_PLACEMARKER_CLOSED}' for line in after_lines]
+                else:
+                    yield after_lines
             # Use inline word-level diff for single line replacements when word_diff is enabled
-            if word_diff and len(before_lines) == 1 and len(after_lines) == 1:
+            elif word_diff and len(before_lines) == 1 and len(after_lines) == 1:
                 inline_diff, has_changes = render_inline_word_diff(before_lines[0], after_lines[0], ignore_junk=ignore_junk, tokenizer=tokenizer, include_change_type_prefix=include_change_type_prefix)
                 # Check if there are any actual changes (not just whitespace when ignore_junk is enabled)
                 if ignore_junk and not has_changes:
@@ -439,6 +450,7 @@ def render_diff(
     include_change_type_prefix: bool = True,
     patch_format: bool = False,
     word_diff: bool = True,
+    replace_with_new_only: bool = False,
     context_lines: int = 0,
     case_insensitive: bool = False,
     ignore_junk: bool = False,
@@ -457,6 +469,7 @@ def render_diff(
         include_change_type_prefix (bool): Add prefixes to indicate change types
         patch_format (bool): Use patch format for output
         word_diff (bool): Use word-level diffing for replaced lines (controls inline rendering)
+        replace_with_new_only (bool): Render a replaced block as its new lines only, dropping the old lines
         context_lines (int): Number of unchanged lines to show around changes (like grep -C)
         case_insensitive (bool): Perform case-insensitive comparison, By default the test_json_diff/process.py is case sensitive, so this follows same logic
         ignore_junk (bool): Ignore whitespace-only changes
@@ -495,6 +508,7 @@ def render_diff(
         include_replaced=include_replaced,
         include_change_type_prefix=include_change_type_prefix,
         word_diff=word_diff,
+        replace_with_new_only=replace_with_new_only,
         context_lines=context_lines,
         case_insensitive=case_insensitive,
         ignore_junk=ignore_junk,
