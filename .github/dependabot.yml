@@ -14,14 +14,12 @@ updates:
       interval: "weekly"
     groups:
       # One PR (and one test run) a week for all of them. Except these, which get a PR of their own and do not hold up
-      # the rest: litellm often breaks something, inscriptis and Flask-Babel are held back (see requirements.txt),
-      # and the inscriptis version we are on does not allow the newest lxml
+      # the rest: litellm often breaks something, inscriptis and Flask-Babel are held back (see requirements.txt)
       all:
         patterns:
         - "*"
         exclude-patterns:
         - "litellm"
         - "inscriptis"
-        - "lxml"
         - "flask-babel"
         - "Flask-Babel"
