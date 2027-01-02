@@ -69,13 +69,8 @@ jobs:
           python setup.py extract_messages
           python setup.py update_catalog
           python setup.py compile_catalog
-          # Ignore header lines that are not strings: POT-Creation-Date changes on every extract_messages run,
-          # Generated-By changes with the Babel version of whoever ran it last
-          if git diff changedetectionio/translations | grep -vE 'POT-Creation-Date|Generated-By' | grep -qE '^[+-][^+-]'; then
-            echo "ERROR: Translation catalog is out of sync. Run: python setup.py extract_messages && python setup.py update_catalog && python setup.py compile_catalog"
-            git diff --stat changedetectionio/translations
-            exit 1
-          fi
+          # Only the strings count, not the header (year, dates, version), comments or file locations
+          python .github/scripts/check-translation-catalog.py
       - name: Check translation overlay
         # Deliberately after extract_messages above, so overrides are validated against a freshly
         # extracted messages.pot. An overlay entry is keyed on the exact upstream msgid: when a
