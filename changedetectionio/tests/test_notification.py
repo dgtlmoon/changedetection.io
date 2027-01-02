@@ -2,6 +2,7 @@ import json
 import os
 import time
 import re
+from unittest.mock import patch
 from flask import url_for
 from loguru import logger
 
@@ -953,5 +954,62 @@ def test_page_content_escaped_in_markdown_notification(client, live_server, meas
 
     # Text is the text as it is
     assert page_text in rendered('text', '{{current_snapshot}}')['body']
+
+    client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
+
+
+def test_send_test_notification_uses_the_urls_of_the_groups(client, live_server, measure_memory_usage, datastore_path):
+    """#5115 - "Send test notification" of a watch without URLs of its own went to the system-wide ones, not to those
+    of its groups."""
+    datastore = client.application.config.get('DATASTORE')
+    app_settings = datastore.data['settings']['application']
+    received = os.path.join(datastore_path, "notification.txt")
+
+    def url(name):
+        return url_for('test_notification_endpoint', _external=True).replace('http://', 'post://') + f'?from={name}'
+
+    def send(tags):
+        """Who got it: the notification_urls that were used"""
+        with patch('changedetectionio.notification_delivery.get_handler', return_value=None), \
+                patch('changedetectionio.notification.handler.process_notification') as process:
+            res = client.post(url_for("ui.ui_notification.ajax_callback_send_notification_test", watch_uuid=uuid),
+                              data={"notification_urls": "", "tags": tags})
+            assert res.status_code == 200
+        return process.call_args[0][0]['notification_urls']
+
+    app_settings['notification_urls'] = [url('system')]
+    groups = {}
+    for name, mode in (('first', 'fallback'), ('second', 'fallback'), ('adds', 'add'), ('not-used', 'off')):
+        groups[name] = app_settings['tags'][datastore.add_tag(title=name)]
+        groups[name].update({'notification_urls': [url(name)], 'notification_group_mode': mode})
+    datastore.add_tag(title='empty')
+    uuid = datastore.add_watch(url=url_for('test_endpoint', _external=True), tag='first', extras={'paused': True})
+
+    assert send('first') == [url('first')]
+    assert send('first, empty') == [url('first')], "A group without URLs does not take away those of another"
+    assert send('first, second') == [url('first')], "The first one, as for a real notification"
+    assert send('first, adds') == [url('first'), url('adds')], "And those that send on their own"
+    assert send('not-used') == [url('system')], "A group that is off is not used"
+    assert send('') == [url('system')]
+    groups['first']['notification_muted'] = True
+    assert send('first') == [url('system')], "Nor one that is muted"
+    groups['first']['notification_muted'] = False
+
+    # Really sent, to the group
+    if os.path.isfile(received):
+        os.unlink(received)
+    res = client.post(url_for("ui.ui_notification.ajax_callback_send_notification_test", watch_uuid=uuid),
+                      data={"notification_urls": "", "tags": "first", "notification_body": "to the group"})
+    assert res.status_code == 200 and b'Error' not in res.data
+    wait_for_notification_endpoint_output(datastore_path=datastore_path)
+    with open(received) as f:
+        assert 'to the group' in f.read()
+
+    # The button is there when only a group has URLs, and not when nothing has
+    app_settings['notification_urls'] = []
+    edit_page = url_for("ui.ui_edit.edit_page", uuid=uuid)
+    assert b'data-empty-list-still-sends="true"' in client.get(edit_page).data
+    groups['first']['notification_group_mode'] = 'off'
+    assert b'data-empty-list-still-sends="true"' not in client.get(edit_page).data
 
     client.post(url_for("ui.form_delete", uuid="all"), follow_redirects=True)
