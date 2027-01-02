@@ -13,6 +13,21 @@ already available in any render and is deliberately NOT listed.
 from changedetectionio import processors
 
 
+def processor_badge_text(datastore, watch, badge_texts):
+    """Badge for the processor in use, a restock watch with "Re-stock detection" off only follows the price.
+
+    Uses the settings its check would use, so a group that overrides them decides here too.
+    """
+    processor_name = watch.processor_in_use
+    if processor_name == 'restock_diff':
+        config, _source = processors.get_resolved_processor_config(datastore, watch)
+        if config.get('in_stock_processing') == 'off':
+            # Not named _() because "Price" is already extracted from the row template
+            from flask_babel import gettext as translate
+            return translate('Price')
+    return badge_texts.get(processor_name)
+
+
 def watch_row_context(datastore, active_tag_uuid=None, queued_uuids=None, active_processor=''):
     """Context for one (or many) watch list rows.
 
@@ -30,6 +45,8 @@ def watch_row_context(datastore, active_tag_uuid=None, queued_uuids=None, active
         from changedetectionio.flask_app import update_q
         queued_uuids = update_q.get_queued_uuids()
 
+    processor_badge_texts = processors.get_processor_badge_texts()
+
     return {
         'active_processor': active_processor or '',
         'active_tag_uuid': active_tag_uuid,
@@ -39,7 +56,9 @@ def watch_row_context(datastore, active_tag_uuid=None, queued_uuids=None, active
         'any_has_restock_price_processor': datastore.any_watches_have_processor_by_name("restock_diff"),
         'datastore': datastore,
         'has_proxies': datastore.proxy_list,
-        'processor_badge_texts': processors.get_processor_badge_texts(),
+        # A callable, so only the rows that are rendered read their settings
+        'processor_badge_text': lambda watch: processor_badge_text(datastore, watch, processor_badge_texts),
+        'processor_badge_texts': processor_badge_texts,
         'processor_descriptions': processors.get_processor_descriptions(),
         'queued_uuids': queued_uuids,
         'system_default_fetcher': datastore.data['settings']['application'].get('fetch_backend'),

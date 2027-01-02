@@ -58,9 +58,10 @@
                     </div>
                 </td>
                 <td class="watch-processor">
-                    {%- if watch.processor_in_use and watch.processor_in_use in processor_badge_texts -%}
+                    {%- set badge_text = processor_badge_text(watch) -%}
+                    {%- if badge_text -%}
                         <a href="{{ url_for('watchlist.index', tag=active_tag_uuid, processor=watch.processor_in_use) }}"  class="processor-badge processor-badge-{{ watch.processor_in_use }}{{ ' active' if active_processor == watch.processor_in_use else '' }}"
-                           title="{{ processor_descriptions.get(watch.processor_in_use, watch.processor_in_use) }}">{{ processor_badge_texts[watch.processor_in_use] }}</a>
+                           title="{{ processor_descriptions.get(watch.processor_in_use, watch.processor_in_use) }}">{{ badge_text }}</a>
                     {%- endif -%}
                 </td>
                 <td class="title-col inline">
