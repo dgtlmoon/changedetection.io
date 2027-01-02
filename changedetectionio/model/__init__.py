@@ -1,4 +1,5 @@
 import os
+import threading
 import uuid
 
 from changedetectionio import strtobool
@@ -11,6 +12,18 @@ from ..browser_steps.browser_steps import browser_steps_get_valid_steps
 
 USE_SYSTEM_DEFAULT_NOTIFICATION_FORMAT_FOR_WATCH = 'System default'
 CONDITIONS_MATCH_LOGIC_DEFAULT = 'ALL'
+
+
+# A save copies the data and then writes the file. With two saves of the same watch at once (a check finishing while its
+# group is deleted) the older copy could be written last: the newer change was then only in memory, and gone after a
+# restart. So the copy and the write are done together.
+# By the directory and not on the object: a watch gets a new object when its processor changes. A fixed number of them,
+# so there is nothing to keep per watch. Watches that share one only wait for each other's save.
+_COMMIT_LOCKS = tuple(threading.RLock() for _ in range(64))
+
+
+def _commit_lock(data_dir):
+    return _COMMIT_LOCKS[hash(str(data_dir)) % len(_COMMIT_LOCKS)]
 
 
 class watch_base(dict):
@@ -653,16 +666,9 @@ class watch_base(dict):
         """
         import copy
 
-        # Acquire datastore lock to prevent concurrent modifications during copy
-        lock = self._datastore.lock if self._datastore and hasattr(self._datastore, 'lock') else None
+        snapshot = dict(self)
 
-        if lock:
-            with lock:
-                snapshot = dict(self)
-        else:
-            snapshot = dict(self)
-
-        # Deep copy snapshot (slower, but done outside lock to minimize contention)
+        # Deep copy snapshot
         # Subclasses can override to filter keys (e.g., Watch excludes processor_config_*)
         return {k: copy.deepcopy(v) for k, v in snapshot.items()}
 
@@ -702,19 +708,21 @@ class watch_base(dict):
             logger.error(f"Cannot commit {entity_type} without UUID")
             return
 
-        # Get data from subclass (may filter keys)
-        try:
-            data_dict = self._get_commit_data()
-        except Exception as e:
-            logger.error(f"Failed to prepare commit data for {uuid}: {e}")
-            return
+        # The copy and the write together, see _COMMIT_LOCKS
+        with _commit_lock(self.data_dir):
+            # Get data from subclass (may filter keys)
+            try:
+                data_dict = self._get_commit_data()
+            except Exception as e:
+                logger.error(f"Failed to prepare commit data for {uuid}: {e}")
+                return
 
-        # Save to disk via subclass implementation
-        try:
-            # Determine entity type from module name (Watch.py -> watch, Tag.py -> tag)
-            entity_type = _determine_entity_type(self.__class__)
-            filename = f"{entity_type}.json"
-            self._save_to_disk(data_dict, uuid)
-            logger.debug(f"Committed {entity_type} {uuid} to {uuid}/{filename}")
-        except Exception as e:
-            logger.error(f"Failed to commit {uuid}: {e}")
+            # Save to disk via subclass implementation
+            try:
+                # Determine entity type from module name (Watch.py -> watch, Tag.py -> tag)
+                entity_type = _determine_entity_type(self.__class__)
+                filename = f"{entity_type}.json"
+                self._save_to_disk(data_dict, uuid)
+                logger.debug(f"Committed {entity_type} {uuid} to {uuid}/{filename}")
+            except Exception as e:
+                logger.error(f"Failed to commit {uuid}: {e}")
